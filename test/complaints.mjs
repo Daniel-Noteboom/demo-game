@@ -52,6 +52,28 @@ const RULES = {
       if (!t.alive || t.hp < p.hp) won += 1; if (t.alive) s.kill(t, 'x', null, true); });
     ok(won >= 3, `won ${won} of 5`);
   },
+  // ----- "I want to seriously upgrade the battle mechanics": how you fight and defend -----
+  'a guard stops a blow from the front, and costs stamina'() {
+    away(); s.quiet = -1e6; const t = rival('Sable'), pointer = s.input.activePointer, blow = (from) => { Object.assign(t, { weapon: 'axe', lastAttack: -9999, openUntil: 0 }); t.wounds = s.freshWounds(); place(t, from, 0); t.setRotation(from > 0 ? Math.PI : 0); const { hp } = p; s.attack(t, p); return hp - p.hp; };
+    pointer.worldX = p.x + 100; pointer.worldY = p.y; pointer.buttons = 2; p.weapon = 'knife'; run(1); ok(p.guarding, 'guard up'); const { stamina } = p, front = blow(40); ok(front > 0 && front < 10, `lost ${front} from the front`); ok(!p.wounds.bleed, 'no wound'); ok(p.stamina < stamina - 20, 'stamina'); ok(t.openUntil > s.time.now, 'they are open'); ok(blow(-40) > 15, 'none from behind');
+    pointer.buttons = 0; run(1); ok(!p.guarding, 'guard down'); keys.X.isDown = true; run(0.05); ok(p.guarding, 'X guards too');
+  },
+  'a guard raised at the last moment parries'() {
+    away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(0.05); Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); equal(p.hp, 100, 'health'); ok(s.isStaggered(t), 'they stagger');
+  },
+  'enough blows break a guard, and a winded fighter has none'() {
+    away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(1); p.stamina = 20; Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); ok(p.winded && s.isStaggered(p), 'broken'); run(1); ok(!p.guarding, 'no guard while winded'); ok(!s.dodge(p, 0), 'nor a dodge');
+  },
+  'a dodge is a short dash that costs stamina'() {
+    away(); s.quiet = -1e6; const { x } = p; keys.D.isDown = keys.SPACE.isDown = true; run(0.02); keys.SPACE.isDown = keys.D.isDown = false; run(0.3); ok(p.x - x > 55 && p.x - x < 110, `moved ${p.x - x}`); ok(p.stamina < 90, 'stamina');
+  },
+  'clicking without defending no longer beats the best'() {
+    let lost = 0; const pointer = s.input.activePointer; s.quiet = -1e6;
+    s.contenders.filter((o) => o.info.type === 'hunter' && !o.info.pack).forEach((t) => { away(); Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
+      for (let i = 0; i < 60 * 30 && p.hp > 25 && t.alive && t.mode !== 'flee'; i++) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy), go = d > 45; keys.A.isDown = go && dx < -8; keys.D.isDown = go && dx > 8; keys.W.isDown = go && dy < -8; keys.S.isDown = go && dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; if (d < 60) s.startSwing(p); run(0.016); }
+      if (p.hp <= 40) lost += 1; s.kill(t, 'x', null, true); });
+    ok(lost >= 2, `badly hurt in ${lost} of 4`);
+  },
   // ----- "All the players have the same abilities" -----
   'everyone is built differently, and it matters'() {
     ok(new Set(AI_ROSTER.map(({ stats, talent }) => JSON.stringify([stats, talent]))).size >= 18, 'different people'); equal(new Set(AI_ROSTER.map((r) => r.talent)).size, 4, 'skills among them');

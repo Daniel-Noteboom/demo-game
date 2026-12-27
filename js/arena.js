@@ -55,7 +55,7 @@ class GameScene extends Phaser.Scene {
     this.setupClosing(this.saved && this.saved.zones);
     this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupJackers(this.saved && this.saved.nests);
     this.setupCamps(this.saved && this.saved.camps);
@@ -79,8 +79,9 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
-      if (p.leftButtonDown() && !this.over && !this.frozen) this.attack(this.player);
+      if (p.leftButtonDown() && !this.over && !this.frozen) this.startSwing(this.player);
     });
+    this.input.mouse.disableContextMenu(); // the right button guards
     this.onBlur = () => this.pauseGame();
     this.game.events.on('blur', this.onBlur);
     this.events.on('resume', () => this.input.keyboard.resetKeys());
@@ -273,7 +274,7 @@ class GameScene extends Phaser.Scene {
     t.hurtBy = 'water';
     if (t.hp <= 0) this.kill(t, 'froze in the water');
   }
-  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
+  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
@@ -318,7 +319,7 @@ class GameScene extends Phaser.Scene {
         bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
-        grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
+        ...this.freshStance(), grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
       });
       this.joinPack(s, info.pack || bands[info.key] || null);
       if (!s.isPlayer) {
@@ -333,6 +334,7 @@ class GameScene extends Phaser.Scene {
         this.player = s;
         this.playerRing = this.add.circle(x, y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9);
         this.staminaArc = this.add.graphics().setDepth(9);
+        s.guardG = this.add.graphics().setDepth(30);
       }
       this.contenders.push(s);
     });
@@ -451,6 +453,8 @@ class GameScene extends Phaser.Scene {
     const now = this.time.now;
     if (now - a.lastAttack < this.cooldown(a) || this.isStaggered(a) || a.up) return false;
     a.wounds.binding = 0;
+    this.lowerGuard(a);
+    if (!a.isPlayer) this.planGuard(a);
     if (this.inPond(a.x, a.y)) {
       if (a.isPlayer) this.log("You can't fight in the water.");
       a.lastAttack = now;
@@ -476,9 +480,6 @@ class GameScene extends Phaser.Scene {
     }
     this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
     if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
-
-    // AI swings sometimes miss, so fights take longer
-    if (!a.isPlayer && this.rnd.frac() < this.skill(a).miss) return false;
 
     let hit = null, best = Infinity;
     for (const t of [...this.aliveContenders(), ...this.aliveAnimals()]) {
@@ -528,11 +529,16 @@ class GameScene extends Phaser.Scene {
   // blow says how the hit landed (see judgeHit); leave it out for harm that isn't a weapon or an animal
   damage(t, amount, src, knock = 200, blow = null) {
     if (!t.alive) return;
-    const hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
+    let hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
+    if (blow && !t.isAnimal) hit = this.defend(t, hit, src, blow);
+    const stopped = hit.parried || hit.blocked || hit.broken;
+    if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
     const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? CFG.OPENING_DAMAGE : CFG.AI_VS_AI_DAMAGE;
-    amount *= hit.scale * severity;
-    if (blow) this.applyHit(t, hit, src, severity);
+    const duel = blow && !hit.ambush && src && !src.isAnimal && !t.isAnimal && !blow.def.ranged && (src.isPlayer || t.isPlayer);
+    amount *= hit.scale * severity * (duel ? CFG.DUEL_DAMAGE : 1);
+    if (stopped) this.showDefence(t, hit, src);
+    else if (blow) this.applyHit(t, hit, src, severity);
     if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     t.wounds.binding = 0;
@@ -542,8 +548,10 @@ class GameScene extends Phaser.Scene {
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;
-    t.setTint(0xff8080);
-    this.time.delayedCall(130, () => t.active && t.clearTint());
+    if (!stopped) {
+      t.setTint(0xff8080);
+      this.time.delayedCall(130, () => t.active && t.clearTint());
+    }
     if (src) {
       t.hurtBy = src.isAnimal ? src.kind : src.info.name;
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
@@ -552,8 +560,8 @@ class GameScene extends Phaser.Scene {
         t.body.velocity.y += Math.sin(ang) * knock;
         t.knockUntil = this.time.now + 120;
       }
-      (hit.graze ? this.grazeFx : this.hitFx).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
-      if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) (hit.graze ? SFX.graze : SFX.hit)();
+      if (!stopped) (hit.graze ? this.grazeFx : this.hitFx).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
+      if (!stopped && (src.isPlayer || t.isPlayer || dist(t, this.player) < 450)) (hit.graze ? SFX.graze : SFX.hit)();
       if (!t.isPlayer) {
         this.provoke(t, src);
         // the pack rallies around a member who is attacked
@@ -561,9 +569,9 @@ class GameScene extends Phaser.Scene {
         if (pack && !src.isAnimal) Object.assign(pack, { target: src, until: this.time.now + 15000 });
       }
       t.lull = 0;
-      if (!src.isAnimal) this.pleaseCrowd(src, CFG.FAVOR.hit);
+      if (!src.isAnimal && !stopped) this.pleaseCrowd(src, CFG.FAVOR.hit);
       if (!src.isPlayer && !src.isAnimal) src.chaseUntil = this.time.now + CFG.CHASE_MS; // landing a hit keeps the chase alive
-      if (t.isPlayer) this.cameras.main.shake(90, 0.004);
+      if (t.isPlayer && !hit.parried) this.cameras.main.shake(90, 0.004);
     }
     if (t.hp <= 0) {
       const cause = !src ? 'starved' : src.isAnimal ? `mauled by a ${src.def.label.toLowerCase()}` : `killed by ${src.isPlayer ? 'you' : src.info.name}`;
@@ -633,11 +641,14 @@ class GameScene extends Phaser.Scene {
       if (k.S.isDown || k.DOWN.isDown) vy += 1;
       const len = Math.hypot(vx, vy) || 1;
       p.sneaking = k.SHIFT.isDown;
-      p.running = k.SPACE.isDown && (vx || vy) !== 0 && !p.sneaking && !p.winded && this.time.now > p.attackingUntil;
+      this.updateStance(p, vx, vy);
+      p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded;
       this.updateClimbing(p, !!(vx || vy));
       const speed = this.isHeld(p) || p.up ? 0 : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
-      p.setVelocity((vx / len) * speed, (vy / len) * speed);
+      if (this.isDodging(p)) this.dodgeVelocity(p);
+      else p.setVelocity((vx / len) * speed, (vy / len) * speed);
     }
+    this.drawGuard(p, p.guardG.clear());
 
     this.drawStamina(p);
 
@@ -948,8 +959,9 @@ class GameScene extends Phaser.Scene {
     // cornered: anyone will fight back at arm's length
     if (t.aggro && !hunter && this.rank(t) > 0 && dist(t, t.aggro) < 70) return this.setMode(t, 'fight', t.aggro);
 
-    // hurt: break off and recover
-    if (t.hp < (hunter ? 30 : 50) + (this.isBleeding(t) ? CFG.BLEED_RETREAT : 0) && (t.aggro || (near && nd < 320))) return this.flee(t, t.aggro || near);
+    // hurt: break off and recover, unless one more blow might settle it
+    const evenly = hunter && t.mode === 'fight' && t.aggro && t.aggro.hp <= t.hp + 10;
+    if (!evenly && t.hp < CFG.RETREAT[hunter ? 'hunter' : 'hider'] + (this.isBleeding(t) ? CFG.BLEED_RETREAT : 0) && (t.aggro || (near && nd < 320))) return this.flee(t, t.aggro || near);
 
     if (t.aggro) {
       const pinned = this.stats(t.aggro).ranged && !this.stats(t).ranged && dist(t, t.aggro) > 200;
@@ -1131,7 +1143,7 @@ class GameScene extends Phaser.Scene {
     this.updatePerch(t, dt);
 
     let tx = t.x, ty = t.y, speed = CFG.AI_SPEED * this.skill(t).speed;
-    if (t.mode !== 'fight') t.windupUntil = 0;
+    if (t.mode !== 'fight' || !t.target) { t.windupUntil = 0; this.lowerGuard(t); }
     if (t.mode === 'wander') speed *= 0.65; // stroll, don't sprint
     if (t.mode === 'fight' && t.target) [tx, ty, speed] = this.fightMove(t, speed);
     else if (t.mode === 'flee' && t.target) {
@@ -1155,7 +1167,7 @@ class GameScene extends Phaser.Scene {
     t.running = this.wantsToRun(t);
     if (t.running) speed = this.runSpeed(t);
 
-    if (now < t.dodgeUntil) t.setVelocity(Math.cos(t.dodgeAngle) * 230, Math.sin(t.dodgeAngle) * 230);
+    if (this.isDodging(t)) this.dodgeVelocity(t);
     else if (!(t.knockUntil && now < t.knockUntil)) {
       let ang = Phaser.Math.Angle.Between(t.x, t.y, tx, ty);
       const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : t.mode === 'drink' ? 2 : t.mode === 'work' ? t.job.reach - 10 : 10); // drinkers go right up to the bank
@@ -1188,8 +1200,8 @@ class GameScene extends Phaser.Scene {
       const lunge = w.ranged ? 0 : 60;
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
-    const recovered = now - t.lastAttack > this.cooldown(t);
-    const windUp = () => { if (recovered && !this.isStaggered(t) && !this.inPond(t.x, t.y)) t.windupUntil = now + w.windup; };
+    this.updateRivalStance(t, foe);
+    const windUp = () => { if (this.recovered(t) && !t.guarding && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.inPond(t.x, t.y)) t.windupUntil = now + w.windup; };
     const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
     const at = (angle, r) => [t.x + Math.cos(angle) * r, t.y + Math.sin(angle) * r];
@@ -1211,9 +1223,10 @@ class GameScene extends Phaser.Scene {
     // only a couple press the attack at once; the rest circle and wait for an opening
     const ahead = this.contenders.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
     const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
-    if (d < w.range && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
+    const close = w.range * CFG.STRIKE_FROM;
+    if (d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
     if (ready) {
-      if (d <= w.range - 10) return [t.x, t.y, speed];
+      if (d <= close - 4) return [t.x, t.y, speed];
       // weave while closing on an archer
       if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
       return [foe.x, foe.y, speed * 1.1];
@@ -1251,7 +1264,7 @@ class GameScene extends Phaser.Scene {
 
   // Alert rivals may sidestep an arrow they can see coming.
   dodgeArrow(arrow) {
-    const v = arrow.body.velocity, now = this.time.now;
+    const v = arrow.body.velocity;
     for (const t of this.aliveContenders()) {
       if (t.isPlayer || t === arrow.owner || (arrow.checked && arrow.checked.has(t)) || dist(t, arrow) > 170) continue;
       (arrow.checked = arrow.checked || new Set()).add(t);
@@ -1259,8 +1272,7 @@ class GameScene extends Phaser.Scene {
       const flight = Math.atan2(v.y, v.x);
       const off = Phaser.Math.Angle.Wrap(heading - flight);
       if (Math.abs(off) > 0.3 || !(t.notice[arrow.owner.index] >= 1) || this.rnd.frac() > 0.5) continue;
-      t.dodgeAngle = flight + (off >= 0 ? 1 : -1) * Math.PI / 2;
-      t.dodgeUntil = now + 220;
+      this.dodge(t, flight + (off >= 0 ? 1 : -1) * Math.PI / 2);
     }
   }
 
@@ -1278,6 +1290,7 @@ class GameScene extends Phaser.Scene {
       this.breathFx.explode(3, t.x + Math.cos(t.rotation) * 14, t.y + Math.sin(t.rotation) * 14);
     }
     t.blowG.clear();
+    this.drawGuard(t, t.blowG);
     if (t.windupUntil) this.drawWindup(t);
   }
 
@@ -1482,4 +1495,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin);

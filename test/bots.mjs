@@ -26,7 +26,7 @@ export function play({ botName, days }) {
     const w = s.stats(p), d = dist(p, t), lead = w.ranged ? d / w.speed : 0;
     pointer.worldX = t.x + t.body.velocity.x * lead; pointer.worldY = t.y + t.body.velocity.y * lead;
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
-    if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.attack(p, t); // close enough for a solid hit
+    if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.startSwing(p); // close enough for a solid hit
   };
   // step out of any zone that is closing, and away from tracker jackers
   const evacuate = () => {
@@ -122,7 +122,7 @@ export function play({ botName, days }) {
         return move(best);
       }
       if (needs()) return;
-      if (!s.shelter && p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.left > 0 && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
+      if (!s.shelter && p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.left > 0 && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); if (!t) return move(null); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
@@ -188,7 +188,12 @@ export function play({ botName, days }) {
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up
       const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.stats(t).windup + 220);
-      if (blow && !s.stats(blow).ranged) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
+      pointer.buttons = 0;
+      if (blow && !s.stats(blow).ranged) {
+        if (p.stamina < 40) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
+        pointer.worldX = blow.x; pointer.worldY = blow.y; pointer.buttons = 2; // guard it
+        return move(null);
+      }
       if (fightBeast()) return;
       const crowd = foes.filter((t) => dist(t, p) < 330).length;
       if (crowd > 1 || p.hp < 50) return BOTS.hider();
@@ -205,7 +210,7 @@ export function play({ botName, days }) {
       k.E.isDown = false;
       const d = dist(p, t), ready = s.time.now - p.lastAttack > s.cooldown(p) - 150;
       k.SHIFT.isDown = d < 220 && d > range && !(t.notice[p.index] >= 1);
-      if (d < range + 50 && !ready) return move({ x: p.x * 2 - t.x, y: p.y * 2 - t.y }, 0); // back off between swings
+      if (d < range + 50 && (!ready || t.guarding)) return move({ x: p.x * 2 - t.x, y: p.y * 2 - t.y }, 0); // back off between swings, and from a raised guard
       move(t, range - 12); strike(t);
     },
   };
