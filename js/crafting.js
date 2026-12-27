@@ -13,13 +13,14 @@ const CraftingMixin = {
     this.tributes.forEach((t) => { if (t.info.type === 'hider') t.goods = rnd.pick(['bandage', 'snare', 'salve', 'stoneknife']); });
 
     this.input.keyboard.on('keydown', (e) => {
+      if (e.repeat || this.over || this.frozen) return;
+      if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
-      if (!digit || this.over || this.frozen) return;
+      if (!digit) return;
       const i = Number(digit[1]) - 1;
       if (this.craftOpen) this.craft(RECIPES[i]);
       else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
     });
-    this.input.keyboard.on('keydown-C', () => { if (!this.over && !this.frozen) this.craftOpen = !this.craftOpen; });
 
     if (!saved) return;
     Object.assign(p, { pack: new Pack(saved.pack), cloak: saved.cloak });
@@ -98,7 +99,6 @@ const CraftingMixin = {
     if (!slot || !p.alive) return;
     const { kind } = slot, spend = () => pack.removeAt(i);
     if (WEAPONS[kind]) {
-      if (p.windupUntil > this.time.now) return;
       [slot.kind, p.weapon] = [p.weapon, kind];
       if (!slot.kind) pack.slots[i] = null;
       p.lastAttack = this.time.now;

@@ -53,7 +53,7 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 760, y0 - 12, 'E'));
       add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
-      add(s.add.text(760, y0 + 92, 'Hold at trees, rocks, grass and herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
+      add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
       add(...keyCap(s, 300, 336, 'Shift', { w: 54 }));
       add(s.add.text(340, 336, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 384, 'B'));
@@ -188,7 +188,7 @@ const HOWTO_PAGES = [
         ['ic_wood', 1.8, 'Campfire', 'Needed for cooked meat, salve, a wooden spear and a hide cloak. It keeps wolves off.'],
         ['fog', 0.6, 'Smoke', 'After 5 seconds hunters see it and come to look. Make one thing, stamp it out with E, and go.'],
         ['cave', 0.6, 'The cave', 'In the hills. A fire inside shows no smoke, and the night is not cold.'],
-        ['snare', 1.6, 'Snares', 'Set one by a berry bush for rabbits. Rivals who step in one are stuck for a moment. You can keep four.'],
+        ['snare', 1.6, 'Snares', 'Set one by a berry bush for rabbits. They hold a rival for a moment. You can keep four.'],
         ['cache', 1.1, 'Supply cache', 'In the ruins. It opens once, it takes 4 seconds, and it is loud.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {

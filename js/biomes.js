@@ -102,10 +102,11 @@ const BiomeMixin = {
     if (source.gives === 'herbs') source.sprite.setVisible(left > 0);
     if (source.gives === 'fibre') source.sprite.setTexture(left > 0 ? source.texture : 'grass_cut');
   },
-  // What the player could gather from where they stand, most useful first.
+  // What the player could gather from where they stand: the first kind they have room for.
   nearSource(p) {
     const within = (list, reach) => this.nearest(list.filter((s) => s.left > 0), p, reach);
-    return within(this.herbs, 36) || within(this.trees.filter((t) => t.canopy), 34) || within(this.trees.filter((t) => !t.canopy), 42) || within(this.grass, 34);
+    const found = [within(this.herbs, 36), within(this.trees.filter((t) => t.canopy), 34), within(this.trees.filter((t) => !t.canopy), 42), within(this.grass, 34)].filter(Boolean);
+    return found.find((s) => p.pack.room(s.gives)) || found[0];
   },
   gatherTime(p, source) { return CFG.GATHER_SECONDS[source.gives] * (source.gives === 'wood' && p.weapon === 'axe' ? 0.5 : 1); },
   gatherHint(p, source) {

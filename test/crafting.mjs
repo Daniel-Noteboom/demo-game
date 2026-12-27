@@ -134,14 +134,20 @@ function runCheck(source) {
   try { (0, eval)(`({ ${source} })`)[Object.keys((0, eval)(`({ ${source} })`))[0]](); return null; } catch (e) { return e.message; }
 }
 
-const filter = process.argv[2] || '';
+const queue = Object.entries(CHECKS).filter(([name]) => name.includes(process.argv[2] || ''));
+const total = queue.length;
 let failed = 0;
-for (const [name, check] of Object.entries(CHECKS).filter(([n]) => n.includes(filter))) {
-  const { page, errors } = await openArena('crafting');
-  const problem = await page.evaluate(runCheck, check.toString()) || errors[0];
-  await page.close();
-  console.log(`${problem ? 'FAIL' : 'ok  '}  ${name}${problem ? `\n        ${problem}` : ''}`);
-  failed += problem ? 1 : 0;
+async function worker() {
+  while (queue.length) {
+    const [name, check] = queue.shift();
+    const { page, errors } = await openArena('crafting');
+    const problem = await page.evaluate(runCheck, check.toString()) || errors[0];
+    await page.close();
+    console.log(`${problem ? 'FAIL' : 'ok  '}  ${name}${problem ? `\n        ${problem}` : ''}`);
+    failed += problem ? 1 : 0;
+  }
 }
+await Promise.all([worker(), worker(), worker(), worker()]);
+console.log(`${total - failed} of ${total} passed`);
 await close();
 process.exitCode = failed ? 1 : 0;

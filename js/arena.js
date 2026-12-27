@@ -635,7 +635,8 @@ class GameScene extends Phaser.Scene {
       this.shelter.sprite.alpha += (target - this.shelter.sprite.alpha) * 0.15;
     }
 
-    const nearItem = this.nearest(this.items, p, 38);
+    const inReach = this.items.filter((i) => dist(i, p) < 38);
+    const nearItem = this.nearest(inReach.filter((i) => !this.itemAction(i).full), p);
     const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36);
     const nearWater = this.inPond(p.x, p.y, 1.35);
     const nearCache = !this.cache.open && dist(p, this.cache) < 44;
@@ -643,19 +644,19 @@ class GameScene extends Phaser.Scene {
     const nearFire = this.nearFire(p, 34);
     const source = this.nearSource(p);
     const wood = p.pack.count('wood'), thirsty = p.thirst < 99 || (p.pack.bottle && !p.pack.bottle.full);
-    const grab = nearItem && this.itemAction(nearItem);
     const talk = this.updateTalk(dt);
     let hint = '';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) hint = 'The water is freezing. Get out!';
     else if (talk && talk.pressing) hint = talk.text;
     else if (p.action) hint = this.actionHint();
-    else if (nearItem) hint = grab.full ? `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.` : `E  ${grab.verb}`;
+    else if (nearItem) hint = `E  ${this.itemAction(nearItem).verb}`;
     else if (nearCache) hint = `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`;
-    else if (nearSnare) hint = 'E  Take back your snare';
     else if (nearBush) hint = 'E  Eat berries';
+    else if (nearSnare) hint = 'E  Take back your snare';
     else if (nearWater && thirsty) hint = p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     else if (nearFire) hint = 'C  Craft at the fire   ·   E  Stamp it out';
     else if (source && !(wood >= CFG.WOOD_FOR_SHELTER && !this.shelter)) hint = this.gatherHint(p, source);
+    else if (inReach.length) hint = `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
     else if (wood >= CFG.WOOD_FOR_SHELTER) hint = this.shelter ? `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)` : `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
     else if (talk) hint = talk.text;
     else if (p.sheltered) hint = 'In your shelter: hidden, healing faster, safe tonight';
@@ -667,8 +668,8 @@ class GameScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.E) && !p.action) {
       if (nearItem) this.pickUp(p, nearItem);
       else if (nearCache) this.startCache();
-      else if (nearSnare) this.takeSnare(nearSnare);
       else if (nearBush) this.eatBush(p, nearBush);
+      else if (nearSnare) this.takeSnare(nearSnare);
       else if (nearFire && !nearWater) this.stampOutFire();
     }
     const drinking = k.E.isDown && nearWater && thirsty && !busy && !p.action;
