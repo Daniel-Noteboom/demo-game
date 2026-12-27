@@ -60,9 +60,22 @@ class ArenaMap extends Phaser.GameObjects.Container {
   // Put a marker at a spot in the arena.
   place(marker, spot) { marker.setPosition(spot.x * this.unit, spot.y * this.unit); }
 
+  // Closed ground is filled in, a zone about to close blinks, and the rest of today's are outlined.
+  drawZones() {
+    const { arena, areas } = this;
+    for (const z of arena.zones) {
+      const { edge } = HAZARDS[z.kind];
+      if (z.stage === 'open') {
+        if (z.day === arena.day) areas.lineStyle(16, edge, 0.8).strokePoints(arena.zoneOutline(z), true, true);
+      } else if (z.stage === 'warning') areas.fillStyle(edge, 0.3 + 0.2 * Math.sin(this.scene.time.now / 200)).fillPoints(arena.zoneOutline(z), true, true);
+      else areas.fillStyle(edge, 0.65).fillPoints(arena.zoneOutline(z, arena.zoneFront(z)), true, true);
+    }
+  }
+
   refresh() {
     const { player, shelter } = this.arena;
     this.areas.clear();
+    this.drawZones();
     this.place(this.you, player);
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);

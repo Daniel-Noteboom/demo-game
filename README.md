@@ -30,9 +30,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in packs of three and see farther at dusk.
 - **Dawn:** berry bushes refill, rabbits return, and a few supplies are dropped around the arena.
 
+## The closing arena
+
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then two a day, far zones first. Each is announced, smokes for 45 seconds, then fire or poison sweeps in from the edge. The centre and one last pond stay open.
+
+Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. The schedule comes from the seed, so Retry Day replays it. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
+
 ## Map
 
-The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. Rivals are never shown.
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. Zones closing today are outlined, one about to close blinks, and closed ground is filled in. Rivals are never shown.
 
 ## Hiding
 
@@ -75,7 +81,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
-- `js/map.js`: the arena map (corner and full size); draw danger zones or other areas on `areas` in `refresh`, in world coordinates
+- `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
+- `js/map.js`: the arena map (corner and full size)
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects

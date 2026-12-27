@@ -46,6 +46,16 @@ const CFG = {
   CHILL_DPS: 3,
   CHILL_SLOW: 0.4, // slowdown at full chill, until you warm up
 
+  // the arena closes in (js/closing.js). Times are shares of the day.
+  CLOSINGS: [[0.6], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65]], // when a zone closes, day by day
+  CLOSE_WARNING: 0.15, // notice given before each one
+  CLOSE_SWEEP: 0.08, // time for the fire or poison to cross the zone
+  CLOSE_CORE: 560, // the centre never closes
+  CLOSE_MID: 1100, // boundary between inner and outer zones
+  FIRE_DPS: 14,
+  POISON_DPS: 2,
+  POISON_RAMP: 0.7, // extra damage per second for each second spent breathing it
+
   DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
   NIGHT_SHELTER_HEAL: 30,
