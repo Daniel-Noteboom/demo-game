@@ -93,15 +93,15 @@ class HudScene extends Phaser.Scene {
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : this.arena.stats(p).label.toUpperCase());
     this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
-    this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
+    recolor(this.weaponText, p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
-    this.stealthText.setText(p.winded ? `${label} · winded` : label).setColor(color);
+    recolor(this.stealthText.setText(p.winded ? `${label} · winded` : label), color);
     const mood = a.pact && a.loyaltyMood();
     this.allyText.setText(mood ? `Ally: ${a.pact.ally.info.name}, ${mood}` : '');
-    if (mood) this.allyText.setColor({ loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);
-    this.woundText.setText(a.woundText(p)).setColor(a.isBleeding(p) ? '#ff6a5f' : UI.gold);
+    if (mood) recolor(this.allyText, { loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);
+    recolor(this.woundText.setText(a.woundText(p)), a.isBleeding(p) ? '#ff6a5f' : UI.gold);
     this.dayTitle.setText(`DAY ${a.day}`);
 
     const px = this.px;
@@ -135,7 +135,7 @@ class HudScene extends Phaser.Scene {
 
     const felt = a.hazardFelt();
     this.hazardText.setText(felt ? felt.text : '');
-    if (felt) this.hazardText.setColor(HAZARDS[felt.kind].text);
+    if (felt) recolor(this.hazardText, HAZARDS[felt.kind].text);
     this.hazardShade.setFillStyle(felt ? HAZARDS[felt.kind].edge : 0, !felt ? 0 : felt.burning ? 0.16 + 0.06 * Math.sin(now / 120) : 0.12 * felt.strength);
 
     if (a.hintText !== this.shown.hint) {

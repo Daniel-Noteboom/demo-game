@@ -102,19 +102,20 @@ function expect(what, value, low, high) {
 
 async function playGames() {
   console.log('\nFull playtests');
-  const careful = await games('hider', 20, 1);
+  // all at once: inArena shares out the processor
+  const [careful, camper, ghost, skilled, idle, escaped] = await Promise.all([
+    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 24, 6), games('idle', 8, 2),
+    escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 20),
+  ]);
+  const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
+  skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
-  const camper = await games('camper', 12, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
   expect('...and wins', wins(camper), 0, 0);
-  const field = (await games('ghost', 12, 2)).map(({ days }) => days.at(-1).alive);
-  expect('"games resolve too quickly": tributes left after two days', field.reduce((a, b) => a + b) / field.length, 4, 12);
-  const skilled = await games('tactician', 24, 6);
+  expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 4, 12);
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
-  const hurt = skilled.reduce((sum, { hurtBy }) => { Object.entries(hurtBy).forEach(([who, n]) => { sum[who] = (sum[who] || 0) + n; }); return sum; }, {});
-  expect('"everything is easy except the Career pack": their share of the harm done to that player', (hurt.careers || 0) / Object.values(hurt).reduce((a, b) => a + b), 0, 0.65);
-  expect('"they pick you off easily": running and hiding from a Career works', await escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 20), 0.6, 1);
-  const idle = await games('idle', 8, 2);
+  expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
+  expect('"they pick you off easily": running and hiding from a Career works', escaped, 0.6, 1);
   expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);
 }
 

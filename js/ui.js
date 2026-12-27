@@ -7,6 +7,9 @@ const UI = {
   muted: '#b9b2a0',
 };
 
+// Phaser redraws a text whenever its colour is set, even to the same one. This doesn't.
+function recolor(text, color) { if (text.style.color !== color) text.setColor(color); }
+
 function panel(scene, x, y, w, h, { alpha = 0.82, radius = 14, depth = 0 } = {}) {
   const g = scene.add.graphics().setDepth(depth);
   g.fillStyle(0x000000, 0.35).fillRoundedRect(x + 4, y + 6, w, h, radius);

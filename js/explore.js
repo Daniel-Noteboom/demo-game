@@ -7,6 +7,7 @@ const EXPLORE_COLS = Math.ceil(CFG.WORLD / CFG.EXPLORE_CELL);
 const ExploreMixin = {
   setupExploring(saved) {
     this.explored = saved ? Uint8Array.from(saved) : new Uint8Array(EXPLORE_COLS * EXPLORE_COLS);
+    this.exploreCount = 0; // goes up whenever the map changes
     this.exploredAt = null; // where the player last looked around
     if (!saved) this.lookAround({ x: CENTER, y: CENTER }, CFG.START_RADIUS + 100); // the clearing, from the plates
   },
@@ -24,7 +25,9 @@ const ExploreMixin = {
     for (let row = first(from.y); row <= last(from.y); row++) {
       for (let col = first(from.x); col <= last(from.x); col++) {
         const at = { x: (col + 0.5) * size, y: (row + 0.5) * size };
-        if (dist(at, from) <= range) this.explored[row * EXPLORE_COLS + col] = this.zones && this.hazardAt(at) ? CLOSED : SEEN;
+        if (dist(at, from) > range) continue;
+        const i = row * EXPLORE_COLS + col, state = this.zones && this.hazardAt(at) ? CLOSED : SEEN;
+        if (this.explored[i] !== state) { this.explored[i] = state; this.exploreCount += 1; }
       }
     }
   },

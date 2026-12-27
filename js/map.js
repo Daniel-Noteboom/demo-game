@@ -91,10 +91,9 @@ class ArenaMap extends Phaser.GameObjects.Container {
   }
 
   refresh() {
-    const { player, shelter, known, explored } = this.arena;
+    const { player, shelter, known, exploreCount } = this.arena;
     this.areas.clear();
-    const seen = explored.reduce((sum, state) => sum + state, 0); // only ever changes when the fog does
-    if (seen !== this.fogDrawn) { this.fogDrawn = seen; this.drawFog(); }
+    if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
     this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
     this.drawSpots();
     this.place(this.you, player);

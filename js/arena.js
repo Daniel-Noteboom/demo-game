@@ -1168,7 +1168,8 @@ class GameScene extends Phaser.Scene {
     const unseen = !ally && t.concealed && d > 100;
     t.alpha += ((unseen ? 0 : 1) - t.alpha) * 0.15;
     t.shadow.setAlpha(t.alpha);
-    t.label.setPosition(t.x, t.y - 30).setColor(ally ? '#9fd68a' : '#ffffff');
+    t.label.setPosition(t.x, t.y - 30);
+    recolor(t.label, ally ? '#9fd68a' : '#ffffff');
     t.label.alpha += ((ally || (d < CFG.NAME_RANGE && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
     if (t.winded && !unseen && now > (t.puffAt || 0)) { // out of breath
       t.puffAt = now + 420;
