@@ -1,4 +1,4 @@
-// The Games are a show. When the arena goes quiet the Gamemakers stir it up near whoever has hidden longest,
+// The Games are a show. When the arena goes quiet the Wardens stir it up near whoever has hidden longest,
 // sponsors send gifts to whoever puts on a good one, and late on there is a feast.
 // Mixed into GameScene.
 const ShowMixin = {
@@ -8,17 +8,17 @@ const ShowMixin = {
     this.packsReleased = saved ? saved.packsReleased : 0; // wolf packs, so far
     this.feast = saved ? saved.feast : null; // { at: clock, laid, over }
     this.gifts = []; // on their way down
-    this.tributes.forEach((t, i) => Object.assign(t, saved ? saved.tributes[i] : { favor: this.firstImpression(t), lull: 0 }));
+    this.contenders.forEach((t, i) => Object.assign(t, saved ? saved.contenders[i] : { favor: this.firstImpression(t), lull: 0 }));
   },
   showSnapshot() {
-    return { packsReleased: this.packsReleased, feast: this.feast, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
+    return { packsReleased: this.packsReleased, feast: this.feast, contenders: this.contenders.map(({ favor, lull }) => ({ favor, lull })) };
   },
 
   updateShow(dt) {
     this.updateGifts();
     if (this.isOpening()) return;
     this.quiet += dt;
-    this.aliveTributes().forEach((t) => { t.lull += dt; });
+    this.aliveContenders().forEach((t) => { t.lull += dt; });
     this.updateFeast();
     if (this.time.now < this.showCheckAt) return;
     this.showCheckAt = this.time.now + 500;
@@ -26,7 +26,7 @@ const ShowMixin = {
     this.stirThingsUp();
   },
 
-  // ----- the Gamemakers -----
+  // ----- the Wardens -----
   // Late in the day they leave things be, so you know where it's safe to sleep.
   stirThingsUp() {
     const share = this.elapsed / CFG.DAY_SECONDS, dawn = (this.day - 1) * CFG.DAY_SECONDS;
@@ -42,7 +42,7 @@ const ShowMixin = {
     this.quiet = 0;
   },
   // Whoever has gone longest without a fight, or anything else worth watching.
-  dullest() { return this.aliveTributes().reduce((a, b) => (b.lull > a.lull ? b : a)); },
+  dullest() { return this.aliveContenders().reduce((a, b) => (b.lull > a.lull ? b : a)); },
   releaseWolves(target) {
     const spots = Array.from({ length: 16 }, (_, i) => ({ x: target.x + Math.cos((i * Math.PI) / 8) * CFG.WOLVES_FROM, y: target.y + Math.sin((i * Math.PI) / 8) * CFG.WOLVES_FROM }));
     const open = spots.filter((at) => Math.min(at.x, at.y) > 60 && Math.max(at.x, at.y) < CFG.WORLD - 60 && !this.inPond(at.x, at.y, 1.4) && !this.doomedAt(at) && !this.trees.some((tr) => dist(tr, at) < 45));
@@ -55,14 +55,14 @@ const ShowMixin = {
     this.packsReleased += 1;
     if (dist(from, this.player) > CFG.GIFT_CHIME) return;
     SFX.howl();
-    this.log('Howls, all at once. The Gamemakers have let something loose.');
+    this.log('Howls, all at once. The Wardens have let something loose.');
   },
 
   // ----- the crowd -----
   // A good training score is a head start.
   firstImpression(t) { return (t.info.score - 4) * CFG.FAVOR_PER_POINT; },
   giftPrice() { return CFG.GIFT_PRICE + CFG.GIFT_PRICE_RISE * (this.day - 1); },
-  // Something bold: sponsors like it, and the Gamemakers look elsewhere.
+  // Something bold: sponsors like it, and the Wardens look elsewhere.
   pleaseCrowd(t, amount) {
     const before = t.favor, price = this.giftPrice();
     t.lull = 0;
@@ -78,7 +78,7 @@ const ShowMixin = {
     return loved && !t.weapon ? 'knife' : null;
   },
   sendGifts() {
-    for (const t of this.aliveTributes()) {
+    for (const t of this.aliveContenders()) {
       const kind = t.favor >= this.giftPrice() && t.giftDay !== this.day && !this.hazardAt(t) && this.needOf(t);
       if (kind) this.sendGift(t, kind);
     }
@@ -88,7 +88,7 @@ const ShowMixin = {
     to.favor -= this.giftPrice();
     to.giftDay = this.day;
     this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0, sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) });
-    if (to.isPlayer) this.log('A chime above you. Something silver is drifting down.');
+    if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
     else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');
   },
   // It chimes all the way down, so whoever is near comes to look. First there gets it.
@@ -117,17 +117,17 @@ const ShowMixin = {
   },
 
   // ----- the feast -----
-  // Once, when few are left: something each of them needs, at the Cornucopia, and time enough to get there.
+  // Once, when few are left: something each of them needs, at the Stockpile, and time enough to get there.
   updateFeast() {
-    const f = this.feast, now = this.clock(), left = this.aliveTributes();
+    const f = this.feast, now = this.clock(), left = this.aliveContenders();
     if (!f) {
       if (left.length > CFG.FEAST_AT || left.length < 3 || this.elapsed < 6 || this.elapsed > CFG.DAY_SECONDS * CFG.FEAST_BEFORE) return;
       this.feast = { at: now + CFG.FEAST_NOTICE, laid: false, over: false };
       this.quiet = 0;
       left.forEach((t) => { t.feasting = !t.isPlayer && this.willFeast(t); });
       SFX.fanfare();
-      this.announce('A feast', `At the Cornucopia, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
-      this.log(`A voice fills the sky: a feast, at the Cornucopia, in ${CFG.FEAST_NOTICE} seconds.`);
+      this.announce('A feast', `At the Stockpile, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
+      this.log(`A voice fills the sky: a feast, at the Stockpile, in ${CFG.FEAST_NOTICE} seconds.`);
     } else if (!f.laid && now >= f.at) this.layFeast();
     else if (f.laid && !f.over && now >= f.at + CFG.FEAST_LASTS) { f.over = true; left.forEach((t) => { t.feasting = false; }); }
   },
@@ -137,14 +137,14 @@ const ShowMixin = {
     return t.hp > 60 && this.rnd.frac() < 0.35;
   },
   layFeast() {
-    const needs = this.aliveTributes().map((t) => this.needOf(t) || (t.hunger < t.thirst ? 'cooked' : 'water')), table = [...needs, ...CFG.FEAST_TABLE], turn = this.rnd.realInRange(0, Math.PI * 2);
+    const needs = this.aliveContenders().map((t) => this.needOf(t) || (t.hunger < t.thirst ? 'cooked' : 'water')), table = [...needs, ...CFG.FEAST_TABLE], turn = this.rnd.realInRange(0, Math.PI * 2);
     table.forEach((kind, i) => {
       const a = turn + (Math.PI * 2 * i) / table.length, r = i % 2 ? 100 : 130;
       this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
     });
     this.feast.laid = true;
     this.quiet = 0;
-    if (dist(this.player, { x: CENTER, y: CENTER }) < CFG.GIFT_CHIME) this.log('The feast is laid out around the Cornucopia.');
+    if (dist(this.player, { x: CENTER, y: CENTER }) < CFG.GIFT_CHIME) this.log('The feast is laid out around the Stockpile.');
   },
   // They wait out of sight of each other until it's laid, run in for something, and get out. False once they've had their fill.
   thinkFeast(t) {

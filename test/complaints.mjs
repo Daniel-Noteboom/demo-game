@@ -22,7 +22,7 @@ const RULES = {
     p.body.reset(far.x, far.y); run(0.1); ok(s.hasSeen(far), 'known once visited');
   },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
-  'every real weapon starts at the Cornucopia, and nowhere else'() {
+  'every real weapon starts at the Stockpile, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
     ok(real.every((i) => Math.hypot(i.x - CENTER, i.y - CENTER) < 200), 'all at the centre');
     away(); s.items.slice().forEach((i) => s.removeItem(i)); p.body.reset(s.cache.x, s.cache.y + 40); p.setPosition(s.cache.x, s.cache.y + 40); s.startCache(); run(CFG.CACHE_SECONDS + 0.2);
@@ -65,9 +65,9 @@ const RULES = {
     away(); const t = rival('Dax'); s.placeSnare(p.x, p.y, [], t); run(0.1); ok(s.isHeld(p), 'their snare holds you'); keys.D.isDown = true; const { x } = p; run(0.5); ok(Math.abs(p.x - x) < 3, 'in place');
     keys.Q._justDown = true; run(0.05); ok(!p.up && !p.action, 'no climbing out of it'); p.info.talent = 'healing'; equal(s.bindSeconds(p), CFG.BIND_SECONDS / 2, 'binding'); p.info.talent = 'fire'; keys.D.isDown = false; run(5); s.lightFire(s.ahead()); run(8); ok(!s.fire.smoking, 'no smoke after 8 seconds'); equal(s.burn(rival('Cole')), 0.5, 'rivals too');
   },
-  'a high score draws the Careers, and a gift'() {
+  'a high score draws the Vanguard, and a gift'() {
     away(); const t = rival('Rowan'), other = rival('Pia'); place(t, 100, 0); place(other, 175, 0); p.info.score = 4; equal(s.prey(t, [p, other]), other, 'the nearer one'); place(other, 230, 0); p.info.score = 10; equal(s.prey(t, [p, other]), p, 'the high scorer');
-    p.favor = s.firstImpression(p); p.thirst = 30; s.aliveTributes().forEach((o) => { if (o !== p) o.favor = 0; }); run(CFG.GIFT_FALL + 1); ok(s.items.some((i) => i.kind === 'water' && Math.hypot(i.x - p.x, i.y - p.y) < 250), 'a gift, and what you need');
+    p.favor = s.firstImpression(p); p.thirst = 30; s.aliveContenders().forEach((o) => { if (o !== p) o.favor = 0; }); run(CFG.GIFT_FALL + 1); ok(s.items.some((i) => i.kind === 'water' && Math.hypot(i.x - p.x, i.y - p.y) < 250), 'a gift, and what you need');
   },
   // ----- "No-one else is teaming up besides career pack" -----
   'your partner from home never strikes first, and joins you freely'() {
@@ -76,15 +76,15 @@ const RULES = {
     place(t, 60, 0); const { hunger } = p; keys.T.isDown = true; for (let i = 0; i < 120 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact'); ok(p.hunger > hunger - 5, 'at no cost');
   },
   'others team up too, and it does not last'() {
-    const bands = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)); equal(bands.length, CFG.BANDS, 'bands'); ok(bands.every((b) => b.length === 2 || b.length === 3) && bands.some((b) => b.length === 3), 'pairs and threes');
-    const [a, b] = bands[0]; ok(s.packmates(a, b), 'on one side'); equal(s.membersOf('careers').length, 6, 'Careers');
-    away(); const two = s.membersOf('careers').slice(0, 2), keep = [p, a, b, ...two]; p.body.reset(CENTER, CENTER + 480); two.forEach((t, i) => t.body.reset(400 + i * 60, 400));
-    while (s.aliveTributes().length > CFG.CAREERS_UNTIL) s.kill(s.aliveTributes().find((t) => !keep.includes(t)), 'x'); ok(!s.packmates(...two), 'the Careers split at 8'); equal(two[0].aggro, two[1], 'the first to strike');
-    while (s.aliveTributes().length > CFG.BANDS_UNTIL - 1) s.kill(s.aliveTributes().find((t) => !keep.includes(t)) || two[1], 'x'); ok(!s.packmates(a, b), 'and so do the others');
+    const bands = Object.keys(s.packs).filter((name) => name !== 'vanguard').map((name) => s.membersOf(name)); equal(bands.length, CFG.BANDS, 'bands'); ok(bands.every((b) => b.length === 2 || b.length === 3) && bands.some((b) => b.length === 3), 'pairs and threes');
+    const [a, b] = bands[0]; ok(s.packmates(a, b), 'on one side'); equal(s.membersOf('vanguard').length, 6, 'The Vanguard');
+    away(); const two = s.membersOf('vanguard').slice(0, 2), keep = [p, a, b, ...two]; p.body.reset(CENTER, CENTER + 480); two.forEach((t, i) => t.body.reset(400 + i * 60, 400));
+    while (s.aliveContenders().length > CFG.VANGUARD_UNTIL) s.kill(s.aliveContenders().find((t) => !keep.includes(t)), 'x'); ok(!s.packmates(...two), 'the Vanguard split at 8'); equal(two[0].aggro, two[1], 'the first to strike');
+    while (s.aliveContenders().length > CFG.BANDS_UNTIL - 1) s.kill(s.aliveContenders().find((t) => !keep.includes(t)) || two[1], 'x'); ok(!s.packmates(a, b), 'and so do the others');
   },
   // ----- "rivals are too simple" -----
   'rivals carry supplies, make camp and sleep, and can be robbed'() {
-    away(); const t = s.tributes.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));
+    away(); const t = s.contenders.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: ['food', 'bandage'], weapon: 'axe', arrows: 0, thinkAt: 0 }); run(12);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
     s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && t.bag.length === 0, 'the rest too'); ok(t.asleep, 'still asleep');
@@ -92,7 +92,7 @@ const RULES = {
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
   'someone on watch wakes the others'() {
-    const [a, b] = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)).find(([x]) => x.info.type === 'hider'); away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7;
+    const [a, b] = Object.keys(s.packs).filter((name) => name !== 'vanguard').map((name) => s.membersOf(name)).find(([x]) => x.info.type === 'hider'); away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7;
     const spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.inPond(o.x, o.y, 2.5)), camp = s.pitchCamp(a, { x: spot.x + 60, y: spot.y }); camp.by.push(b); [a, b].forEach((t) => { t.body.reset(camp.x, camp.y); t.setPosition(camp.x, camp.y); t.thinkAt = 0; }); run(1.5);
     const sleeper = [a, b].find((t) => t.asleep), watch = [a, b].find((t) => !t.asleep); ok(sleeper && watch, 'one sleeps, one watches');
     const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(4); ok(!sleeper.asleep, 'roused');
@@ -100,11 +100,11 @@ const RULES = {
   // ----- "night should be more than a screen" -----
   'you can stay up for a minute of dark, and it costs you'() {
     away(); const night = () => { s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); equal(s.result, 'nightfall', 'the choice comes'); };
-    s.aliveAnimals().forEach((a) => { a.def = { ...a.def, sight: 0, duskSight: 0 }; }); s.aliveTributes().forEach((t) => { if (t !== p) t.asleep = true; });
+    s.aliveAnimals().forEach((a) => { a.def = { ...a.def, sight: 0, duskSight: 0 }; }); s.aliveContenders().forEach((t) => { if (t !== p) t.asleep = true; });
     night(); p.hp = 90; s.stayAwake(); run(10); ok(s.isNight() && !s.over, 'still playing'); ok(p.hp < 88 && p.hp > 80, `the cold wears you down: ${p.hp}`);
     const t = rival('Sable'); p.concealed = p.hidden = false; t.setPosition(p.x + 200, p.y).setRotation(Math.PI); ok(s.spotRange(t, p) < 200, 'they see less'); s.lightFire({ x: p.x + 20, y: p.y }); ok(s.spotRange(t, p) > 300, 'unless you stand by a fire'); ok(s.isWarm(p), 'which keeps you warm'); s.stampOutFire(); place(t, -900, -900);
     run(CFG.NIGHT_SECONDS); equal(s.day, 2, 'the day after'); ok(!s.over && p.tired, 'you are tired'); const { day } = s;
-    s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); s.aliveTributes().forEach((o) => { if (o !== p) o.asleep = true; }); s.aliveAnimals().forEach((a) => a.body.reset(60, 60)); s.stayAwake(); s.trySleep(); ok(s.day === day + 1 && !p.tired, 'sleep fixes it');
+    s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); s.aliveContenders().forEach((o) => { if (o !== p) o.asleep = true; }); s.aliveAnimals().forEach((a) => a.body.reset(60, 60)); s.stayAwake(); s.trySleep(); ok(s.day === day + 1 && !p.tired, 'sleep fixes it');
   },
   'you cannot sleep with a hunter close by'() {
     away(); const t = rival('Sable'); s.aliveAnimals().forEach((a) => a.setPosition(60, 60)); equal(s.sleepTrouble(), null, 'quiet'); t.setPosition(p.x + 180, p.y); ok(s.sleepTrouble(), 'a hunter in the open'); p.sheltered = true; equal(s.sleepTrouble(), null, 'your shelter hides you'); t.asleep = true; p.sheltered = false; equal(s.sleepTrouble(), null, 'sleeping hunters are no trouble');
@@ -112,9 +112,9 @@ const RULES = {
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
-    ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Careers');
+    ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Vanguard');
     away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(t.label.alpha > 0.5, 'a name up close');
-    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.tributes.find((o) => s.approachable(o)); place(quiet, 250, 0); equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), `unless firelight shows them ${[quiet.info.name, quiet.concealed, s.isLit(quiet), s.approachable(quiet), s.fires().length, s.talkHeld]}`);
+    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.contenders.find((o) => s.approachable(o)); place(quiet, 250, 0); equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), `unless firelight shows them ${[quiet.info.name, quiet.concealed, s.isLit(quiet), s.approachable(quiet), s.fires().length, s.talkHeld]}`);
   },
   'a closing zone is never announced, but you can notice it'() {
     const z = s.zones[0]; s.day = 2; s.elapsed = 60; z.at = s.clock() + 60; const middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);
@@ -129,13 +129,13 @@ const RULES = {
     ok(CFG.PLAYER_SPEED * 0.5 > (z.rim - z.inner) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 'you can outwalk it');
   },
   'the cannon says that someone died, not who or where'() {
-    const t = rival('Juno'), hud = game.scene.getScene('hud'), i = ALL_TRIBUTES.indexOf(t.info);
+    const t = rival('Juno'), hud = game.scene.getScene('hud'), i = ALL_CONTENDERS.indexOf(t.info);
     s.kill(t, 'starved'); run(0.1); ok(!s.logLines.some((l) => /Juno|north|south|east|west/.test(l)), 'no name or direction'); ok(!hud.heads[i].crossed, 'not crossed off yet');
     away(); s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); s.nextDay(); run(0.1); ok(hud.heads[i].crossed, 'crossed off by morning');
   },
   // ----- "There is no opportunity to make allies" -----
   'you can sneak up on someone and win an ally'() {
-    away(); const t = s.tributes.find((o) => o.info.type === 'hider' && s.approachable(o) && !s.isPartner(o, p)); place(t, 90, 0); t.setRotation(Math.PI); Object.assign(t, { restUntil: 0, weapon: 'knife' }); keys.SHIFT.isDown = keys.T.isDown = true;
+    away(); const t = s.contenders.find((o) => o.info.type === 'hider' && s.approachable(o) && !s.isPartner(o, p)); place(t, 90, 0); t.setRotation(Math.PI); Object.assign(t, { restUntil: 0, weapon: 'knife' }); keys.SHIFT.isDown = keys.T.isDown = true;
     for (let i = 0; i < 200 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact');
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----
@@ -145,7 +145,7 @@ const RULES = {
     s.elapsed = CFG.DAY_SECONDS * 0.95; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 4');
     s.day = 5; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); s.feast = { at: s.clock() + 30, laid: false, over: false }; const shut = s.zones.filter((z) => z.at !== null).length; run(0.6); equal(s.zones.filter((z) => z.at !== null).length, shut + 1, 'closed on the day of the feast');
   },
-  'when nothing happens, the Gamemakers go after whoever hid longest'() {
+  'when nothing happens, the Wardens go after whoever hid longest'() {
     away(); s.elapsed = 100; const t = rival('Pia'), spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 1200 && !s.inPond(o.x, o.y, 2)); t.body.reset(spot.x + 50, spot.y); t.setPosition(spot.x + 50, spot.y); t.lull = 500;
     s.quiet = CFG.SHOW_QUIET - 5; run(1); ok(s.zones.every((z) => z.at === null), 'not yet'); const { frac } = s.rnd; s.quiet = CFG.SHOW_QUIET; s.rnd.frac = () => 1; run(0.6); s.rnd.frac = frac; ok(s.doomedAt(t), 'their ground closes'); ok(t.lull < 1 && s.quiet < 1, 'then they wait');
     const wolves = () => s.aliveAnimals().filter((a) => a.kind === 'wolf'), before = wolves().length; s.quiet = CFG.SHOW_QUIET; t.lull = 500; run(0.6); equal(wolves().length, before + 3, 'then wolves'); ok(wolves().slice(-3).every((a) => Math.hypot(a.x - t.x, a.y - t.y) < 700), 'near them');
@@ -157,7 +157,7 @@ const RULES = {
     ok(s.disturbances.some((d) => Math.hypot(d.x - gift.x, d.y - gift.y) < 1), 'and heard'); const o = rival('Mira'); o.favor = 80; o.thirst = 20; run(CFG.GIFT_FALL + 1); ok(o.gift || o.thirst > 25, 'rivals get them too');
   },
   'a feast draws them in once few are left'() {
-    away(); s.day = 3; s.elapsed = 20; s.quiet = -1e6; const keep = ['Rowan', 'Sable', 'Thorne', 'Pia', 'Mira', 'Cole', 'Marlo'].map(rival); s.aliveTributes().forEach((o) => { if (o !== p && !keep.includes(o)) s.kill(o, 'x', null, true); });
+    away(); s.day = 3; s.elapsed = 20; s.quiet = -1e6; const keep = ['Rowan', 'Sable', 'Thorne', 'Pia', 'Mira', 'Cole', 'Marlo'].map(rival); s.aliveContenders().forEach((o) => { if (o !== p && !keep.includes(o)) s.kill(o, 'x', null, true); });
     run(0.2); ok(s.feast && !s.feast.laid, 'announced'); ok(/feast/i.test(s.centerText + s.logLines.join()), 'to everyone'); ok(keep.filter((o) => o.feasting).length >= 3, 'several mean to go'); s.items.slice().forEach((i) => s.removeItem(i));
     s.elapsed += CFG.FEAST_NOTICE; run(0.1); ok(s.items.filter((i) => Math.hypot(i.x - CENTER, i.y - CENTER) < 200).length >= 14, 'a table worth the risk'); s.elapsed += CFG.FEAST_LASTS; run(0.1); ok(s.feast.over && !keep.some((o) => o.feasting), 'then it ends');
   },
@@ -173,7 +173,7 @@ const RULES = {
   'food is scarce'() {
     const lying = s.items.filter((i) => FOODS.includes(i.kind)).reduce((sum, i) => sum + CFG.FOOD_VALUE[i.kind], 0) + s.bushes.length * CFG.BERRIES_PER_BUSH * CFG.FOOD_VALUE.berries;
     const need = CFG.HUNGER_PER_MIN * (CFG.DAY_SECONDS / 60) + CFG.NIGHT_DRAIN;
-    ok(lying / (ALL_TRIBUTES.length * need) < 1.2, `all the food would feed everyone for ${(lying / (ALL_TRIBUTES.length * need)).toFixed(1)} days`);
+    ok(lying / (ALL_CONTENDERS.length * need) < 1.2, `all the food would feed everyone for ${(lying / (ALL_CONTENDERS.length * need)).toFixed(1)} days`);
   },
   // ----- "The day is too long, shorten to four minutes" -----
   'a day lasts four minutes'() { equal(CFG.DAY_SECONDS, 240, 'seconds'); },
@@ -193,6 +193,21 @@ const RULES = {
   // ----- "can run faster but get tired" -----
   'running is fast, tires you and leaves you winded'() {
     away(); p.body.reset(CENTER - 700, CENTER + 420); keys.SPACE.isDown = keys.D.isDown = true; run(1); ok(p.running && p.body.velocity.length() > CFG.PLAYER_SPEED * 0.65, 'running'); run(5); ok(p.winded, 'winded');
+  },
+  // ----- the end of it: "retries unlimited, but a true victory only with none", and a run that survives a reload -----
+  'a run is kept from dawn to dawn, and coming back mid-day is a retry'() {
+    away(); params.delete('autoplay'); localStorage.clear(); s.quiet = -1e6; p.info.talent = 'fire'; s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); p.sheltered = true; s.nextDay();
+    const kept = Run.load(); equal(kept.day, 2, 'saved at dawn'); p.info.talent = 'snares'; equal(Run.resume(kept).retries, 0, 'nothing lost at dawn'); equal(p.info.talent, 'fire', 'training kept'); s.elapsed = 11; run(0.1); equal(Run.resume(Run.load()).retries, 1, 'a second chance');
+    s.scene.restart(Run.resume(Run.load())); run(0.1); equal(s.day, 2, 'the same dawn'); equal(s.retries, 1, 'counted');
+    const again = () => { const { seed, snapshot, retries } = s; s.scene.restart({ seed, snapshot, retries: retries + 1 }); run(0.1); }; const t = s.contenders.find((o) => o.info.name === 'Rowan'); s.kill(t, 'x', s.player); s.story.gifts += 1; again(); equal(s.story.kills.length + s.story.gifts, 0, 'what a failed attempt did is forgotten');
+    Run.save(s); s.elapsed = 5; s.kill(s.player, 'x'); run(0.1); ok(Run.load().underway, 'an early death counts too');
+    localStorage.setItem(Run.KEYS.run, '{}'); equal(Run.load(), null, 'a broken save is no save');
+  },
+  'only a win without retries is a true victory, and it ends with your story'() {
+    away(); params.delete('autoplay'); localStorage.clear(); s.story.allies.push({ name: 'Mira', end: 'betrayed' }); const t = rival('Rowan'); place(t, 35, 0); t.hp = 1; s.damage(p, 80, t); s.damage(t, 50, p); run(0.1); const low = Math.round(s.story.low.hp); ok(low < 40, 'a close call');
+    s.aliveContenders().forEach((o) => { if (o !== p) s.kill(o, 'x', null, true); }); run(0.1); equal(s.result, 'victory', 'the end'); equal(Run.record().trueWins, 1, 'true'); equal(Run.load(), null, 'nothing left to continue');
+    Run.finish({ retries: 2 }); equal(Run.record().wins, 2, 'both count'); equal(Run.record().trueWins, 1, 'only one is true');
+    const said = interview(s.story, { day: 3, retries: 0, score: 7, region: 9 }).flat().join(' '); ['Rowan', 'Mira', 'day 1'].forEach((word) => ok(said.includes(word), `mentions ${word}`)); ok(interview(s.story, { day: 3, retries: 2, score: 7, region: 9 }).flat().join(' ').includes('2 times'), 'and the retries');
   },
 };
 
@@ -215,7 +230,7 @@ async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
   const [careful, camper, ghost, skilled, idle, percher, escaped] = await Promise.all([
-    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 24, 6), games('idle', 8, 2), games('percher', 12, 6),
+    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
@@ -224,11 +239,11 @@ async function playGames() {
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
   expect('...and wins', wins(camper), 0, 0);
-  expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 7, 15);
+  expect('"games resolve too quickly": contenders left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 7, 15);
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
   expect('...and sitting in a tree is no way round it: a climber who only comes down to eat and drink wins', wins(percher), 0, 0.25);
-  expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
-  expect('"they pick you off easily": running and hiding from a Career works', escaped, 0.6, 1);
+  expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.vanguard || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
+  expect('"they pick you off easily": running and hiding from one of them works', escaped, 0.6, 1);
   expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);
 }
 

@@ -1,16 +1,16 @@
-// Alliances: one pact at a time with a tribute outside the Career pack. Loyalty starts modest, drains faster
+// Alliances: one pact at a time with a contender outside the Vanguard. Loyalty starts modest, drains faster
 // as the field shrinks, and is earned back by sharing supplies and winning fights together. At zero they turn on you.
 // Mixed into GameScene, like the animals.
 const AllyMixin = {
   setupAllies(saved) {
-    this.pact = saved ? { ally: this.tributes[saved.ally], loyalty: saved.loyalty, warned: saved.warned } : null;
+    this.pact = saved ? { ally: this.contenders[saved.ally], loyalty: saved.loyalty, warned: saved.warned } : null;
     this.talkHeld = 0; // seconds T has been held; -1 once that hold has done its job
     this.spotAt = 0;
   },
   isAlly(t) { return !!this.pact && this.pact.ally === t; },
 
   // ----- making a pact -----
-  // Someone who might hear you out: not a Career, not wronged by you, not already attacking you. In the opening, only your partner.
+  // Someone who might hear you out: not in the Vanguard, not wronged by you, not already attacking you. In the opening, only your partner.
   approachable(t) {
     if (this.isOpening() && !this.isPartner(t, this.player)) return false;
     return t.alive && !t.isPlayer && !t.info.pack && !this.packOf(t) && !t.asleep && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
@@ -18,11 +18,11 @@ const AllyMixin = {
 
   // From the same region. Partners leave each other be until one draws blood or too few are left.
   isPartner(a, b) {
-    return a !== b && !a.isAnimal && !b.isAnimal && a.info.region === b.info.region && this.aliveTributes().length > CFG.PARTNER_UNTIL
+    return a !== b && !a.isAnimal && !b.isAnimal && a.info.region === b.info.region && this.aliveContenders().length > CFG.PARTNER_UNTIL
       && !(b.isPlayer && a.grudge) && !(a.isPlayer && b.grudge);
   },
 
-  // Come slowly (or having saved them) and a tribute hesitates for a few seconds instead of running or attacking.
+  // Come slowly (or having saved them) and a contender hesitates for a few seconds instead of running or attacking.
   hearsOut(t, near) {
     const p = this.player, now = this.time.now;
     const partner = this.isPartner(t, p);
@@ -39,7 +39,7 @@ const AllyMixin = {
   // Why they would say no, or null if they'd accept.
   refusal(t) {
     const name = t.info.name;
-    if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
+    if (this.aliveContenders().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
     if (this.isPartner(t, this.player)) return null;
     if (t.info.type === 'hunter' && this.rank(this.player) === 0) return `${name} looks at your empty hands. "Come back with a weapon."`;
     if (!t.owes && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
@@ -69,6 +69,7 @@ const AllyMixin = {
     this.breakCamp([t]);
     this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
     Object.assign(t, { owes: false, notice: {}, thinkAt: 0 });
+    this.story.allies.push({ name: t.info.name, end: null });
   },
 
   // T near a stranger: hold to offer a pact. T near your ally: tap to share supplies, hold to part ways.
@@ -76,15 +77,15 @@ const AllyMixin = {
   updateTalk(dt) {
     const p = this.player, down = this.keys.T.isDown, held = this.talkHeld;
     const ally = this.pact && this.pact.ally;
-    const who = ally || this.nearest(this.tributes.filter((t) => this.approachable(t)), p, CFG.TALK_RANGE);
+    const who = ally || this.nearest(this.contenders.filter((t) => this.approachable(t)), p, CFG.TALK_RANGE);
     if (held < 0) { // wait for the key to come up
       if (!down) this.talkHeld = 0;
       return null;
     }
     if (!who || dist(who, p) > CFG.TALK_RANGE) {
       this.talkHeld = 0;
-      const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed && this.isLit(t)), p, 300);
-      const band = !ally && !far && this.nearest(this.tributes.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t) && this.isLit(t)), p, 200);
+      const far = !ally && this.nearest(this.contenders.filter((t) => this.approachable(t) && !t.concealed && this.isLit(t)), p, 300);
+      const band = !ally && !far && this.nearest(this.contenders.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t) && this.isLit(t)), p, 200);
       if (band) return { text: 'They have each other, and want no one else' };
       return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your region. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }
@@ -101,6 +102,7 @@ const AllyMixin = {
     }
     if (done) {
       this.log(`You and ${name} part ways. They'll keep their distance for a while.`);
+      this.allyEnds('parted');
       this.endPact();
       return null;
     }
@@ -122,7 +124,7 @@ const AllyMixin = {
   // ----- keeping it -----
   addLoyalty(n) {
     const pact = this.pact;
-    pact.loyalty = clamp(pact.loyalty + n, 0, Math.min(100, CFG.LOYALTY_CAP * this.aliveTributes().length));
+    pact.loyalty = clamp(pact.loyalty + n, 0, Math.min(100, CFG.LOYALTY_CAP * this.aliveContenders().length));
     if (pact.loyalty >= CFG.LOYALTY_WARN) pact.warned = false;
   },
   loyaltyMood() {
@@ -133,9 +135,10 @@ const AllyMixin = {
   updatePact(dt) {
     if (!this.pact) return;
     const pact = this.pact, { ally } = pact, p = this.player, name = ally.info.name;
-    const field = this.aliveTributes().length;
+    const field = this.aliveContenders().length;
     if (field === 2) {
       this.log(`Only you and ${name} are left. The alliance is over.`);
+      this.allyEnds('last');
       this.endPact(CFG.LAST_TWO_TRUCE_MS);
       return;
     }
@@ -157,9 +160,11 @@ const AllyMixin = {
     ally.grudge = true;
     if (this.rank(ally) === 0 || this.outmatched(ally, p)) {
       this.log(`${ally.info.name} no longer trusts you, and slips away.`);
+      this.allyEnds('left');
       return;
     }
     this.log(`${ally.info.name} turns on you!`);
+    this.allyEnds('betrayed');
     ally.truceUntil = 0;
     this.provoke(ally, p);
   },
@@ -184,6 +189,7 @@ const AllyMixin = {
       Object.assign(ally, { weapon: loot, arrows: ally.arrows + p.arrows });
       Object.assign(p, { weapon: null, arrows: 0 });
     }
+    this.allyEnds('left');
     this.endPact(0);
     ally.grudge = true;
     const far = this.wildSpot();
@@ -205,6 +211,7 @@ const AllyMixin = {
     if (!this.pact) return;
     if (this.isAlly(t)) {
       this.log(`Your ally ${t.info.name} has fallen.`);
+      this.allyEnds(src && src.isPlayer ? 'killed' : 'died');
       this.pact = null;
     } else if (src && (src.isPlayer || this.isAlly(src))) this.addLoyalty(CFG.LOYALTY_KILL);
   },
@@ -215,7 +222,7 @@ const AllyMixin = {
     const p = this.player, now = this.time.now;
     if (t.aggro && (!t.aggro.alive || dist(t, t.aggro) > 400 || now > t.chaseUntil)) t.aggro = null;
     if (t.aggro) return t.aggro;
-    const onUs = [...this.aliveTributes(), ...this.aliveAnimals()]
+    const onUs = [...this.aliveContenders(), ...this.aliveAnimals()]
       .filter((o) => (o.target === p || o.target === t) && ['fight', 'chase', 'charge'].includes(o.mode));
     const close = this.nearest(onUs, t, 300);
     if (close) return close;
@@ -255,6 +262,6 @@ const AllyMixin = {
     const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
     if (!hunter) return;
     this.spotAt = now + 20000;
-    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
+    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'The Vanguard' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
   },
 };

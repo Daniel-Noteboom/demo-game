@@ -108,6 +108,7 @@ const WoundMixin = {
     }
     if (!bleed.bound && (!bleed.drop || dist(bleed.drop, t) > CFG.BLOOD_GAP)) bleed.drop = this.dropBlood(t);
     t.hp -= (bleed.bound ? CFG.SEEP_DPS : CFG.BLEED_DPS) * bleed.severity * dt;
+    t.hurtBy = 'bleeding';
     if (t.hp <= 0) this.kill(t, 'bled to death', bleed.by);
   },
 
@@ -128,7 +129,7 @@ const WoundMixin = {
     }
   },
   updateBlood() { this.clearBlood((d) => this.time.now - d.at > CFG.BLOOD_MS || this.blood.length > CFG.BLOOD_MAX); },
-  // the newest drop within r, from anyone or from one tribute
+  // the newest drop within r, from anyone or from one contender
   freshBlood(x, y, r, who = null) {
     return this.blood.findLast((d) => (!who || d.who === who) && Math.hypot(d.x - x, d.y - y) < r);
   },

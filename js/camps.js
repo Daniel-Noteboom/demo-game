@@ -4,7 +4,7 @@ const CampMixin = {
   setupCamps() {
     this.camps = []; // { x, y, by: [who built it], sprite, shadow, fire: { parts, lit, smoking } | null }
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-goods`]);
-    this.tributes.forEach((t) => { t.bag = t.info.type === 'hider' ? [rnd.pick(['bandage', 'snare', 'salve'])] : []; });
+    this.contenders.forEach((t) => { t.bag = t.info.type === 'hider' ? [rnd.pick(['bandage', 'snare', 'salve'])] : []; });
   },
 
   // ----- what they carry -----
@@ -37,7 +37,7 @@ const CampMixin = {
   atCamp(t) { return this.camps.some((c) => c.by.includes(t) && dist(c, t) < 40); },
   isCampTime(t) {
     const pack = this.packOf(t);
-    return this.elapsed > CFG.DAY_SECONDS * CFG.CAMP_FROM && !this.isFinale() && !(pack && pack.careers);
+    return this.elapsed > CFG.DAY_SECONDS * CFG.CAMP_FROM && !this.isFinale() && !(pack && pack.vanguard);
   },
   // The leader picks a tree and builds; the rest come along and lie down when it's up.
   thinkCamp(t) {
@@ -124,14 +124,14 @@ const CampMixin = {
   },
   campNight() {
     this.camps.slice().forEach((c) => this.removeCamp(c));
-    this.tributes.forEach((t) => { t.asleep = false; t.bag = t.bag.filter((kind) => kind !== 'meat'); }); // raw meat spoils
+    this.contenders.forEach((t) => { t.asleep = false; t.bag = t.bag.filter((kind) => kind !== 'meat'); }); // raw meat spoils
   },
 
   // ----- sleep -----
   // A sleeper sees nothing, but hears anyone who comes close without sneaking.
   hears(t, o) { return dist(t, o) < CFG.SLEEP_HEARING && o.body.velocity.length() > CFG.QUIET_SPEED; },
   wake(t) {
-    this.tributes.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
+    this.contenders.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },
   drawSleep(t) {
     const breath = t.asleep ? 1 + 0.035 * Math.sin(this.time.now / 520) : 1;
@@ -142,7 +142,7 @@ const CampMixin = {
   },
 
   // ----- you, at someone else's camp -----
-  sleeperInReach(p) { return this.nearest(this.tributes.filter((t) => t.alive && t.asleep && (t.bag.length || t.weapon)), p, 40); },
+  sleeperInReach(p) { return this.nearest(this.contenders.filter((t) => t.alive && t.asleep && (t.bag.length || t.weapon)), p, 40); },
   startRobbing(t) {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
       if (!t.asleep) return;
@@ -157,6 +157,7 @@ const CampMixin = {
       this.log(`You take ${loot.map((kind) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} doesn't stir.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
       Object.assign(t, { bag: [], weapon: null, arrows: 0 });
       this.pleaseCrowd(p, CFG.FAVOR.robbed);
+      this.story.robbed += 1;
     });
   },
   emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive)), p, 40); },

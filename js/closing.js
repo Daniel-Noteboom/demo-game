@@ -175,6 +175,7 @@ const ClosingMixin = {
     t.fumes = Math.max(0, t.fumes + (z && z.kind === 'poison' ? dt : -dt));
     if (!z) return;
     t.hp -= (z.kind === 'fire' ? CFG.FIRE_DPS * this.burn(t) : CFG.POISON_DPS + CFG.POISON_RAMP * t.fumes) * dt;
+    t.hurtBy = z.kind;
     if (t.hp <= 0) this.kill(t, HAZARDS[z.kind].cause);
   },
 

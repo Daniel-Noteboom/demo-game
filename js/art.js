@@ -41,7 +41,7 @@ function radial(ctx, x, y, r0, r1, stops, ox = 0, oy = 0) {
 
 // ---------- characters ----------
 // Seen from above, facing +x. pose.leg: -1..1 stride, pose.attack: 0..1, pose.weapon: a WEAPONS key
-function drawTribute(ctx, cx, cy, look, pose) {
+function drawContender(ctx, cx, cy, look, pose) {
   const { leg, attack } = pose;
   const weapon = pose.weapon || 'fists';
   ctx.save();
@@ -178,7 +178,7 @@ const WALK_FRAMES = 8, ATTACK_FRAMES = 4;
 const ATTACK_CURVE = [0.25, 0.75, 1, 0.45];
 const BOW_CURVE = [0.5, 1, 1, 0];
 
-function makeTributeSheets(scene, info) {
+function makeContenderSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
     const cols = WALK_FRAMES + ATTACK_FRAMES;
@@ -186,12 +186,12 @@ function makeTributeSheets(scene, info) {
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
       ctx.scale(RES, RES);
       for (let i = 0; i < WALK_FRAMES; i++) {
-        drawTribute(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
+        drawContender(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
         tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
       }
       for (let i = 0; i < ATTACK_FRAMES; i++) {
         const x = (WALK_FRAMES + i) * FRAME.W;
-        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
+        drawContender(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
         tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
       }
     });
@@ -478,38 +478,41 @@ function drawTallGrass(ctx, w, h, rnd) {
   }
 }
 
-function drawCornucopia(ctx) {
-  // A golden horn lying on its side, mouth facing left
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(44, 26);
-  ctx.bezierCurveTo(100, 14, 150, 18, 182, 44);
-  ctx.quadraticCurveTo(186, 50, 180, 54);
-  ctx.bezierCurveTo(150, 78, 104, 118, 44, 116);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(0, 20, 0, 118);
-  g.addColorStop(0, '#f6dd85'); g.addColorStop(0.35, '#d9a93a'); g.addColorStop(0.7, '#a8771c'); g.addColorStop(1, '#6e4c10');
-  ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = '#5a3d0c'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.clip();
-  // ribs
-  for (let i = 0; i < 6; i++) {
-    const t = i / 6;
-    const x = 64 + t * 110, ry = 46 * (1 - t * 0.85);
-    ctx.strokeStyle = 'rgba(90,60,10,0.5)'; ctx.lineWidth = 3;
-    ellipse(ctx, x, 70 - t * 24, 10 * (1 - t * 0.5), ry); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,240,180,0.35)'; ctx.lineWidth = 1.2;
-    ellipse(ctx, x - 3, 70 - t * 24, 10 * (1 - t * 0.5), ry); ctx.stroke();
+function drawStockpile(ctx) {
+  // Steel crates heaped around an open container, its doors facing left
+  const crate = (x, y, w, h, base) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; roundRect(ctx, x + 3, y + 4, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, css(base, 1, 0.3)); g.addColorStop(0.35, css(base)); g.addColorStop(1, css(base, 1, -0.4));
+    ctx.fillStyle = g; roundRect(ctx, x, y, w, h, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(10,14,18,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(12,16,20,0.55)'; [[x + 4, y + 4], [x + w - 7, y + 4], [x + 4, y + h - 7], [x + w - 7, y + h - 7]].forEach(([a, b]) => ctx.fillRect(a, b, 3, 3));
+  };
+  crate(126, 10, 42, 36, 0x6d7a4a);
+  crate(152, 40, 34, 46, 0x5b6a75);
+  // the container
+  const g = ctx.createLinearGradient(0, 28, 0, 112);
+  g.addColorStop(0, '#dfe6ea'); g.addColorStop(0.3, '#aab6be'); g.addColorStop(0.75, '#74828c'); g.addColorStop(1, '#4a565f');
+  ctx.fillStyle = g; roundRect(ctx, 38, 28, 116, 84, 5); ctx.fill();
+  ctx.strokeStyle = '#2b343b'; ctx.lineWidth = 2; ctx.stroke();
+  for (let x = 66; x < 150; x += 11) { // ribbed roof
+    ctx.strokeStyle = 'rgba(20,28,34,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 31); ctx.lineTo(x, 109); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 2.5, 31); ctx.lineTo(x - 2.5, 109); ctx.stroke();
   }
-  ctx.restore();
-  // mouth
-  ellipse(ctx, 44, 71, 22, 45);
-  ctx.fillStyle = radial(ctx, 48, 71, 2, 44, [[0, '#120c04'], [0.7, '#2b1d07'], [1, '#5a3d0c']]);
-  ctx.fill();
-  ctx.strokeStyle = '#f2d377'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = '#7a5410'; ctx.lineWidth = 1; ellipse(ctx, 44, 71, 24.5, 47.5); ctx.stroke();
-  // supplies spilling out of the mouth
-  [['#7a5530', 30, 52], ['#2e6fb5', 26, 82], ['#8a6a3a', 36, 96], ['#5d3b1c', 22, 66]].forEach(([c, x, y]) => {
+  ctx.fillStyle = '#c9a54a'; ctx.fillRect(98, 60, 40, 20); // the Games' seal
+  ctx.fillStyle = '#5a3d0c'; ctx.beginPath(); ctx.moveTo(118, 63); ctx.lineTo(127, 77); ctx.lineTo(109, 77); ctx.closePath(); ctx.fill();
+  // the open end, and its doors
+  ctx.fillStyle = radial(ctx, 52, 70, 2, 42, [[0, '#07090b'], [1, '#1d252b']]); roundRect(ctx, 36, 33, 24, 74, 3); ctx.fill();
+  ctx.strokeStyle = '#c3ccd2'; ctx.lineWidth = 2; ctx.stroke();
+  [[36, 33, 14, 14], [36, 107, 14, 126]].forEach(([x0, y0, x1, y1]) => {
+    ctx.strokeStyle = '#2b343b'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = '#9aa7b0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  });
+  crate(74, 100, 46, 32, 0x7a5a34);
+  crate(122, 92, 34, 38, 0x6d7a4a);
+  // supplies spilling out
+  [['#7a5530', 30, 52], ['#2e6fb5', 26, 82], ['#8a6a3a', 38, 96], ['#5d3b1c', 22, 66], ['#c9a54a', 40, 62]].forEach(([c, x, y]) => {
     ctx.fillStyle = c; roundRect(ctx, x - 6, y - 5, 12, 10, 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.stroke();
   });
@@ -531,7 +534,7 @@ function generateGround(arena) {
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     paintBiomes(ctx, arena, rnd);
-    // trampled earth around the Cornucopia
+    // trampled earth around the Stockpile
     ctx.fillStyle = radial(ctx, CENTER, CENTER, 0, 380, [[0, 'rgba(146,118,76,0.95)'], [0.55, 'rgba(128,104,66,0.7)'], [1, 'rgba(110,92,58,0)']]);
     ctx.fillRect(CENTER - 380, CENTER - 380, 760, 760);
     for (let i = 0; i < 40; i++) {
@@ -603,7 +606,7 @@ function generateGround(arena) {
 function generateArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['art']);
 
-  ALL_TRIBUTES.forEach((info) => makeTributeSheets(scene, info));
+  ALL_CONTENDERS.forEach((info) => makeContenderSheets(scene, info));
 
   canvasTex(scene, 'shadow', 40, 24, (ctx) => {
     ctx.save(); ctx.translate(20, 12); ctx.scale(1, 0.6);
@@ -627,8 +630,8 @@ function generateArt(scene) {
   canvasTex(scene, 'bush', 44, 44, (ctx) => drawBush(ctx, 22, 22, true, new Phaser.Math.RandomDataGenerator(['bush'])));
   canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, false, new Phaser.Math.RandomDataGenerator(['bush'])));
   for (let i = 0; i < 3; i++) canvasTex(scene, `grass${i}`, 128, 116, (ctx) => drawTallGrass(ctx, 128, 116, new Phaser.Math.RandomDataGenerator([`grass${i}`])));
-  canvasTex(scene, 'cornucopia', 196, 140, drawCornucopia);
-  canvasTex(scene, 'cornShadow', 200, 120, (ctx) => {
+  canvasTex(scene, 'stockpile', 196, 140, drawStockpile);
+  canvasTex(scene, 'stockShadow', 200, 120, (ctx) => {
     ctx.save(); ctx.translate(100, 60); ctx.scale(1, 0.55);
     circle(ctx, 0, 0, 96);
     ctx.fillStyle = radial(ctx, 0, 0, 30, 96, [[0, 'rgba(0,0,0,0.4)'], [1, 'rgba(0,0,0,0)']]);
@@ -794,6 +797,7 @@ function generateArt(scene) {
   });
 
   // Title / menu backdrop: a meadow with trees
+  canvasTex(scene, 'host_portrait', 96, 96, (ctx) => drawPortrait(ctx, 48, 48, 46, HOST.look));
   canvasTex(scene, 'menuBg', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
     const mr = new Phaser.Math.RandomDataGenerator(['menu']);
     ctx.fillStyle = '#3f5f2b'; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
