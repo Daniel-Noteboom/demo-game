@@ -1,6 +1,6 @@
 // Every complaint Daniel has raised about the game, as a check that it hasn't come back.
 //   node test/complaints.mjs           everything
-//   node test/complaints.mjs rules     only the quick scripted scenes
+//   node test/complaints.mjs rules     only the quick scripted scenes; add part of a name to run just those
 //   node test/complaints.mjs games     only the full playtests, which take several minutes
 // Where a later decision reversed an earlier fix, the check follows the decision.
 import { close } from './arena-page.mjs';
@@ -158,7 +158,7 @@ const RULES = {
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: Pack.load(['food', 'bandage']), weapon: 'axe', arrows: 0, thinkAt: 0 }); for (let i = 0; i < 50 && !t.asleep; i++) run(1);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
     s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && !t.bag.slots.some(Boolean), 'the rest too'); ok(t.asleep, 'still asleep');
-    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
+    t.ears = 3; place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
   // ----- "other players aren't using all the mechanics, like making a shelter" -----
@@ -355,7 +355,7 @@ async function playGames() {
 }
 
 const only = process.argv[2];
-if (only !== 'games') missed += await runChecks(RULES);
+if (only !== 'games') missed += await runChecks(RULES, process.argv[3]);
 if (only !== 'rules') await playGames();
 await close();
 process.exitCode = missed ? 1 : process.exitCode;

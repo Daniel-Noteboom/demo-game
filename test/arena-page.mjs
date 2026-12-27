@@ -14,6 +14,7 @@ const server = http.createServer(async (req, res) => {
   catch { res.statusCode = 404; res.end(); }
 }).listen(0);
 await new Promise((r) => server.once('listening', r));
+const browsers = [];
 
 // A page playing the given seed, past the title and countdown, and the errors it has thrown so far.
 export async function openArena(seed) {
@@ -23,10 +24,12 @@ export async function openArena(seed) {
   page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}`);
   page.on('close', () => browser.close());
+  browsers.push(browser);
   await page.waitForFunction(() => window.__arena && window.__arena.keys);
   return { page, errors };
 }
 
 export async function close() {
+  await Promise.all(browsers.map((browser) => browser.close()));
   server.close();
 }
