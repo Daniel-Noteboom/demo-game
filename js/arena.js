@@ -1075,7 +1075,7 @@ class GameScene extends Phaser.Scene {
         t.stuckCheckAt = now + 600;
       }
       if (now < t.detourUntil) ang += t.detourAngle;
-      else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang);
+      else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, Math.hypot(tx - t.x, ty - t.y)));
       ang = this.skirtHazard(t, ang);
       if (want) {
         const s = speed * this.moveScale(t);
@@ -1132,24 +1132,29 @@ class GameScene extends Phaser.Scene {
     return [...at(side, 60), speed * 0.7];
   }
 
-  // Bend the path around ponds and tree trunks.
-  steerClear(t, ang) {
+  // Bend the path around ponds, trees and rocks, no farther ahead than `reach`.
+  // `steerSide` remembers which way they went round, so they don't dither in front of something.
+  steerClear(t, ang, reach = 50) {
     const px = t.x + Math.cos(ang) * 45, py = t.y + Math.sin(ang) * 45;
     const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
     if (pond) {
       const out = Math.atan2(t.y - pond.y, t.x - pond.x);
       if (this.pondValue(pond, t.x, t.y) < 1) return out; // fell in: climb out
-      const turn = Phaser.Math.Angle.Wrap(ang - out) >= 0 ? 1 : -1;
-      return out + turn * 1.45;
+      const off = Phaser.Math.Angle.Wrap(ang - out);
+      if (!t.steerSide || Math.abs(off) < 2.4) t.steerSide = off >= 0 ? 1 : -1; // straight across, either way will do
+      return out + t.steerSide * 1.45;
     }
-    for (const tr of this.trees) {
-      const dx = tr.x - t.x, dy = tr.y - t.y;
-      const along = dx * Math.cos(ang) + dy * Math.sin(ang);
-      if (along < 0 || along > 50) continue;
-      const across = -dx * Math.sin(ang) + dy * Math.cos(ang);
-      if (Math.abs(across) < 24) return ang + (across > 0 ? -0.8 : 0.8);
-    }
-    return ang;
+    const near = this.trees.filter((tr) => dist(tr, t) < 60);
+    const clear = (a) => near.every((tr) => {
+      const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);
+      return along < 0 || along > reach || Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) >= 24;
+    });
+    if (clear(ang)) return ang;
+    const side = t.steerSide || 1;
+    const turn = [0.4, 0.8, 1.2, 1.6, 2].flatMap((off) => [off * side, -off * side]).find((off) => clear(ang + off));
+    if (!turn) return ang;
+    t.steerSide = Math.sign(turn);
+    return ang + turn;
   }
 
   // Alert rivals may sidestep an arrow they can see coming.
