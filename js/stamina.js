@@ -60,7 +60,7 @@ const StaminaMixin = {
     const seen = t.lastSeen[foe.index];
     // the cover you ran into doesn't count as next, even if they last saw you a step outside it
     const next = this.nearest(this.coverSpots().filter((s) => dist(s, seen) > s.r + 65 && !this.doomedAt(s)), seen);
-    const covered = this.tributes.some((o) => o !== t && o.alive && o.lost === foe && this.packmates(o, t));
+    const covered = this.contenders.some((o) => o !== t && o.alive && o.lost === foe && this.packmates(o, t));
     t.lost = foe;
     t.lookedAt = 0;
     t.searchSpots = [{ ...seen }, next && this.standIn(next)].filter(Boolean).slice(covered ? -1 : 0);

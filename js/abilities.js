@@ -1,4 +1,4 @@
-// What each tribute is good at: strength, speed and stealth from 1 to 5 (3 is ordinary), one skill, and a training score.
+// What each contender is good at: strength, speed and stealth from 1 to 5 (3 is ordinary), one skill, and a training score.
 // You choose yours in training (js/training.js); everyone else's are in the roster. The same rules bind you and every rival.
 // Mixed into GameScene.
 const AbilityMixin = {
@@ -15,7 +15,7 @@ const AbilityMixin = {
   burn(t) { return this.knows(t, 'fire') ? 0.5 : 1; },
 
   // ----- the score -----
-  // Whom a hunter goes for: the nearest, but Careers would rather have someone who scored well.
+  // Whom a hunter goes for: the nearest, but the Vanguard would rather have someone who scored well.
   prey(t, seen) {
     if (!t.info.pack || this.isOpening()) return this.nearest(seen, t);
     const worth = (o) => dist(t, o) * (1.35 - o.info.score * 0.05);

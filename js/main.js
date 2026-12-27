@@ -23,5 +23,5 @@ window.game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   disableContextMenu: true,
-  scene: [BootScene, TitleScene, TrainingScene, GameScene, HudScene, PauseScene, HowToScene, DayEndScene],
+  scene: [BootScene, TitleScene, TrainingScene, GameScene, HudScene, PauseScene, HowToScene, DayEndScene, InterviewScene],
 });

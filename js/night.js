@@ -16,7 +16,7 @@ const NightMixin = {
     const p = this.player, range = p.sheltered || p.up ? CFG.SLEEP_SAFE.hidden : this.inCave(p) || p.hidden ? CFG.SLEEP_SAFE.cover : CFG.SLEEP_SAFE.open;
     const lit = this.fire && !this.fire.hidden && dist(p, this.fire) < CFG.FIRE_WARMTH ? CFG.SLEEP_SAFE.lit : 0;
     const awake = (t) => !t.isPlayer && !t.asleep && !this.isAlly(t) && !this.isPartner(t, p) && (t.info.type === 'hunter' || t.target === p);
-    if (this.nearest(this.aliveTributes().filter(awake), p, Math.max(range, lit))) return 'Someone is moving about, close by. You don\'t dare sleep.';
+    if (this.nearest(this.aliveContenders().filter(awake), p, Math.max(range, lit))) return 'Someone is moving about, close by. You don\'t dare sleep.';
     const wolves = !lit && this.aliveAnimals().filter((a) => a.kind === 'wolf');
     if (wolves && this.nearest(wolves, p, range * 0.7)) return 'Wolves are close. You don\'t dare sleep.';
     return null;
@@ -59,10 +59,12 @@ const NightMixin = {
     const p = this.player;
     if (this.isFreezing(p)) {
       p.hp -= ((p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) / CFG.NIGHT_SECONDS) * dt;
+      p.hurtBy = 'cold';
       if (p.hp <= 0) return this.kill(p, 'froze in the night');
     }
     if (this.nightLeft() > 0) return;
     p.tired = true;
+    this.story.nights += 1;
     this.dawn();
     this.log('You saw the whole night through. You will tire sooner today.');
   },
@@ -72,11 +74,11 @@ const NightMixin = {
     this.nextDay();
   },
 
-  // ----- the Careers at night -----
+  // ----- the Vanguard at night -----
   // Half of them hunt by torchlight. The rest sleep by the fire, with one on watch.
-  careersSleep(t) {
+  vanguardSleep(t) {
     const pack = this.packOf(t);
-    if (!this.isNight() || !pack || !pack.careers || this.isFinale()) return false;
+    if (!this.isNight() || !pack || !pack.vanguard || this.isFinale()) return false;
     const members = this.membersOf(t.pack), home = members.slice(Math.ceil(members.length / 2)), i = home.indexOf(t);
     if (i < 0) return false;
     this.setMode(t, 'camp', null, { x: PACK_CAMP.x + [-44, 44, 0][i % 3], y: PACK_CAMP.y + [10, 14, 46][i % 3] });
@@ -89,7 +91,7 @@ const NightMixin = {
   // Every light on screen: { x, y, r } in world px.
   lightSources() {
     const p = this.player;
-    const torches = this.aliveTributes().filter((t) => !t.isPlayer && this.packOf(t) && t.info.pack && t.mode !== 'camp');
+    const torches = this.aliveContenders().filter((t) => !t.isPlayer && this.packOf(t) && t.info.pack && t.mode !== 'camp');
     return [{ x: p.x, y: p.y, r: CFG.NIGHT_SEE }, ...this.fires().map(({ x, y }) => ({ x, y, r: CFG.FIRE_LIGHT })), ...torches.map(({ x, y }) => ({ x, y, r: CFG.TORCH_LIGHT }))];
   },
   isLit(t) { return !this.isNight() || this.lightSources().some((l) => dist(l, t) < l.r); },

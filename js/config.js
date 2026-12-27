@@ -36,7 +36,7 @@ const CFG = {
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
   HUNT_RANGE: 260,
 
-  // the opening: everyone who runs for the Cornucopia fights for what's there, and about a third of the field dies
+  // the opening: everyone who runs for the Stockpile fights for what's there, and about a third of the field dies
   OPENING_SECONDS: 60,
   OPENING_DAMAGE: 1.4, // rivals hold nothing back from each other (see AI_VS_AI_DAMAGE afterwards)
   OPENING_SIGHT: 520, // an armed fighter goes for anyone this close
@@ -47,7 +47,7 @@ const CFG = {
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
   CHASE_REST_MS: 20000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
-  CORNUCOPIA_AREA: 320, // lone hunters leave this ground to the pack
+  STOCKPILE_AREA: 320, // lone hunters leave this ground to the pack
 
   // wounds (js/wounds.js)
   BLEED_DPS: 0.35, // until bound, with no healing meanwhile
@@ -86,13 +86,13 @@ const CFG = {
   SEARCH_MS: 10000, // looking for someone who slipped away
   SEARCH_LOOK_MS: 1200, // time spent on the first place
 
-  // the Career pack: hunts in two parties by day, regroups around a campfire at dusk
+  // the Vanguard: hunts in two parties by day, regroups around a campfire at dusk
   SCOUT_FROM: 0.2, // share of the day
   PACK_CALL: 500, // how far off packmates join a fight
   PACK_CALL_SCOUTING: 300,
-  CAREERS_UNTIL: 8, // with this few left they turn on each other
+  VANGUARD_UNTIL: 8, // with this few left they turn on each other
 
-  // other tributes stay together too (js/packs.js), and make camp (js/camps.js)
+  // other contenders stay together too (js/packs.js), and make camp (js/camps.js)
   BANDS: 4, // region pairs who stay together, of the eight that could
   BANDS_OF_THREE: 2,
   BANDS_UNTIL: 6,
@@ -110,7 +110,7 @@ const CFG = {
 
   PACK_SHAKEN_MS: 10000, // they fall back from whoever killed one of them
 
-  // how far away a tribute can be noticed
+  // how far away a contender can be noticed
   SIGHT: 360,
   SIGHT_RUNNING: 480, // runners are seen from afar, even in cover
   SIGHT_CHASE: 480, // whoever is already chasing you...
@@ -133,7 +133,7 @@ const CFG = {
   // alliances (loyalty runs 0 to 100)
   TALK_RANGE: 110,
   TALK_SECONDS: 1.5, // hold T this long
-  PARLEY_RANGE: 200, // sneak this close and a tribute hears you out...
+  PARLEY_RANGE: 200, // sneak this close and a contender hears you out...
   PARLEY_MS: 8000, // ...for this long, before they run or attack
   PARLEY_REST_MS: 30000,
   PACT_MIN_FIELD: 4, // nobody makes a pact with this few left
@@ -143,10 +143,10 @@ const CFG = {
   LOYALTY_SHARE: 20,
   LOYALTY_KILL: 12, // for each kill either of you makes
   LOYALTY_DRAIN: 3, // per minute
-  LOYALTY_DRAIN_FIELD: 3, // more per minute for every tribute below LOYALTY_FIELD
+  LOYALTY_DRAIN_FIELD: 3, // more per minute for every contender below LOYALTY_FIELD
   LOYALTY_FIELD: 9,
   LOYALTY_DRAIN_STARVING: 12,
-  LOYALTY_CAP: 10, // most loyalty possible, per tribute still alive: late on, trust can't be bought
+  LOYALTY_CAP: 10, // most loyalty possible, per contender still alive: late on, trust can't be bought
   LOYALTY_UNEASY: 50,
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
   BETRAY_HP: 45,
@@ -158,7 +158,7 @@ const CFG = {
   ALLY_SIGHT: 1.5, // allies keep watch
 
   // the show (js/show.js)
-  SHOW_QUIET: 50, // seconds without a death before the Gamemakers step in
+  SHOW_QUIET: 50, // seconds without a death before the Wardens step in
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
   CLOSE_BY: 0.62, // something closes each day, quiet or not
@@ -202,7 +202,7 @@ const CFG = {
   SIGHT_NIGHT: 0.5,
   NIGHT_SEE: 135, // how far you see in the dark, in px
   FIRE_LIGHT: 170,
-  TORCH_LIGHT: 85, // Careers hunting at night carry one
+  TORCH_LIGHT: 85, // the Vanguard hunting at night carry one
   SLEEP_SAFE: { hidden: 110, cover: 200, open: 360, lit: 520 }, // nobody hunting may be closer than this if you want to sleep
   TIRED_WIND: 0.7, // how long you can run the day after a night awake
   NIGHT_COLD_DAMAGE: 20, // a night in the open, asleep or not
@@ -235,7 +235,7 @@ const CFG = {
   AI_SNARE_EVERY_MS: 30000,
   SNARE_ALERT: 160, // someone caught notices you within this distance
 
-  CORNUCOPIA_CLEAR: 140, // no shelter or campfire this close to it
+  STOCKPILE_CLEAR: 140, // no shelter or campfire this close to it
   FIRE_SECONDS: 60, // how long a campfire burns
   FIRE_WARMTH: 60, // cook and craft within this distance
   FIRE_WOLVES: 110, // wolves start no chase this close to it
@@ -255,7 +255,7 @@ const CFG = {
   CLIMB_REACH: 38,
   CLIMB_SECONDS: 1.2, // too slow to dodge a blow
   SIGHT_CLIMBED: 30,
-  SCORE_APPEAL: 0.07, // Careers look this much farther for you per point of score above 7
+  SCORE_APPEAL: 0.07, // the Vanguard look this much farther for you per point of score above 7
 
   // terrain (js/biomes.js)
   MUD_SLOW: 0.7,
@@ -266,21 +266,21 @@ const CFG = {
 
 const CENTER = CFG.WORLD / 2;
 
-// Two tributes from each region. Looks: shirt, pants, skin, hair (hex numbers).
-// stats, talent and score: see js/abilities.js. pack = travels and fights with the others in that pack. bold = runs for the Cornucopia rather than the trees.
+// Two contenders from each region. Looks: shirt, pants, skin, hair (hex numbers).
+// stats, talent and score: see js/abilities.js. pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
   stats: { strength: 3, speed: 3, stealth: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
 };
 const AI_ROSTER = [
-  // the Career pack: trained volunteers who hunt together until eight are left
-  { name: 'Rowan', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'healing', score: 10, look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
-  { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 3, speed: 4, stealth: 4 }, talent: 'climbing', score: 9, look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
-  { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 9, look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
-  { name: 'Dax', region: 4, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 4, stealth: 2 }, talent: 'snares', score: 9, look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
-  { name: 'Vera', region: 2, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 3, stealth: 4 }, talent: 'healing', score: 10, look: { shirt: 0x9c2f58, pants: 0x2b2329, skin: 0xe8c3a0, hair: 0x2a1512, hairStyle: 'long' } },
-  { name: 'Marlo', region: 4, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 4, stealth: 3 }, talent: 'climbing', score: 8, look: { shirt: 0x2a6f8f, pants: 0x23303a, skin: 0xb07a52, hair: 0x9a7a3a, hairStyle: 'short' } },
+  // the Vanguard: trained volunteers who hunt together until eight are left
+  { name: 'Rowan', region: 1, type: 'hunter', pack: 'vanguard', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'healing', score: 10, look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
+  { name: 'Brynn', region: 1, type: 'hunter', pack: 'vanguard', stats: { strength: 3, speed: 4, stealth: 4 }, talent: 'climbing', score: 9, look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
+  { name: 'Cole', region: 2, type: 'hunter', pack: 'vanguard', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 9, look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
+  { name: 'Dax', region: 4, type: 'hunter', pack: 'vanguard', stats: { strength: 4, speed: 4, stealth: 2 }, talent: 'snares', score: 9, look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
+  { name: 'Vera', region: 2, type: 'hunter', pack: 'vanguard', stats: { strength: 4, speed: 3, stealth: 4 }, talent: 'healing', score: 10, look: { shirt: 0x9c2f58, pants: 0x2b2329, skin: 0xe8c3a0, hair: 0x2a1512, hairStyle: 'long' } },
+  { name: 'Marlo', region: 4, type: 'hunter', pack: 'vanguard', stats: { strength: 4, speed: 4, stealth: 3 }, talent: 'climbing', score: 8, look: { shirt: 0x2a6f8f, pants: 0x23303a, skin: 0xb07a52, hair: 0x9a7a3a, hairStyle: 'short' } },
   // loners
   { name: 'Sable', region: 6, type: 'hunter', bold: true, stats: { strength: 3, speed: 4, stealth: 5 }, talent: 'climbing', score: 8, look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
   { name: 'Thorne', region: 10, type: 'hunter', bold: true, stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 8, look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
@@ -304,14 +304,14 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  career: { cooldown: 1.6, miss: 0.15, speed: 1, runSeconds: 11 },
+  vanguard: { cooldown: 1.6, miss: 0.15, speed: 1, runSeconds: 11 },
   loner: { cooldown: 1.3, miss: 0.1, speed: 1.08, runSeconds: 9.5 },
   hider: { cooldown: 1.5, miss: 0.2, speed: 1, runSeconds: 5 },
 };
-const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
-ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
+const ALL_CONTENDERS = [PLAYER_INFO, ...AI_ROSTER];
+ALL_CONTENDERS.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
 
-// The one skill each tribute brings to the arena.
+// The one skill each contender brings to the arena.
 const TALENTS = {
   climbing: { label: 'Climbing', icon: 'tree0', about: 'Q by a trunk takes you up. Blades and wolves can\'t follow, and few look up.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
@@ -320,9 +320,9 @@ const TALENTS = {
 };
 // How much you let the judges see.
 const SESSIONS = [
-  { label: 'Hold back', score: 4, about: 'Careers will leave you for later.' },
+  { label: 'Hold back', score: 4, about: 'The Vanguard will leave you for later.' },
   { label: 'Do your best', score: 7, about: 'Neither feared nor forgotten.' },
-  { label: 'Show off', score: 10, about: 'Sponsors watch. So do the Careers.' },
+  { label: 'Show off', score: 10, about: 'Sponsors watch. So do the Vanguard.' },
 ];
 
 // Wounds a hit can leave
@@ -391,6 +391,6 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, running: BLEED, stagger: true },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, running: BLEED, stagger: true },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
 };

@@ -23,7 +23,7 @@ const CraftingMixin = {
     if (!saved) return;
     Object.assign(p, { pack: new Pack(saved.pack), cloak: saved.cloak });
     this.known = new Set(saved.known);
-    saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy, this.tributes[s.owner]));
+    saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy, this.contenders[s.owner]));
   },
   craftingSnapshot() {
     const { pack, cloak } = this.player;
@@ -169,7 +169,7 @@ const CraftingMixin = {
   craft(recipe) {
     const p = this.player;
     if (!p.alive) return;
-    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
+    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.canPlace(this.ahead(), CFG.STOCKPILE_CLEAR) && "You can't light a fire here.");
     if (no) return this.log(no);
     this.startAction(`Making: ${recipe.label.toLowerCase()}`, this.craftSeconds(p, recipe), () => {
       if (this.craftBlock(recipe)) return;
@@ -195,7 +195,7 @@ const CraftingMixin = {
     if (near || !this.canPlace(spot)) return this.log("You can't set a snare here.");
     this.startAction('Setting a snare', this.snareSeconds(p), () => {
       p.pack.remove('snare');
-      this.placeSnare(spot.x, spot.y, this.aliveTributes().filter((t) => !t.isPlayer && t.notice[p.index] >= 1).map((t) => t.index));
+      this.placeSnare(spot.x, spot.y, this.aliveContenders().filter((t) => !t.isPlayer && t.notice[p.index] >= 1).map((t) => t.index));
       this.log('The snare is set.');
     });
   },
@@ -217,7 +217,7 @@ const CraftingMixin = {
     const now = this.time.now;
     for (const snare of this.snares) {
       if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
-      const { owner } = snare, prey = owner.isPlayer ? [...this.aliveTributes(), ...this.aliveAnimals()] : this.aliveTributes();
+      const { owner } = snare, prey = owner.isPlayer ? [...this.aliveContenders(), ...this.aliveAnimals()] : this.aliveContenders();
       const caught = prey.find((t) => t !== owner && !t.up && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
       if (caught) this.springSnare(snare, caught);
     }
@@ -253,7 +253,7 @@ const CraftingMixin = {
     this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
   },
   nearOwnFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
-  fires() { return [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Careers' and other rivals'
+  fires() { return [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Vanguard's and other rivals'
   nearFire(t, range) { return this.fires().some((f) => dist(t, f) < range); },
   stampOutFire() {
     if (!this.fire) return;
