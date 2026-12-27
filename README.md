@@ -232,6 +232,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/config.js`: tuning values and the tribute roster
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
+- `js/player.js`: you: moving, what is within reach, the hint that says so, and what E does
 - `js/animals.js`: wild animal behaviour
 - `js/combat.js`: your wind-up, guard, parry and dodge, and how rivals use them
 - `js/wounds.js`: how hits land, wounds, binding and blood trails

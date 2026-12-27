@@ -645,136 +645,6 @@ class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: CFG.CANNON_GAP_MS, repeat: shots - 1, callback: () => this.fireCannon() });
   }
 
-  // ----- player -----
-  updatePlayer(dt) {
-    const p = this.player, k = this.keys;
-    const pointer = this.input.activePointer;
-    pointer.updateWorldPoint(this.cameras.main);
-    p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, pointer.worldX, pointer.worldY));
-    this.playerRing.setPosition(p.x, p.y);
-
-    if (!(p.knockUntil && this.time.now < p.knockUntil)) {
-      let vx = 0, vy = 0;
-      if (k.A.isDown || k.LEFT.isDown) vx -= 1;
-      if (k.D.isDown || k.RIGHT.isDown) vx += 1;
-      if (k.W.isDown || k.UP.isDown) vy -= 1;
-      if (k.S.isDown || k.DOWN.isDown) vy += 1;
-      const len = Math.hypot(vx, vy) || 1;
-      p.sneaking = k.SHIFT.isDown && !p.down;
-      this.updateStance(p, vx, vy);
-      p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
-      this.updateClimbing(p, !!(vx || vy));
-      const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
-      if (this.isDodging(p)) this.dodgeVelocity(p);
-      else p.setVelocity((vx / len) * speed, (vy / len) * speed);
-    }
-    this.drawGuard(p, p.guardG.clear());
-    if (p.move) this.drawWindup(p, p.guardG, 0xffe9b0);
-
-    this.drawStamina(p);
-
-    // canopies and your shelter fade when you're under them, so you can still see yourself
-    for (const tr of this.trees) {
-      if (!tr.canopy) continue;
-      const target = Math.hypot(tr.x - p.x, tr.y - p.y) < tr.r ? 0.45 : 1;
-      tr.sprite.alpha += (target - tr.sprite.alpha) * 0.15;
-    }
-    for (const g of this.grass) {
-      if (!g.left) { g.sprite.alpha = 1; continue; }
-      const target = Math.hypot(g.x - p.x, g.y - p.y) < g.r ? 0.55 : 1;
-      g.sprite.alpha += (target - g.sprite.alpha) * 0.15;
-    }
-    if (this.shelter) {
-      const target = p.sheltered ? 0.5 : 1;
-      this.shelter.sprite.alpha += (target - this.shelter.sprite.alpha) * 0.15;
-    }
-
-    const inReach = this.items.filter((i) => dist(i, p) < 38);
-    const nearItem = this.nearest(inReach.filter((i) => !this.itemAction(i).full), p);
-    const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), nightlock = !!nearBush && this.spotsNightlock(p, nearBush);
-    const nearWater = this.inPond(p.x, p.y, 1.35);
-    const nearCache = !this.cache.open && dist(p, this.cache) < 44;
-    const nearSnare = this.nearest(this.snares, p, 34);
-    const nearFire = this.nearOwnFire(p, 34), helpless = this.helplessInReach(p), emptyCamp = this.emptyCamp(p);
-    const canClimb = this.knows(p, 'climbing') && !!this.treeInReach(p);
-    const source = this.nearSource(p);
-    const wood = p.pack.count('wood'), thirsty = p.thirst < 99 || (p.pack.bottle && !p.pack.bottle.full);
-    const talk = p.up || p.down ? null : this.updateTalk(dt);
-    this.updateBinding(p, k.F.isDown && !p.up, dt);
-    let hint = '';
-    if (p.up) hint = 'Up a tree. R or any step takes you down';
-    else if (p.down) hint = 'You are down. Crawl for cover, or hold still and F to bind your wound';
-    else if (this.isHeld(p)) hint = 'Caught in a snare! Hold on…';
-    else if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) hint = 'The water is freezing. Get out!';
-    else if (p.gather && source && !(this.talkHeld > 0)) hint = this.gatherHint(p, source);
-    else if (talk && talk.pressing) hint = talk.text;
-    else if (p.wounds.binding > 0) hint = `Binding your wound… ${Math.round((p.wounds.binding / this.bindSeconds(p)) * 100)}%`;
-    else if (p.action) hint = this.actionHint();
-    else if (helpless) hint = helpless.down ? `E  Take what ${helpless.info.name} has` : `E  Rob ${helpless.info.name} while they sleep`;
-    else if (nearItem) hint = `E  ${this.itemAction(nearItem).verb}`;
-    else if (nearCache) hint = `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`;
-    else if (nearBush) hint = nightlock ? 'Nightlock. One handful could kill you' : 'E  Eat berries';
-    else if (emptyCamp) hint = 'E  Take over this empty shelter';
-    else if (nearSnare) hint = nearSnare.owner === p ? 'E  Take back your snare' : 'E  Take this snare. Someone set it for you';
-    else if (nearWater && thirsty) hint = p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
-    else if (this.isBleeding(p)) hint = 'Hold F  Stand still and bind your wound';
-    else if (nearFire) hint = 'C  Craft at the fire   ·   E  Stamp it out';
-    else if (source && !(wood >= CFG.WOOD_FOR_SHELTER && !this.shelter)) hint = `${this.gatherHint(p, source)}${canClimb ? '   ·   R  Climb' : ''}`;
-    else if (inReach.length) hint = `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
-    else if (wood >= CFG.WOOD_FOR_SHELTER && !this.shelter) hint = `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
-    else if (canClimb && !p.sheltered) hint = 'R  Climb out of reach';
-    else if (wood >= CFG.WOOD_FOR_SHELTER) hint = `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
-    else if (talk) hint = talk.text;
-    else if (this.isNight()) hint = `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
-    else if (p.sheltered) hint = 'In your shelter: hidden, healing faster, safe tonight';
-    else if (p.concealed) hint = 'Hidden. Stay still, or hold Shift to sneak.';
-    else if (p.hidden) hint = 'Hold still or sneak (Shift) to hide here';
-    this.setHint(hint);
-
-    if (p.up || p.down) return; // nothing within reach
-    const busy = !!helpless || !!emptyCamp || !!nearItem || nearCache || !!nearSnare || !!nearBush;
-    if (Phaser.Input.Keyboard.JustDown(k.E) && !p.action) {
-      if (helpless) this.startRobbing(helpless);
-      else if (nearItem) this.pickUp(p, nearItem);
-      else if (nearCache) this.startCache();
-      else if (nearBush && !nightlock) this.eatBush(p, nearBush);
-      else if (emptyCamp) this.claimCamp(emptyCamp);
-      else if (nearSnare) this.takeSnare(nearSnare);
-      else if (nearFire && !nearWater) this.stampOutFire();
-    }
-    const drinking = k.E.isDown && nearWater && thirsty && !busy && !p.action;
-    if (drinking) {
-      p.thirst = Math.min(100, p.thirst + 30 * dt);
-      p.filling += dt;
-      if (p.pack.bottle && !p.pack.bottle.full && p.filling >= CFG.BOTTLE_FILL_SECONDS) { p.pack.bottle.full = true; this.log('You fill your bottle.'); }
-      if (this.time.now > (p.gulpAt || 0)) { p.gulpAt = this.time.now + 450; SFX.gulp(); this.splashFx.explode(2, p.x + Math.cos(p.rotation) * 10, p.y + Math.sin(p.rotation) * 10); }
-    } else p.filling = 0;
-    this.updateGather(p, k.E.isDown && !busy && !nearFire && !nearWater && !p.action ? source : null, dt);
-  }
-
-  // an arc around you while you're anything but fresh
-  drawStamina(p) {
-    const g = this.staminaArc.clear();
-    if (p.stamina >= 100) return;
-    const color = p.winded ? 0xe5484d : p.stamina < 35 ? 0xe8943a : 0x9fd68a;
-    g.lineStyle(3.5, color, 0.95).beginPath().arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.stamina / 100)).strokePath();
-  }
-
-  buildShelter() {
-    const p = this.player;
-    if (this.over || this.frozen || !p.alive || this.handsFull()) return;
-    const wood = p.pack.count('wood');
-    if (wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${wood}. Hold E at a tree.`); return; }
-    const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
-    if (!this.canPlace({ x, y }, CFG.STOCKPILE_CLEAR)) { this.log("You can't build here."); return; }
-    if (this.shelter) { this.removeShelter(); this.log('You take down your old shelter and build a new one here.'); }
-    else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
-    p.pack.remove('wood', CFG.WOOD_FOR_SHELTER);
-    this.placeShelter(x, y);
-    this.puffFx.explode(10, x, y);
-    SFX.pickup();
-  }
-
   removeShelter() {
     this.shelter.sprite.destroy();
     this.shelter.shadow.destroy();
@@ -1530,4 +1400,11 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin);
+// Each file above adds its part of the arena. They share one scene, so a name used twice would silently replace the first.
+function mixInto(scene, ...mixins) {
+  mixins.forEach((mixin) => Object.keys(mixin).forEach((name) => {
+    if (name in scene.prototype) throw new Error(`Two parts of the arena are called ${name}`);
+    scene.prototype[name] = mixin[name];
+  }));
+}
+mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, PlayerMixin);

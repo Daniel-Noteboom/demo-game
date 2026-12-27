@@ -318,6 +318,7 @@ const CFG = {
 
   // carrying and crafting (js/pack.js, js/crafting.js)
   PACK_SLOTS: 6,
+  REACH: 38, // how close something on the ground has to be to pick up
   GATHER_SECONDS: { wood: 1.4, stone: 1.8, fibre: 1, herbs: 0.3 }, // per piece (wood takes half as long with an axe)
   SOURCE_YIELD: { wood: 3, stone: 2, fibre: 2, herbs: 1 }, // pieces per tree, rock, clump of tall grass, plant
   HERBS_REGROW: 3, // plants that come back each dawn
