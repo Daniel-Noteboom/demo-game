@@ -16,7 +16,7 @@ class TrainingScene extends Phaser.Scene {
     this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
     this.page = [];
     this.showChoices();
-    this.input.keyboard.on('keydown-ENTER', () => (this.scores ? this.enter() : this.showScores()));
+    this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) (this.scores ? this.enter() : this.showScores()); });
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }

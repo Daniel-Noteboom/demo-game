@@ -16,7 +16,7 @@ const CraftingMixin = {
       if (e.repeat || this.over || this.frozen) return;
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
-      if (!digit) return;
+      if (!digit || this.handsFull()) return;
       const i = Number(digit[1]) - 1;
       if (this.craftOpen) this.craft(RECIPES[i]);
       else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));

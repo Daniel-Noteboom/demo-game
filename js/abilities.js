@@ -27,9 +27,20 @@ const AbilityMixin = {
   sponsorGift() {
     const p = this.player;
     if (p.info.score < CFG.SPONSOR_SCORE) return;
-    const kind = p.hp < 60 ? 'bandage' : p.hunger < p.thirst ? 'food' : 'water', a = this.rnd.realInRange(0, Math.PI * 2);
-    this.addItem(kind, clamp(p.x + Math.cos(a) * 70, 40, CFG.WORLD - 40), clamp(p.y + Math.sin(a) * 70, 40, CFG.WORLD - 40));
+    const kind = p.hp < 60 ? 'bandage' : p.hunger < p.thirst ? 'food' : 'water', at = this.landingSpot(p);
+    this.addItem(kind, at.x, at.y);
     this.log(`A sponsor remembers your training score. A parachute lands near you: ${labelOf(kind).toLowerCase()}.`);
+  },
+
+  // Dry, open ground close to someone, or their own feet if there is none.
+  landingSpot(near) {
+    const start = this.rnd.realInRange(0, Math.PI * 2);
+    for (let i = 0; i < 12; i++) {
+      const a = start + (i * Math.PI) / 6, at = { x: near.x + Math.cos(a) * 70, y: near.y + Math.sin(a) * 70 };
+      const inside = Math.min(at.x, at.y) > 40 && Math.max(at.x, at.y) < CFG.WORLD - 40;
+      if (inside && this.canPlace(at) && !this.doomedAt(at) && !this.trees.some((tr) => dist(tr, at) < 26)) return at;
+    }
+    return { x: near.x, y: near.y };
   },
 
   // ----- up a tree -----
@@ -45,16 +56,22 @@ const AbilityMixin = {
     SFX.chop();
     this.log(tree ? 'You climb into the branches. Only arrows and fire can reach you here.' : 'You climb down.');
   },
+  // Both hands are on the branch. Says so, and returns true, if you're up a tree.
+  handsFull() {
+    if (!this.player.up) return false;
+    this.log('You need both hands to hold on. Climb down first.');
+    return true;
+  },
   // Q goes up, and Q or any step comes down. `moving` is whether you're pressing a direction.
   updateClimbing(p, moving) {
     const pressed = Phaser.Input.Keyboard.JustDown(this.keys.Q);
     if (p.up) { if (pressed || moving) this.climb(p, null); return; }
-    if (!pressed) return;
+    if (!pressed || p.action || this.isHeld(p)) return;
     const tree = this.treeInReach(p);
     if (!this.knows(p, 'climbing')) this.log("You never learned to climb. That was a choice you made in training.");
     else if (!tree) this.log('Stand by a trunk to climb it.');
     else if (this.isLame(p)) this.log("You can't climb on a hurt leg.");
-    else this.climb(p, tree);
+    else this.startAction('Climbing', CFG.CLIMB_SECONDS, () => this.climb(p, tree));
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
   updatePerch(t) {

@@ -669,7 +669,7 @@ class GameScene extends Phaser.Scene {
     const canClimb = this.knows(p, 'climbing') && !!this.treeInReach(p);
     const source = this.nearSource(p);
     const wood = p.pack.count('wood'), thirsty = p.thirst < 99 || (p.pack.bottle && !p.pack.bottle.full);
-    const talk = this.updateTalk(dt);
+    const talk = p.up ? null : this.updateTalk(dt);
     this.updateBinding(p, k.F.isDown, dt);
     let hint = '';
     if (p.up) hint = 'Up a tree. Q or any step takes you down';
@@ -724,7 +724,7 @@ class GameScene extends Phaser.Scene {
 
   buildShelter() {
     const p = this.player;
-    if (this.over || this.frozen || !p.alive) return;
+    if (this.over || this.frozen || !p.alive || this.handsFull()) return;
     const wood = p.pack.count('wood');
     if (wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${wood}. Hold E at a tree.`); return; }
     const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
@@ -1054,7 +1054,7 @@ class GameScene extends Phaser.Scene {
   pursue(t, foe) {
     const visible = foe.isAnimal || dist(t, foe) <= this.spotRange(t, foe) || dist(t, foe) < 60;
     if (visible || !t.lastSeen[foe.index]) {
-      if (t.lost) Object.assign(t, { lost: null, chaseUntil: this.time.now + CFG.CHASE_MS }); // found them
+      if (t.lost) Object.assign(t, { lost: null, chaseUntil: foe.up ? t.chaseUntil : this.time.now + CFG.CHASE_MS }); // found them. Up a tree, that's no use
       return this.setMode(t, 'fight', foe);
     }
     if (t.lost !== foe || this.followTrail(t, foe)) this.startSearch(t, foe); // fresh blood starts it over

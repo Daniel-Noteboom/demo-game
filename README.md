@@ -40,7 +40,7 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Strength | 10% more or less melee damage per point |
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
-| Climbing | Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't fight, eat or drink |
+| Climbing | Takes a moment of standing still. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't fight, eat or drink |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill lay them by their hiding places |
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |

@@ -205,6 +205,7 @@ const CFG = {
   STEALTH_SIGHT: 0.1,
   TRAINING_POINTS: 9,
   CLIMB_REACH: 38,
+  CLIMB_SECONDS: 1.2, // too slow to dodge a blow
   SIGHT_CLIMBED: 30,
   SCORE_APPEAL: 0.07, // Careers look this much farther for you per point of score above 7
   SPONSOR_SCORE: 9,
@@ -274,7 +275,7 @@ const TALENTS = {
 const SESSIONS = [
   { label: 'Hold back', score: 4, about: 'Careers will leave you for later.' },
   { label: 'Do your best', score: 7, about: 'Neither feared nor forgotten.' },
-  { label: 'Show off', score: 10, about: 'A gift each dawn. Careers hunt you first.' },
+  { label: 'Show off', score: 10, about: 'Gifts at dawn. Careers come first.' },
 ];
 
 // Wounds a hit can leave
