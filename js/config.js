@@ -15,8 +15,6 @@ const CFG = {
   HUNGER_PER_MIN: 12,
   THIRST_PER_MIN: 18,
   STARVE_DPS: 1.5,
-  KNIFE: { range: 54, damage: 16, cooldown: 600 },
-  FISTS: { range: 38, damage: 6, cooldown: 500 },
   AI_COOLDOWN_SCALE: 2.2, // AI swings slower than you
   AI_MISS_CHANCE: 0.35,
   SIGHT: 360,
@@ -39,3 +37,15 @@ const AI_ROSTER = [
 ];
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
+
+// Weapons. rank = how much the AI wants it. arc = half-width of a melee swing (radians).
+const WEAPONS = {
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, arc: 0.9, knock: 160, rank: 0 },
+  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, arc: 0.8, knock: 200, rank: 1 },
+  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, arc: 0.32, knock: 240, rank: 2 },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, arc: 1.0, knock: 380, rank: 2 },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, ranged: true, speed: 540, rank: 3 },
+};
+const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow'];
+const ARROWS_WITH_BOW = 6;
+const ARROWS_PER_BUNDLE = 5;

@@ -21,6 +21,18 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold E in water | Drink |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
+## Weapons
+
+| Weapon | Feel |
+| --- | --- |
+| Fists | Weak, always available |
+| Knife | Quick and reliable |
+| Spear | Longest melee reach, narrow thrust |
+| Axe | Slow, heavy, wide swing, big knockback |
+| Bow | Ranged; comes with 6 arrows, more in arrow bundles |
+
+The Cornucopia holds one of each, and more are scattered around the arena. Press E on a weapon to swap; you drop the one you were holding. Weapon stats live in `WEAPONS` in `js/config.js`.
+
 Tree canopies hide you from other tributes. Hunters (Rowan, Cole) rush the Cornucopia; hiders (Mira, Ash) run for cover.
 
 ## Debug URL options

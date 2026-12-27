@@ -151,10 +151,17 @@ class GameScene extends Phaser.Scene {
         this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
       }
     };
-    ring(3, 95, 130, 'knife');
+    ring(2, 95, 130, 'knife');
+    ring(1, 95, 130, 'spear');
+    ring(1, 95, 130, 'axe');
+    ring(1, 95, 130, 'bow');
+    ring(1, 120, 160, 'arrows');
     ring(4, 100, 190, 'food');
     ring(3, 100, 190, 'water');
     ring(1, 550, 850, 'knife');
+    ring(1, 550, 850, 'spear');
+    ring(1, 550, 850, 'axe');
+    ring(2, 500, 900, 'arrows');
     ring(4, 450, 900, 'food');
     ring(2, 450, 900, 'water');
   }
@@ -210,7 +217,7 @@ class GameScene extends Phaser.Scene {
       plate.setAlpha(0.95);
 
       const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9);
-      const s = this.physics.add.sprite(x, y, `${info.key}_u`, 'w0').setDepth(10);
+      const s = this.physics.add.sprite(x, y, `${info.key}_fists`, 'w0').setDepth(10);
       this.tribGroup.add(s);
       s.setOrigin(FRAME.CX / FRAME.W, FRAME.CY / FRAME.H).setScale(1 / RES);
       s.body.setCircle(11 * RES, (FRAME.CX - 11) * RES, (FRAME.CY - 11) * RES);
@@ -218,7 +225,7 @@ class GameScene extends Phaser.Scene {
       s.setRotation(a + Math.PI); // face the Cornucopia
       Object.assign(s, {
         info, isPlayer: info.type === 'player', alive: true, shadow,
-        hp: 100, hunger: 100, thirst: 100, weapon: false, lastAttack: -9999, attackingUntil: 0,
+        hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
         stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
       });
@@ -235,13 +242,19 @@ class GameScene extends Phaser.Scene {
       }
       this.tributes.push(s);
     });
+    this.arrowGroup = this.physics.add.group();
+    this.physics.add.overlap(this.arrowGroup, this.tribGroup, (arrow, t) => this.arrowHit(arrow, t));
+    this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
     this.physics.add.collider(this.tribGroup, this.obstacles);
     this.physics.add.collider(this.tribGroup, this.tribGroup);
   }
 
   aliveTributes() { return this.tributes.filter((t) => t.alive); }
 
-  animKey(t, action) { return `${t.info.key}_${t.weapon ? 'a' : 'u'}_${action}`; }
+  animKey(t, action) { return `${t.info.key}_${t.weapon || 'fists'}_${action}`; }
+  // what the tribute actually fights with (a bow with no arrows is just a club)
+  stats(t) { return t.weapon === 'bow' && t.arrows <= 0 ? WEAPONS.fists : WEAPONS[t.weapon || 'fists']; }
+  rank(t) { return this.stats(t).rank; }
 
   animate(t) {
     const now = this.time.now;
@@ -258,7 +271,7 @@ class GameScene extends Phaser.Scene {
       }
     } else {
       t.anims.stop();
-      t.setTexture(`${t.info.key}_${t.weapon ? 'a' : 'u'}`, 'w0');
+      t.setTexture(`${t.info.key}_${t.weapon || 'fists'}`, 'w0');
     }
   }
 
@@ -290,18 +303,25 @@ class GameScene extends Phaser.Scene {
 
   // ----- combat -----
   attack(a, wantTarget = null) {
-    const w = a.weapon ? CFG.KNIFE : CFG.FISTS;
+    const w = this.stats(a);
     const now = this.time.now;
     if (now - a.lastAttack < w.cooldown * (a.isPlayer ? 1 : CFG.AI_COOLDOWN_SCALE)) return false;
     a.lastAttack = now;
-    a.attackingUntil = now + 230;
+    a.attackingUntil = now + (w.ranged ? 300 : 230);
     a.anims.play(this.animKey(a, 'attack'));
+    if (w.ranged) return this.shoot(a, w);
+    if (a.isPlayer && a.weapon === 'bow') this.log('Out of arrows. Find a bundle, or swap the bow for a blade.');
 
     const g = this.add.graphics().setDepth(25);
-    g.lineStyle(a.weapon ? 3 : 2, 0xffffff, 0.55);
-    g.beginPath();
-    g.arc(a.x, a.y, w.range - 6, a.rotation - 0.6, a.rotation + 0.6);
-    g.strokePath();
+    if (a.weapon === 'spear') {
+      g.lineStyle(3, 0xffffff, 0.5);
+      g.lineBetween(a.x + Math.cos(a.rotation) * 30, a.y + Math.sin(a.rotation) * 30, a.x + Math.cos(a.rotation) * (w.range + 4), a.y + Math.sin(a.rotation) * (w.range + 4));
+    } else {
+      g.lineStyle(a.weapon === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, a.weapon === 'axe' ? 0.6 : 0.5);
+      g.beginPath();
+      g.arc(a.x, a.y, w.range - 6, a.rotation - w.arc * 0.75, a.rotation + w.arc * 0.75);
+      g.strokePath();
+    }
     this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
     if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
 
@@ -314,23 +334,49 @@ class GameScene extends Phaser.Scene {
       const d = dist(a, t);
       if (d > w.range + 12) continue;
       const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
-      if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > 0.9) continue;
+      if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > w.arc + 0.15) continue;
       if (wantTarget && t !== wantTarget && d > best) continue;
       if (d < best) { best = d; hit = t; }
     }
-    if (hit) this.damage(hit, w.damage, a);
+    if (hit) this.damage(hit, w.damage, a, w.knock);
     return !!hit;
   }
 
-  damage(t, amount, src) {
+  shoot(a, w) {
+    a.arrows -= 1;
+    const spread = a.isPlayer ? 0.03 : 0.16; // AI archers are less accurate
+    const ang = a.rotation + this.rnd.realInRange(-spread, spread);
+    const x = a.x + Math.cos(ang) * 20, y = a.y + Math.sin(ang) * 20;
+    const arrow = this.arrowGroup.create(x, y, 'arrow').setDepth(24).setRotation(ang);
+    arrow.body.setCircle(3, 11, 1);
+    arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
+    Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, damage: w.damage });
+    if (a.isPlayer || dist(a, this.player) < 500) SFX.bow();
+    if (a.isPlayer && a.arrows === 0) this.log('That was your last arrow.');
+    return true;
+  }
+
+  arrowHit(arrow, t) {
+    if (!arrow.active || t === arrow.owner || !t.alive) return;
+    this.damage(t, arrow.damage, arrow.owner, 140);
+    arrow.destroy();
+  }
+
+  arrowStuck(arrow) {
+    if (!arrow.active) return;
+    this.dustFx.explode(3, arrow.x, arrow.y);
+    arrow.destroy();
+  }
+
+  damage(t, amount, src, knock = 200) {
     if (!t.alive) return;
     t.hp -= amount;
     t.setTint(0xff8080);
     this.time.delayedCall(130, () => t.active && t.clearTint());
     if (src) {
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
-      t.body.velocity.x += Math.cos(ang) * 200;
-      t.body.velocity.y += Math.sin(ang) * 200;
+      t.body.velocity.x += Math.cos(ang) * knock;
+      t.body.velocity.y += Math.sin(ang) * knock;
       t.knockUntil = this.time.now + 120;
       this.hitFx.explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
       if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) SFX.hit();
@@ -350,7 +396,8 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t.shadow, alpha: 0, duration: 700, onComplete: () => { t.setVisible(false); t.shadow.setVisible(false); } });
     if (t.label) t.label.destroy();
     if (t.hpBar) t.hpBar.destroy();
-    if (t.weapon) this.addItem('knife', t.x + 10, t.y + 6);
+    if (t.weapon) this.addItem(t.weapon, t.x + 10, t.y + 6);
+    if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     this.fallen.push({ info: t.info, cause, time: this.elapsed });
     SFX.cannon();
     this.cameras.main.shake(250, 0.006);
@@ -389,7 +436,7 @@ class GameScene extends Phaser.Scene {
     const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36);
     const nearWater = this.inPond(p.x, p.y, 1.35);
     let hint = '';
-    if (nearItem) hint = `E  Pick up ${nearItem.kind === 'knife' ? 'knife' : nearItem.kind === 'food' ? 'ration pack' : 'water bottle'}`;
+    if (nearItem) hint = this.itemHint(p, nearItem);
     else if (nearBush) hint = 'E  Eat berries';
     else if (nearWater && p.thirst < 99) hint = 'Hold E  Drink';
     else if (this.underCanopy(p)) hint = 'Hidden under the trees';
@@ -405,12 +452,25 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  itemHint(p, item) {
+    if (WEAPONS[item.kind]) {
+      const w = WEAPONS[item.kind];
+      return p.weapon ? `E  Swap your ${WEAPONS[p.weapon].label.toLowerCase()} for the ${w.label.toLowerCase()} (${w.blurb})` : `E  Pick up ${w.label.toLowerCase()} (${w.blurb})`;
+    }
+    return { food: 'E  Eat ration pack', water: 'E  Drink water bottle', arrows: `E  Pick up ${item.count || ARROWS_PER_BUNDLE} arrows` }[item.kind];
+  }
+
   pickUp(t, item) {
-    if (item.kind === 'knife') {
-      if (t.weapon) { if (t.isPlayer) this.log('You already have a knife.'); return; }
-      t.weapon = true;
-      if (t.isPlayer) this.log('You grab a knife.');
-    } else if (item.kind === 'food') {
+    const k = item.kind;
+    if (WEAPONS[k]) {
+      if (t.weapon) this.addItem(t.weapon, t.x - Math.cos(t.rotation) * 18, t.y - Math.sin(t.rotation) * 18); // drop the old one
+      t.weapon = k;
+      if (k === 'bow') t.arrows += ARROWS_WITH_BOW;
+      if (t.isPlayer) this.log(k === 'bow' ? `You take the bow, with ${ARROWS_WITH_BOW} arrows.` : `You take the ${k}.`);
+    } else if (k === 'arrows') {
+      t.arrows += item.count || ARROWS_PER_BUNDLE;
+      if (t.isPlayer) this.log(`You collect ${item.count || ARROWS_PER_BUNDLE} arrows (${t.arrows} total).`);
+    } else if (k === 'food') {
       t.hunger = Math.min(100, t.hunger + 45);
       if (t.isPlayer) this.log('You eat a ration pack.');
     } else {
@@ -463,22 +523,26 @@ class GameScene extends Phaser.Scene {
     if (t.aggro && (!t.aggro.alive || dist(t, t.aggro) > 420)) t.aggro = null; // dead or lost them
 
     if (t.hp < 30 && near && nd < 300) return this.setMode(t, 'flee', near);
-    if (t.aggro) return this.setMode(t, t.weapon || t.info.type === 'hunter' ? 'fight' : 'flee', t.aggro);
+    if (t.aggro) return this.setMode(t, this.rank(t) > 0 || t.info.type === 'hunter' ? 'fight' : 'flee', t.aggro);
     if (t.thirst < 40) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (t.hunger < 40) {
       const food = this.nearest([...this.items.filter((i) => i.kind === 'food'), ...this.bushes.filter((b) => b.berries > 0)], t, 900);
       if (food) return this.setMode(t, 'goto', null, food);
     }
-    if (!t.weapon) {
-      const reach = t.info.type === 'hunter' ? 2000 : 420;
-      const knife = this.nearest(this.items.filter((i) => i.kind === 'knife'), t, reach);
-      if (knife && !(t.info.type === 'hider' && near && nd < 200)) return this.setMode(t, 'goto', null, knife);
+    // look for a better weapon (hunters search the whole arena, hiders only nearby and only if unarmed)
+    const hunter = t.info.type === 'hunter';
+    if (hunter || !t.weapon) {
+      const mine = this.rank(t);
+      const better = this.items.filter((i) => (WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine) || (i.kind === 'arrows' && t.weapon === 'bow' && t.arrows < 4));
+      const pick = this.nearest(better, t, hunter ? (mine === 0 ? 2000 : 700) : 420);
+      if (pick && !(!hunter && near && nd < 200)) return this.setMode(t, 'goto', null, pick);
     }
     const resting = this.time.now < t.restUntil;
-    if (t.info.type === 'hunter' && t.weapon && !resting && near && nd < CFG.HUNT_RANGE) return this.setMode(t, 'fight', near);
+    const huntRange = this.stats(t).ranged ? CFG.HUNT_RANGE * 1.6 : CFG.HUNT_RANGE;
+    if (hunter && this.rank(t) > 0 && !resting && near && nd < huntRange) return this.setMode(t, 'fight', near);
     if (t.info.type === 'hider' && near && nd < 260) return this.setMode(t, 'flee', near);
     if (t.hunger < 75 || t.thirst < 75) {
-      const snack = this.nearest([...this.items.filter((i) => i.kind !== 'knife'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
+      const snack = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'water'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
       if (snack) return this.setMode(t, 'goto', null, snack);
     }
 
@@ -522,9 +586,17 @@ class GameScene extends Phaser.Scene {
     if (t.mode === 'fight' && t.target) {
       const d = dist(t, t.target);
       t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, t.target.x, t.target.y), 0.15));
-      const range = (t.weapon ? CFG.KNIFE : CFG.FISTS).range;
-      if (d < range + 4) this.attack(t, t.target);
-      if (d > range - 10) { tx = t.target.x; ty = t.target.y; speed *= 1.05; }
+      const w = this.stats(t);
+      if (w.ranged) {
+        // archers keep their distance and shoot once lined up
+        const facing = Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(t.x, t.y, t.target.x, t.target.y) - t.rotation)) < 0.2;
+        if (d < 150) { const away = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y); tx = t.x + Math.cos(away) * 100; ty = t.y + Math.sin(away) * 100; }
+        else if (d > 360) { tx = t.target.x; ty = t.target.y; }
+        if (facing && d < 420) this.attack(t, t.target);
+      } else {
+        if (d < w.range + 4) this.attack(t, t.target);
+        if (d > w.range - 10) { tx = t.target.x; ty = t.target.y; speed *= 1.05; }
+      }
     } else if (t.mode === 'flee' && t.target) {
       const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
       tx = t.x + Math.cos(a) * 200; ty = t.y + Math.sin(a) * 200;
@@ -575,6 +647,7 @@ class GameScene extends Phaser.Scene {
 
     this.elapsed += dt;
     this.updatePlayer(dt);
+    this.arrowGroup.getChildren().slice().forEach((ar) => { if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
       t.hunger = Math.max(0, t.hunger - (CFG.HUNGER_PER_MIN / 60) * dt);

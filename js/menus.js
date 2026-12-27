@@ -9,7 +9,7 @@ class TitleScene extends Phaser.Scene {
     // Tributes strolling across the meadow
     ALL_TRIBUTES.forEach((info, i) => {
       const y = 470 + (i % 2) * 34;
-      const s = this.add.sprite(-60 - i * 150, y, `${info.key}_u`, 'w0').setScale(1.3 / RES).setAlpha(0.85);
+      const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3 / RES).setAlpha(0.85);
       s.anims.play(`${info.key}_u_walk`);
       s.anims.timeScale = 0.7;
       this.tweens.add({ targets: s, x: CFG.WIDTH + 120, duration: 16000, delay: i * 1200, repeat: -1, onRepeat: () => { s.x = -60; } });
@@ -88,26 +88,30 @@ const HOWTO_PAGES = [
     },
   },
   {
-    title: 'Fight',
+    title: 'Weapons',
     draw(s, add) {
-      add(s.add.image(250, 270, 'cornucopia').setScale(1.1));
-      add(s.add.text(250, 360, 'The Cornucopia', textStyle(15, true, UI.gold)).setOrigin(0.5, 0));
-      add(s.add.text(250, 386, 'Knives, food and water wait here.\nRushing it at the start is risky.', textStyle(14, true)).setOrigin(0.5, 0));
-
-      add(s.add.image(560, 200, 'ic_fist').setScale(1.4));
-      add(s.add.text(600, 200, 'Fists are weak: about 17 hits.', textStyle(15)).setOrigin(0, 0.5));
-      add(s.add.image(560, 262, 'knife').setScale(1.8).setRotation(-0.5));
-      add(s.add.text(600, 262, 'A knife hits much harder: about 7 hits.', textStyle(15)).setOrigin(0, 0.5));
-      add(s.add.text(540, 320, 'Strike, back off, strike again.\nEnemies who are badly hurt will run.\nA kill drops their knife on the ground.', textStyle(15)).setOrigin(0, 0));
-      add(s.add.sprite(640, 440, `${PLAYER_INFO.key}_a`, 'a2').setScale(1.8 / RES));
-      add(s.add.sprite(735, 440, `${AI_ROSTER[0].key}_a`, 'a1').setScale(1.8 / RES).setRotation(Math.PI));
+      add(s.add.text(480, 140, 'The Cornucopia holds one of each. More are scattered around the arena.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 17 hits to win.'],
+        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 7 hits.'],
+        ['spear', 1, -0.3, 'Spear', 'Longest reach. Narrow thrust, so aim straight at them.'],
+        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 4 hits.'],
+        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles.'],
+      ];
+      rows.forEach(([key, sc, rot, name, text], i) => {
+        const y = 192 + i * 62;
+        add(s.add.image(190, y, key).setScale(sc).setRotation(rot));
+        add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 506, 'Press E on a weapon to swap; you drop the one you were holding. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
   {
     title: 'Hide',
     draw(s, add) {
       add(s.add.image(270, 300, 'treeShadow').setScale(1.8));
-      add(s.add.sprite(262, 296, `${PLAYER_INFO.key}_u`, 'w0').setScale(1.8 / RES));
+      add(s.add.sprite(262, 296, `${PLAYER_INFO.key}_fists`, 'w0').setScale(1.8 / RES));
       add(s.add.image(262, 290, 'tree0').setScale(1.8).setAlpha(0.5));
       add(s.add.text(500, 210, 'Tree canopies hide you.', textStyle(20, false, UI.gold)));
       add(s.add.text(500, 250, 'Under a tree, other tributes can only spot\nyou from very close. The canopy fades\nso you can still see yourself.\n\nHiders use the forest edges. Hunters\nprowl in the open. Pick your moment.', textStyle(16)));

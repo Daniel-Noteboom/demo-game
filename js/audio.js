@@ -45,5 +45,6 @@ const SFX = {
   hit() { noiseBurst(0.12, 900, 0.35); tone({ from: 160, to: 70, dur: 0.12, vol: 0.25 }); },
   pickup() { tone({ type: 'square', from: 520, to: 880, dur: 0.09, vol: 0.05 }); },
   click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
+  bow() { tone({ type: 'triangle', from: 260, to: 90, dur: 0.18, vol: 0.12 }); noiseBurst(0.08, 2400, 0.12); },
   gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },
 };

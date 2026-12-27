@@ -64,8 +64,10 @@ class HudScene extends Phaser.Scene {
     bar(34, p.hp, 0xe5484d);
     bar(63, p.hunger, 0xe8943a);
     bar(92, p.thirst, 0x3ea0e8);
-    this.weaponIcon.setTexture(p.weapon ? 'knife' : 'ic_fist').setScale(p.weapon ? 1.3 : 1).setRotation(p.weapon ? -0.6 : 0);
-    this.weaponText.setText(p.weapon ? 'KNIFE' : 'FISTS');
+    const icon = { knife: ['knife', 1.3, -0.6], spear: ['spear', 0.75, -0.7], axe: ['axe', 1.1, -0.3], bow: ['bow', 0.95, 0.5] }[p.weapon] || ['ic_fist', 1, 0];
+    this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
+    this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : (p.weapon || 'fists').toUpperCase());
+    this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
 
     const px = this.px;
     const progress = Phaser.Math.Clamp(a.elapsed / CFG.DAY_SECONDS, 0, 1);
