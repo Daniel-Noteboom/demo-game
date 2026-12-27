@@ -6,8 +6,8 @@ const Foresight = {
   STEP: 0.5, // seconds
   LIMIT: 24, // seconds played forward
 
-  // me and foe: { health, damage, every, reach, speed, wind, ranged, friends }. damage is per hit, every is seconds between blows,
-  // wind is seconds of running left. scene: { gap, cover, hidden, fierce }. gap and cover are distances in px, cover is null if there is none,
+  // me and foe: { health, damage, every, reach, speed, wind, stops, ranged, friends }. damage is per hit, every is seconds between
+  // blows, wind is seconds of running left, and stops is the share of blades they guard against or dodge. scene: { gap, cover, hidden, fierce }. gap and cover are distances in px, cover is null if there is none,
   // and fierce is how likely the foe is to fight rather than run.
   // Returns { fight, flee, wait }, each { mean, spread }: about 1 for a clean kill, 0 for nothing gained or lost, -1 for dying.
   consider(me, foe, scene, random) {
@@ -24,10 +24,14 @@ const Foresight = {
     return {
       ...foe,
       health: Math.max(5, foe.health + (random() - 0.5) * 40),
-      aim: 0.4 + random() * 0.45,
+      aim: 0.5 + random() * 0.45,
+      stops: Math.min(0.9, foe.stops * (0.5 + random())),
       friends: foe.friends + (random() < 0.12 ? 1 : 0),
     };
   },
+
+  // the share of a landed blow that gets past a guard. Arrows go straight through.
+  through: (by, at, random) => (by.ranged || random() >= at.stops ? 1 : 0.15),
 
   playOut(plan, me, foe, { gap, cover, fierce }, random) {
     const start = me.health;
@@ -55,11 +59,11 @@ const Foresight = {
 
       if (!fleeing && gap <= me.reach && time >= myNext) {
         myNext = time + me.every;
-        if (random() < me.aim) theirs -= me.damage * (1 + 0.7 * me.friends);
+        if (random() < me.aim) theirs -= me.damage * this.through(me, foe, random) * (1 + 0.7 * me.friends);
       }
       if ((stands || chased) && theirs > 0 && gap <= foe.reach && time >= theirNext) {
         theirNext = time + foe.every;
-        if (random() < foe.aim * (fleeing ? 0.7 : 1)) mine -= foe.damage * (1 + 0.7 * foe.friends) / (1 + 0.5 * me.friends); // friends share the blows
+        if (random() < foe.aim * (fleeing ? 0.7 : 1)) mine -= foe.damage * (fleeing ? 1 : this.through(foe, me, random)) * (1 + 0.7 * foe.friends) / (1 + 0.5 * me.friends); // friends share the blows
       }
       if (mine <= 0) return -1;
       if (theirs <= 0) return 1 + (mine - start) / 100;
@@ -72,9 +76,12 @@ const Foresight = {
 // The rival's side of it: builds the model from what they know, and remembers the answer for a moment.
 // Mixed into GameScene.
 const ForesightMixin = {
-  fighter(t, health, weapon, friends, scale) {
+  fighter(t, health, weapon, friends, versusYou) {
     const w = WEAPONS[weapon], skill = this.skill(t);
-    return { health, damage: w.damage * scale, every: (w.cooldown * skill.cooldown + w.windup) / 1000, reach: w.ranged ? CFG.ARCHER_RANGE : w.range, speed: CFG.AI_SPEED * skill.speed, wind: skill.runSeconds, aim: 1 - skill.miss - 0.15, ranged: !!w.ranged, friends };
+    return {
+      health, damage: w.damage * (!versusYou ? CFG.AI_VS_AI_DAMAGE : w.ranged ? 1 : CFG.DUEL_DAMAGE), every: (w.cooldown * skill.cooldown + w.windup) / 1000 + skill.guard * 0.5, // they wait behind a guard
+      reach: w.ranged ? CFG.ARCHER_RANGE : w.range * CFG.STRIKE_FROM, speed: CFG.AI_SPEED * skill.speed, wind: skill.runSeconds, aim: 0.8, stops: skill.guard * 0.6 + skill.dodge * 0.4, ranged: !!w.ranged, friends,
+    };
   },
   // How fighting, fleeing or waiting for foe would probably go for t.
   foresee(t, foe) {
@@ -82,12 +89,11 @@ const ForesightMixin = {
     if (last && last.foe === foe && now < last.until) return last.odds;
     const seen = this.belief(t, foe), cover = this.findCover(t, foe);
     const ordinary = Object.keys(WEAPONS).find((kind) => WEAPONS[kind].rank === seen.rank && !!WEAPONS[kind].ranged === seen.ranged) || 'knife';
-    const scale = foe.isPlayer ? 1 : CFG.AI_VS_AI_DAMAGE;
-    const me = this.fighter(t, t.hp, this.stats(t) === WEAPONS.fists ? 'fists' : t.weapon, this.mySide(t).length - 1, scale);
+    const me = this.fighter(t, t.hp, this.stats(t) === WEAPONS.fists ? 'fists' : t.weapon, this.mySide(t).length - 1, foe.isPlayer);
     me.wind *= t.stamina / 100;
     me.damage *= this.ability(t, 'strength', CFG.STRENGTH_DAMAGE);
-    const them = this.fighter(foe.isPlayer ? t : foe, seen.health, ordinary, this.sideOf(t, foe).length - 1, scale);
-    if (foe.isPlayer) them.every = WEAPONS[ordinary].cooldown / 1000 + 0.6; // you're quicker than they are
+    const them = this.fighter(foe.isPlayer ? t : foe, seen.health, ordinary, this.sideOf(t, foe).length - 1, foe.isPlayer);
+    if (foe.isPlayer) Object.assign(them, { every: WEAPONS[ordinary].cooldown / 1000 + 0.6, stops: 0.4 }); // you're quicker than they are, and they can't know how good you are
     const scene = { gap: dist(t, foe), cover: cover && dist(t, cover), hidden: t.concealed, fierce: foe.target === t || foe === t.aggro ? 0.9 : 0.6 };
     const odds = Foresight.consider(me, them, scene, () => this.whim.frac());
     t.foresaw = { foe, odds, until: now + CFG.FORESIGHT_MS };

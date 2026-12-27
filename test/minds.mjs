@@ -20,7 +20,7 @@ const CHECKS = {
   },
   'looking ahead tells a good fight from a bad one'() {
     let n = 7; const random = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-    const side = (extra) => ({ health: 100, damage: 16, every: 1.3, reach: 54, speed: 118, wind: 6, aim: 0.65, ranged: false, friends: 0, ...extra }), scene = { gap: 150, cover: 200, hidden: true, fierce: 0.8 };
+    const side = (extra) => ({ health: 100, damage: 16, every: 1.3, reach: 54, speed: 118, wind: 6, aim: 0.8, stops: 0.3, ranged: false, friends: 0, ...extra }), scene = { gap: 150, cover: 200, hidden: true, fierce: 0.8 };
     const easy = Foresight.consider(side({}), side({ health: 25, damage: 6, reach: 38 }), scene, random), grim = Foresight.consider(side({ health: 40 }), side({ friends: 2, damage: 20 }), scene, random);
     ok(easy.fight.mean > 0.2 && easy.fight.mean > easy.flee.mean, `easy: ${easy.fight.mean}`); ok(grim.fight.mean < 0 && grim.flee.mean > grim.fight.mean, `grim: ${grim.fight.mean} against ${grim.flee.mean}`);
   },
