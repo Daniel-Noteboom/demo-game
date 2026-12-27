@@ -214,7 +214,7 @@ export function play({ botName, days }) {
   while (out.length < days) {
     while (!s.over) { k.SPACE.isDown = false; BOTS[botName](); t += DT; game.headlessStep(t, DT); }
     const today = s.fallen.filter((f) => f.day === s.day);
-    out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveTributes().length, hp: Math.round(p.hp),
+    out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveTributes().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
       pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
     if (s.result !== 'nightfall') break;
@@ -233,6 +233,7 @@ export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   delete s.damage; delete s.endDay; // from the last chase in this page
   s.scene.restart({ seed });
   for (let i = 0; i < 3; i++) { t += 16; game.headlessStep(t, 16); }
+  s.elapsed = CFG.OPENING_SECONDS;
   const p = s.player, k = s.keys, rnd = s.rnd;
   const beasts = foes === 'wolf';
   const hunters = beasts ? s.animals.filter((a) => a.kind === 'wolf' && a.pack === 0) : foes.map((name) => s.tributes.find((t) => t.info.name === name));

@@ -34,14 +34,14 @@ class HudScene extends Phaser.Scene {
     // day panel
     const px = W - 262;
     this.px = px;
-    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 12, 250, 128, 12);
-    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(px, 12, 250, 128, 12);
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 12, 250, 146, 12);
+    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(px, 12, 250, 146, 12);
     this.dayTitle = this.add.text(px + 16, 20, 'DAY 1', { fontFamily: UI.font, fontSize: '18px', color: UI.cream });
     this.dayClock = this.add.text(px + 234, 22, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(1, 0);
     this.add.image(px + 22, 56, 'ic_sun');
     this.add.image(px + 228, 56, 'ic_moon');
     this.dayBar = this.add.graphics();
-    this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 30 + (i % 6) * 38, 86 + Math.floor(i / 6) * 34, `${info.key}_portrait`).setScale(0.3), crossed: false }));
+    this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 24 + (i % 8) * 29, 84 + Math.floor(i / 8) * 26, `${info.key}_portrait`).setScale(0.23), crossed: false }));
     this.crossG = this.add.graphics();
 
     this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
@@ -58,7 +58,7 @@ class HudScene extends Phaser.Scene {
     this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 300 } }).setOrigin(0, 1);
     this.add.text(W - 16, H - 14, 'C  Craft     M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
-    this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', align: 'center', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
     // points off-screen toward your shelter
     this.shelterArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xf2e6c9).setAlpha(0.8).setVisible(false);
     this.shelterLabel = this.add.text(0, 0, 'Shelter', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0.8).setVisible(false);

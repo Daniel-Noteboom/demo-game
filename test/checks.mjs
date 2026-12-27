@@ -18,8 +18,8 @@ function runCheck(source) {
     press(n, { craft = false } = {}) { s.craftOpen = craft; s.input.keyboard.emit('keydown', { code: `Digit${n}` }); },
     rival: (name) => s.tributes.find((o) => o.info.name === name),
     place(o, dx, dy) { o.body.reset(p.x + dx, p.y + dy); o.setPosition(p.x + dx, p.y + dy); },
-    // everyone else, and every animal, far from the player
-    away() { s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); o.restUntil = Infinity; } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
+    // everyone else, and every animal, far from the player, with the opening over
+    away() { s.elapsed = Math.max(s.elapsed, CFG.OPENING_SECONDS); s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
   });
   away();
   run(0.05);
