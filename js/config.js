@@ -36,7 +36,7 @@ const CFG = {
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
-  HUNT_RANGE: 220,
+  HUNT_RANGE: 260,
 
   // the opening: everyone who runs for the Stockpile fights for what's there, and about a third of the field dies
   OPENING_SECONDS: 60,
@@ -380,9 +380,9 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  vanguard: { cooldown: 1.4, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
+  vanguard: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
   loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, dodge: 0.2, raiseMs: 100 },
-  hider: { cooldown: 1.6, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
+  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
 };
 const ALL_CONTENDERS = [PLAYER_INFO, ...AI_ROSTER];
 ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
