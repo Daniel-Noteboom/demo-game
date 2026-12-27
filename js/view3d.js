@@ -353,7 +353,7 @@ class View3D extends View {
   }
   makePerson(t) {
     const parts = { figure: this.add(new Person(this.stage, t.info).root, t) };
-    if (!t.isPlayer) parts.label = this.arena.add.text(0, 0, t.info.name, { fontFamily: UI.sans, fontSize: '17px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setAlpha(0);
+    if (!t.isPlayer) parts.label = this.makeLabel(t, 16).setAlpha(0);
     return parts;
   }
   drawPerson({ figure: root, label }, t, dt) {

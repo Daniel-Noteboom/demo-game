@@ -228,7 +228,7 @@ class View2D extends View {
       signs: this.add.graphics().setDepth(30), // their guard, and the reach of a blow they're winding up
     };
     if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
-    return { ...parts, label: this.add.text(t.x, t.y - 30, t.info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30) };
+    return { ...parts, label: this.makeLabel(t, 12).setDepth(30) };
   }
   drawPerson(parts, t, dt) {
     const { arena } = this, now = arena.time.now, { sprite, shadow, signs } = parts, unseen = arena.isUnseen(t);
@@ -249,7 +249,7 @@ class View2D extends View {
       return;
     }
     if (t.windupUntil) this.drawWindup(t, signs, t.move ? 0xffa02e : 0xff5a4f);
-    recolor(parts.label.setPosition(t.x, t.y - 30), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
+    recolor(parts.label.setPosition(t.x, t.y - 22), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }

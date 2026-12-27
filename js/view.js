@@ -40,6 +40,11 @@ class View {
     this.perches.set(t, { tree: at, height, climbing, x: mix(t.x, at.x + Math.cos(side) * TRUNK_SIDE), y: mix(t.y, at.y + Math.sin(side) * TRUNK_SIDE), rotation: climbing ? side + Math.PI : t.rotation });
   }
   perchOf(t) { return this.perches.get(t) || { x: t.x, y: t.y, rotation: t.rotation, height: 0, climbing: false }; }
+
+  // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.
+  makeLabel({ info }, size) {
+    return this.arena.add.text(0, 0, `${info.name}\nDistrict ${info.district} · Score ${info.score}`, { fontFamily: UI.sans, fontSize: `${size}px`, color: '#ffffff', stroke: '#000', strokeThickness: size / 4, align: 'center' }).setOrigin(0.5, 1);
+  }
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 
