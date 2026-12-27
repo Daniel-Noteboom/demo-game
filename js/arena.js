@@ -61,6 +61,7 @@ class GameScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupJackers(this.saved && this.saved.nests);
+    this.setupMinds(this.saved && this.saved.minds);
     this.setupMockingjays(this.saved && this.saved.jays);
     this.setupNightlock();
     this.setupCamps(this.saved && this.saved.camps);
@@ -278,7 +279,7 @@ class GameScene extends Phaser.Scene {
     this.harm(t, CFG.CHILL_DPS * dt, 'water', 'froze in the water');
   }
   moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
-  underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
+  underCanopy({ x, y }) { return this.trees.some((tr) => tr.canopy && (tr.x - x) ** 2 + (tr.y - y) ** 2 < (tr.r * 0.75) ** 2); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
   addItem(kind, atX, atY) {
@@ -547,6 +548,7 @@ class GameScene extends Phaser.Scene {
     else if (blow) this.applyHit(t, hit, src, severity);
     if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
+    this.noteHarm(t, src, amount);
     t.wounds.binding = 0;
     if (t.down && blow) amount = t.hp; // one blow is enough
     t.hp -= amount;
@@ -621,6 +623,7 @@ class GameScene extends Phaser.Scene {
     if (src && src.isPlayer) { this.story.kills.push(t.info.name); this.log(`You killed ${t.info.name}.`); }
     else if (!t.isPlayer && !this.isOpening()) this.log('BOOM. A cannon sounds.');
     const pack = this.packOf(t);
+    this.noteLoss(t, src);
     if (pack && !this.isOpening()) this.shakePack(pack, src);
     this.noteDeath(t, src);
     this.updatePacks();
@@ -751,6 +754,7 @@ class GameScene extends Phaser.Scene {
       if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
       t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
+      if (t.notice[o.index] >= 1) this.remember(t, o);
       return t.notice[o.index] >= 1;
     });
   }
@@ -766,15 +770,21 @@ class GameScene extends Phaser.Scene {
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
   wantsFight(t, foe) {
     if (this.isOpening()) return true;
-    const due = Math.ceil((this.elapsed / CFG.DAY_SECONDS) * CFG.AI_KILLS_PER_DAY);
-    if (!foe.isPlayer && this.aiKills >= due) return false;
-    return !this.outmatched(t, foe);
+    if (!foe.isPlayer && this.aiKills >= this.killsDue()) return false;
+    if (!t.weights.foresight) return !this.outmatched(t, foe);
+    const odds = this.foresee(t, foe), fight = this.worth(t, odds.fight) + 0.25 * this.grudge(t, foe);
+    // hidden, and patient enough to let them come closer
+    if (odds.wait && t.nature.patient > 0.5 && dist(t, foe) > CFG.AMBUSH_REACH && this.worth(t, odds.wait) > fight) return false;
+    return fight > 0 && fight > this.worth(t, odds.flee);
   }
-  outmatched(t, foe) {
-    const strength = (who) => this.aliveContenders()
-      .filter((o) => o === who || (this.packmates(o, who) && dist(o, who) < 260))
-      .reduce((sum, o) => sum + o.hp * (1 + this.rank(o) * 0.35), 0);
-    return strength(t) < strength(foe) * 0.75;
+
+  // How many rivals may have been killed by rivals by now, today
+  killsDue() { return Math.ceil((this.elapsed / CFG.DAY_SECONDS) * CFG.AI_KILLS_PER_DAY); }
+  // Attacked: fight back, or run?
+  standsGround(t, foe) {
+    if (!t.weights.foresight) return t.hp > this.belief(t, foe).health - 20;
+    const { fight, flee } = this.foresee(t, foe);
+    return this.worth(t, fight) > this.worth(t, flee);
   }
 
   // The best nearby cover, away from any threat.
@@ -861,7 +871,7 @@ class GameScene extends Phaser.Scene {
     if (t.aggro) {
       const pinned = this.stats(t.aggro).ranged && !this.stats(t).ranged && dist(t, t.aggro) > 200;
       if (pinned && t.hp < 70) return this.flee(t, t.aggro); // don't run at a bow
-      if (hunter || (this.rank(t) > 0 && t.hp > t.aggro.hp - 20)) return this.pursue(t, t.aggro);
+      if (hunter || (this.rank(t) > 0 && this.standsGround(t, t.aggro))) return this.pursue(t, t.aggro);
       return this.flee(t, t.aggro);
     }
     const call = this.isScouting() ? CFG.PACK_CALL_SCOUTING : CFG.PACK_CALL;
@@ -872,85 +882,14 @@ class GameScene extends Phaser.Scene {
     }
     t.lost = null; // not after anyone
 
-    if (near && nd < 280 && (!hunter || (this.rank(t) > 0 && this.outmatched(t, near)))) return this.flee(t, near);
     if (!near && this.vanguardSleep(t)) return;
-    if (this.isCampTime(t) && this.campOf(t) && t.thirst > 25 && t.hunger > 15 && !near) return this.thinkCamp(t); // settled for the night
     this.useBag(t, near);
-    if (this.fetchGift(t)) return;
-    if (t.feasting && this.thinkFeast(t)) return;
-    // supplies in a closing zone aren't worth dying for
-    const items = this.items.filter((i) => !this.doomedAt(i));
-    const bushes = this.ripeFor(t);
-    if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
-    if (t.hunger < 45) {
-      const food = this.nearest([...items.filter((i) => FOODS.includes(i.kind)), ...bushes], t, 900);
-      if (food) return this.setMode(t, 'goto', null, food);
-      const rabbit = this.rank(t) > 0 && this.nearest(this.aliveAnimals().filter((a) => a.kind === 'rabbit' && !this.doomedAt(a)), t, 300);
-      if (rabbit) return this.setMode(t, 'fight', rabbit);
-    }
-    // look for a better weapon (hunters search the whole arena, hiders only nearby and only if unarmed)
-    if (hunter || !t.weapon) {
-      const mine = this.rank(t);
-      const packHolds = !vanguard && !this.isFinale() && Object.values(this.packs).some((p) => p.vanguard && !p.broken);
-      const open = items.filter((i) => !(packHolds && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.STOCKPILE_AREA));
-      const better = open.filter((i) => this.rankFor(t, i) > mine || (i.kind === 'arrows' && t.weapon === 'bow' && t.arrows < 4));
-      const pick = this.nearest(better, t, hunter ? (mine === 0 ? 2600 : 700) : 420);
-      if (pick) return this.setMode(t, 'goto', null, pick);
-    }
-
-    const resting = now < t.restUntil || (pack && now < pack.restUntil);
-    const leads = !pack || this.squad(t)[0] === t, range = leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE;
-    if (!near && this.thinkChores(t, { only: (chore) => chore.urgent, range: vanguard ? CFG.BAND_RANGE : CFG.CHORE_RANGE })) return;
-    if (!vanguard && !this.isFinale() && this.isDusk() && this.thinkTheft(t, seen)) return;
-    if (this.isCampTime(t) && !near) return this.thinkCamp(t);
-
-    if (hunter && this.rank(t) > 0 && !resting) {
-      const reach = CFG.HUNT_RANGE * (1 + 0.2 * (this.day - 1)); // bolder every day
-      if (near && nd < reach * this.appeal(t, near) && this.wantsFight(t, near)) {
-        if (pack) Object.assign(pack, { target: near, until: now + CFG.CHASE_MS });
-        this.provoke(t, near);
-        return this.pursue(t, near);
-      }
-      // half-noticed you, or heard someone: go and take a look
-      const hunch = this.hunch(t);
-      if (hunch) return this.setMode(t, 'search', hunch.who, hunch.at);
-    }
-
-    if (t.hunger < 75 || t.thirst < 75) {
-      const snack = this.nearest([...items.filter((i) => FOODS.includes(i.kind) || (i.kind === 'water' && i.count !== 0)), ...bushes], t, 350);
-      if (snack) return this.setMode(t, 'goto', null, snack);
-    }
-    const spare = this.spareSupply(t, items, 260);
-    if (spare) return this.setMode(t, 'goto', null, spare);
-
-    // smoke or noise: hunters go and see what's there
-    if (hunter && !resting && leads) {
-      const d = this.disturbanceFor(t);
-      if (d) return this.investigate(t, d);
-    }
-
-    // a quiet moment: make something of it
-    if (!near && (!hunter || resting) && !this.isFinale()) {
-      if (!vanguard && ((leads && this.thinkCache(t)) || this.thinkSnare(t, range))) return;
-      if (this.thinkChores(t, { only: (chore) => !vanguard || chore.quick, range })) return;
-    }
-
-    // pack members follow their leader in a loose formation
-    if (pack) {
-      const members = this.squad(t);
-      const leader = members[0];
-      if (leader !== t) {
-        const i = members.indexOf(t);
-        t.mode = 'follow';
-        t.target = null;
-        t.dest = { x: leader.x + Math.cos(i * 2.2 + 1) * 46, y: leader.y + Math.sin(i * 2.2 + 1) * 46 };
-        return;
-      }
-    }
-    if (!vanguard && (!hunter || this.isDusk() || t.hp < 60 || now < t.restUntil)) {
-      return this.hide(t); // lie low; loners go to ground at dusk
-    }
-    this.prowl(t);
+    const resting = now < t.restUntil || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
+    const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
+    this.choose(t, {
+      seen, near, nd, hunter, daring, pack, vanguard, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale(), range: leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
+      items: this.items.filter((i) => !this.doomedAt(i)), bushes: this.ripeFor(t), // supplies in a closing zone aren't worth dying for
+    });
   }
 
   // The first minute. Fighters arm themselves and turn on whoever is near; the bold snatch something and get out; the rest are already running.
@@ -1051,7 +990,7 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'drink' && this.inPond(t.x, t.y, 1.35)) { tx = t.x; ty = t.y; }
       if (t.mode === 'follow') speed *= dist(t, t.dest) > 120 ? 1.1 : 0.72;
       if (t.mode === 'hide') speed *= dist(t, t.dest) < 90 ? 0.6 : 0.85;
-      if (t.mode === 'search') speed *= 0.8;
+      if (t.mode === 'search' || t.mode === 'trail' || t.mode === 'meet') speed *= 0.8;
       if (t.sneaking) speed *= CFG.SNEAK;
       if (t.mode === 'parley') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, this.player.x, this.player.y), 0.15));
       if (t.mode === 'evacuate') speed *= 1.14;
@@ -1125,11 +1064,11 @@ class GameScene extends Phaser.Scene {
       if (d <= close - 4) return [t.x, t.y, speed];
       // weave while closing on an archer
       if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
-      return [foe.x, foe.y, speed * 1.1];
+      return [...this.approach(t, foe), speed * 1.1];
     }
     const hold = ahead < CFG.MAX_ATTACKERS ? w.range + 28 : 130;
     if (d < hold - 12) return [...at(facing + Math.PI - 0.7 * t.strafe, 80), speed];
-    if (d > hold + 40) return [foe.x, foe.y, speed * 1.1];
+    if (d > hold + 40) return [...this.approach(t, foe), speed * 1.1];
     return [...at(side, 60), speed * 0.7];
   }
 
@@ -1226,6 +1165,7 @@ class GameScene extends Phaser.Scene {
     this.updateBlood();
     this.updateTracks();
     this.updatePact(dt);
+    this.updateTrust(dt);
     this.updateClosing();
     this.updateShow(dt);
     for (const t of this.aliveContenders()) this.updateCover(t);
@@ -1360,7 +1300,7 @@ class GameScene extends Phaser.Scene {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
-      contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes })),
+      contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
       items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
       bushes: this.bushes.map((b) => b.berries),
       biomes: this.biomeSnapshot(),
@@ -1376,6 +1316,7 @@ class GameScene extends Phaser.Scene {
       shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
       fallen: this.fallen.map((f) => ({ index: ALL_CONTENDERS.indexOf(f.info), cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed })),
       pact: this.pact && { ally: this.pact.ally.index, loyalty: this.pact.loyalty, warned: this.pact.warned },
+      minds: this.mindSnapshot(),
       packs: Object.fromEntries(Object.entries(this.packs).map(([k, v]) => [k, v.broken])),
     }));
   }
@@ -1389,6 +1330,7 @@ class GameScene extends Phaser.Scene {
     s.contenders.forEach((st, i) => {
       const t = this.contenders[i];
       Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
+      if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
       t.setTexture(this.sheet(t), 'w0');
@@ -1407,4 +1349,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, PlayerMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, PlayerMixin);

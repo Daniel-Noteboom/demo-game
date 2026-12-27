@@ -36,7 +36,7 @@ const CFG = {
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
-  HUNT_RANGE: 220,
+  HUNT_RANGE: 260,
 
   // the opening: everyone who runs for the Stockpile fights for what's there, and about a third of the field dies
   OPENING_SECONDS: 60,
@@ -50,6 +50,18 @@ const CFG = {
   CHASE_REST_MS: 27000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   STOCKPILE_AREA: 320, // lone hunters leave this ground to the pack
+
+  // how rivals think (js/mind.js, js/foresight.js, js/plans.js, js/tactics.js); what each option is worth to them is WEIGHTS in js/choices.js
+  DARING: 0.7, // anyone this bold picks fights too, once armed
+  MEMORY_SECONDS: 60, // how long they steer clear of where they saw someone
+  FORESIGHT_MS: 2000, // before they think a fight through again
+  AMBUSH_SECONDS: 50, // lying in wait before trying something else
+  AMBUSH_REACH: 130, // they spring it this close
+  TRAIL_GAP: 230, // following someone hurt, far enough back not to be noticed
+  TRAIL_SECONDS: 70,
+  FLANK: 0.9, // radians to either side when closing in with a friend
+  TRUST_SECONDS: 8, // two strangers keeping their distance this long may team up
+  TREACHERY: 0.0015, // chance per second that someone with no loyalty turns on a healthy partner, with twelve left
 
   // wounds (js/wounds.js)
   BLEED_DPS: 0.35, // until bound, with no healing meanwhile
@@ -408,9 +420,9 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  vanguard: { cooldown: 1.4, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
+  vanguard: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
   loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, dodge: 0.2, raiseMs: 100 },
-  hider: { cooldown: 1.6, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
+  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
 };
 const ALL_CONTENDERS = [PLAYER_INFO, ...AI_ROSTER];
 ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });

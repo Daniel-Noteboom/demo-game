@@ -22,7 +22,7 @@ const DownedMixin = {
   },
 
   // Careers finish what they start, and near the end so does everyone.
-  spares(by, t) { return !by.isPlayer && !by.info.pack && !this.isFinale() && !(t.isPlayer && by.grudge) && this.rnd.frac() < CFG.MERCY; },
+  spares(by, t) { return !by.isPlayer && !by.info.pack && !this.isFinale() && !(t.isPlayer && by.grudge) && this.rnd.frac() < CFG.MERCY * (0.5 + by.nature.loyal); },
   walkAway(by, t) {
     const pack = this.packOf(by);
     if (pack && pack.target === t) pack.target = null;

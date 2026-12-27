@@ -1,6 +1,6 @@
 // Every complaint Daniel has raised about the game, as a check that it hasn't come back.
 //   node test/complaints.mjs           everything
-//   node test/complaints.mjs rules     only the quick scripted scenes
+//   node test/complaints.mjs rules     only the quick scripted scenes; add part of a name to run just those
 //   node test/complaints.mjs games     only the full playtests, which take several minutes
 // Where a later decision reversed an earlier fix, the check follows the decision.
 import { close } from './arena-page.mjs';
@@ -175,7 +175,7 @@ const RULES = {
   },
   'you may go down too, and only some will spare you'() {
     away(); s.quiet = -1e6; s.elapsed = 100; s.rnd.frac = () => 0; const fell = (name) => { const t = rival(name); Object.assign(p, { hp: 5, down: null, wounds: s.freshWounds() }); place(t, 40, 0); Object.assign(t, { weapon: 'knife', restUntil: 0, grudge: false }); s.provoke(t, p); s.setMode(t, 'fight', p); s.damage(p, 40, t, 0, { def: WEAPONS.knife, reach: 30, angle: 0 }); return t; };
-    const kind = fell('Sable'); ok(p.down, 'down'); ok(kind.target !== p && !kind.aggro, 'walked away'); keys.D.isDown = true; const { x } = p; run(1); ok(p.x - x > 10 && p.x - x < 50, 'you crawl'); keys.D.isDown = false; p.wounds = s.freshWounds(); run(CFG.DOWN_SECONDS); ok(p.alive && !p.down, 'and get up');
+    const kind = fell('Sable'); ok(p.down, 'down'); ok(kind.target !== p && !kind.aggro, 'walked away'); place(kind, 400, 0); keys.D.isDown = true; const { x } = p; run(1); ok(p.x - x > 10 && p.x - x < 50, 'you crawl'); keys.D.isDown = false; p.wounds = s.freshWounds(); run(CFG.DOWN_SECONDS); ok(p.alive && !p.down, 'and get up');
     s.kill(kind, 'x', null, true); const career = fell('Rowan'); equal(career.target, p, 'a Career finishes it'); run(8); ok(!p.alive, 'and you');
   },
   // ----- "No-one else is teaming up besides career pack" -----
@@ -407,7 +407,7 @@ async function playGames() {
 }
 
 const only = process.argv[2];
-if (only !== 'games') missed += await runChecks(RULES);
+if (only !== 'games') missed += await runChecks(RULES, process.argv[3]);
 if (only !== 'rules') await playGames();
 await close();
 process.exitCode = missed ? 1 : process.exitCode;
