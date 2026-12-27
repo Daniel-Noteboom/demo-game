@@ -12,7 +12,8 @@ class GameScene extends Phaser.Scene {
 
   init(data) {
     this.seed = (data && data.seed) || 'arena-1';
-    this.saved = (data && data.snapshot) || null; // restoring the dawn of a later day
+    this.snapshot = (data && data.snapshot) || null; // the dawn a retry goes back to; null means the very start
+    this.saved = structuredClone(this.snapshot); // our own copy, so this attempt can't change that dawn
     this.retries = (data && data.retries) || 0;
     this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
     this.over = false;
@@ -62,7 +63,6 @@ class GameScene extends Phaser.Scene {
     this.setupShow(this.saved && this.saved.show);
     this.player.tired = !!(this.saved && this.saved.tired);
     this.setupStory(this.saved && this.saved.story);
-    this.snapshot = this.saved || null; // day 1 retries from the very start
     Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
@@ -594,7 +594,7 @@ class GameScene extends Phaser.Scene {
   // Nobody can count the dead while the fighting lasts. Once it's over, a shot for each.
   endOpening() {
     this.openingOver = true;
-    this.story.armed = this.rank(this.player) > 0;
+    this.story.armed = !!this.player.weapon && !WEAPONS[this.player.weapon].art; // a real one, not one they made
     const shots = this.fallen.length;
     if (!shots) return;
     this.log(`The fighting at the Stockpile is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
@@ -1352,6 +1352,7 @@ class GameScene extends Phaser.Scene {
   // ----- days and nights -----
   endDay(reason) {
     if (reason === 'victory') Run.finish(this);
+    if (reason === 'dead') Run.markUnderway();
     this.over = true;
     this.result = reason; // for automated checks
     this.physics.pause();

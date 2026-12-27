@@ -5,7 +5,10 @@ const Run = {
   write(key, value) { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch (e) { /* private window or full disk: play on without saving */ } },
 
   // { seed, snapshot, retries, day, underway, trained: { stats, talent, score } } or null
-  load() { return this.read(this.KEYS.run, null); },
+  load() {
+    const run = this.read(this.KEYS.run, null), whole = run && run.seed && run.day > 0 && run.trained && run.trained.stats && (!run.snapshot || run.snapshot.contenders);
+    return whole ? run : null;
+  },
   save({ seed, snapshot, retries, day }) {
     if (params.has('autoplay')) return;
     const { stats, talent, score } = PLAYER_INFO;
@@ -20,7 +23,12 @@ const Run = {
   },
 
   // A true victory is one without a single retry.
-  record() { return this.read(this.KEYS.record, { wins: 0, trueWins: 0 }); },
+  record() { return { wins: 0, trueWins: 0, ...this.read(this.KEYS.record, {}) }; },
+  recordText() {
+    const { wins, trueWins } = this.record();
+    if (wins === 1) return trueWins ? 'One victory so far, and a true one' : 'One victory so far, though not a true one';
+    return `${wins} victories so far, ${trueWins || 'none'} of them true`;
+  },
   finish({ retries }) {
     if (params.has('autoplay')) return;
     const { wins, trueWins } = this.record();

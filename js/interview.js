@@ -70,7 +70,7 @@ class InterviewScene extends Phaser.Scene {
     this.done = true;
     if (this.typing) this.typing.remove();
     [...this.stage, this.box, this.speaker, this.words, this.more, this.skip].forEach((o) => o.destroy());
-    const { story, day, retries } = this.info, cx = CFG.WIDTH / 2, { wins, trueWins } = Run.record();
+    const { story, day, retries } = this.info, cx = CFG.WIDTH / 2;
     panel(this, 170, 84, CFG.WIDTH - 340, 446, { alpha: 0.95 });
     this.add.image(cx, 146, `${PLAYER_INFO.key}_portrait`).setScale(0.95);
     this.add.text(cx, 200, retries ? 'Victory' : 'True victory', { fontFamily: UI.font, fontSize: '40px', color: retries ? UI.cream : UI.gold }).setOrigin(0.5, 0);
@@ -79,7 +79,7 @@ class InterviewScene extends Phaser.Scene {
     const low = story.low.hp < 100 ? `${Math.max(1, Math.round(story.low.hp))} health, on day ${story.low.day}` : 'Never touched';
     const rows = [
       ['Survived', plural(day, 'day')],
-      ['Killed', story.kills.length ? listNames(story.kills) : 'Nobody'],
+      ['Killed', story.kills.length ? listNames(story.kills.length > 8 ? [...story.kills.slice(0, 7), `${story.kills.length - 7} more`] : story.kills) : 'Nobody'],
       ['Allies', story.allies.length ? story.allies.slice(-3).map(({ name, end }) => `${name} (${fates[end] || 'still with you'})`).join(', ') : 'None'],
       ['Closest call', low],
       ['Sponsors', story.gifts ? plural(story.gifts, 'gift') : 'No gifts'],
@@ -89,7 +89,7 @@ class InterviewScene extends Phaser.Scene {
       this.add.text(330, y, name, textStyle(15, false, UI.gold)).setOrigin(1, 0);
       y += this.add.text(352, y, value, { ...textStyle(15), wordWrap: { width: 400 } }).height + 12;
     });
-    this.add.text(cx, 508, `In this browser: ${wins === 1 ? 'one victory' : `${wins} victories`}, ${trueWins || 'none'} of them true`, textStyle(13, true, UI.muted)).setOrigin(0.5);
+    this.add.text(cx, 508, Run.recordText(), textStyle(13, true, UI.muted)).setOrigin(0.5);
     button(this, cx - 140, 572, 'New Games', () => this.scene.start('training'), { width: 250, primary: true });
     button(this, cx + 140, 572, 'Main Menu', () => this.scene.start('title'), { width: 250 });
   }

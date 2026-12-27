@@ -22,7 +22,7 @@ class TitleScene extends Phaser.Scene {
     g.lineStyle(1.5, 0xc9a54a, 0.6).lineBetween(cx - 200, 215, cx + 200, 215);
 
     // pick up where you left off, if there is anything to pick up
-    const run = Run.load(), { wins, trueWins } = Run.record();
+    const run = Run.load();
     const main = run ? () => this.leaveFor('game', Run.resume(run)) : () => this.leaveFor('training');
     button(this, cx, run ? 268 : 290, run ? `Continue Day ${run.day}` : 'Enter the Arena', main, { width: 300, height: 58, size: 24, primary: true });
     if (run) {
@@ -30,7 +30,7 @@ class TitleScene extends Phaser.Scene {
       button(this, cx, 346, 'New Games', () => this.leaveFor('training'), { width: 300, height: 44, size: 19 });
     }
     button(this, cx, run ? 398 : 362, 'How to Play', () => this.scene.start('howto', { from: 'title' }), { width: 300, height: run ? 44 : 50, size: run ? 19 : 22 });
-    this.add.text(cx, run ? 436 : 420, wins ? `${wins === 1 ? 'One victory' : `${wins} victories`} so far, ${trueWins || 'none'} of them true` : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
+    this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
 
     this.input.keyboard.once('keydown-ENTER', main);
     this.cameras.main.fadeIn(400, 0, 0, 0);
@@ -440,7 +440,7 @@ const HOWTO_PAGES = [
         ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
         ['Each day ends at nightfall.', 'Sleep, or see the night through. Then it starts again, with less ground and fewer people.'],
         ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
-        ['If you fall, retry the day.', 'As often as you like, from that day\'s dawn. But only a win without retries is a true victory.'],
+        ['If you fall, retry the day.', 'As often as you like, from dawn. Leaving mid-day counts too. Only a win without retries is a true victory.'],
       ];
       items.forEach(([h, t], i) => {
         const y = 170 + i * 82;
@@ -529,7 +529,7 @@ class PauseScene extends Phaser.Scene {
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
     button(this, cx, 446, 'Quit to Title', () => { this.scene.stop('game'); this.scene.start('title'); }, { width: 280 });
-    this.add.text(cx, 494, 'Esc to resume', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 494, 'Restarting or quitting goes back to this dawn, and counts as a retry', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
 
     this.input.keyboard.on('keydown-ESC', () => this.resumeGame());
     this.input.keyboard.on('keydown-P', () => this.resumeGame());
@@ -608,6 +608,7 @@ class DayEndScene extends Phaser.Scene {
       button(this, cx, by, 'The interview', () => { stopGame(); this.scene.start('interview', { story, day, retries }); }, { width: 260, primary: true });
       return;
     }
+    if (trouble) this.add.text(cx, by + 100, 'Leave now, before you\'ve slept, and the day starts over as a retry.', textStyle(14, true, UI.muted)).setOrigin(0.5);
     // leaving at nightfall sleeps first if you can, so the day isn't lost
     const sleeps = reason === 'nightfall' && !trouble && !night.fatal;
     button(this, cx, by + 62, sleeps ? 'Sleep, then Main Menu' : 'Main Menu', () => { if (sleeps) this.scene.get('game').nextDay(); stopGame(); this.scene.start('title'); }, { width: sleeps ? 270 : 220, height: 44, size: 18 });

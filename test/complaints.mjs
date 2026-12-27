@@ -199,6 +199,9 @@ const RULES = {
     away(); params.delete('autoplay'); localStorage.clear(); s.quiet = -1e6; p.info.talent = 'fire'; s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); p.sheltered = true; s.nextDay();
     const kept = Run.load(); equal(kept.day, 2, 'saved at dawn'); p.info.talent = 'snares'; equal(Run.resume(kept).retries, 0, 'nothing lost at dawn'); equal(p.info.talent, 'fire', 'training kept'); s.elapsed = 11; run(0.1); equal(Run.resume(Run.load()).retries, 1, 'a second chance');
     s.scene.restart(Run.resume(Run.load())); run(0.1); equal(s.day, 2, 'the same dawn'); equal(s.retries, 1, 'counted');
+    const again = () => { const { seed, snapshot, retries } = s; s.scene.restart({ seed, snapshot, retries: retries + 1 }); run(0.1); }; const t = s.contenders.find((o) => o.info.name === 'Rowan'); s.kill(t, 'x', s.player); s.story.gifts += 1; again(); equal(s.story.kills.length + s.story.gifts, 0, 'what a failed attempt did is forgotten');
+    Run.save(s); s.elapsed = 5; s.kill(s.player, 'x'); run(0.1); ok(Run.load().underway, 'an early death counts too');
+    localStorage.setItem(Run.KEYS.run, '{}'); equal(Run.load(), null, 'a broken save is no save');
   },
   'only a win without retries is a true victory, and it ends with your story'() {
     away(); params.delete('autoplay'); localStorage.clear(); s.story.allies.push({ name: 'Mira', end: 'betrayed' }); const t = rival('Rowan'); place(t, 35, 0); t.hp = 1; s.damage(p, 80, t); s.damage(t, 50, p); run(0.1); const low = Math.round(s.story.low.hp); ok(low < 40, 'a close call');
