@@ -2,7 +2,7 @@
 // What they gather and make is in js/chores.js. Mixed into GameScene.
 const CampMixin = {
   setupCamps(saved) {
-    this.camps = []; // { x, y, by: [who lives there], sprite, shadow, fire: { parts, lit, smoking } | null }
+    this.camps = []; // { x, y, by: [who lives there], fire: { x, y, lit, smoking } | null }
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-goods`]);
     this.contenders.forEach((t) => {
       t.bag = new Pack();
@@ -100,11 +100,7 @@ const CampMixin = {
     return !!camp && this.startJob(t, camp, camp, 1, () => { if (this.camps.includes(camp) && !camp.by.some((o) => o.alive)) camp.by = [t]; });
   },
   placeCamp({ x, y }, by) {
-    const camp = {
-      x, y, by, fire: null,
-      shadow: this.add.image(x + 6, y + 8, 'treeShadow').setDepth(2).setScale(0.9),
-      sprite: this.add.image(x, y, 'shelter').setDepth(21).setTint(0xd8cfae),
-    };
+    const camp = { x, y, by, fire: null };
     this.camps.push(camp);
     return camp;
   },
@@ -113,12 +109,7 @@ const CampMixin = {
     this.camps.forEach((c) => { c.by = c.by.filter((t) => !who.includes(t)); });
     who.forEach((t) => { t.asleep = false; });
   },
-  removeCamp(camp) {
-    this.douseCamp(camp);
-    camp.sprite.destroy();
-    camp.shadow.destroy();
-    this.camps = this.camps.filter((c) => c !== camp);
-  },
+  removeCamp(camp) { this.camps = this.camps.filter((c) => c !== camp); },
 
   // ----- their fires -----
   // A fire cooks, warms, and gives them away, so only some risk one on any given day. Those who know fire nearly always do.
@@ -127,24 +118,18 @@ const CampMixin = {
   lightCamp(camp, t) {
     if (camp.fire) return;
     const { x, y } = this.fireSpot(camp);
-    camp.fire = { x, y, lit: this.elapsed, smokeAfter: this.smokeAfter(t), smoking: false, parts: this.makeFire(x, y, false) };
+    camp.fire = { x, y, lit: this.elapsed, smokeAfter: this.smokeAfter(t), smoking: false };
   },
-  douseCamp(camp) {
-    if (camp.fire) this.douse(camp.fire.parts);
-    camp.fire = null;
-  },
+  douseCamp(camp) { camp.fire = null; },
   updateCamps() {
     const p = this.player;
     for (const camp of this.camps) {
       if (this.hazardAt(camp)) { this.removeCamp(camp); continue; }
-      const cover = dist(camp, p) < 40 ? 0.5 : 1;
-      camp.sprite.alpha += (cover - camp.sprite.alpha) * 0.15;
       const { fire } = camp;
       if (!fire) continue;
       if (!this.isDusk() && this.elapsed - fire.lit > CFG.FIRE_SECONDS) { this.douseCamp(camp); continue; } // after dusk they keep it fed
       if (fire.smoking || this.elapsed - fire.lit < fire.smokeAfter) continue;
       fire.smoking = true;
-      fire.parts.push(this.makeSmoke(fire.x, fire.y));
       this.disturb(fire, CFG.SMOKE_RANGE, camp.by);
       if (dist(camp, p) < CFG.SMOKE_SEEN) this.log(`Smoke, to the ${this.bearing(camp)}. Someone has made camp.`);
     }
@@ -191,10 +176,8 @@ const CampMixin = {
   },
   emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive)), p, 40); },
   claimCamp(camp) {
-    if (this.shelter) this.removeShelter();
-    this.shelter = { x: camp.x, y: camp.y, sprite: camp.sprite.clearTint(), shadow: camp.shadow };
-    if (camp.fire) this.douse(camp.fire.parts);
-    this.camps = this.camps.filter((c) => c !== camp);
+    this.removeCamp(camp);
+    this.shelter = camp;
     this.log('Nobody is coming back for this shelter. It is yours now.');
     SFX.pickup();
   },

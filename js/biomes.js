@@ -61,13 +61,6 @@ const BiomeMixin = {
     }
   },
 
-  buildLandmarks() {
-    const { cave, cache } = this;
-    this.add.image(cave.x + 8, cave.y + 12, 'treeShadow').setDepth(2).setScale(1.1);
-    cave.sprite = this.add.image(cave.x, cave.y, 'cave').setDepth(21);
-    this.add.image(cache.x + 4, cache.y + 6, 'shadow').setDepth(2).setScale(1.3);
-    cache.sprite = this.add.image(cache.x, cache.y, 'cache').setDepth(4);
-  },
   // Broken walls: three blocks in a row, solid to people, sight and arrows.
   buildWalls(free) {
     this.walls = [];
@@ -78,10 +71,8 @@ const BiomeMixin = {
       if (!blocks.every((b) => free(b.x, b.y, 600, 75))) continue;
       built += 1;
       blocks.forEach(({ x, y }) => {
-        this.add.image(x + 5, y + 7, 'shadow').setDepth(2).setScale(1.2);
-        const sprite = this.obstacles.create(x, y, `wall${rnd.between(0, 1)}`).setDepth(5).setRotation(a);
-        sprite.body.setCircle(17, 5, 5);
-        const block = { x, y, canopy: false, wall: true, left: 0, sprite };
+        const block = { x, y, canopy: false, wall: true, left: 0, art: `wall${rnd.between(0, 1)}`, turn: a };
+        this.addObstacle(x, y, 17);
         this.walls.push(block);
         this.trees.push(block);
       });
@@ -91,17 +82,12 @@ const BiomeMixin = {
     this.herbs = [];
     this.grow('herbs', (at) => {
       if (!free(at.x, at.y, 420, 36) || this.herbs.some((h) => dist(h, at) < 60)) return false;
-      this.herbs.push({ ...at, gives: 'herbs', left: 1, sprite: this.add.image(at.x, at.y, 'herbplant').setDepth(4) });
+      this.herbs.push({ ...at, gives: 'herbs', left: 1 });
     });
   },
 
   // ----- gathering -----
   sources() { return [...this.trees, ...this.herbs, ...this.grass]; },
-  setSourceLeft(source, left) {
-    source.left = left;
-    if (source.gives === 'herbs') source.sprite.setVisible(left > 0);
-    if (source.gives === 'fibre') source.sprite.setTexture(left > 0 ? source.texture : 'grass_cut');
-  },
   // What the player could gather from where they stand: the first kind they have room for.
   nearSource(p) {
     const within = (list, reach) => this.nearest(list.filter((s) => s.left > 0), p, reach);
@@ -121,7 +107,7 @@ const BiomeMixin = {
     if (this.time.now > p.attackingUntil) {
       p.attackingUntil = this.time.now + 400;
       p.anims.play(this.animKey(p, 'attack'));
-      this.chipFx.explode(3, (p.x + source.x) / 2, (p.y + source.y) / 2);
+      this.view.chipped(p, source, 3);
       SFX.chop();
     }
     p.gather += dt;
@@ -129,17 +115,17 @@ const BiomeMixin = {
     p.gather = 0;
     const kind = source.gives;
     p.pack.add(kind);
-    this.setSourceLeft(source, source.left - 1);
+    source.left -= 1;
+    this.view.gathered(source);
     this.stirNest(source.nest, p, CFG.NEST_CHOP_CHANCE);
     this.explain(kind, `${ITEMS[kind].label}: ${ITEMS[kind].about}`);
-    if (kind === 'wood') this.tweens.add({ targets: source.sprite, scale: source.sprite.scale * 1.05, duration: 90, yoyo: true });
     if (kind === 'wood' && p.pack.count('wood') === CFG.WOOD_FOR_SHELTER && !this.shelter) this.log(`You have ${CFG.WOOD_FOR_SHELTER} wood: enough for a shelter. Press B.`);
   },
   // Overnight a few herbs come back, and grass that wasn't stripped bare thickens again.
   regrowPlants() {
     const bare = this.herbs.filter((h) => !h.left && !this.doomedAt(h));
-    this.rnd.shuffle(bare).slice(0, CFG.HERBS_REGROW).forEach((h) => this.setSourceLeft(h, 1));
-    this.standingGrass().filter((g) => !this.doomedAt(g)).forEach((g) => this.setSourceLeft(g, CFG.SOURCE_YIELD.fibre));
+    this.rnd.shuffle(bare).slice(0, CFG.HERBS_REGROW).forEach((h) => { h.left = 1; });
+    this.standingGrass().filter((g) => !this.doomedAt(g)).forEach((g) => { g.left = CFG.SOURCE_YIELD.fibre; });
   },
 
   // ----- the cache: one search, and it can be heard -----
@@ -154,21 +140,17 @@ const BiomeMixin = {
     this.disturb(this.cache, CFG.CACHE_NOISE, by);
     ['food', 'salve', 'snare'].forEach((kind, i) => this.addItem(kind, this.cache.x - 24 + i * 24, this.cache.y + 26));
   },
-  openCache() { this.cache.open = true; this.cache.sprite.setTexture('cache_open'); },
+  openCache() { this.cache.open = true; },
 
   // ----- each frame -----
   updateBiomes() {
-    const p = this.player, biome = this.biomeAt(p), cam = this.cameras.main;
+    const biome = this.biomeAt(this.player);
     if (biome) this.explain(`biome-${biome}`, `${BIOMES[biome].label}: ${BIOMES[biome].rule}`);
-    const zoom = biome === 'hills' ? CFG.HILLS_ZOOM : CFG.ZOOM; // high ground: you see farther
-    if (Math.abs(cam.zoom - zoom) > 0.001) cam.setZoom(cam.zoom + (zoom - cam.zoom) * 0.03);
-    const { sprite } = this.cave;
-    sprite.alpha += ((this.inCave(p) ? 0.45 : 1) - sprite.alpha) * 0.15;
   },
 
   biomeSnapshot() { return { sources: this.sources().map((s) => s.left ?? null), cacheOpen: this.cache.open }; },
   restoreBiomes(saved) {
-    this.sources().forEach((s, i) => { if (saved.sources[i] !== null) this.setSourceLeft(s, saved.sources[i]); });
+    this.sources().forEach((s, i) => { if (saved.sources[i] !== null) s.left = saved.sources[i]; });
     if (saved.cacheOpen) this.openCache();
   },
 };

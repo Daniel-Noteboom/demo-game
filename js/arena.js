@@ -27,10 +27,10 @@ class GameScene extends Phaser.Scene {
     this.ponds = [];
     this.trees = [];
     this.grass = [];
+    this.plates = []; // where the tributes stand at the start
     this.aiKills = 0; // rivals killed by rivals today
     this.contenders = [];
     this.logLines = [];
-    this.waveSprites = [];
     this.shelter = null;
     this.campfire = null;
     this.packs = {};
@@ -47,8 +47,6 @@ class GameScene extends Phaser.Scene {
     this.layoutPonds();
     this.setupBiomes();
     generateGround(this);
-    this.add.image(0, 0, 'ground').setOrigin(0).setDepth(0);
-    this.buildWater();
     this.buildArena();
     this.buildEffects();
     this.setupWounds();
@@ -74,10 +72,7 @@ class GameScene extends Phaser.Scene {
     Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
-    this.cameras.main.setBounds(0, 0, W, W);
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(CFG.ZOOM);
-    this.cameras.main.fadeIn(600, 0, 0, 0);
+    this.view = new View2D(this);
 
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
@@ -157,10 +152,7 @@ class GameScene extends Phaser.Scene {
     ALL_CONTENDERS.forEach((info, i) => {
       const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_CONTENDERS.length; // partners and packs don't start side by side
       const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
-      // a metal launch plate under each starting spot
-      this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
-      this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
-
+      this.plates.push({ x, y });
       const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9);
       const s = this.physics.add.sprite(x, y, `${info.key}_fists`, 'w0').setDepth(10);
       this.contenderGroup.add(s);
@@ -238,22 +230,6 @@ class GameScene extends Phaser.Scene {
   // ----- times of day -----
   isOpening() { return this.day === 1 && this.elapsed < CFG.OPENING_SECONDS; }
   isScouting() { return this.elapsed > CFG.DAY_SECONDS * CFG.SCOUT_FROM && (!this.isDusk() || this.isNight()) && !this.isFinale(); }
-
-  // ----- fires -----
-  makeFire(x, y, smoking = true) {
-    const glow = this.add.image(x, y, 'spark').setDepth(3).setScale(16).setTint(0xff9a3c).setAlpha(0.4);
-    this.tweens.add({ targets: glow, scale: 19, alpha: 0.28, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    const flames = this.add.particles(x, y, 'spark', {
-      speedY: { min: -46, max: -18 }, speedX: { min: -9, max: 9 }, lifespan: { min: 300, max: 650 }, scale: { start: 1.8, end: 0.2 }, tint: [0xffd166, 0xff8a3c, 0xe5484d], frequency: 45,
-    }).setDepth(7);
-    return smoking ? [glow, flames, this.makeSmoke(x, y)] : [glow, flames];
-  }
-  makeSmoke(x, y) {
-    return this.add.particles(x, y - 14, 'dust', {
-      speedY: { min: -60, max: -35 }, speedX: { min: -4, max: 14 }, lifespan: 3200, scale: { start: 1, end: 4 }, alpha: { start: 0.35, end: 0 }, tint: 0x9a9a9a, frequency: 160,
-    }).setDepth(27);
-  }
-  douse(parts) { parts.forEach((o) => { this.tweens.killTweensOf(o); o.destroy(); }); }
 
   // ----- HUD state (drawn by HudScene) -----
   // compass direction from the player, for log messages
@@ -530,8 +506,7 @@ class GameScene extends Phaser.Scene {
 
   eatBush(t, b) {
     b.berries -= 1;
-    this.showBush(b);
-    this.tweens.add({ targets: b.sprite, scale: { from: 1.15, to: 1 }, duration: 250 });
+    this.view.picked(b);
     if (t.isPlayer) SFX.pickup();
     if (b.nightlock) return this.swallowNightlock(t);
     t.hunger = Math.min(100, t.hunger + CFG.FOOD_VALUE.berries);
@@ -576,14 +551,15 @@ class GameScene extends Phaser.Scene {
   // ----- main loop -----
   update(time, delta) {
     const dt = Math.min(delta, 100) / 1000;
-    this.waveSprites.forEach((w, i) => { w.tilePositionX += dt * (i % 2 ? -5 : 7); w.tilePositionY += dt * (i % 2 ? 3 : -2); });
-    if (this.over) return;
+    if (!this.over) this.play(time, dt);
+    this.view.update(dt);
+  }
+
+  play(time, dt) {
     this.contenders.forEach((t) => t.alive && this.animate(t));
     if (this.frozen) {
       this.contenders.forEach((t) => t.body && t.setVelocity(0, 0));
-      const pointer = this.input.activePointer;
-      pointer.updateWorldPoint(this.cameras.main);
-      this.player.setRotation(Phaser.Math.Angle.Between(this.player.x, this.player.y, pointer.worldX, pointer.worldY));
+      this.faceAim(this.player);
       this.playerRing.setPosition(this.player.x, this.player.y);
       return;
     }
@@ -637,7 +613,7 @@ class GameScene extends Phaser.Scene {
     for (const b of this.bushes) {
       if (b.berries >= CFG.BERRIES_PER_BUSH) continue;
       b.regen += dt;
-      if (b.regen > CFG.BERRY_REGROW_SECONDS) { b.regen = 0; b.berries += 1; this.showBush(b); }
+      if (b.regen > CFG.BERRY_REGROW_SECONDS) { b.regen = 0; b.berries += 1; }
     }
 
     this.updateStory();

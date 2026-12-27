@@ -69,7 +69,7 @@ const NightMixin = {
   },
   dawn() {
     this.over = true;
-    this.cameras.main.fadeIn(900, 5, 8, 24);
+    this.view.dawned();
     this.nextDay();
   },
 

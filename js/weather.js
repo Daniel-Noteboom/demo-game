@@ -40,11 +40,6 @@ const WeatherMixin = {
   // Blood and footprints out in the rain fade within seconds.
   washAway() {
     const gone = this.time.now + CFG.WASH_MS;
-    this.blood.filter((d) => d.until > gone).forEach((d) => {
-      d.until = gone;
-      this.tweens.killTweensOf(d.sprite);
-      this.tweens.add({ targets: d.sprite, alpha: 0, duration: CFG.WASH_MS });
-    });
-    this.tracks.forEach((d) => { d.until = Math.min(d.until, gone); });
+    [...this.blood, ...this.tracks].forEach((d) => { d.until = Math.min(d.until, gone); });
   },
 };

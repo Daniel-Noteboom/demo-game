@@ -68,18 +68,13 @@ const HearingMixin = {
     const p = this.player, now = this.time.now;
     if (now < this.listenAt || this.isOpening()) return; // the opening drowns everything out
     this.listenAt = now + CFG.LISTEN_EVERY_MS;
-    const view = this.cameras.main.worldView, seen = (o) => view.contains(o.x, o.y) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
+    const seen = (o) => this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
     [...this.aliveContenders(), ...this.aliveAnimals()].forEach((o) => {
       if (o === p || this.isAlly(o) || seen(o) || !this.hears(p, o, this.luck)) return;
       const off = CFG.HEARING_ERROR, angle = Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y) + this.luck.realInRange(-off, off);
       const loud = clamp(1 - dist(p, o) / (this.noise(o) * this.keenness(p)), 0.25, 1);
-      this.showSound(angle, loud);
+      this.view.heard(angle, loud);
       SFX.steps(loud, Math.cos(angle));
     });
-  },
-  showSound(angle, loud) {
-    const g = this.add.graphics({ x: this.player.x, y: this.player.y }).setDepth(25).setAlpha(0.35 + 0.5 * loud);
-    [0, 1, 2].forEach((i) => g.lineStyle(3 - i * 0.7, 0xf2e6c9, 1 - i * 0.28).beginPath().arc(0, 0, 50 + i * 8, angle - 0.26, angle + 0.26).strokePath());
-    this.tweens.add({ targets: g, alpha: 0, scale: 1.12, duration: 650, onComplete: () => g.destroy() });
   },
 };

@@ -119,7 +119,7 @@ const RULES = {
     ok(Math.abs(Phaser.Math.Angle.Wrap(t.rotation)) > 1, `they turn toward you: ${t.rotation}`); ok(t.heard && t.heard.who === p, 'and remember where');
   },
   'you hear what you cannot see'() {
-    away(); s.elapsed = 100; const t = rival('Rowan'); let cues = 0; s.showSound = () => { cues += 1; }; s.aliveAnimals().forEach((a) => { a.def = { ...a.def, speed: 0 }; }); s.luck.frac = () => 0; for (let i = 0; i < 90; i++) { run(0.01); s.cameras.main.preRender(); }
+    away(); s.elapsed = 100; const t = rival('Rowan'); let cues = 0; s.view.heard = () => { cues += 1; }; s.aliveAnimals().forEach((a) => { a.def = { ...a.def, speed: 0 }; }); s.luck.frac = () => 0; for (let i = 0; i < 90; i++) { run(0.01); s.cameras.main.preRender(); }
     const sound = (dx, dy) => { cues = 0; s.listenAt = 0; place(t, dx, dy); t.running = true; s.updateHearing(); return cues; }; equal(sound(0, 100), 0, 'nothing for someone in view'); equal(sound(0, 250), 1, 'running, out of view'); t.running = false; t.body.velocity.set(0, 0); cues = 0; s.listenAt = 0; s.updateHearing(); equal(cues, 0, 'standing still is silent');
   },
   // ----- "tracker jackers randomly in three trees" -----
@@ -159,7 +159,7 @@ const RULES = {
     ok(hunts.size >= 18, `${hunts.size} people have hunted`);
   },
   'some berries are nightlock: they look different, and can kill'() {
-    away(); s.quiet = -1e6; const b = s.bushes.find((o) => o.nightlock), good = s.bushes.find((o) => !o.nightlock); equal(s.bushes.filter((o) => o.nightlock).length, CFG.NIGHTLOCK, 'bushes'); ok(b.sprite.texture.key !== good.sprite.texture.key, 'told apart by eye');
+    away(); s.quiet = -1e6; const b = s.bushes.find((o) => o.nightlock), good = s.bushes.find((o) => !o.nightlock); equal(s.bushes.filter((o) => o.nightlock).length, CFG.NIGHTLOCK, 'bushes'); const looks = (o) => s.view.drawingOf('bushes', o).sprite.texture.key; run(0.02); ok(looks(b) !== looks(good), 'told apart by eye');
     p.info.talent = 'climbing'; ok(!s.spotsNightlock(p, b), 'no warning for you'); p.info.talent = 'healing'; ok(s.spotsNightlock(p, b), 'unless you know healing'); p.info.talent = 'climbing'; p.hunger = 50; s.eatBush(p, b); run(4); ok(p.hp < 90 && p.hunger < 50, 'it hurts, and feeds nobody'); s.healWounds(p); const { hp } = p; run(1); ok(p.hp >= hp, 'salve stops it');
     s.eatBush(p, b); b.berries = 1; s.eatBush(p, b); run(25); ok(!p.alive, 'two handfuls kill'); const t = rival('Rowan'); t.knowsBerries = false; ok(!s.ripeFor(t).includes(b), 'a healer leaves it'); t.info.talent = 'fire'; b.berries = 1; ok(s.ripeFor(t).includes(b), 'others may not');
   },

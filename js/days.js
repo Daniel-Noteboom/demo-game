@@ -35,7 +35,7 @@ const DayMixin = {
     if (night.cost) p.hurtBy = 'cold';
     const left = this.nightLeft();
     if (left > 0) p.tired = false;
-    this.clearBlood();
+    this.blood = [];
     this.tracks = [];
     this.aliveContenders().forEach((t) => {
       t.wounds = this.freshWounds(); // closed by dawn

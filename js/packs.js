@@ -76,12 +76,8 @@ const PackMixin = {
   lightCampfire() {
     if (!Object.values(this.packs).some((p) => p.vanguard && !p.broken)) return;
     const { x, y } = PACK_CAMP;
-    this.campfire = { x, y, parts: this.makeFire(x, y) };
+    this.campfire = { x, y, smoking: true };
     this.log('Smoke rises from the Cornucopia.');
   },
-  douseCampfire() {
-    if (!this.campfire) return;
-    this.douse(this.campfire.parts);
-    this.campfire = null;
-  },
+  douseCampfire() { this.campfire = null; },
 };

@@ -199,14 +199,11 @@ const CraftingMixin = {
       this.log('The snare is set.');
     });
   },
-  // seenBy: whoever watched it being set, and won't step in it. A rival's is hard to make out in the grass.
+  // seenBy: whoever watched it being set, and won't step in it.
   placeSnare(x, y, seenBy, owner = this.player) {
-    this.snares.push({ x, y, seenBy, owner, sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(owner.isPlayer ? 0.85 : 0.45) });
+    this.snares.push({ x, y, seenBy, owner });
   },
-  removeSnare(snare) {
-    snare.sprite.destroy();
-    this.snares = this.snares.filter((s) => s !== snare);
-  },
+  removeSnare(snare) { this.snares = this.snares.filter((s) => s !== snare); },
   takeSnare(snare) {
     if (!this.player.pack.room('snare')) return this.log('Your pack is full.');
     this.removeSnare(snare);
@@ -225,7 +222,7 @@ const CraftingMixin = {
   springSnare(snare, t) {
     const now = this.time.now, p = this.player, { owner } = snare, near = dist(snare, p) < 500, hold = this.snareHold(owner);
     this.removeSnare(snare);
-    this.dustFx.explode(5, snare.x, snare.y);
+    this.view.snareSprung(snare);
     if (near) SFX.chop();
     if (t.kind === 'rabbit') {
       if (owner.isPlayer) this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
@@ -250,18 +247,13 @@ const CraftingMixin = {
 
   // ----- your campfire -----
   lightFire(spot) {
-    this.stampOutFire();
-    this.fire = { ...spot, lit: this.elapsed, smoking: false, hidden: this.inCave(spot), parts: this.makeFire(spot.x, spot.y, false) };
+    this.fire = { ...spot, lit: this.elapsed, smoking: false, hidden: this.inCave(spot) };
     this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
   },
   nearOwnFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
   fires() { return [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Vanguard's and other rivals'
   nearFire(t, range) { return this.fires().some((f) => dist(t, f) < range); },
-  stampOutFire() {
-    if (!this.fire) return;
-    this.douse(this.fire.parts);
-    this.fire = null;
-  },
+  stampOutFire() { this.fire = null; },
   updateFire() {
     const { fire } = this;
     if (!fire) return;
@@ -269,7 +261,6 @@ const CraftingMixin = {
     if (age > CFG.FIRE_SECONDS || this.hazardAt(fire)) { this.stampOutFire(); return; }
     if (fire.smoking || fire.hidden || age < this.smokeAfter(this.player)) return;
     fire.smoking = true;
-    fire.parts.push(this.makeSmoke(fire.x, fire.y));
     this.disturb(fire, CFG.SMOKE_RANGE);
     this.log(this.isNight() ? 'Your fire can be seen for miles in the dark. Hunters will come.' : 'Smoke rises from your fire. Hunters will see it.');
   },
