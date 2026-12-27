@@ -31,12 +31,11 @@ const MockingjayMixin = {
   repeat(jay) {
     const now = this.time.now, { who, carries } = jay.echo;
     Object.assign(jay, { echo: null, restUntil: now + this.rnd.between(...CFG.JAY_REST_MS) });
-    const reaches = (t, rnd) => dist(t, jay) < carries * this.keenness(t) && rnd.frac() < 2 * (1 - dist(t, jay) / (carries * this.keenness(t)));
     this.aliveTributes().forEach((t) => {
       if (t.isPlayer || t === who || this.packmates(t, who) || (t.notice[who.index] >= 1 && t.lost !== who)) return;
-      if (reaches(t, this.rnd)) this.notices(t, who, jay);
+      if (this.carriesTo(t, jay, carries, this.rnd)) this.notices(t, who, jay);
     });
-    if (reaches(this.player, this.luck)) this.hearMockingjay(jay, carries);
+    if (this.carriesTo(this.player, jay, carries, this.luck)) this.hearMockingjay(jay, carries);
   },
   // Startled, it makes for another tree. Someone is there, if you were watching.
   flyOff(jay) {
@@ -49,9 +48,7 @@ const MockingjayMixin = {
 
   // What you get: the same ripple as any sound, and a whistle no person makes.
   hearMockingjay(jay, carries) {
-    const p = this.player, angle = Phaser.Math.Angle.Between(p.x, p.y, jay.x, jay.y), loud = clamp(1 - dist(p, jay) / (carries * this.keenness(p)), 0.25, 1);
-    this.view.heard(angle, loud);
-    SFX.mockingjay(loud, Math.cos(angle));
+    this.hearFrom(jay, carries, SFX.mockingjay);
     this.view.jayCalled(jay);
     this.explain('mockingjay', 'Footsteps, then a whistle. A mockingjay, repeating what it heard.');
   },

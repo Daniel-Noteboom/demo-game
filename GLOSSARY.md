@@ -29,6 +29,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Tracker jackers** | They nest in three trees. A nest that comes down is a **swarm**. |
 | **Nightlock** | Poisonous berries, nearly black, on a few of the bushes. |
 | **Mockingjay** | A bird that repeats sounds from where it sits. What it sings is an **echo**. |
+| **Roost** | A tree with a flock of birds in it, another each day. The flock goes up when someone runs or fights beneath it. |
 | **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
 | **Hovercraft** | What takes the dead away, 40 seconds after they fall, or once the bloodbath's cannons sound. |
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |

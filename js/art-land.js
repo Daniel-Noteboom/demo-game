@@ -189,6 +189,13 @@ function generateLandArt(scene) {
     [[11, 9], [16, 11.5], [21, 11.5], [26, 9]].forEach(([y, w]) => { ctx.beginPath(); ctx.moveTo(15 - w, y); ctx.quadraticCurveTo(15, y + 5, 15 + w, y); ctx.stroke(); });
     ellipse(ctx, 16, 27, 3.4, 2.6); ctx.fillStyle = '#20170c'; ctx.fill();
   });
+  canvasTex(scene, 'starling', 14, 9, (ctx) => { // from above, wings folded, facing right
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, 7, 5.6, 5, 2.8); ctx.fill();
+    ctx.fillStyle = '#3d3440'; ellipse(ctx, 6.4, 4.2, 5, 2.7); ctx.fill();
+    ctx.fillStyle = '#6a5b52'; ellipse(ctx, 5, 4.2, 3, 1.4); ctx.fill();
+    ctx.fillStyle = '#2a2430'; circle(ctx, 10.6, 4.2, 2); ctx.fill();
+    ctx.fillStyle = '#d9a441'; ctx.fillRect(12.2, 3.8, 1.6, 0.8);
+  });
   canvasTex(scene, 'mockingjay', 26, 20, (ctx) => { // from above, facing right: black, with white on the wings
     ctx.fillStyle = '#15171c';
     ctx.beginPath(); ctx.moveTo(1, 7); ctx.lineTo(9, 9); ctx.lineTo(9, 11); ctx.lineTo(1, 13); ctx.closePath(); ctx.fill();
