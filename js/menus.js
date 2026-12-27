@@ -330,11 +330,12 @@ const HOWTO_PAGES = [
         ['fog', 0.6, 'Mist', 'Some mornings nobody sees far. Good for slipping past people, and for walking into them.'],
         ['footprints', 1.6, 'Footprints', 'Marsh, pond banks and wet ground keep them. Hunters follow yours. Sneaking leaves none.'],
         ['mockingjay', 1.7, 'Mockingjays', 'They repeat what they hear, from where they sit. Listen for the whistle at the end.'],
-        ['bandage', 1.4, 'Going down', 'A killing blow may only put someone on the ground. Strike again to finish them,\npress E to rob them, hold T to help them up as an ally, or walk away.'],
+        ['bandage', 1.4, 'Going down', 'A blow that should kill may not. Strike again, rob them (E), help them up (T), or walk away.'],
         ['ic_heart', 1.5, 'And you', 'If you go down, crawl. Some will spare you. The Careers won\'t.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
         const y = 162 + i * 58;
+        if (['footprints', 'mockingjay'].includes(key)) add(s.add.ellipse(170, y, 66, 44, 0x8a7a52));
         add(s.add.image(170, y, key).setScale(scale));
         add(s.add.text(230, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(230, y + 1, text, textStyle(14)));
@@ -422,10 +423,10 @@ const HOWTO_PAGES = [
       const groups = [
         ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
         ['Your partner', 'From your district. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
-        ['Everyone else', 'Four are lone hunters: the best fighters here, and slightly faster on their feet. Lose them in cover. The rest avoid fights, but the cornered fight back, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.region !== PLAYER_INFO.region)],
+        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.region !== PLAYER_INFO.region)],
       ];
       groups.forEach(([name, text, list], gi) => {
-        const y = 170 + gi * 100;
+        const y = 162 + gi * 94;
         add(s.add.text(120, y - 24, name, textStyle(19, false, UI.gold)));
         add(s.add.text(120, y + 4, text, { ...textStyle(14), wordWrap: { width: 420 } }));
         list.forEach((r, i) => {
@@ -544,7 +545,7 @@ class HowToScene extends Phaser.Scene {
     this.next.label.setText(this.page === HOWTO_PAGES.length - 1 ? 'Done' : 'Next');
     const cx = CFG.WIDTH / 2, n = HOWTO_PAGES.length;
     this.dots.clear();
-    for (let i = 0; i < n; i++) this.dots.fillStyle(i === this.page ? 0xffd166 : 0x5a5548, 1).fillCircle(cx - (n - 1) * 11 + i * 22, 548, i === this.page ? 6 : 4.5);
+    for (let i = 0; i < n; i++) this.dots.fillStyle(i === this.page ? 0xffd166 : 0x5a5548, 1).fillCircle(cx - (n - 1) * 10 + i * 20, 548, i === this.page ? 6 : 4.5);
   }
   close() {
     if (this.from === 'pause') { this.scene.resume('pause'); this.scene.stop(); }
