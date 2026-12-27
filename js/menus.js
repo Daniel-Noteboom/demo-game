@@ -79,8 +79,8 @@ const HOWTO_PAGES = [
       rows.forEach(([icon, name, text], i) => {
         const y = 175 + i * 74;
         add(s.add.image(150, y, icon).setScale(1.6));
-        add(s.add.text(185, y - 12, name, textStyle(18, false, UI.gold)));
-        add(s.add.text(185, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
+        add(s.add.text(185, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(185, y + 13, text, textStyle(15)).setOrigin(0, 0.5));
       });
       const y = 430;
       [['food', 'Ration'], ['water', 'Water bottle'], ['bush', 'Berry bush']].forEach(([k, label], i) => {
@@ -244,7 +244,7 @@ const HOWTO_PAGES = [
   {
     title: 'The land',
     draw(s, add) {
-      add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names them.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names those you\'ve entered.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Weapons, food and the supply cache.' };
       Object.entries(BIOMES).forEach(([biome, { label, rule, ground }], i) => {
         const y = 188 + i * 58, g = s.add.graphics();

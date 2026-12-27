@@ -347,6 +347,7 @@ class GameScene extends Phaser.Scene {
     } else {
       t.anims.stop();
       t.setTexture(this.sheet(t), 'w0');
+      if (!t.isPlayer && t.hp < CFG.HURT_LOOK && t.mode !== 'fight') t.rotation += Math.sin(now / 260 + t.index) * 0.012; // unsteady on their feet
     }
   }
 

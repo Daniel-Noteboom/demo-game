@@ -144,7 +144,7 @@ const CFG = {
   EXPLORE_CELL: 40, // px per square of the map
   EXPLORE_RANGE: 320, // you map what is this close
   NAME_RANGE: 110, // close enough to know a face
-  HURT_LOOK: 35, // below this health, rivals stoop and stumble
+  HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
 
   DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter

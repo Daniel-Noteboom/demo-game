@@ -30,8 +30,12 @@ const RULES = {
   'a closing zone is never announced, but you can notice it'() {
     const z = s.zones[0], middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);
     p.body.reset(at.x, at.y); p.setPosition(at.x, at.y); p.hp = 100;
-    s.elapsed = z.at - 40; s.logLines = []; run(0.1); equal(s.hazardFelt(), null, 'nothing 40 seconds before');
-    s.elapsed = z.at - 5; run(0.2); ok(s.hazardFelt() && !s.hazardFelt().text, 'a haze 5 seconds before'); ok(z.signAt, 'birds and a rumble');
+    const { rumble } = SFX, { map, hazardText } = game.scene.getScene('hud'); let rumbles = 0; SFX.rumble = () => { rumbles += 1; };
+    const birds = () => s.children.list.filter((o) => o.texture && o.texture.key === 'bird').length;
+    const beast = s.aliveAnimals().find((a) => a.kind === 'boar'); beast.body.reset(at.x + 60, at.y);
+    s.elapsed = z.at - 40; s.logLines = []; map.toggle(); run(0.1); equal(s.hazardFelt(), null, 'nothing 40 seconds before'); equal(birds() + rumbles, 0, 'birds and rumbles too early');
+    s.elapsed = z.at - 5; run(0.4); ok(s.hazardFelt() && !hazardText.text, 'a haze 5 seconds before, and no words'); ok(birds() > 0, 'birds'); ok(rumbles > 0, 'a rumble'); equal(beast.mode, 'evacuate', 'animals');
+    const drawn = map.areas.commandBuffer.length; s.zones.forEach((o) => { o.day += 5; }); run(0.05); equal(map.areas.commandBuffer.length, drawn, 'map drawing with and without a closing'); s.zones.forEach((o) => { o.day -= 5; }); SFX.rumble = rumble;
     ok(!s.logLines.some((l) => /fire|poison|closes|sweeps/i.test(l)), 'no message');
     ok(CFG.PLAYER_SPEED * 0.5 > (z.rim - z.inner) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 'you can outwalk it');
   },

@@ -65,10 +65,10 @@ const ClosingMixin = {
     const z = this.zoneAt(point);
     return z && this.zoneAge(z) >= -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? z : null;
   },
-  // Is this zone within r of a point?
+  // A point of this zone within r of someone (where they stand, if they're in it), or undefined.
   zoneNear(z, { x, y }, r) {
-    if (this.zoneAt({ x, y }) === z) return true;
-    return Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).some((a) => this.zoneAt({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }) === z);
+    const around = Array.from({ length: 8 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 4) * r, y: y + Math.sin((i * Math.PI) / 4) * r }));
+    return [{ x, y }, ...around].find((at) => this.zoneAt(at) === z);
   },
   // Outline in arena coordinates, from the given distance out to the rim, clipped to the arena's edge.
   zoneOutline(z, from = z.inner) {
@@ -105,7 +105,8 @@ const ClosingMixin = {
       }
     }
     if (this.shelter && this.hazardAt(this.shelter)) {
-      this.log(this.hazardAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
+      const inView = dist(this.shelter, this.player) < CFG.EXPLORE_RANGE; // from afar, only the arrow home goes out
+      if (inView) this.log(this.hazardAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
       this.removeShelter();
     }
     if (moved) this.drawZones();
@@ -126,11 +127,12 @@ const ClosingMixin = {
   // Nobody announces a closing. If you're near, you hear it build and see birds break from the rim, away from it.
   showSigns(z) {
     const p = this.player, now = this.time.now;
-    if (now < (z.signAt || 0) || !this.zoneNear(z, p, CFG.CLOSE_SIGNS_RANGE)) return;
+    const near = now >= (z.signAt || 0) && this.zoneNear(z, p, CFG.CLOSE_SIGNS_RANGE);
+    if (!near) return;
     z.signAt = now + 1700;
     const here = this.zoneAt(p) === z;
     SFX.rumble(here ? 0.5 : 0.25);
-    if (z.stage === 'signs') this.scatterBirds(p);
+    if (z.stage === 'signs') this.scatterBirds(near);
   },
   scatterBirds(near) {
     const inward = Math.atan2(CENTER - near.y, CENTER - near.x);
