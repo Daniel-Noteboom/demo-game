@@ -1,0 +1,72 @@
+// The arena map: small in the corner of the HUD, full size while toggled open with M.
+const MAP_SMALL = 148;
+const MAP_LARGE = 376; // fits between the survival and day panels
+
+// Terrain never changes during the Games, so it is painted once per arena.
+function paintMap(scene, arena) {
+  canvasTex(scene, 'map', MAP_LARGE, MAP_LARGE, (ctx) => {
+    ctx.scale(MAP_LARGE / CFG.WORLD, MAP_LARGE / CFG.WORLD); // paint in world coordinates
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(scene.textures.get('ground').getSourceImage(), 0, 0);
+    const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
+    dots(arena.grass, '#9aab55', (g) => g.r);
+    dots(arena.trees.filter((t) => t.canopy), '#24401f', (t) => t.r);
+    dots(arena.trees.filter((t) => !t.canopy), '#8c877a', () => 20);
+    dots([{ x: CENTER, y: CENTER }], '#e3b84a', () => 48);
+  });
+}
+
+class ArenaMap extends Phaser.GameObjects.Container {
+  constructor(scene, arena) {
+    super(scene);
+    scene.add.existing(this);
+    this.arena = arena;
+    paintMap(scene, arena);
+
+    this.frame = scene.add.graphics();
+    this.terrain = scene.add.image(0, 0, 'map').setOrigin(0);
+    // Scaled to the map, so anything drawn here uses world coordinates. Cleared every frame.
+    this.areas = scene.add.graphics();
+    this.shelter = scene.add.graphics(); // a hut
+    this.shelter.fillStyle(0x10140f, 1).fillTriangle(-14, 1, 14, 1, 0, -14).fillRect(-10, -1, 20, 13);
+    this.shelter.fillStyle(0xffffff, 1).fillTriangle(-10, -1, 10, -1, 0, -11).fillRect(-7, -1, 14, 10);
+    this.shelter.fillStyle(0x10140f, 1).fillRect(-2, 3, 4, 6);
+    this.you = scene.add.graphics();
+    this.you.fillStyle(0x10140f, 1).fillTriangle(17, 0, -10, -10, -10, 10);
+    this.you.fillStyle(0xffd166, 1).fillTriangle(12, 0, -7, -6.5, -7, 6.5);
+    this.caption = scene.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
+    this.add([this.frame, this.terrain, this.areas, this.shelter, this.you, this.caption]);
+    this.setOpen(false);
+  }
+
+  toggle() { this.setOpen(!this.open); }
+
+  setOpen(open) {
+    this.open = open;
+    const size = open ? MAP_LARGE : MAP_SMALL;
+    this.unit = size / CFG.WORLD; // map pixels per world pixel
+    if (open) this.setPosition(315, 78);
+    else this.setPosition(CFG.WIDTH - size - 16, CFG.HEIGHT - size - 40);
+    this.terrain.setDisplaySize(size, size);
+    this.areas.setScale(this.unit);
+    this.shelter.setScale(open ? 1 : 0.7);
+    this.you.setScale(open ? 1 : 0.7);
+    this.caption.setPosition(size / 2, size + 5).setVisible(open);
+    this.frame.clear();
+    this.frame.fillStyle(0x0c100b, 0.85).fillRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
+    this.frame.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
+  }
+
+  // Put a marker at a spot in the arena.
+  place(marker, spot) { marker.setPosition(spot.x * this.unit, spot.y * this.unit); }
+
+  refresh() {
+    const { player, shelter } = this.arena;
+    this.areas.clear();
+    this.place(this.you, player);
+    this.you.setRotation(player.rotation);
+    this.shelter.setVisible(!!shelter);
+    if (shelter) this.place(this.shelter, shelter);
+    this.caption.setText(shelter ? 'Arrow: you   ·   Hut: your shelter   ·   Gold: Cornucopia' : 'Arrow: you   ·   Gold: Cornucopia   ·   No shelter yet');
+  }
+}

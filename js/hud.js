@@ -42,10 +42,13 @@ class HudScene extends Phaser.Scene {
     this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 30 + (i % 6) * 38, 86 + Math.floor(i / 6) * 34, `${info.key}_portrait`).setScale(0.3), crossed: false }));
     this.crossG = this.add.graphics();
 
+    this.map = new ArenaMap(this, this.arena);
+    this.input.keyboard.on('keydown-M', () => { if (this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
+
     this.hintBg = this.add.graphics();
     this.hint = this.add.text(W / 2, H - 96, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
     this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3 }).setOrigin(0, 1);
-    this.add.text(W - 16, H - 14, 'Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
+    this.add.text(W - 16, H - 14, 'M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
     this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
     this.shown = { hint: null, center: null, log: null };
@@ -55,6 +58,7 @@ class HudScene extends Phaser.Scene {
     const a = this.arena;
     if (!a || !a.player) return;
     const p = a.player, g = this.barG, now = this.time.now;
+    this.map.refresh();
 
     g.clear();
     const bar = (y, v, color) => {
