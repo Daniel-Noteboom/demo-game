@@ -1,5 +1,5 @@
 // Headless pacing check: scripted players play whole days, much faster than real time.
-//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,brawler,ghost] [--json]
+//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,diplomat,brawler,ghost] [--json]
 // Needs Playwright with Chromium. Add a bot to BOTS to try a new play style.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const SEEDS = Number(arg('seeds', 6)), DAYS = Number(arg('days', 1));
-const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,brawler').split(',');
+const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,diplomat,brawler').split(',');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
 const server = http.createServer(async (req, res) => {
@@ -34,7 +34,7 @@ function play({ botName, days }) {
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
   };
-  const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed);
+  const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed && !s.isAlly(t));
   const grab = (kinds, max = Infinity) => {
     const it = s.nearest(s.items.filter((i) => kinds.includes(i.kind)), p, max);
     if (it) { move(it); if (dist(p, it) < 34) s.pickUp(p, it); }
@@ -109,6 +109,21 @@ function play({ botName, days }) {
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
+    // the hider, but first sneaks up on someone and offers an alliance, then keeps them fed
+    diplomat() {
+      k.T.isDown = k.SHIFT.isDown = false;
+      if (s.pact) {
+        if (s.pact.loyalty < CFG.LOYALTY_UNEASY && s.canShare() && s.time.now % 1000 < 100) k.T.isDown = true;
+        return BOTS.hider();
+      }
+      const danger = rivals().some((t) => !s.approachable(t) && dist(t, p) < 260);
+      const t = !danger && s.canShare() && s.nearest(s.tributes.filter((x) => s.approachable(x) && (x.info.type === 'hider' || s.rank(p) > 0)), p, 900);
+      if (!t) return BOTS.hider();
+      k.E.isDown = false;
+      k.SHIFT.isDown = dist(p, t) < 280;
+      k.T.isDown = dist(p, t) < CFG.TALK_RANGE - 10;
+      move(t, 60);
+    },
     // charges everyone with perfect aim
     brawler() {
       if (evacuate()) return;
@@ -119,13 +134,19 @@ function play({ botName, days }) {
       move(t, s.stats(p).ranged ? 200 : s.stats(p).range - 12); strike(t);
     },
   };
+  const pacts = []; // how each alliance went
+  const { offerPact, endPact, betray, noteDeath } = s;
+  s.offerPact = (t) => { offerPact.call(s, t); pacts.push(`${Math.round(s.elapsed)}s ${t.info.name} ${s.pact ? 'joins' : 'refuses'}`); };
+  s.betray = () => { pacts.push(`${Math.round(s.elapsed)}s ${s.pact.ally.info.name} betrays you`); betray.call(s); };
+  s.endPact = (ms) => { pacts.push(`${Math.round(s.elapsed)}s pact with ${s.pact.ally.info.name} ends`); endPact.call(s, ms); };
+  s.noteDeath = (t, src) => { if (s.isAlly(t)) pacts.push(`${Math.round(s.elapsed)}s ally ${t.info.name} dies`); noteDeath.call(s, t, src); };
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
     while (!s.over) { BOTS[botName](); t += DT; game.headlessStep(t, DT); }
     const today = s.fallen.filter((f) => f.day === s.day);
     out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), alive: s.aliveTributes().length, hp: Math.round(p.hp),
-      left: s.aliveTributes().map((x) => x.info.name).join(' '),
+      pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
     if (s.result !== 'nightfall') break;
     for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } // let the nightfall screen open
@@ -149,7 +170,7 @@ for (const botName of BOT_NAMES) {
   }));
   console.log(`\n${botName}`);
   runs.forEach((days, i) => days.forEach((d) => {
-    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp`);
+    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
     if (process.argv.includes('--deaths')) [...d.deaths, `left: ${d.left}`].forEach((x) => console.log(`       ${x}`));
   }));
 }
