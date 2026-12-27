@@ -381,8 +381,8 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const rows = [
         ['rabbit', 2.2, 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
-        ['boar', 1.6, 'Boars', 'Get close or hit one and it charges, hard. Worth two meals if you win.'],
-        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. A good sprint loses them, or kill one and the rest run.'],
+        ['boar', 1.6, 'Boars', 'Get close or hit one and it paws the ground, then charges in a straight line. Step aside.'],
+        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. They crouch before a leap. Sprint away, or kill one and the rest run.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
         const y = 170 + i * 76;

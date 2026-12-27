@@ -3,6 +3,7 @@
 const AnimalMixin = {
   setupAnimals(saved) {
     this.animals = [];
+    this.pounceG = this.add.graphics().setDepth(8);
     this.animalGroup = this.physics.add.group();
     this.physics.add.collider(this.animalGroup, this.obstacles);
     this.physics.add.collider(this.animalGroup, this.contenderGroup);
@@ -46,7 +47,7 @@ const AnimalMixin = {
     Object.assign(a, {
       isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, shadow, pack,
       mode: 'wander', dest: null, target: null, aggro: null, aggroUntil: 0, thinkAt: 0, lastAttack: -9999,
-      wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0,
+      wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0, crouchUntil: 0,
     });
     if (pack !== null && kind === 'wolf') {
       this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0, scaredUntil: 0 };
@@ -130,12 +131,9 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < (a.kind === 'boar' ? 30 : 26) && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !a.target.up) {
-        a.lastAttack = now;
-        a.attackingUntil = now + 260;
-        a.anims.play(`an_${a.kind}_attack`);
-        if (!this.pullsUp(a.target)) this.damage(a.target, def.damage, a, a.kind === 'boar' ? 320 : 150, { def, reach: d, angle: Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y) });
-        if (a.kind === 'boar') { a.knockUntil = now + 500; a.setVelocity(-Math.cos(a.rotation) * 120, -Math.sin(a.rotation) * 120); }
+      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !a.target.up) {
+        a.crouchUntil = now + def.pounce.crouch;
+        a.setRotation(Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y)); // the line is set now, so stepping off it works
       }
     } else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
       tx = a.dest.x; ty = a.dest.y;
@@ -143,7 +141,8 @@ const AnimalMixin = {
       if (a.mode === 'evacuate') speed = def.flee || def.chase || def.charge;
     }
 
-    if (now >= a.knockUntil) {
+    if (this.pouncing(a)) this.updatePounce(a);
+    else if (now >= a.knockUntil) {
       const want = Math.hypot(tx - a.x, ty - a.y) > 6;
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
@@ -163,6 +162,31 @@ const AnimalMixin = {
       if (v > 12) { a.anims.play(`an_${a.kind}_walk`, true); a.anims.timeScale = clamp(v / (def.speed * 1.3), 0.6, 2); }
       else { a.anims.stop(); a.setFrame('w0'); }
     }
+  },
+
+  // Boars and wolves crouch, then go in a straight line for whoever is on it.
+  pouncing(a) { return !!a.crouchUntil; },
+  updatePounce(a) {
+    const now = this.time.now, { pounce } = a.def, away = now - a.crouchUntil, held = this.isStaggered(a) || this.isHeld(a) || now < a.knockUntil;
+    if (held || away > pounce.ms) { Object.assign(a, { crouchUntil: 0, lastAttack: now }); return; }
+    if (away < 0) return a.setVelocity(0, 0);
+    a.setVelocity(Math.cos(a.rotation) * pounce.speed, Math.sin(a.rotation) * pounce.speed);
+    const t = this.nearest(this.aliveContenders().filter((o) => !o.up), a, pounce.reach);
+    if (!t) return;
+    Object.assign(a, { crouchUntil: 0, lastAttack: now, attackingUntil: now + 260 });
+    a.anims.play(`an_${a.kind}_attack`);
+    if (!this.pullsUp(t)) this.damage(t, a.def.damage, a, pounce.knock, { def: a.def, reach: dist(a, t), angle: a.rotation });
+    if (pounce.recoil) { a.knockUntil = now + 500; a.setVelocity(-Math.cos(a.rotation) * 120, -Math.sin(a.rotation) * 120); }
+  },
+  // the ground they're about to cross
+  drawPounces() {
+    const g = this.pounceG.clear(), now = this.time.now;
+    this.aliveAnimals().filter((a) => a.crouchUntil > now).forEach((a) => {
+      const { pounce } = a.def, length = (pounce.speed * pounce.ms) / 1000, part = 1 - (a.crouchUntil - now) / pounce.crouch;
+      const line = (to, alpha) => g.lineStyle(pounce.reach, 0xff5a4f, alpha).lineBetween(a.x, a.y, a.x + Math.cos(a.rotation) * to, a.y + Math.sin(a.rotation) * to);
+      line(length, 0.12);
+      line(length * part, 0.2);
+    });
   },
 
   damageAnimal(a, amount, src, knock) {
