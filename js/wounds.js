@@ -66,13 +66,9 @@ const WoundMixin = {
     const staggered = hit.stagger && this.stagger(t);
     const wounded = hit.wound && !t.isAnimal && this.wound(t, hit.wound, src, severity);
     if (!t.isPlayer && !src.isPlayer) return;
-    if (hit.graze) this.floatWord(t, 'Grazed', '#d5d5d5');
-    else if (wounded) this.floatWord(t, hit.wound.kind === 'bleed' ? 'Bleeding' : 'Leg hit', '#ff7a6b');
-    else if (staggered) this.floatWord(t, 'Staggered', UI.gold);
-  },
-  floatWord(t, text, color) {
-    const word = this.add.text(t.x, t.y - 34, text, { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(32);
-    this.tweens.add({ targets: word, y: t.y - 66, alpha: 0, duration: 900, ease: 'Quad.in', onComplete: () => word.destroy() });
+    if (hit.graze) this.view.word(t, 'Grazed', '#d5d5d5');
+    else if (wounded) this.view.word(t, hit.wound.kind === 'bleed' ? 'Bleeding' : 'Leg hit', '#ff7a6b');
+    else if (staggered) this.view.word(t, 'Staggered', UI.gold);
   },
 
   // ----- treatment -----

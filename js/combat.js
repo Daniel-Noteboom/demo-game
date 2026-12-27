@@ -119,7 +119,7 @@ const CombatMixin = {
     this.rush(t, angle, CFG.DODGE_SPEED * CFG.DODGE_MS / 1000);
     Object.assign(t, { dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
     t.wounds.binding = 0;
-    this.dustFx.explode(5, t.x, t.y);
+    this.view.dodged(t);
     if (dist(t, this.player) < 450) SFX.dash();
     return true;
   },
@@ -172,31 +172,11 @@ const CombatMixin = {
   },
 
   // ----- what you see and hear -----
+  // Parried, blocked or broken through.
   showDefence(t, hit, src) {
     const near = t.isPlayer || src.isPlayer || dist(t, this.player) < 450;
     if (near) (hit.parried ? SFX.parry : SFX.block)();
-    this.grazeFx.explode(hit.parried ? 14 : 6, t.x + Math.cos(t.rotation) * 18, t.y + Math.sin(t.rotation) * 18);
-    if (t.isPlayer || src.isPlayer) this.floatWord(t, hit.parried ? 'Parried' : hit.broken ? 'Guard broken' : 'Blocked', hit.parried ? UI.gold : hit.broken ? '#ff7a6b' : '#d5d5d5');
-  },
-  // a raised guard is a pale arc on the side it covers, bright while it would parry
-  drawGuard(t, g) {
-    if (!t.guarding) return;
-    const parrying = t.isPlayer && this.time.now < t.parryUntil;
-    g.lineStyle(parrying ? 5 : 3.5, parrying ? 0xffd166 : 0xdfe8ee, 0.85).beginPath().arc(t.x, t.y, 22, t.rotation - CFG.GUARD_ARC, t.rotation + CFG.GUARD_ARC).strokePath();
-  },
-
-  // The warning before a blow: the area it will hit fills in, red for a quick one and orange for a heavy one. The faint part only grazes.
-  drawWindup(t, g, color) {
-    const w = this.blowOf(t);
-    const progress = clamp(1 - (t.windupUntil - this.time.now) / this.windupMs(t), 0, 1);
-    if (w.ranged) {
-      g.lineStyle(1 + progress * 2, color, 0.2 + progress * 0.5);
-      g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * Math.min(w.range, 420), t.y + Math.sin(t.rotation) * Math.min(w.range, 420));
-      return;
-    }
-    const from = t.rotation - w.arc, to = t.rotation + w.arc, near = w.tooClose || 0;
-    const band = (r0, r1, alpha) => g.fillStyle(color, alpha).beginPath().arc(t.x, t.y, r1, from, to).arc(t.x, t.y, r0, to, from, true).closePath().fillPath();
-    band(0, w.range + SWING_RIM, 0.14);
-    band(near, near + (w.range - near) * progress, 0.28);
+    this.view.defended(t, hit);
+    if (t.isPlayer || src.isPlayer) this.view.word(t, hit.parried ? 'Parried' : hit.broken ? 'Guard broken' : 'Blocked', hit.parried ? UI.gold : hit.broken ? '#ff7a6b' : '#d5d5d5');
   },
 };

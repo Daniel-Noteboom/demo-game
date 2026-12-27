@@ -104,7 +104,6 @@ const DayMixin = {
       if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
-      t.setTexture(this.sheet(t), 'w0');
       if (!st.alive) this.kill(t, '', null, true);
     });
     this.fallen = s.fallen.map((f) => ({ info: ALL_CONTENDERS[f.index], cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed }));

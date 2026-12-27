@@ -275,8 +275,8 @@ const RULES = {
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
-    ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Vanguard');
-    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(t.label.alpha > 0.5, 'a name up close');
+    ok(s.view.drawingOf('people', t).label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Vanguard');
+    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(s.view.drawingOf('people', t).label.alpha > 0.5, 'a name up close');
     away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.contenders.find((o) => s.approachable(o)); place(quiet, 250, 0); quiet.concealed = false; equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), 'unless firelight shows them');
   },
   'the map shows only your own snares'() {

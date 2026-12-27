@@ -48,7 +48,6 @@ class GameScene extends Phaser.Scene {
     this.setupBiomes();
     generateGround(this);
     this.buildArena();
-    this.buildEffects();
     this.setupWounds();
     this.setupTracks();
     this.setupWeather();
@@ -107,33 +106,6 @@ class GameScene extends Phaser.Scene {
     this.scene.bringToTop('pause');
   }
 
-  buildEffects() {
-    this.dustFx = this.add.particles(0, 0, 'dust', {
-      speed: { min: 8, max: 30 }, lifespan: { min: 350, max: 600 }, scale: { start: 0.55, end: 0.1 },
-      alpha: { start: 0.45, end: 0 }, emitting: false,
-    }).setDepth(8);
-    this.breathFx = this.add.particles(0, 0, 'splash', {
-      speed: { min: 6, max: 20 }, lifespan: { min: 400, max: 700 }, scale: { start: 0.5, end: 1.1 }, alpha: { start: 0.55, end: 0 }, tint: 0xffffff, emitting: false,
-    }).setDepth(26);
-    this.splashFx = this.add.particles(0, 0, 'splash', {
-      speed: { min: 20, max: 60 }, lifespan: 400, scale: { start: 0.8, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false,
-    }).setDepth(9);
-    this.hitFx = this.add.particles(0, 0, 'spark', {
-      speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
-      tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
-    }).setDepth(26);
-    this.grazeFx = this.add.particles(0, 0, 'spark', {
-      speed: { min: 40, max: 110 }, lifespan: { min: 100, max: 220 }, scale: { start: 0.6, end: 0 }, tint: 0xb8b8b8, emitting: false,
-    }).setDepth(26);
-    this.puffFx = this.add.particles(0, 0, 'dust', {
-      speed: { min: 20, max: 90 }, lifespan: { min: 600, max: 1100 }, scale: { start: 1.4, end: 0.2 },
-      alpha: { start: 0.7, end: 0 }, emitting: false,
-    }).setDepth(26);
-    this.chipFx = this.add.particles(0, 0, 'chip', {
-      speed: { min: 40, max: 110 }, lifespan: { min: 300, max: 600 }, rotate: { min: 0, max: 360 }, gravityY: 0,
-      scale: { start: 1, end: 0.4 }, alpha: { start: 1, end: 0 }, emitting: false,
-    }).setDepth(22);
-  }
   isDusk() { return this.elapsed > CFG.DAY_SECONDS * CFG.DUSK; }
   // Standing in a pond chills you: first it slows you, then it hurts.
   updateChill(t, dt) {
@@ -153,17 +125,12 @@ class GameScene extends Phaser.Scene {
       const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_CONTENDERS.length; // partners and packs don't start side by side
       const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
       this.plates.push({ x, y });
-      const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9);
-      const s = this.physics.add.sprite(x, y, `${info.key}_fists`, 'w0').setDepth(10);
-      this.contenderGroup.add(s);
-      s.setOrigin(FRAME.CX / FRAME.W, FRAME.CY / FRAME.H).setScale(1 / RES);
-      s.body.setCircle(11 * RES, (FRAME.CX - 11) * RES, (FRAME.CY - 11) * RES);
-      s.setCollideWorldBounds(true);
-      s.setRotation(a + Math.PI); // face the Stockpile
+      const s = this.addBody(this.contenderGroup, x, y, 11);
+      s.setCollideWorldBounds(true).setRotation(a + Math.PI); // face the Stockpile
       Object.assign(s, {
-        info, index: i, isPlayer: info.type === 'player', alive: true, shadow,
+        info, index: i, isPlayer: info.type === 'player', alive: true,
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
-        mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
+        mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
         bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
@@ -172,19 +139,12 @@ class GameScene extends Phaser.Scene {
       });
       this.joinPack(s, info.pack || bands[info.key] || null);
       if (!s.isPlayer) {
-        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
-        s.blowG = this.add.graphics().setDepth(30); // the reach of a blow they're winding up
         // The pack and the bold rush the Stockpile; everyone else runs for the trees.
         s.rushes = !!info.pack || !!info.bold;
         if (s.rushes) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
         else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
         s.mode = 'goto';
-      } else {
-        this.player = s;
-        this.playerRing = this.add.circle(x, y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9);
-        this.staminaArc = this.add.graphics().setDepth(9);
-        s.guardG = this.add.graphics().setDepth(30);
-      }
+      } else this.player = s;
       this.contenders.push(s);
     });
     this.arrowGroup = this.physics.add.group();
@@ -197,34 +157,24 @@ class GameScene extends Phaser.Scene {
   get partner() { return this.contenders.find((t) => !t.isPlayer && t.info.region === this.player.info.region); }
   aliveContenders() { return this.contenders.filter((t) => t.alive); }
 
-  // crafted weapons share the character art of the real thing
-  sheet(t) { return `${t.info.key}_${(t.weapon && WEAPONS[t.weapon].art) || t.weapon || 'fists'}`; }
-  animKey(t, action) { return `${this.sheet(t)}_${action}`; }
+  // Something that moves and gets in the way: a circle, r across from the middle. The view draws whoever is in it.
+  addBody(group, x, y, r) {
+    const thing = group.create(x, y).setVisible(false);
+    thing.body.setCircle(r, thing.width / 2 - r, thing.height / 2 - r);
+    return thing;
+  }
+
   // what the contender actually fights with (a bow with no arrows is just a club)
   stats(t) { return t.weapon === 'bow' && t.arrows <= 0 ? WEAPONS.fists : WEAPONS[t.weapon || 'fists']; }
   rank(t) { return this.stats(t).rank; }
   // What something on the ground would be worth in their hands: an empty bow is no use without arrows.
   rankFor(t, item) { return !WEAPONS[item.kind] || (item.kind === 'bow' && t.arrows + this.arrowsWith(item) <= 0) ? 0 : WEAPONS[item.kind].rank; }
 
-  animate(t) {
+  // Badly hurt and standing still, a rival is unsteady on their feet.
+  sway(t) {
     const now = this.time.now;
-    t.shadow.setPosition(t.x + 2, t.y + 4);
-    if (now < t.attackingUntil) return;
-    const speed = t.body.velocity.length();
-    if (speed > 15) {
-      t.anims.play(this.animKey(t, 'walk'), true);
-      const limp = this.isLame(t) || t.hp < CFG.HURT_LOOK ? 0.7 + 0.5 * Math.sin(now / 90) : 1; // an uneven stride
-      t.anims.timeScale = clamp(speed / 120, 0.5, 1.6) * limp;
-      if (now > t.dustAt && dist(t, this.player) < 600) {
-        t.dustAt = now + 280;
-        if (this.inPond(t.x, t.y, 1.05)) this.splashFx.explode(3, t.x, t.y);
-        else this.dustFx.explode(1, t.x - Math.cos(t.rotation) * 6, t.y - Math.sin(t.rotation) * 6);
-      }
-    } else {
-      t.anims.stop();
-      t.setTexture(this.sheet(t), 'w0');
-      if (!t.isPlayer && t.hp < CFG.HURT_LOOK && t.mode !== 'fight') t.rotation += Math.sin(now / 260 + t.index) * 0.012; // unsteady on their feet
-    }
+    if (t.isPlayer || t.hp >= CFG.HURT_LOOK || t.mode === 'fight' || now < t.attackingUntil || t.body.velocity.length() > CFG.STRIDE) return;
+    t.rotation += Math.sin(now / 260 + t.index) * 0.012;
   }
 
   // ----- times of day -----
@@ -296,21 +246,10 @@ class GameScene extends Phaser.Scene {
     a.lastAttack = now;
     a.revealedUntil = now + CFG.REVEAL_MS;
     a.attackingUntil = now + (w.ranged ? 300 : 230);
-    a.anims.play(this.animKey(a, 'attack'));
+    this.view.swung(a, w);
     if (w.ranged) return this.shoot(a, w);
     if (a.isPlayer && a.weapon === 'bow') this.log('Out of arrows. Find a bundle, or swap the bow for a blade.');
 
-    const g = this.add.graphics().setDepth(25);
-    if (w.arc < 0.5) { // a thrust, not a swing
-      g.lineStyle(3, 0xffffff, 0.5);
-      g.lineBetween(a.x + Math.cos(a.rotation) * 30, a.y + Math.sin(a.rotation) * 30, a.x + Math.cos(a.rotation) * (w.range + 4), a.y + Math.sin(a.rotation) * (w.range + 4));
-    } else {
-      g.lineStyle(a.weapon === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, a.weapon === 'axe' ? 0.6 : 0.5);
-      g.beginPath();
-      g.arc(a.x, a.y, w.range - 6, a.rotation - w.arc * 0.75, a.rotation + w.arc * 0.75);
-      g.strokePath();
-    }
-    this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
     if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
 
     const reached = [];
@@ -336,8 +275,7 @@ class GameScene extends Phaser.Scene {
     const spread = a.isPlayer ? (moving ? 0.14 : 0.03) : 0.09; // stand still to shoot straight
     const ang = a.rotation + this.rnd.realInRange(-spread, spread);
     const x = a.x + Math.cos(ang) * 20, y = a.y + Math.sin(ang) * 20;
-    const arrow = this.arrowGroup.create(x, y, w.thrown ? 'spear' : 'arrow').setDepth(24).setRotation(ang);
-    arrow.body.setCircle(3, w.thrown ? 48 : 11, w.thrown ? 4 : 1);
+    const arrow = this.addBody(this.arrowGroup, x, y, 3).setRotation(ang);
     arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
     Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, thrown: w.thrown ? a.weapon : null, from: { x, y } });
     if (a.isPlayer || dist(a, this.player) < 500) SFX.bow();
@@ -355,7 +293,7 @@ class GameScene extends Phaser.Scene {
 
   arrowStuck(arrow) {
     if (!arrow.active) return;
-    this.dustFx.explode(3, arrow.x, arrow.y);
+    this.view.arrowLanded(arrow);
     this.dropThrown(arrow);
     const nest = this.nearest(this.nests.filter((n) => n.hanging), arrow, CFG.CLIMB_REACH);
     if (nest) this.stirNest(nest, arrow.owner);
@@ -386,10 +324,7 @@ class GameScene extends Phaser.Scene {
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;
-    if (!stopped) {
-      t.setTint(0xff8080);
-      this.time.delayedCall(130, () => t.active && t.clearTint());
-    }
+    this.view.struck(t, src, hit);
     if (src) {
       t.hurtBy = src.isAnimal ? src.kind : src.info.name;
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
@@ -398,7 +333,6 @@ class GameScene extends Phaser.Scene {
         t.body.velocity.y += Math.sin(ang) * knock;
         t.knockUntil = this.time.now + 120;
       }
-      if (!stopped) (hit.graze ? this.grazeFx : this.hitFx).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
       if (!stopped && (src.isPlayer || t.isPlayer || dist(t, this.player) < 450)) (hit.graze ? SFX.graze : SFX.hit)();
       if (!t.isPlayer) {
         this.provoke(t, src);
@@ -409,7 +343,6 @@ class GameScene extends Phaser.Scene {
       t.lull = 0;
       if (!src.isAnimal && !stopped) this.pleaseCrowd(src, CFG.FAVOR.hit);
       if (!src.isPlayer && !src.isAnimal) src.chaseUntil = this.time.now + CFG.CHASE_MS; // landing a hit keeps the chase alive
-      if (t.isPlayer && !hit.parried) this.cameras.main.shake(90, 0.004);
     }
     if (t.hp <= 0 && blow && this.goesDown(t, src)) return this.putDown(t, src);
     if (t.hp <= 0) {
@@ -429,13 +362,8 @@ class GameScene extends Phaser.Scene {
     t.alive = false;
     t.hp = 0;
     t.body.enable = false;
-    t.anims.stop();
-    if (t.label) t.label.destroy();
-    if (t.blowG) t.blowG.destroy();
-    if (quiet) { t.setVisible(false); t.shadow.setVisible(false); return; }
-    this.puffFx.explode(18, t.x, t.y);
-    this.tweens.add({ targets: t, alpha: 0, scale: t.scale * 0.7, duration: 700 });
-    this.tweens.add({ targets: t.shadow, alpha: 0, duration: 700, onComplete: () => { t.setVisible(false); t.shadow.setVisible(false); } });
+    if (quiet) return;
+    this.view.died(t);
     if (t.weapon) this.dropWeapon(t);
     if (t.bag) t.bag.slots.forEach((slot, i) => { if (slot) this.addItem(slot.kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9).count = slot.kind === 'water' && !slot.full ? 0 : slot.n; });
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
@@ -465,7 +393,7 @@ class GameScene extends Phaser.Scene {
 
   fireCannon() {
     SFX.cannon();
-    this.cameras.main.shake(250, 0.006);
+    this.view.cannonFired();
   }
   // Nobody can count the dead while the fighting lasts. Once it's over, a shot for each.
   endOpening() {
@@ -556,11 +484,10 @@ class GameScene extends Phaser.Scene {
   }
 
   play(time, dt) {
-    this.contenders.forEach((t) => t.alive && this.animate(t));
+    this.aliveContenders().forEach((t) => this.sway(t));
     if (this.frozen) {
       this.contenders.forEach((t) => t.body && t.setVelocity(0, 0));
       this.faceAim(this.player);
-      this.playerRing.setPosition(this.player.x, this.player.y);
       return;
     }
 
@@ -582,7 +509,7 @@ class GameScene extends Phaser.Scene {
     this.updateMockingjays();
     this.updateJackers(dt);
     this.updateExploring();
-    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); this.dropThrown(ar); ar.destroy(); } });
+    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
 
     for (const t of this.aliveContenders()) {
       const appetite = t.isPlayer ? 1 : CFG.AI_APPETITE;
@@ -600,15 +527,12 @@ class GameScene extends Phaser.Scene {
       if (t.alive) this.updatePoison(t, dt);
       if (t.alive && t.down) this.updateDowned(t);
       else if (t.alive && !t.isPlayer) this.updateAI(t, dt);
-      this.drawPose(t);
       if (t.alive) this.updateStamina(t, dt);
     }
     this.aliveAnimals().forEach((a) => {
       this.updateAnimal(a);
       this.hurtAnimal(a, dt);
     });
-
-    this.drawPounces();
 
     for (const b of this.bushes) {
       if (b.berries >= CFG.BERRIES_PER_BUSH) continue;

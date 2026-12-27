@@ -286,7 +286,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
 - `js/map.js`: the arena map (corner and full size)
-- `js/view2d.js`: draws the land and what is on it, the camera and the closing zones. It reads the arena's state; the rules never draw
+- `js/view2d.js`: draws the arena in 2D, and runs the camera. It reads the arena's state; the rules never draw
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
