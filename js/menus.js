@@ -440,7 +440,7 @@ const HOWTO_PAGES = [
         ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
         ['Each day ends at nightfall.', 'Sleep, or see the night through. Then it starts again, with less ground and fewer people.'],
         ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
-        ['If you fall, retry the day.', 'As often as you like, from dawn. Leaving mid-day counts too. Only a win without retries is a true victory.'],
+        ['If you fall, retry the day.', 'From dawn, as often as you like. Leaving mid-day is a retry too. Win without any: a true victory.'],
       ];
       items.forEach(([h, t], i) => {
         const y = 170 + i * 82;
