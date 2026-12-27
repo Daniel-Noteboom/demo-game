@@ -529,7 +529,7 @@ class PauseScene extends Phaser.Scene {
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
     button(this, cx, 446, 'Quit to Title', () => { this.scene.stop('game'); this.scene.start('title'); }, { width: 280 });
-    this.add.text(cx, 494, 'Restarting or quitting goes back to this dawn, and counts as a retry', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 494, 'Restart or quit, and it\'s this dawn again, as a retry', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
 
     this.input.keyboard.on('keydown-ESC', () => this.resumeGame());
     this.input.keyboard.on('keydown-P', () => this.resumeGame());
