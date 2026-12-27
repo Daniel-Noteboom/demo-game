@@ -51,9 +51,9 @@ const HOWTO_PAGES = [
       add(s.add.text(480, y0 + 40, 'Aim with the mouse\nClick to attack', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(...keyCap(s, 760, y0 - 12, 'E'));
-      add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
+      add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
-      add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
+      add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
       add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
       add(s.add.text(340, 336, 'Hold to run, until you tire', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
@@ -83,7 +83,7 @@ const HOWTO_PAGES = [
         add(s.add.text(185, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
       const y = 430;
-      [['food', 'Ration pack'], ['water', 'Water bottle'], ['bush', 'Berry bush']].forEach(([k, label], i) => {
+      [['food', 'Ration'], ['water', 'Water bottle'], ['bush', 'Berry bush']].forEach(([k, label], i) => {
         const x = 220 + i * 170;
         add(s.add.image(x, y, k).setScale(1.8));
         add(s.add.text(x, y + 36, label, textStyle(14, true)).setOrigin(0.5, 0));
@@ -99,7 +99,7 @@ const HOWTO_PAGES = [
   {
     title: 'Weapons',
     draw(s, add) {
-      add(s.add.text(480, 140, 'The Cornucopia holds one of each. More are scattered around the arena.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'The Cornucopia holds the most. More are scattered around, or make a stone knife or wooden spear.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 17 hits to win.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 7 hits.'],
@@ -114,7 +114,7 @@ const HOWTO_PAGES = [
         add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
       add(s.add.text(480, 484, 'Rivals wind up before they strike. Get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
-      add(s.add.text(480, 506, 'Press E on a weapon to swap; you drop the one you were holding. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
   {
@@ -195,8 +195,66 @@ const HOWTO_PAGES = [
         'and you heal three times faster.',
         '',
         'Be inside it at nightfall: +30 health.',
-        'Sleep in the open and the cold costs 20.',
+        'Sleep in the open and the cold costs 20,',
+        'or 5 in a hide cloak. The cave is not cold.',
       ].join('\n'), textStyle(15)));
+    },
+  },
+  {
+    title: 'Your pack',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'Six slots. What you carry is what you can do next.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const keys = [['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon'], ['G', 'Hold it and press a number to drop that slot'], ['C', 'Open crafting, then press a number to make something']];
+      keys.forEach(([key, text], i) => {
+        const y = 184 + i * 44;
+        add(...keyCap(s, 190, y, key, { w: 48 }));
+        add(s.add.text(232, y - 2, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+      const rows = [
+        [['food', 'cooked', 'meat'], 'Food takes a slot each. Raw meat spoils overnight, so cook it.'],
+        [['water'], 'One bottle. Hold E by water to refill it.'],
+        [['wood', 'stone', 'fibre', 'herbs', 'hide'], 'From trees, rocks, tall grass, herb plants, boars and wolves.'],
+        [['bandage', 'salve'], 'Close your wounds. Salve is stronger, but needs a fire.'],
+      ];
+      rows.forEach(([kinds, text], i) => {
+        const y = 326 + i * 46;
+        kinds.forEach((kind, j) => add(fitIcon(s.add.image(150 + j * 34, y, kind), kind, 26)));
+        add(s.add.text(330, y, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+    },
+  },
+  {
+    title: 'Fires and snares',
+    draw(s, add) {
+      const rows = [
+        ['ic_wood', 1.8, 'Campfire', 'Needed for cooked meat, salve, a wooden spear and a hide cloak. It keeps wolves off.'],
+        ['fog', 0.6, 'Smoke', 'After 5 seconds hunters see it and come to look. Make one thing, stamp it out with E, and go.'],
+        ['cave', 0.6, 'The cave', 'In the hills. A fire inside shows no smoke, and the night is not cold.'],
+        ['snare', 1.6, 'Snares', 'Set one by a berry bush for rabbits. They hold a rival for a moment. You can keep four.'],
+        ['cache', 1.1, 'Supply cache', 'In the ruins. It opens once, it takes 4 seconds, and it is loud.'],
+      ];
+      rows.forEach(([key, scale, name, text], i) => {
+        const y = 168 + i * 70;
+        add(s.add.image(170, y, key).setScale(scale));
+        add(s.add.text(230, y - 14, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(230, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+      });
+    },
+  },
+  {
+    title: 'The land',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names them.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Weapons, food and the supply cache.' };
+      Object.entries(BIOMES).forEach(([biome, { label, rule, ground }], i) => {
+        const y = 188 + i * 58, g = s.add.graphics();
+        ground.forEach((c, j) => g.fillStyle(Phaser.Display.Color.HexStringToColor(c).color, 1).fillRect(140 + (j % 2) * 26, y - 20 + Math.floor(j / 2) * 20, 26, 20));
+        add(g);
+        add(s.add.text(220, y - 12, label, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(330, y - 12, found[biome], textStyle(15)).setOrigin(0, 0.5));
+        add(s.add.text(220, y + 11, rule, textStyle(14, false, UI.muted)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 484, 'The richest ground is far out, and the far zones close first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -249,7 +307,7 @@ const HOWTO_PAGES = [
         add(s.add.text(260, y + 14, text, textStyle(15)).setOrigin(0, 0.5));
       });
       add(s.add.image(200, 480, 'meat').setScale(1.6));
-      add(s.add.text(230, 480, 'Animals drop meat. Press E to eat it.', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(230, 480, 'Animals drop meat to cook. Boars and wolves also leave a hide.', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {

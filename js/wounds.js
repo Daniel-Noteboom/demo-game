@@ -12,6 +12,7 @@ const WoundMixin = {
   }),
 
   isBleeding(t) { return !!t.wounds.bleed && !t.wounds.bleed.bound; },
+  isWounded(t) { return !!t.wounds.bleed || this.isLame(t); },
   isLame(t) { return this.time.now < t.wounds.legUntil; },
   isStaggered(t) { return this.time.now < t.wounds.staggerUntil; },
   // share of full speed; part of moveScale

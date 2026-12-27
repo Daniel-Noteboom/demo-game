@@ -5,6 +5,8 @@
 // Mixed into GameScene.
 const WEDGES = ['east', 'south', 'south-west', 'north-west', 'north'];
 const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
+// Which wedge a point is in, by its bearing from the centre.
+const wedgeOf = ({ x, y }) => (Math.round(Math.atan2(y - CENTER, x - CENTER) / WEDGE_ANGLE) + WEDGES.length) % WEDGES.length;
 const HAZARDS = {
   fire: { label: 'Fire', cause: 'burned in the fire', ground: 0x1c0d07, groundAlpha: 0.62, edge: 0xff7a2f, scenery: 0x40342d, text: '#ff8a4a' },
   poison: { label: 'Poison', cause: 'choked by poison', ground: 0x5b2a80, groundAlpha: 0.42, edge: 0xb06ae0, scenery: 0x9a7fb0, text: '#d6a2f7' },
@@ -23,7 +25,7 @@ const ClosingMixin = {
     const first = rnd.between(0, 1);
     this.zones = slots.map((slot, i) => ({ ...order[i], ...slot, kind: (i + first) % 2 ? 'fire' : 'poison', stage: 'open', scenery: [] }));
 
-    for (const o of [...this.trees, ...this.grass, ...this.bushes]) {
+    for (const o of [...this.trees, ...this.grass, ...this.bushes, ...this.herbs, this.cave, this.cache]) {
       const zone = this.zoneAt(o);
       if (zone) zone.scenery.push(o);
     }
@@ -51,7 +53,7 @@ const ClosingMixin = {
   zoneAt({ x, y }) {
     const r = Math.hypot(x - CENTER, y - CENTER);
     if (r < CFG.CLOSE_CORE) return null;
-    const wedge = (Math.round(Math.atan2(y - CENTER, x - CENTER) / WEDGE_ANGLE) + WEDGES.length) % WEDGES.length;
+    const wedge = wedgeOf({ x, y });
     return this.zones.find((z) => z.wedge === wedge && z.outer === r >= CFG.CLOSE_MID) || null;
   },
   // The fire or poison at this point right now.

@@ -19,10 +19,10 @@ const CFG = {
   STARVE_DPS: 1.5,
   AI_APPETITE: 0.5, // rivals need less food and water than you, so scarcity doesn't empty the arena
   // food is scarce: a day costs about 75 hunger with the night, a handful of berries gives back 18
-  BUSHES: 18,
   BERRIES_PER_BUSH: 2,
   BERRY_REGROW_SECONDS: 190, // per handful; one more grows back overnight
-  FOOD_VALUE: { berries: 18, food: 45, meat: 35 },
+  FOOD_VALUE: { berries: 18, food: 45, cooked: 35, meat: 15 },
+  BOTTLE_VALUE: 50,
   // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
   AMBUSH_DAMAGE: 2, // your melee hits on someone who hasn't noticed you
   GRAZE_DAMAGE: 0.6, // the last few px of a swing, a spear thrust from too close, a spent arrow
@@ -42,6 +42,24 @@ const CFG = {
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   CORNUCOPIA_AREA: 320, // lone hunters leave this ground to the pack
 
+  // wounds (js/wounds.js)
+  BLEED_DPS: 0.35, // until bound, with no healing meanwhile
+  SEEP_DPS: 0.1, // once bound
+  BOUND_SECONDS: 60, // a bound wound closes after this
+  BIND_SECONDS: 3, // hold F, standing still
+  SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
+  BLEED_RETREAT: 10, // bleeding rivals break off with this much more health left
+  BIND_CLEARANCE: 260, // and stop to bind once nobody is this close
+  LEG_PACE: 0.9, // share of full speed
+  LEG_SAFE_MS: 8000, // after a leg wound heals, before the next
+  STAGGER_MS: 600,
+  STAGGER_PACE: 0.5,
+  STEADY_MS: 4000, // before you can be staggered again
+  BLOOD_GAP: 40, // px between drops
+  BLOOD_MS: 40000,
+  BLOOD_MAX: 200,
+  TRAIL_RANGE: 160, // a hunter picks up your trail this close to where they lost you
+
   // running (js/stamina.js). Stamina runs 0 to 100.
   PLAYER_RUN: 205,
   AI_RUN: 1.4, // times a rival's normal speed
@@ -60,24 +78,6 @@ const CFG = {
   ARCHER_RANGE: 340, // archers close in to this distance
   SEARCH_MS: 10000, // looking for someone who slipped away
   SEARCH_LOOK_MS: 1200, // time spent on the first place
-
-  // wounds (js/wounds.js)
-  BLEED_DPS: 0.35, // until bound, with no healing meanwhile
-  SEEP_DPS: 0.1, // once bound
-  BOUND_SECONDS: 60, // a bound wound closes after this
-  BIND_SECONDS: 3, // hold F, standing still
-  SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
-  BLEED_RETREAT: 10, // bleeding rivals break off with this much more health left
-  BIND_CLEARANCE: 260, // and stop to bind once nobody is this close
-  LEG_PACE: 0.9, // share of full speed
-  LEG_SAFE_MS: 8000, // after a leg wound heals, before the next
-  STAGGER_MS: 600,
-  STAGGER_PACE: 0.5,
-  STEADY_MS: 4000, // before you can be staggered again
-  BLOOD_GAP: 40, // px between drops
-  BLOOD_MS: 40000,
-  BLOOD_MAX: 200,
-  TRAIL_RANGE: 160, // a hunter picks up your trail this close to where they lost you
 
   // the Career pack: scouts in pairs by day, regroups around a campfire at dusk
   SCOUT_FROM: 0.2, // share of the day
@@ -146,8 +146,41 @@ const CFG = {
   NIGHT_SHELTER_HEAL: 30,
   NIGHT_DRAIN: 15, // hunger and thirst lost overnight
   WOOD_FOR_SHELTER: 6,
-  WOOD_PER_TREE: 3,
-  GATHER_SECONDS: 1.4, // per piece of wood (half with an axe)
+
+  // carrying and crafting (js/pack.js, js/crafting.js)
+  PACK_SLOTS: 6,
+  GATHER_SECONDS: { wood: 1.4, stone: 1.8, fibre: 1, herbs: 0.3 }, // per piece (wood takes half as long with an axe)
+  SOURCE_YIELD: { wood: 3, stone: 2, fibre: 2, herbs: 1 }, // pieces per tree, rock, clump of tall grass, plant
+  HERBS_REGROW: 3, // plants that come back each dawn
+  BOTTLE_FILL_SECONDS: 1.5,
+  BANDAGE_SECONDS: 1.5,
+  BANDAGE_HEAL: 10,
+  SALVE_HEAL: 30,
+  SALVE_SECONDS: 10,
+  CLOAK_COLD_DAMAGE: 5, // sleeping in the open in a hide cloak
+
+  SNARE_SECONDS: 1.5, // to set one
+  SNARE_MAX: 4,
+  SNARE_RADIUS: 18,
+  SNARE_HOLD_MS: 1500, // being hit frees them sooner
+  SNARE_IMMUNE_MS: 4000,
+  SNARE_ALERT: 160, // someone caught notices you within this distance
+
+  CORNUCOPIA_CLEAR: 140, // no shelter or campfire this close to it
+  FIRE_SECONDS: 60, // how long a campfire burns
+  FIRE_WARMTH: 60, // cook and craft within this distance
+  FIRE_WOLVES: 110, // wolves start no chase this close to it
+  SMOKE_AFTER: 5, // seconds before the smoke can be seen
+  SMOKE_RANGE: 700,
+  CACHE_SECONDS: 4,
+  CACHE_NOISE: 500,
+  INVESTIGATE_MS: 4000, // time hunters spend looking around smoke or noise
+
+  // terrain (js/biomes.js)
+  MUD_SLOW: 0.7,
+  WALLS: 7,
+  CAVE_RADIUS: 44,
+  HILLS_ZOOM: 1.15,
 };
 
 const CENTER = CFG.WORLD / 2;
@@ -193,15 +226,59 @@ const WEAPONS = {
   knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG },
   spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42 },
   axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42 },
   bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, rank: 3, solid: BLEED, running: LEG },
 };
-const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow'];
+const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;
 const ARROWS_PER_BUNDLE = 5;
 
+// Everything else you can carry. `about` is shown when you first pick one up, or use something that has no use by itself.
+const ITEMS = {
+  wood: { label: 'Wood', stack: 6, about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
+  stone: { label: 'Stone', stack: 4, about: 'For blades, spears and arrowheads.' },
+  fibre: { label: 'Fibre', stack: 4, about: 'For bandages, snares and bindings.' },
+  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire.' },
+  herbs: { label: 'Herbs', stack: 4, about: 'Bind a cut at once, or make a salve at a fire.' },
+  food: { label: 'Ration', stack: 1, about: 'A good meal. It keeps.' },
+  cooked: { label: 'Cooked meat', stack: 1, about: 'A decent meal. It keeps.' },
+  meat: { label: 'Raw meat', stack: 1, about: 'Poor eating, and it spoils overnight. Cook it at a campfire.' },
+  water: { label: 'Bottle', stack: 1, about: 'Hold E by water to refill it.' },
+  bandage: { label: 'Bandage', stack: 2, about: 'Closes your wounds. Takes a moment, standing still.' },
+  salve: { label: 'Salve', stack: 2, about: 'Closes your wounds and heals you over a few seconds.' },
+  snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
+};
+const FOODS = ['food', 'cooked', 'meat'];
+const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
+
+// What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.
+const RECIPES = [
+  { id: 'bandage', label: 'Bandage', cost: { fibre: 2 }, seconds: 2, blurb: 'closes wounds, +10 health' },
+  { id: 'snare', label: 'Snare', cost: { wood: 1, fibre: 2 }, seconds: 3, blurb: 'catches rabbits, trips rivals' },
+  { id: 'stoneknife', label: 'Stone knife', cost: { stone: 1, fibre: 1 }, seconds: 3, blurb: 'a crude blade' },
+  { id: 'campfire', label: 'Campfire', cost: { wood: 3 }, seconds: 3, blurb: 'cook here; the smoke is seen' },
+  { id: 'arrows', label: 'Arrows ×2', cost: { wood: 1, stone: 1, fibre: 1 }, seconds: 3, count: 2, needsBow: true, blurb: 'needs a bow' },
+  { id: 'cooked', label: 'Cooked meat', cost: { meat: 1 }, seconds: 3, atFire: true, blurb: 'more filling, and keeps' },
+  { id: 'salve', label: 'Salve', cost: { herbs: 2, fibre: 1 }, seconds: 4, atFire: true, blurb: 'closes wounds, +30 health' },
+  { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
+  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, not 20' },
+];
+
+// One biome per wedge, shuffled by the seed. sight = how far off someone out in the open there is spotted.
+// The counts are how many of each thing grow there; the ones in `far` grow mostly in the far zone, which closes first.
+const BIOMES = {
+  forest: { label: 'Forest', sight: 0.7, rule: 'The trees close in. You are harder to spot here.', trees: 52, rocks: 3, bushes: 3, grass: 6, herbs: 3, far: ['trees'], ground: ['#2f4a22', '#3a5228', '#4a4a26', '#5a4a2a'] },
+  hills: { label: 'Hills', sight: 1.3, rule: 'High ground. You see farther, and are seen from farther.', trees: 14, rocks: 16, bushes: 2, grass: 3, herbs: 0, far: ['rocks'], ground: ['#9a8a5e', '#8c7d54', '#a5966a', '#7d7350'] },
+  marsh: { label: 'Marsh', sight: 1, rule: 'Mud slows everyone who crosses it. Herbs grow here.', trees: 22, rocks: 2, bushes: 2, grass: 14, herbs: 9, far: ['grass', 'herbs'], ground: ['#4a5a30', '#566234', '#3f5236', '#5d6238'] },
+  meadow: { label: 'Meadow', sight: 1, rule: 'Berries and rabbits. Wolves come at dusk.', trees: 12, rocks: 2, bushes: 8, grass: 14, herbs: 2, far: ['bushes', 'grass'], ground: ['#a3a352', '#94a04c', '#b0a75a', '#869a48'] },
+  ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
+};
+const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
+
 // Wild animals
 const ANIMALS = {
-  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, count: 8 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, count: 7, running: BLEED, stagger: true },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
+  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 8 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 7, running: BLEED, stagger: true },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
 };

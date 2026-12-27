@@ -78,7 +78,7 @@ const StaminaMixin = {
     return spot;
   },
 
-  coverSpots() { return [...this.grass, ...this.trees.filter((tr) => tr.canopy)]; },
+  coverSpots() { return [...this.standingGrass(), this.cave, ...this.trees.filter((tr) => tr.canopy)]; },
   // where to stand in cover: the middle of the grass, or beside the trunk under a canopy
   standIn(s) { return s.canopy ? { x: s.x + 20, y: s.y + 8 } : { x: s.x, y: s.y }; },
 };

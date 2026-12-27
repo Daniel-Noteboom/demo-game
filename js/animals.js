@@ -12,7 +12,7 @@ const AnimalMixin = {
       saved.forEach((s) => this.spawnAnimal(s.kind, s.x, s.y, s.pack, s.hp));
       return;
     }
-    for (let i = 0; i < ANIMALS.rabbit.count; i++) { const p = this.wildSpot(); this.spawnAnimal('rabbit', p.x, p.y); }
+    this.replenishAnimals();
     for (let i = 0; i < ANIMALS.boar.count; i++) { const p = this.wildSpot(); this.spawnAnimal('boar', p.x, p.y); }
     for (let k = 0; k < ANIMALS.wolf.packs; k++) {
       const p = this.wildSpot(900);
@@ -21,10 +21,11 @@ const AnimalMixin = {
   },
 
   // somewhere away from the Cornucopia, not in water or a tree
-  wildSpot(minCenter = 520) {
-    for (let i = 0; i < 200; i++) {
+  wildSpot(minCenter = 520, biome = null) {
+    for (let i = 0; i < 300; i++) {
+      if (i === 200) biome = null; // it may be all closed
       const x = this.rnd.between(80, CFG.WORLD - 80), y = this.rnd.between(80, CFG.WORLD - 80);
-      if (Math.hypot(x - CENTER, y - CENTER) < minCenter) continue;
+      if (Math.hypot(x - CENTER, y - CENTER) < minCenter || (biome && !this.isIn({ x, y }, biome))) continue;
       if (this.inPond(x, y, 1.6) || this.hazardAt({ x, y })) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
       return { x, y };
@@ -59,6 +60,7 @@ const AnimalMixin = {
 
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
+    if (this.wallBetween(a, t)) return false;
     let r = range;
     if (t.concealed) r *= 0.3;
     else if (t.hidden || t.sneaking) r *= 0.6;
@@ -86,7 +88,7 @@ const AnimalMixin = {
       if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
       if (pack && pack.target && pack.target.alive && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
-      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight)), a);
+      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
       if (prey) {
         if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
         if (prey.isPlayer && now > (this.wolfWarnAt || 0)) { this.wolfWarnAt = now + 20000; this.log('Wolves have caught your scent!'); }
@@ -107,6 +109,9 @@ const AnimalMixin = {
       a.idleUntil = now + this.rnd.between(800, 3500);
       const r = a.kind === 'wolf' ? 400 : 180;
       a.dest = { x: clamp(a.x + this.rnd.between(-r, r), 60, CFG.WORLD - 60), y: clamp(a.y + this.rnd.between(-r, r), 60, CFG.WORLD - 60) };
+      const bush = a.kind === 'rabbit' && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !this.doomedAt(b)), a, 400);
+      if (bush) a.dest = { x: bush.x + this.rnd.between(-20, 20), y: bush.y + this.rnd.between(-20, 20) };
+      if (a.kind === 'wolf' && dusk && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
       if (this.inPond(a.dest.x, a.dest.y, 1.2)) a.dest = { x: a.x, y: a.y };
     }
   },
@@ -144,13 +149,14 @@ const AnimalMixin = {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
         ang = this.skirtHazard(a, ang);
-        const s = speed * (this.inPond(a.x, a.y) ? 0.5 : 1) * this.woundPace(a);
+        const s = speed * this.groundScale(a.x, a.y) * this.woundPace(a);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
         a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, ang, 0.18));
         if ((!a.body.blocked.none || !a.body.touching.none) && !(a.blockedUntil && now < a.blockedUntil)) { a.blockedUntil = now + 600; a.detour = this.rnd.frac() < 0.5 ? 1.4 : -1.4; }
       } else a.setVelocity(0, 0);
     }
 
+    if (this.isHeld(a)) a.setVelocity(0, 0);
     a.shadow.setPosition(a.x + 2, a.y + 3);
     if (now >= a.attackingUntil) {
       const v = a.body.velocity.length();
@@ -161,6 +167,7 @@ const AnimalMixin = {
 
   damageAnimal(a, amount, src, knock) {
     a.hp -= amount;
+    this.freeFromSnare(a);
     a.setTint(0xff8080);
     this.time.delayedCall(130, () => a.active && a.clearTint());
     if (src) {
@@ -189,12 +196,14 @@ const AnimalMixin = {
       pack.members.forEach((m) => { m.aggro = null; });
     }
     for (let i = 0; i < a.def.meat; i++) this.addItem('meat', a.x + this.rnd.between(-10, 10), a.y + this.rnd.between(-10, 10));
-    if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}.`);
+    if (a.def.hide) this.addItem('hide', a.x + 12, a.y + 12);
+    if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}${a.def.hide ? ' and a hide' : ''}.`);
   },
 
   // a few rabbits come back each dawn
   replenishAnimals() {
     const rabbits = this.aliveAnimals().filter((a) => a.kind === 'rabbit').length;
-    for (let i = rabbits; i < ANIMALS.rabbit.count; i++) { const p = this.wildSpot(); this.spawnAnimal('rabbit', p.x, p.y); }
+    for (let i = rabbits; i < ANIMALS.rabbit.count; i++) { const p = this.wildSpot(520, i % 2 ? 'meadow' : null); // half live in the meadow
+      this.spawnAnimal('rabbit', p.x, p.y); }
   },
 };
