@@ -51,6 +51,17 @@ const CFG = {
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   STOCKPILE_AREA: 320, // lone hunters leave this ground to the pack
 
+  // how rivals think (js/mind.js, js/foresight.js, js/plans.js, js/tactics.js); what each option is worth to them is WEIGHTS in js/choices.js
+  MEMORY_SECONDS: 60, // how long they steer clear of where they saw someone
+  FORESIGHT_MS: 2000, // before they think a fight through again
+  AMBUSH_SECONDS: 50, // lying in wait before trying something else
+  AMBUSH_REACH: 130, // they spring it this close
+  TRAIL_GAP: 230, // following someone hurt, far enough back not to be noticed
+  TRAIL_SECONDS: 70,
+  FLANK: 0.9, // radians to either side when closing in with a friend
+  TRUST_SECONDS: 8, // two strangers keeping their distance this long may team up
+  TREACHERY: 0.0015, // chance per second that someone with no loyalty turns on a healthy partner, with twelve left
+
   // wounds (js/wounds.js)
   BLEED_DPS: 0.35, // until bound, with no healing meanwhile
   SEEP_DPS: 0.1, // once bound

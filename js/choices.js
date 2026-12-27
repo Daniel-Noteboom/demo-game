@@ -1,0 +1,127 @@
+// What a rival does when nothing is forcing their hand. Every option gets a score, and the best one wins.
+// Scores are about 1 for something that matters now and 0 for something that can wait. Reflexes come first, in think (js/arena.js).
+// Mixed into GameScene.
+
+// How much each thing counts. Found by self-play: see test/tune.mjs before changing any by hand.
+const WEIGHTS = {
+  flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, hunt: 1, hunch: 0.85,
+  spare: 0.6, look: 0.5, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  stick: 0.12, // extra for carrying on with what they're doing
+  danger: 0.35, // taken off for each person they think is near where they'd have to go
+  caution: 0.5, // how much a possible bad ending puts them off a fight
+  foresight: 1, // 0 judges a fight by strength alone
+  grudge: 0.5, // how much more they want someone who has hurt them
+};
+
+// Each option looks at the situation `c` and returns null, or { score, act }. If act returns false there was nothing to do after all,
+// and the next best gets its turn. Order only breaks ties.
+const OPTIONS = {
+  flee(s, t, c) {
+    if (!c.near || c.nd > 280) return null;
+    const scared = !c.hunter || (s.rank(t) > 0 && s.outmatched(t, c.near));
+    return scared && { score: 1 - c.nd / 900, act: () => s.flee(t, c.near) };
+  },
+  trap: (s, t, c) => s.partInTrap(t, c),
+  meet: (s, t, c) => s.meeting(t, c),
+  settle: (s, t, c) => !c.near && s.isCampTime(t) && s.campOf(t) && t.thirst > 25 && t.hunger > 15 && { score: 1, act: () => s.thinkCamp(t) },
+  gift: (s, t) => t.gift && { score: 1, act: () => s.fetchGift(t) },
+  feast: (s, t) => t.feasting && { score: 1, act: () => s.thinkFeast(t) },
+  drink(s, t) {
+    if (t.mode === 'drink' && t.thirst < 95 && s.inPond(t.x, t.y, 1.35)) return { score: 1.2, act: () => {} };
+    const need = s.needFor(t.thirst);
+    if (!need) return null;
+    const pond = s.nearestPondPoint(t);
+    return { score: need - s.riskAt(t, pond), act: () => s.setMode(t, 'drink', null, pond) };
+  },
+  eat(s, t, c) {
+    const need = s.needFor(t.hunger);
+    if (!need) return null;
+    const range = need >= 1 ? 900 : 350;
+    const rabbits = s.rank(t) > 0 && need >= 1 ? s.aliveAnimals().filter((a) => a.kind === 'rabbit' && !s.doomedAt(a) && dist(a, t) < 300) : [];
+    const best = s.bestOf([...c.items.filter((i) => FOODS.includes(i.kind)), ...c.bushes, ...rabbits], (o) => (dist(o, t) < range ? need - dist(o, t) / 3000 - s.riskAt(t, o) : -Infinity));
+    return best && { score: best.score, act: () => (best.one.isAnimal ? s.setMode(t, 'fight', best.one) : s.setMode(t, 'goto', null, best.one)) };
+  },
+  // a better weapon: hunters search the whole arena, others only nearby and only if unarmed
+  arm(s, t, c) {
+    if (!c.hunter && t.weapon) return null;
+    const mine = s.rank(t), range = c.hunter ? (mine === 0 ? 2600 : 700) : 420;
+    const held = !c.vanguard && !s.isFinale() && Object.values(s.packs).some((p) => p.vanguard && !p.broken); // the Vanguard hold the Stockpile
+    const best = s.bestOf(c.items, (i) => {
+      const gain = i.kind === 'arrows' ? (t.weapon === 'bow' && t.arrows < 4 ? 1 : 0) : s.rankFor(t, i) - mine;
+      if (gain <= 0 || dist(i, t) > range || (held && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.STOCKPILE_AREA)) return -Infinity;
+      return 0.75 + 0.1 * Math.min(gain, 3) + 0.1 * t.nature.greedy - dist(i, t) / 8000 - s.riskAt(t, i);
+    });
+    return best && { score: best.score, act: () => s.setMode(t, 'goto', null, best.one) };
+  },
+  // work that won't wait, like making a knife
+  urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.vanguard ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
+  steal: (s, t, c) => !c.vanguard && !s.isFinale() && s.isDusk() && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkTheft(t, c.seen) },
+  camp: (s, t, c) => !c.near && s.isCampTime(t) && { score: 0.9, act: () => s.thinkCamp(t) },
+  // pick a fight, if looking ahead says it's worth it
+  hunt(s, t, c) {
+    if (!c.hunter || !s.rank(t) || c.resting || !c.near) return null;
+    const range = CFG.HUNT_RANGE * (1 + 0.2 * (s.day - 1)) * s.appeal(t, c.near) * (1 + t.weights.grudge * s.grudge(t, c.near)); // bolder every day
+    if (c.nd > range || !s.wantsFight(t, c.near)) return null;
+    return { score: 0.8 + 0.3 * t.nature.bold, act: () => s.startFight(t, c.near) };
+  },
+  // half noticed you, or heard someone: go and take a look
+  hunch(s, t, c) {
+    const hunch = c.hunter && s.rank(t) > 0 && !c.resting && s.hunch(t);
+    return hunch && { score: 0.8 + 0.2 * t.nature.bold, act: () => s.setMode(t, 'search', hunch.who, hunch.at) };
+  },
+  spare(s, t, c) {
+    const spare = s.spareSupply(t, c.items, 260 + 200 * t.nature.greedy);
+    return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
+  },
+  // smoke or noise
+  look(s, t, c) {
+    if (!c.hunter || c.resting || !c.leads) return null;
+    const d = s.disturbanceFor(t);
+    return d && { score: 1, act: () => s.investigate(t, d) };
+  },
+  // a quiet moment: make something of it
+  cache: (s, t, c) => c.quiet && !c.vanguard && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
+  snare: (s, t, c) => c.quiet && !c.vanguard && { score: 0.8 + 0.4 * t.nature.patient, act: () => s.thinkSnare(t, c.range) },
+  chores: (s, t, c) => c.quiet && { score: 1, act: () => s.thinkChores(t, { only: (chore) => !c.vanguard || chore.quick, range: c.range }) },
+  follow(s, t, c) {
+    if (c.leads) return null;
+    const members = s.squad(t), i = members.indexOf(t), leader = members[0];
+    return { score: 1, act: () => s.setMode(t, 'follow', null, { x: leader.x + Math.cos(i * 2.2 + 1) * 46, y: leader.y + Math.sin(i * 2.2 + 1) * 46 }) };
+  },
+  plan(s, t, c) {
+    const step = s.nextStep(t, c);
+    return step && { score: step.score, act: step.act };
+  },
+  hide: (s, t, c) => !c.vanguard && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil) && { score: 1, act: () => s.hide(t) },
+  prowl: (s, t, c) => (c.vanguard || c.hunter) && { score: 0.9, act: () => s.prowl(t) },
+};
+
+const ChoiceMixin = {
+  // Picks what t does next and does it. t.choice is the option they settled on.
+  choose(t, c) {
+    const options = [];
+    for (const name of Object.keys(OPTIONS)) {
+      const option = OPTIONS[name](this, t, c);
+      if (option) options.push({ name, act: option.act, score: option.score * t.weights[name] + (t.choice === name ? t.weights.stick : 0) });
+    }
+    const chosen = options.sort((a, b) => b.score - a.score).find((option) => option.act() !== false);
+    t.choice = chosen ? chosen.name : null;
+  },
+
+  // Food or water left, as how badly they need more: nothing above 70, urgent at 45, desperate at 0.
+  needFor(left) { return left >= 70 ? 0 : left > 45 ? 0.5 * (70 - left) / 25 : 1 + (45 - left) / 45; },
+  riskAt(t, at) { return this.dangersNear(t, at) * t.weights.danger * (1.3 - 0.8 * t.nature.bold); },
+  // The highest scoring of a list, as { one, score }, or null if nothing scores above zero.
+  bestOf(list, score) {
+    let best = null;
+    for (const one of list) { const n = score(one); if (n > 0 && (!best || n > best.score)) best = { one, score: n }; }
+    return best;
+  },
+
+  startFight(t, foe) {
+    const pack = this.packOf(t);
+    if (pack) Object.assign(pack, { target: foe, until: this.time.now + CFG.CHASE_MS });
+    this.provoke(t, foe);
+    this.pursue(t, foe);
+  },
+};
