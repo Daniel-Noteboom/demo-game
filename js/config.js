@@ -5,6 +5,7 @@ const CFG = {
   WIDTH: 960,
   HEIGHT: 640,
   WORLD: 2600,
+  BORDER: 420, // forest nobody can enter, all round the arena: half a screen from high ground, so you stay mid-screen at the edge
   ZOOM: 1.45, // camera zoom: bigger, more detailed characters
   DAY_SECONDS: Number(params.get('day')) || 240, // one in-arena day
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
@@ -382,6 +383,7 @@ const CFG = {
 };
 
 const CENTER = CFG.WORLD / 2;
+const LAND = { from: -CFG.BORDER, to: CFG.WORLD + CFG.BORDER, size: CFG.WORLD + CFG.BORDER * 2 }; // everything drawn: the arena and its border
 
 // Two contenders from each region. Looks: shirt, pants, skin, hair (hex numbers).
 // type, bold, stats, talent and score are only a sample: every Games deals new ones (js/cast.js). Hearing is rolled in js/hearing.js. pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.

@@ -21,6 +21,15 @@ const RULES = {
     const far = { x: 200, y: 200 }; ok(s.hasSeen({ x: CENTER, y: CENTER + 200 }), 'the start is known'); ok(!s.hasSeen(far), 'the rest is not');
     p.body.reset(far.x, far.y); run(0.1); ok(s.hasSeen(far), 'known once visited');
   },
+  // ----- "when you get to the edge of the map the different components don't allow you to see yourself" -----
+  'you stay mid-screen at the edge of the arena, clear of the panels'() {
+    const cam = s.cameras.main, far = CFG.WORLD - 20;
+    [CFG.ZOOM, CFG.HILLS_ZOOM].forEach((zoom) => [[20, 20], [far, 20], [20, far], [far, far], [20, CENTER], [far, CENTER], [CENTER, 20], [CENTER, far]].forEach(([x, y]) => {
+      put(p, x, y); cam.setZoom(zoom); cam.centerOn(x, y); cam.preRender(); const view = cam.worldView;
+      ok(Math.abs(view.centerX - x) < 3 && Math.abs(view.centerY - y) < 3, `off centre at ${x}, ${y}, zoom ${zoom}`);
+    }));
+    put(p, 20, CENTER); keys.A.isDown = true; run(1); keys.A.isDown = false; ok(p.x > 0, 'the walkable area ends where it did');
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Stockpile, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');

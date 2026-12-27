@@ -8,12 +8,12 @@ class View2D {
     this.tweens = arena.tweens;
     this.camera = arena.cameras.main;
     this.drawings = {}; // by layer: each thing drawn there, and its { name: Phaser object }
-    this.add.image(0, 0, 'ground').setOrigin(0).setDepth(0);
+    this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
     this.drawPonds();
     this.drawLandmarks();
     this.setupHazards();
     this.setupEffects();
-    this.camera.setBounds(0, 0, CFG.WORLD, CFG.WORLD).startFollow(arena.player, true, 0.1, 0.1);
+    this.camera.setBounds(LAND.from, LAND.from, LAND.size, LAND.size).startFollow(arena.player, true, 0.1, 0.1);
     this.camera.setZoom(CFG.ZOOM).fadeIn(600, 0, 0, 0);
     this.update(0);
   }
