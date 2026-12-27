@@ -25,7 +25,7 @@ class View2D extends View {
     this.moveSun();
     this.drawLand();
     this.drawThings();
-    this.drawFigures();
+    this.drawFigures(dt);
     this.drawHazards();
   }
 
@@ -212,9 +212,9 @@ class View2D extends View {
   // ----- tributes, animals and arrows -----
   // crafted weapons share the character art of the real thing
   sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${(who.weapon && WEAPONS[who.weapon].art) || who.weapon || 'fists'}`; }
-  drawFigures() {
+  drawFigures(dt) {
     const { arena } = this;
-    this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t));
+    this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
   }
@@ -230,14 +230,16 @@ class View2D extends View {
     if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
     return { ...parts, label: this.add.text(t.x, t.y - 30, t.info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30) };
   }
-  drawPerson(parts, t) {
+  drawPerson(parts, t, dt) {
     const { arena } = this, now = arena.time.now, { sprite, shadow, signs } = parts, unseen = arena.isUnseen(t);
-    // flat on the ground, or breathing in their sleep
-    const breath = t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1;
-    sprite.setPosition(t.x, t.y).setRotation(t.rotation).setDepth(t.up ? 21 : 10).setScale(t.down ? 1.25 : breath, t.down ? 0.8 : breath);
+    this.moveOnTree(t, dt);
+    const perch = this.perchOf(t);
+    // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
+    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1) + perch.height * 0.22;
+    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.height > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
     this.fade(sprite, unseen ? 0 : 1);
-    if (now >= t.attackingUntil) this.walk(parts, t);
-    this.castShadow(shadow, sprite, t, t.down || t.asleep ? 3 : 10, sprite.alpha);
+    if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
+    this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + perch.height * 26, sprite.alpha);
     signs.clear();
     if (t.guarding) this.drawGuard(t, signs);
     if (t.isPlayer) {
@@ -252,6 +254,12 @@ class View2D extends View {
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }
     else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
+  }
+  // Hand over hand up the trunk, shaking a few leaves loose.
+  climb(sprite, t, { x, y, height }, dt) {
+    sprite.anims.stop();
+    sprite.setTexture(`${t.info.key}_fists`, `c${Math.floor(height * 12) % CLIMB_FRAMES}`);
+    if (sprite.alpha > 0.5 && Math.random() < dt * 9) this.fx.leaf.explode(1, x, y);
   }
   // Their stride, and the dust or water it kicks up.
   walk({ sprite, shadow }, t) {
@@ -373,6 +381,9 @@ class View2D extends View {
     this.fx.chip = this.add.particles(0, 0, 'chip', {
       speed: { min: 40, max: 110 }, lifespan: { min: 300, max: 600 }, rotate: { min: 0, max: 360 }, gravityY: 0,
       scale: { start: 1, end: 0.4 }, alpha: { start: 1, end: 0 }, emitting: false,
+    }).setDepth(22);
+    this.fx.leaf = this.add.particles(0, 0, 'splash', {
+      speed: { min: 20, max: 60 }, lifespan: { min: 500, max: 900 }, scale: { start: 0.9, end: 0.4 }, alpha: { start: 0.9, end: 0 }, tint: [0x6f9a42, 0x8fb04a], emitting: false,
     }).setDepth(22);
   }
 

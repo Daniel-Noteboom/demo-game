@@ -103,11 +103,11 @@ const WorldMixin = {
   },
   inCover(t) { return this.underCanopy(t) || this.inCave(t) || this.standingGrass().some((g) => Math.hypot(g.x - t.x, g.y - t.y) < g.r); },
   standingGrass() { return this.grass.filter((g) => g.left > 0); }, // stripped clumps hide no one
-  // hidden = in cover; concealed = in cover, keeping still or sneaking, and not just fought
+  // hidden = in cover; concealed = in cover, keeping still or sneaking, and not climbing or just fought
   updateCover(t) {
     t.hidden = !!t.up || this.inCover(t);
     t.sheltered = this.inShelter(t) || this.atCamp(t);
-    t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && this.time.now > t.revealedUntil);
+    t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && !this.climbOf(t) && this.time.now > t.revealedUntil);
   },
   underCanopy({ x, y }) { return this.trees.some((tr) => tr.canopy && (tr.x - x) ** 2 + (tr.y - y) ** 2 < (tr.r * 0.75) ** 2); },
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; },

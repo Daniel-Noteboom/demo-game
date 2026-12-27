@@ -1,9 +1,13 @@
+const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
+const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down
+
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
 class View {
   constructor(arena) {
     this.arena = arena;
     this.camera = arena.cameras.main;
     this.drawings = {}; // by layer: each thing drawn there, and its { name: whatever draws it }
+    this.perches = new WeakMap(); // whoever is off the ground: see perchOf
   }
   // Does it draw dusk, the dark and the weather itself? If not, the HUD lays them over the picture.
   get hasOwnLight() { return false; }
@@ -22,6 +26,20 @@ class View {
     });
   }
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
+
+  // Where to draw a tribute: { x, y, rotation, height, climbing }. The rules leave a climber standing by the tree, so here they go to the trunk,
+  // up it hand over hand, and leap down again. height runs from 0 on the ground to 1 in the branches.
+  moveOnTree(t, dt) {
+    const { arena } = this, tree = arena.treeOf(t), to = arena.heightUp(t), was = this.perches.get(t);
+    if (!tree && !was) return;
+    const from = was ? was.height : 0, height = to > from ? Math.min(to, from + (dt * 1000) / SCRAMBLE_MS) : Math.max(to, from - (dt * 1000) / LEAP_MS);
+    if (!tree && !height) { this.perches.delete(t); return; }
+    const at = tree || was.tree, side = Phaser.Math.Angle.Between(at.x, at.y, t.x, t.y), climbing = !!tree && height < 1;
+    const hold = tree ? Math.min(1, height * 6) : height; // they step up to the trunk, and leap clear of it
+    const mix = (a, b) => a + (b - a) * hold;
+    this.perches.set(t, { tree: at, height, climbing, x: mix(t.x, at.x + Math.cos(side) * TRUNK_SIDE), y: mix(t.y, at.y + Math.sin(side) * TRUNK_SIDE), rotation: climbing ? side + Math.PI : t.rotation });
+  }
+  perchOf(t) { return this.perches.get(t) || { x: t.x, y: t.y, rotation: t.rotation, height: 0, climbing: false }; }
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 
