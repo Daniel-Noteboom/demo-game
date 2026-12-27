@@ -7,7 +7,7 @@ const WEDGES = ['east', 'south', 'south-west', 'north-west', 'north'];
 const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
 const HAZARDS = {
   fire: { label: 'Fire', cause: 'burned in the fire', ground: 0x1c0d07, groundAlpha: 0.62, edge: 0xff7a2f, scenery: 0x40342d, text: '#ff8a4a' },
-  poison: { label: 'Poison', cause: 'choked by poison', ground: 0x5f8a2a, groundAlpha: 0.4, edge: 0xa6e04a, scenery: 0xa3b56a, text: '#b4e25a' },
+  poison: { label: 'Poison', cause: 'choked by poison', ground: 0x5b2a80, groundAlpha: 0.42, edge: 0xb06ae0, scenery: 0x9a7fb0, text: '#d6a2f7' },
 };
 
 const ClosingMixin = {
@@ -34,8 +34,8 @@ const ClosingMixin = {
     const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
     this.hazardFx = {
       fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
-      poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.3, end: 0 }, tint: 0xb4e25a }).setDepth(24),
-      smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.35, end: 0 }, tint: 0x6b6560 }).setDepth(24),
+      poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.4, end: 0 }, tint: 0xc98bf0 }).setDepth(24),
+      smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.6, end: 0 }, tint: 0x8a837c }).setDepth(24),
     };
   },
 
@@ -130,7 +130,7 @@ const ClosingMixin = {
       if (!z) continue;
       const burning = this.hazardAt(spot);
       if (z.kind === 'fire' && burning) this.hazardFx.fire.emitParticleAt(spot.x, spot.y);
-      else if (i === 0) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
+      else if (i < 2) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
     }
   },
 
