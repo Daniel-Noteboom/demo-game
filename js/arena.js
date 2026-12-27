@@ -309,7 +309,7 @@ class GameScene extends Phaser.Scene {
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
-    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? CFG.OPENING_DAMAGE : CFG.AI_VS_AI_DAMAGE;
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? 1 : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);

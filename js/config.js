@@ -32,7 +32,7 @@ const CFG = {
   RUNNING_ARC: Math.PI / 3, // how far from straight away still counts
   STRIKE_FROM: 0.75, // rivals step inside this share of their reach before winding up, so a step back isn't enough
   WINDUP_LUNGE: 0.9, // share of full speed while winding up a swing
-  AI_VS_AI_DAMAGE: 0.45,
+  AI_VS_AI_DAMAGE: 0.45, // after the opening, when nobody holds back
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
@@ -40,10 +40,9 @@ const CFG = {
 
   // the opening: everyone who runs for the Stockpile fights for what's there, and about a third of the field dies
   OPENING_SECONDS: 60,
-  OPENING_DAMAGE: 0.8, // rivals hold little back from each other (see AI_VS_AI_DAMAGE afterwards)
   OPENING_RUN: 1.75, // times a rival's normal speed: in the sprint off the plates, they're as fast as you
-  PULL_SECONDS: { fighter: 0.45, other: 2.2 }, // to pull a weapon free of the pile
-  BACK_TURNED: 0.4, // someone pulling at a weapon looks this much closer to whoever wants them dead
+  PULL_SECONDS: { fighter: 0.45, other: 2.8 }, // to pull a weapon free of the pile
+  BACK_TURNED: 0.3, // someone pulling at a weapon looks this much closer to whoever wants them dead
   PILE: 240, // the pile reaches this far from the centre
   OPENING_SIGHT: 520, // an armed fighter goes for anyone this close
   OPENING_GROUND: 640, // the fight stays this near the centre
