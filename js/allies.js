@@ -234,6 +234,7 @@ const AllyMixin = {
     }
     this.useBag(t, threat);
     if (!threat && this.canBind(t)) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
+    if (this.fetchGift(t)) return;
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
       const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => FOODS.includes(i.kind)), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);

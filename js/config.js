@@ -157,8 +157,30 @@ const CFG = {
   LAST_TWO_TRUCE_MS: 8000,
   ALLY_SIGHT: 1.5, // allies keep watch
 
+  // the show (js/show.js)
+  SHOW_QUIET: 50, // seconds without a death before the Gamemakers step in
+  SHOW_FROM: 0.25, // share of the day; never before,
+  SHOW_UNTIL: 0.7, // or after
+  CLOSE_BY: 0.62, // something closes each day, quiet or not
+  CLOSE_PER_DAY: [1, 2], // at most, on day 1, day 2 and after
+  WOLVES_CHANCE: 0.35, // they release wolves instead
+  WOLVES_MAX: 9,
+  WOLVES_FROM: 520,
+  FAVOR_PER_POINT: 9, // of training score above 4
+  FAVOR: { hit: 2, kill: 25, robbed: 20, escaped: 15, beast: 15 }, // what the crowd makes of you
+  GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
+  GIFT_PRICE_RISE: 15, // each day after
+  GIFT_FALL: 6, // seconds
+  GIFT_CHIME: 700, // you hear one this far off
+  GIFT_HEARD: 480, // and hunters come to look
+  FEAST_AT: 8, // when this few are left
+  FEAST_BEFORE: 0.5, // share of the day: too late, and it waits for morning
+  FEAST_NOTICE: 45,
+  FEAST_LASTS: 50,
+  FEAST_WAIT: 380,
+  FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'salve', 'food', 'food', 'water'], // besides one thing for each
+
   // the arena closes in (js/closing.js). Times are shares of the day.
-  CLOSINGS: [[0.6], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65]], // when a zone closes, day by day
   CLOSE_SIGNS: 0.042, // smoke, sound and fleeing animals before each one (10 seconds). Nothing else gives it away.
   CLOSE_SIGNS_RANGE: 260, // you notice them this close to the zone
   CLOSE_SWEEP: 0.1, // time for the fire or poison to cross the zone
@@ -234,7 +256,6 @@ const CFG = {
   CLIMB_SECONDS: 1.2, // too slow to dodge a blow
   SIGHT_CLIMBED: 30,
   SCORE_APPEAL: 0.07, // Careers look this much farther for you per point of score above 7
-  SPONSOR_SCORE: 9,
 
   // terrain (js/biomes.js)
   MUD_SLOW: 0.7,
@@ -301,7 +322,7 @@ const TALENTS = {
 const SESSIONS = [
   { label: 'Hold back', score: 4, about: 'Careers will leave you for later.' },
   { label: 'Do your best', score: 7, about: 'Neither feared nor forgotten.' },
-  { label: 'Show off', score: 10, about: 'Gifts at dawn. Careers come first.' },
+  { label: 'Show off', score: 10, about: 'Sponsors watch. So do the Careers.' },
 ];
 
 // Wounds a hit can leave

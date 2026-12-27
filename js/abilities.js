@@ -23,14 +23,6 @@ const AbilityMixin = {
   },
   // how much farther (or less far) they'll go for them
   appeal(t, foe) { return t.info.pack ? 1 + (foe.info.score - 7) * CFG.SCORE_APPEAL : 1; },
-  // Someone out there liked what they saw in training.
-  sponsorGift() {
-    const p = this.player;
-    if (p.info.score < CFG.SPONSOR_SCORE) return;
-    const kind = p.hp < 60 ? 'bandage' : p.hunger < p.thirst ? 'food' : 'water', at = this.landingSpot(p);
-    this.addItem(kind, at.x, at.y);
-    this.log(`A sponsor remembers your training score. A parachute lands near you: ${labelOf(kind).toLowerCase()}.`);
-  },
 
   // Dry, open ground close to someone, or their own feet if there is none.
   landingSpot(near) {

@@ -197,6 +197,7 @@ const AnimalMixin = {
     }
     for (let i = 0; i < a.def.meat; i++) this.addItem('meat', a.x + this.rnd.between(-10, 10), a.y + this.rnd.between(-10, 10));
     if (a.def.hide) this.addItem('hide', a.x + 12, a.y + 12);
+    if (src && !src.isAnimal && a.kind !== 'rabbit') this.pleaseCrowd(src, CFG.FAVOR.beast);
     if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}${a.def.hide ? ' and a hide' : ''}.`);
   },
 
