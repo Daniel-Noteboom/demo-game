@@ -39,6 +39,26 @@ function play({ seed, seconds }) {
   return { story, is3D: a.view instanceof View3D };
 }
 
+// Runs in the page: draws a zone closing around the player in 3D, and counts the shaders built for it once the first frames are done.
+// Building them is slow, and doing it every frame can crash the browser's graphics.
+function shadersWhileClosing() {
+  const { game } = window, a = window.__arena, { stage, focus } = a.view, gl = stage.renderer.getContext(), link = gl.linkProgram.bind(gl), step = 1000 / 60;
+  let t = 1e6, built = 0;
+  gl.linkProgram = (program) => { built += 1; link(program); };
+  game.loop.stop();
+  const frames = (n) => { for (let i = 0; i < n; i++) { t += step; a.player.hp = 100; game.headlessStep(t, step); stage.renderer.render(stage.scene, stage.camera); } };
+  return ['fire', 'poison'].map((kind) => {
+    const zone = a.zones.find((z) => z.kind === kind), angle = zone.wedge * WEDGE_ANGLE, r = (zone.inner + zone.rim) / 2;
+    zone.at = a.clock() - (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS) / 2; // half way across
+    a.player.body.reset(CENTER + Math.cos(angle) * r, CENTER + Math.sin(angle) * r);
+    focus.set(a.player.x / UNIT, focus.y, a.player.y / UNIT);
+    frames(5);
+    built = 0;
+    frames(20);
+    return { kind, built, stage: zone.stage };
+  });
+}
+
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, deep] = await Promise.all(['2d', '3d'].map(async (view) => {
     const { page, errors } = await openArena(seed, { view }), result = await page.evaluate(play, { seed, seconds: SECONDS });
@@ -51,5 +71,10 @@ await Promise.all(SEEDS.map(async (seed) => {
   const parted = flat.story.findIndex((line, i) => line !== deep.story[i]);
   report(`${seed} plays out the same in 2D and 3D`, (parted >= 0 || flat.story.length !== deep.story.length) && `they part ways by second ${parted * 5}`);
 }));
+{
+  const { page, errors } = await openArena('arena-1', { view: '3d' }), closing = await page.evaluate(shadersWhileClosing);
+  await page.close();
+  closing.forEach(({ kind, built, stage }) => report(`${kind} closes in without building shaders as it goes`, errors[0] || (stage !== 'sweeping' && `the zone was ${stage}`) || (built && `${built} in 20 frames`)));
+}
 await close();
 process.exitCode = failed ? 1 : 0;
