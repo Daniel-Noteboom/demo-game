@@ -30,7 +30,7 @@ function play({ botName, days }) {
     const w = s.stats(p), d = dist(p, t), lead = w.ranged ? d / w.speed : 0;
     pointer.worldX = t.x + t.body.velocity.x * lead; pointer.worldY = t.y + t.body.velocity.y * lead;
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
-    if (d < (w.ranged ? 430 : w.range + 8)) s.attack(p, t);
+    if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.attack(p, t); // close enough for a solid hit
   };
   // step out of any zone that is closing
   const evacuate = () => {
@@ -39,8 +39,15 @@ function play({ botName, days }) {
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
   };
   const use = (...kinds) => { const i = p.pack.find(...kinds); if (i >= 0) s.useItem(i); return i >= 0; };
+  // stand still and bind a wound once nobody is close
+  const bind = () => {
+    k.F.isDown = s.canBind(p) && !s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 200);
+    if (k.F.isDown) { k.E.isDown = false; move(null); }
+    return k.F.isDown;
+  };
   const needs = () => {
     k.E.isDown = false;
+    if (bind()) return true;
     if (p.hunger < 50 && use('cooked', 'food', 'meat')) return false;
     if (p.thirst < 45 && p.pack.bottle && p.pack.bottle.full) use('water');
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
@@ -186,6 +193,12 @@ function play({ botName, days }) {
   s.betray = () => { pacts.push(`${Math.round(s.elapsed)}s ${s.pact.ally.info.name} betrays you`); betray.call(s); };
   s.endPact = (ms) => { pacts.push(`${Math.round(s.elapsed)}s pact with ${s.pact.ally.info.name} ends`); endPact.call(s, ms); };
   s.noteDeath = (t, src) => { if (s.isAlly(t)) pacts.push(`${Math.round(s.elapsed)}s ally ${t.info.name} dies`); noteDeath.call(s, t, src); };
+  // how hits landed, in fights with you / without you
+  const hits = [{}, {}], count = (key, who) => { const h = hits[who.some((x) => x === p) ? 0 : 1]; h[key] = (h[key] || 0) + 1; };
+  const { judgeHit, bindWound, wound } = s;
+  s.judgeHit = (t, src, blow) => { const h = judgeHit.call(s, t, src, blow); count(h.graze ? 'graze' : 'solid', [t, src]); return h; };
+  s.wound = (t, w, by, severity) => { const landed = wound.call(s, t, w, by, severity); if (landed) count(w.kind, [t, by]); return landed; };
+  s.bindWound = (t) => { const done = bindWound.call(s, t); if (done) count('bound', [t]); return done; };
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
@@ -199,25 +212,30 @@ function play({ botName, days }) {
     game.scene.stop('dayEnd'); s.nextDay();
     for (let i = 0; i < 3; i++) { t += DT; game.headlessStep(t, DT); }
   }
-  return out;
+  return { days: out, hits };
 }
 
 let errors = 0;
 for (const botName of BOT_NAMES) {
   const runs = await Promise.all(Array.from({ length: SEEDS }, async (_, i) => {
     const { page, errors: thrown } = await openArena(`play-${i + 1}`);
-    const days = await page.evaluate(play, { botName, days: DAYS });
+    const run = await page.evaluate(play, { botName, days: DAYS });
     await page.close();
     errors += thrown.length;
-    return days;
+    return run;
   }));
-  const wins = runs.filter((days) => days.at(-1).result === 'victory').length;
-  const survived = runs.reduce((n, days) => n + days.length - 1 + (days.at(-1).result === 'dead' ? days.at(-1).share : 1), 0) / SEEDS;
+  const wins = runs.filter(({ days }) => days.at(-1).result === 'victory').length;
+  const survived = runs.reduce((n, { days }) => n + days.length - 1 + (days.at(-1).result === 'dead' ? days.at(-1).share : 1), 0) / SEEDS;
   console.log(`\n${botName}: ${wins} of ${SEEDS} won, ${survived.toFixed(1)} days survived on average`);
-  runs.forEach((days, i) => days.forEach((d) => {
+  runs.forEach(({ days }, i) => days.forEach((d) => {
     console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
     if (process.argv.includes('--deaths')) [...d.deaths, `left: ${d.left}`].forEach((x) => console.log(`       ${x}`));
   }));
+  ['yours', 'theirs'].forEach((whose, i) => {
+    const total = {};
+    runs.forEach(({ hits }) => Object.entries(hits[i]).forEach(([key, n]) => { total[key] = (total[key] || 0) + n; }));
+    console.log(`  hits (${whose}): ${Object.entries(total).map(([key, n]) => `${key} ${n}`).join(', ')}`);
+  });
 }
 await close();
 process.exitCode = errors ? 1 : 0;

@@ -24,6 +24,10 @@ const CFG = {
   BOTTLE_VALUE: 50,
   // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
   AMBUSH_DAMAGE: 2, // your melee hits on someone who hasn't noticed you
+  GRAZE_DAMAGE: 0.6, // the last few px of a swing, a spear thrust from too close, a spent arrow
+  ARROW_SPENT: 320, // an arrow that has flown farther than this only grazes
+  RUNNING: 85, // moving faster than this (a stroll or a sneak is slower), away from the blow, counts as caught running
+  RUNNING_ARC: Math.PI / 3, // how far from straight away still counts
   WINDUP_LUNGE: 0.5, // share of full speed while winding up a swing
   AI_VS_AI_DAMAGE: 0.55,
   ANIMAL_VS_AI_DAMAGE: 0.4,
@@ -36,6 +40,24 @@ const CFG = {
   CHASE_REST_MS: 20000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   CORNUCOPIA_AREA: 320, // lone hunters leave this ground to the pack
+
+  // wounds (js/wounds.js)
+  BLEED_DPS: 0.35, // until bound, with no healing meanwhile
+  SEEP_DPS: 0.1, // once bound
+  BOUND_SECONDS: 60, // a bound wound closes after this
+  BIND_SECONDS: 3, // hold F, standing still
+  SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
+  BLEED_RETREAT: 10, // bleeding rivals break off with this much more health left
+  BIND_CLEARANCE: 260, // and stop to bind once nobody is this close
+  LEG_PACE: 0.9, // share of full speed
+  LEG_SAFE_MS: 8000, // after a leg wound heals, before the next
+  STAGGER_MS: 600,
+  STAGGER_PACE: 0.5,
+  STEADY_MS: 4000, // before you can be staggered again
+  BLOOD_GAP: 40, // px between drops
+  BLOOD_MS: 40000,
+  BLOOD_MAX: 200,
+  TRAIL_RANGE: 160, // a hunter picks up your trail this close to where they lost you
 
   // the Career pack: scouts in pairs by day, regroups around a campfire at dusk
   SCOUT_FROM: 0.2, // share of the day
@@ -97,6 +119,7 @@ const CFG = {
 
   DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
+  NIGHT_BLEED_DAMAGE: 15, // more, if you sleep out there with an unbound wound
   NIGHT_SHELTER_HEAL: 30,
   NIGHT_DRAIN: 15, // hunger and thirst lost overnight
   WOOD_FOR_SHELTER: 6,
@@ -168,15 +191,21 @@ const SKILLS = {
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
 
+// Wounds a hit can leave
+const BLEED = { kind: 'bleed' };
+const LEG = { kind: 'leg', secs: 8 };
+const DEEP_LEG = { kind: 'leg', secs: 12 };
+
+// solid = the wound from a clean hit. running = the wound if they were running from it. stagger = breaks a wind-up.
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0 },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1 },
-  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2 },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2 },
-  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5 },
-  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1 },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, rank: 3 },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true },
+  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG },
+  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42 },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42 },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, rank: 3, solid: BLEED, running: LEG },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;
@@ -227,6 +256,6 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 8 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 7 },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 7, running: BLEED, stagger: true },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
 };

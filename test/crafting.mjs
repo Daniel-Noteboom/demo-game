@@ -105,7 +105,7 @@ const CHECKS = {
     equal(JSON.stringify(b.items), JSON.stringify(a.items), 'items');
   },
   'a cloak and the cave soften the night'() {
-    away(); p.hp = 100; equal(s.nightOutcome().cold, CFG.NIGHT_COLD_DAMAGE, 'open'); p.cloak = true; equal(s.nightOutcome().cold, CFG.CLOAK_COLD_DAMAGE, 'cloak'); p.body.reset(s.cave.x, s.cave.y); p.setPosition(s.cave.x, s.cave.y); equal(s.nightOutcome().cold, 0, 'cave');
+    away(); p.hp = 100; equal(s.nightOutcome().cost, CFG.NIGHT_COLD_DAMAGE, 'open'); p.cloak = true; equal(s.nightOutcome().cost, CFG.CLOAK_COLD_DAMAGE, 'cloak'); p.body.reset(s.cave.x, s.cave.y); p.setPosition(s.cave.x, s.cave.y); equal(s.nightOutcome().cost, 0, 'cave');
   },
 };
 

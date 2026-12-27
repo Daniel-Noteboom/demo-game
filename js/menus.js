@@ -54,6 +54,8 @@ const HOWTO_PAGES = [
       add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
+      add(...keyCap(s, 620, 384, 'F'));
+      add(s.add.text(660, 384, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 336, 'Shift', { w: 54 }));
       add(s.add.text(340, 336, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 384, 'B'));
@@ -111,6 +113,25 @@ const HOWTO_PAGES = [
       });
       add(s.add.text(480, 484, 'Rivals wind up before they strike. Get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
+    },
+  },
+  {
+    title: 'Wounds',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'What hits you decides the wound. How it lands decides how bad it is.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['Graze', 'The very edge of a swing, a spear thrust from too close, or an arrow from far off. Little harm, no wound.'],
+        ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Stand still and hold F to bind it.'],
+        ['Leg hurt', 'Spears, and most hits on someone running away. Slower for a while, so sidestep instead of backing off.'],
+        ['Staggered', 'Fists, axes and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
+      ];
+      rows.forEach(([name, text], i) => {
+        const y = 182 + i * 66;
+        add(s.add.text(150, y, name, textStyle(18, false, UI.gold)));
+        add(s.add.text(290, y, text, { ...textStyle(15), wordWrap: { width: 530 } }));
+      });
+      add(s.add.text(480, 452, 'You don\'t heal while bleeding. Resting in your shelter closes a wound.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 474, 'Blood leaves a trail: hunters can follow yours, and you can follow theirs.\nRivals stop to bind their wounds too. That is a good moment to strike.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
     },
   },
   {

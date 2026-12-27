@@ -2,6 +2,7 @@
 const dist = (a, b) => Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
 const clamp = Phaser.Math.Clamp;
 const PACK_CAMP = { x: CENTER, y: CENTER + 110 };
+const SWING_RIM = 12; // a swing reaches this far past its range, but only grazes there
 const K = CFG.WORLD / 2000; // layout distances were tuned for a 2000px arena
 
 class GameScene extends Phaser.Scene {
@@ -43,10 +44,11 @@ class GameScene extends Phaser.Scene {
     this.buildWater();
     this.buildArena();
     this.buildEffects();
+    this.setupWounds();
     this.spawnTributes();
     this.setupClosing();
     this.setupAnimals(this.saved && this.saved.animals);
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,G,T,SHIFT,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,SHIFT,UP,DOWN,LEFT,RIGHT');
     this.setupCrafting(this.saved && this.saved.crafting);
     if (this.saved) this.restore(this.saved);
     this.setupAllies(this.saved && this.saved.pact);
@@ -213,6 +215,9 @@ class GameScene extends Phaser.Scene {
       speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
       tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
     }).setDepth(26);
+    this.grazeFx = this.add.particles(0, 0, 'spark', {
+      speed: { min: 40, max: 110 }, lifespan: { min: 100, max: 220 }, scale: { start: 0.6, end: 0 }, tint: 0xb8b8b8, emitting: false,
+    }).setDepth(26);
     this.puffFx = this.add.particles(0, 0, 'dust', {
       speed: { min: 20, max: 90 }, lifespan: { min: 600, max: 1100 }, scale: { start: 1.4, end: 0.2 },
       alpha: { start: 0.7, end: 0 }, emitting: false,
@@ -245,7 +250,7 @@ class GameScene extends Phaser.Scene {
     t.hp -= CFG.CHILL_DPS * dt;
     if (t.hp <= 0) this.kill(t, 'froze in the water');
   }
-  moveScale(t) { return this.groundScale(t.x, t.y) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
+  moveScale(t) { return this.woundPace(t) * this.groundScale(t.x, t.y) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
@@ -284,7 +289,7 @@ class GameScene extends Phaser.Scene {
         info, index: i, isPlayer: info.type === 'player', alive: true, shadow,
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
-        windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
+        wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
         hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
         grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
@@ -327,7 +332,8 @@ class GameScene extends Phaser.Scene {
     const speed = t.body.velocity.length();
     if (speed > 15) {
       t.anims.play(this.animKey(t, 'walk'), true);
-      t.anims.timeScale = clamp(speed / 120, 0.5, 1.6);
+      const limp = this.isLame(t) ? 0.7 + 0.5 * Math.sin(now / 90) : 1; // an uneven stride
+      t.anims.timeScale = clamp(speed / 120, 0.5, 1.6) * limp;
       if (now > t.dustAt && dist(t, this.player) < 600) {
         t.dustAt = now + 280;
         if (this.inPond(t.x, t.y, 1.05)) this.splashFx.explode(3, t.x, t.y);
@@ -453,7 +459,8 @@ class GameScene extends Phaser.Scene {
   attack(a, wantTarget = null) {
     const w = this.stats(a);
     const now = this.time.now;
-    if (now - a.lastAttack < this.cooldown(a)) return false;
+    if (now - a.lastAttack < this.cooldown(a) || this.isStaggered(a)) return false;
+    a.wounds.binding = 0;
     if (this.inPond(a.x, a.y)) {
       if (a.isPlayer) this.log("You can't fight in the water.");
       a.lastAttack = now;
@@ -468,12 +475,11 @@ class GameScene extends Phaser.Scene {
     if (a.isPlayer && a.weapon === 'bow') this.log('Out of arrows. Find a bundle, or swap the bow for a blade.');
 
     const g = this.add.graphics().setDepth(25);
-    const art = w.art || a.weapon;
-    if (art === 'spear') {
+    if (w.arc < 0.5) { // a thrust, not a swing
       g.lineStyle(3, 0xffffff, 0.5);
       g.lineBetween(a.x + Math.cos(a.rotation) * 30, a.y + Math.sin(a.rotation) * 30, a.x + Math.cos(a.rotation) * (w.range + 4), a.y + Math.sin(a.rotation) * (w.range + 4));
     } else {
-      g.lineStyle(art === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, art === 'axe' ? 0.6 : 0.5);
+      g.lineStyle(a.weapon === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, a.weapon === 'axe' ? 0.6 : 0.5);
       g.beginPath();
       g.arc(a.x, a.y, w.range - 6, a.rotation - w.arc * 0.75, a.rotation + w.arc * 0.75);
       g.strokePath();
@@ -488,13 +494,13 @@ class GameScene extends Phaser.Scene {
     for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
       if (t === a || this.packmates(a, t)) continue;
       const d = dist(a, t);
-      if (d > w.range + 12) continue;
+      if (d > w.range + SWING_RIM) continue;
       const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
       if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > w.arc + 0.15) continue;
       if (wantTarget && t !== wantTarget && d > best) continue;
       if (d < best) { best = d; hit = t; }
     }
-    if (hit) this.damage(hit, w.damage, a, w.knock);
+    if (hit) this.damage(hit, w.damage, a, w.knock, { def: w, reach: best, angle: Phaser.Math.Angle.Between(a.x, a.y, hit.x, hit.y) });
     return !!hit;
   }
 
@@ -507,7 +513,7 @@ class GameScene extends Phaser.Scene {
     const arrow = this.arrowGroup.create(x, y, 'arrow').setDepth(24).setRotation(ang);
     arrow.body.setCircle(3, 11, 1);
     arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
-    Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, damage: w.damage });
+    Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, from: { x, y } });
     if (a.isPlayer || dist(a, this.player) < 500) SFX.bow();
     if (a.isPlayer && a.arrows === 0) this.log('That was your last arrow.');
     return true;
@@ -515,7 +521,8 @@ class GameScene extends Phaser.Scene {
 
   arrowHit(arrow, t) {
     if (!arrow.active || t === arrow.owner || !t.alive || (!t.isAnimal && this.packmates(arrow.owner, t))) return;
-    this.damage(t, arrow.damage, arrow.owner, 140);
+    const { def } = arrow;
+    this.damage(t, def.damage, arrow.owner, def.knock, { def, reach: dist(arrow.from, arrow), angle: arrow.rotation });
     arrow.destroy();
   }
 
@@ -525,16 +532,17 @@ class GameScene extends Phaser.Scene {
     arrow.destroy();
   }
 
-  damage(t, amount, src, knock = 200) {
-    this.noteBlow(t, src);
-    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
+  // blow says how the hit landed (see judgeHit); leave it out for harm that isn't a weapon or an animal
+  damage(t, amount, src, knock = 200, blow = null) {
     if (!t.alive) return;
-    if (src && !t.isPlayer && !src.isPlayer) amount *= src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : CFG.AI_VS_AI_DAMAGE;
-    // catching a rival unaware with a blade hurts twice as much
-    if (src && src.isPlayer && !this.stats(src).ranged && !(t.notice[src.index] >= 1)) {
-      amount *= CFG.AMBUSH_DAMAGE;
-      this.log(`Ambush! ${t.info.name} never saw you coming.`);
-    }
+    const hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
+    this.noteBlow(t, src);
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : CFG.AI_VS_AI_DAMAGE;
+    amount *= hit.scale * severity;
+    if (blow) this.applyHit(t, hit, src, severity);
+    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
+    if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
+    t.wounds.binding = 0;
     t.hp -= amount;
     t.action = null;
     this.freeFromSnare(t);
@@ -546,8 +554,8 @@ class GameScene extends Phaser.Scene {
       t.body.velocity.x += Math.cos(ang) * knock;
       t.body.velocity.y += Math.sin(ang) * knock;
       t.knockUntil = this.time.now + 120;
-      this.hitFx.explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
-      if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) SFX.hit();
+      (hit.graze ? this.grazeFx : this.hitFx).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
+      if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) (hit.graze ? SFX.graze : SFX.hit)();
       if (!t.isPlayer) {
         this.provoke(t, src);
         // the pack rallies around a member who is attacked
@@ -645,15 +653,18 @@ class GameScene extends Phaser.Scene {
     const source = this.nearSource(p);
     const wood = p.pack.count('wood'), thirsty = p.thirst < 99 || (p.pack.bottle && !p.pack.bottle.full);
     const talk = this.updateTalk(dt);
+    this.updateBinding(p, k.F.isDown, dt);
     let hint = '';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) hint = 'The water is freezing. Get out!';
     else if (talk && talk.pressing) hint = talk.text;
+    else if (p.wounds.binding > 0) hint = `Binding your wound… ${Math.round((p.wounds.binding / CFG.BIND_SECONDS) * 100)}%`;
     else if (p.action) hint = this.actionHint();
     else if (nearItem) hint = `E  ${this.itemAction(nearItem).verb}`;
     else if (nearCache) hint = `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`;
     else if (nearBush) hint = 'E  Eat berries';
     else if (nearSnare) hint = 'E  Take back your snare';
     else if (nearWater && thirsty) hint = p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
+    else if (this.isBleeding(p)) hint = 'Hold F  Stand still and bind your wound';
     else if (nearFire) hint = 'C  Craft at the fire   ·   E  Stamp it out';
     else if (source && !(wood >= CFG.WOOD_FOR_SHELTER && !this.shelter)) hint = this.gatherHint(p, source);
     else if (inReach.length) hint = `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
@@ -781,7 +792,7 @@ class GameScene extends Phaser.Scene {
       const range = this.spotRange(t, o), d = dist(t, o);
       if (d > range || this.hazardAt(o)) { t.notice[o.index] = Math.max(0, was - 0.07); return false; }
       t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
-      t.lastSeen[o.index] = { x: o.x, y: o.y };
+      t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
       return t.notice[o.index] >= 1;
     });
   }
@@ -791,7 +802,7 @@ class GameScene extends Phaser.Scene {
     t.aggro = src;
     if (src.isAnimal) return;
     t.notice[src.index] = 1;
-    t.lastSeen[src.index] = { x: src.x, y: src.y };
+    t.lastSeen[src.index] = { x: src.x, y: src.y, at: this.time.now };
   }
 
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
@@ -876,6 +887,9 @@ class GameScene extends Phaser.Scene {
     if (t.aggro && t.aggro.isAnimal) return this.rank(t) > 0 && t.hp > 45 ? this.setMode(t, 'fight', t.aggro) : this.flee(t, t.aggro);
     if (beast && !t.aggro && !pack) return this.flee(t, beast);
 
+    // bleeding, with nobody close: stop and bind it
+    if (this.canBind(t) && Math.min(nd, t.aggro ? dist(t, t.aggro) : Infinity) > CFG.BIND_CLEARANCE) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
+
     // you, coming slowly: hear you out. A former ally keeps their distance for a while.
     if (this.hearsOut(t, near)) return this.setMode(t, 'parley', this.player, { x: t.x, y: t.y });
     if (near === this.player && now < t.truceUntil && !t.aggro) return this.flee(t, near);
@@ -884,7 +898,7 @@ class GameScene extends Phaser.Scene {
     if (t.aggro && !hunter && this.rank(t) > 0 && dist(t, t.aggro) < 70) return this.setMode(t, 'fight', t.aggro);
 
     // hurt: break off and recover
-    if (t.hp < (hunter ? 30 : 50) && (t.aggro || (near && nd < 320))) return this.flee(t, t.aggro || near);
+    if (t.hp < (hunter ? 30 : 50) + (this.isBleeding(t) ? CFG.BLEED_RETREAT : 0) && (t.aggro || (near && nd < 320))) return this.flee(t, t.aggro || near);
 
     if (t.aggro) {
       const pinned = this.stats(t.aggro).ranged && !this.stats(t).ranged && dist(t, t.aggro) > 200;
@@ -964,6 +978,7 @@ class GameScene extends Phaser.Scene {
   pursue(t, foe) {
     const visible = foe.isAnimal || dist(t, foe) <= this.spotRange(t, foe) || dist(t, foe) < 60;
     if (visible || !t.lastSeen[foe.index]) return this.setMode(t, 'fight', foe);
+    this.followTrail(t, foe);
     this.setMode(t, 'search', foe, t.lastSeen[foe.index]);
   }
 
@@ -1008,6 +1023,8 @@ class GameScene extends Phaser.Scene {
       t.thirst = Math.min(100, t.thirst + 30 * dt);
       if (t.thirst > 95) t.mode = 'wander';
     }
+
+    this.updateBinding(t, t.mode === 'bind', dt);
 
     let tx = t.x, ty = t.y, speed = CFG.AI_SPEED * this.skill(t).speed;
     if (t.mode !== 'fight') t.windupUntil = 0;
@@ -1062,7 +1079,7 @@ class GameScene extends Phaser.Scene {
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
     const recovered = now - t.lastAttack > this.cooldown(t);
-    const windUp = () => { if (recovered && !this.inPond(t.x, t.y)) t.windupUntil = now + w.windup; };
+    const windUp = () => { if (recovered && !this.isStaggered(t) && !this.inPond(t.x, t.y)) t.windupUntil = now + w.windup; };
     const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
     const at = (angle, r) => [t.x + Math.cos(angle) * r, t.y + Math.sin(angle) * r];
@@ -1153,9 +1170,10 @@ class GameScene extends Phaser.Scene {
       t.hpBar.fillStyle(0x000000, 0.6).fillRoundedRect(t.x - 17, t.y - 22, 34, 6, 3);
       t.hpBar.fillStyle(0xe5484d, 1).fillRoundedRect(t.x - 16, t.y - 21, 32 * t.hp / 100, 4, 2);
     }
+    this.drawWounds(t, t.hpBar);
   }
 
-  // The warning before a blow: the area it will hit fills in red.
+  // The warning before a blow: the area it will hit fills in red. The faint part only grazes.
   drawWindup(t) {
     const w = this.stats(t), g = t.hpBar;
     const progress = clamp(1 - (t.windupUntil - this.time.now) / w.windup, 0, 1);
@@ -1164,9 +1182,10 @@ class GameScene extends Phaser.Scene {
       g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * 420, t.y + Math.sin(t.rotation) * 420);
       return;
     }
-    const slice = (r, alpha) => g.fillStyle(0xff5a4f, alpha).slice(t.x, t.y, r, t.rotation - w.arc, t.rotation + w.arc).fillPath();
-    slice(w.range + 12, 0.14);
-    slice((w.range + 12) * progress, 0.28);
+    const from = t.rotation - w.arc, to = t.rotation + w.arc, near = w.tooClose || 0;
+    const band = (r0, r1, alpha) => g.fillStyle(0xff5a4f, alpha).beginPath().arc(t.x, t.y, r1, from, to).arc(t.x, t.y, r0, to, from, true).closePath().fillPath();
+    band(0, w.range + SWING_RIM, 0.14);
+    band(near, near + (w.range - near) * progress, 0.28);
   }
 
   // ----- main loop -----
@@ -1185,6 +1204,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    this.updateBlood();
     this.updatePact(dt);
     this.updateClosing();
     for (const t of this.aliveTributes()) this.updateCover(t);
@@ -1201,10 +1221,11 @@ class GameScene extends Phaser.Scene {
         t.hp -= CFG.STARVE_DPS * dt;
         if (t.hp <= 0) this.kill(t, t.thirst <= 0 ? 'died of thirst' : 'starved');
       } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100) {
-        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * dt);
+        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * this.healPace(t) * dt);
       }
       if (t.alive) this.updateChill(t, dt);
       if (t.alive) this.updateHazard(t, dt);
+      if (t.alive) this.updateWounds(t, dt);
       if (t.alive && !t.isPlayer) this.updateAI(t, dt);
     }
     this.aliveAnimals().forEach((a) => {
@@ -1234,10 +1255,13 @@ class GameScene extends Phaser.Scene {
     const p = this.player;
     if (this.hazardAt(p)) return { sheltered: false, fatal: true, cause: HAZARDS[this.hazardAt(p).kind].cause, text: `Night falls with you still in the ${this.hazardAt(p).kind}.` };
     if (p.sheltered) return { sheltered: true, text: `You sleep in your shelter. +${CFG.NIGHT_SHELTER_HEAL} health.` };
-    if (this.inCave(p)) return { sheltered: false, cold: 0, text: 'You sleep in the cave, out of the wind.' };
-    const cold = p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE;
-    if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: 'You sleep in the open, too weak to last the cold.' };
-    return { sheltered: false, cold, text: `You sleep in the open${p.cloak ? ', wrapped in your cloak' : ''}. The cold costs you ${cold} health.` };
+    const inCave = this.inCave(p), bleeding = this.isBleeding(p);
+    const cold = inCave ? 0 : p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE : 0);
+    const where = inCave ? 'You sleep in the cave, out of the wind' : `You sleep in the open${p.cloak ? ', wrapped in your cloak' : ''}`;
+    if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: `${where}, too weak to last the cold.` };
+    if (p.hp <= cost) return { sheltered: false, fatal: true, cause: 'bled to death in the night', text: `${where}, with a wound you never bound.` };
+    const causes = [cold && 'The cold', bleeding && 'Your open wound'].filter(Boolean).join(' and ').replace('and Your', 'and your');
+    return { sheltered: false, cost, text: causes ? `${where}. ${causes} cost${cold && bleeding ? '' : 's'} you ${cost} health.` : `${where}.` };
   }
 
   endDay(reason) {
@@ -1262,8 +1286,10 @@ class GameScene extends Phaser.Scene {
   nextDay() {
     const p = this.player;
     const night = this.nightOutcome();
-    p.hp = night.fatal ? 0 : night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - night.cold;
+    p.hp = night.fatal ? 0 : night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - night.cost;
+    this.clearBlood();
     this.aliveTributes().forEach((t) => {
+      t.wounds = this.freshWounds(); // closed by dawn
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
       if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
@@ -1333,4 +1359,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, BiomeMixin, CraftingMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, WoundMixin, BiomeMixin, CraftingMixin);

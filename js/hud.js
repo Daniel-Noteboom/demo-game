@@ -28,6 +28,7 @@ class HudScene extends Phaser.Scene {
 
     this.stealthText = this.add.text(20, 116, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
     this.allyText = this.add.text(20, 136, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.woundText = this.add.text(20, 156, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
 
     // day panel
     const px = W - 262;
@@ -98,6 +99,7 @@ class HudScene extends Phaser.Scene {
     const mood = a.pact && a.loyaltyMood();
     this.allyText.setText(mood ? `Ally: ${a.pact.ally.info.name}, ${mood}` : '');
     if (mood) this.allyText.setColor({ loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);
+    this.woundText.setText(a.woundText(p)).setColor(a.isBleeding(p) ? '#ff6a5f' : UI.gold);
     this.dayTitle.setText(`DAY ${a.day}`);
 
     const px = this.px;
