@@ -19,7 +19,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Click | Attack (fists, or knife once you have one) |
 | E | Pick up items, eat berries; hold at a tree to gather wood |
 | B | Build a shelter (6 wood) |
-| Hold E in water | Drink |
+| Hold E by water | Drink |
+| Hold Shift | Sneak |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 ## Survival
@@ -27,6 +28,12 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleep in it at nightfall for +30 health; sleeping in the open costs 20.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in packs of three and see farther at dusk.
 - **Dawn:** berry bushes refill, rabbits return, and a few supplies are dropped around the arena.
+
+## Hiding
+
+Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view, build up suspicion (`?`) before attacking (`!`), search where they last saw you, then give up. They use cover too.
+
+Ponds are for drinking from the bank: you can't attack in water, and standing in it chills, slows and then hurts you.
 
 ## Weapons
 
@@ -40,7 +47,11 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The Cornucopia holds one of each, and more are scattered around the arena. Press E on a weapon to swap; you drop the one you were holding. Weapon stats live in `WEAPONS` in `js/config.js`.
 
-Tree canopies hide you from other tributes. Hunters (Rowan, Cole) rush the Cornucopia; hiders (Mira, Ash) run for cover.
+Hunters rush the Cornucopia, then patrol water and supplies; hiders go to ground and only come out for food and water.
+
+## Playtests
+
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, brawler) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 ## Debug URL options
 

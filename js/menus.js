@@ -51,9 +51,11 @@ const HOWTO_PAGES = [
       add(s.add.text(480, y0 + 40, 'Aim with the mouse\nClick to attack', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(...keyCap(s, 760, y0 - 12, 'E'));
-      add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold in water to drink', textStyle(15, true)).setOrigin(0.5, 0));
+      add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
+      add(...keyCap(s, 300, 348, 'Shift', { w: 54 }));
+      add(s.add.text(340, 348, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 400, 'B'));
       add(s.add.text(340, 400, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 452, 'Esc', { w: 54 }));
@@ -66,7 +68,7 @@ const HOWTO_PAGES = [
       const rows = [
         ['ic_heart', 'Health', 'Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
         ['ic_food', 'Hunger', 'Drains all day. Eat ration packs, or berries from red-dotted bushes.'],
-        ['ic_water', 'Thirst', 'Drains faster than hunger. Drink from ponds, or grab water bottles.'],
+        ['ic_water', 'Thirst', 'Drains faster than hunger. Drink from the bank: wading in will freeze you.'],
       ];
       rows.forEach(([icon, name, text], i) => {
         const y = 175 + i * 74;
@@ -114,8 +116,21 @@ const HOWTO_PAGES = [
       add(s.add.image(270, 300, 'treeShadow').setScale(1.8));
       add(s.add.sprite(262, 296, `${PLAYER_INFO.key}_fists`, 'w0').setScale(1.8 / RES));
       add(s.add.image(262, 290, 'tree0').setScale(1.8).setAlpha(0.5));
-      add(s.add.text(500, 210, 'Tree canopies hide you.', textStyle(20, false, UI.gold)));
-      add(s.add.text(500, 250, 'Under a tree, other tributes can only spot\nyou from very close. The canopy fades\nso you can still see yourself.\n\nHiders use the forest edges. Hunters\nprowl in the open. Pick your moment.', textStyle(16)));
+      add(s.add.image(262, 440, 'grass0').setScale(1.5));
+      add(s.add.text(480, 160, 'Trees and tall grass hide you.', textStyle(20, false, UI.gold)));
+      add(s.add.text(480, 200, [
+        'Stay still in cover, or sneak with Shift, and',
+        'rivals must almost step on you to notice.',
+        'Running or attacking gives you away.',
+        '',
+        '?  they half-noticed you and will come looking',
+        '!  they have seen you and are attacking',
+        '',
+        'Rivals see less behind them and at dusk.',
+        'Break their line, get into cover, and wait.',
+        '',
+        'They hide too. Check the grass.',
+      ].join('\n'), textStyle(15)));
     },
   },
   {
@@ -161,7 +176,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const groups = [
         ['The Career pack', 'Trained volunteers. They rush the Cornucopia, then hunt as a pack of four, sharing targets. Once only they remain, they turn on each other.', AI_ROSTER.filter((r) => r.pack)],
-        ['Lone hunters', 'Armed and dangerous, but alone. They chase anyone they can see.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
+        ['Lone hunters', 'Armed and dangerous, but alone. They patrol water and supplies, and pick fights they can win.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
         ['Hiders', 'Run for the trees and avoid fights unless cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
       ];
       groups.forEach(([name, text, list], gi) => {

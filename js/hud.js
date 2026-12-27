@@ -27,6 +27,8 @@ class HudScene extends Phaser.Scene {
     this.woodText = this.add.text(54, 118, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream }).setOrigin(0, 0.5);
     this.shelterText = this.add.text(296, 118, '', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(1, 0.5);
 
+    this.stealthText = this.add.text(20, 144, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+
     // day panel
     const px = W - 262;
     this.px = px;
@@ -74,6 +76,11 @@ class HudScene extends Phaser.Scene {
     this.woodText.setText(`Wood ${p.wood} / ${CFG.WOOD_FOR_SHELTER}`);
     this.shelterText.setText(a.shelter ? (p.sheltered ? 'In your shelter' : 'Shelter built') : 'No shelter');
     this.shelterText.setColor(a.shelter ? (p.sheltered ? '#9fd68a' : UI.muted) : '#d9a35a');
+    const [label, color] = {
+      hunted: ['! Being hunted', '#ff6a5f'], searched: ['? Someone is looking for you', UI.gold],
+      hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
+    }[a.stealth()];
+    this.stealthText.setText(label).setColor(color);
     this.dayTitle.setText(`DAY ${a.day}`);
 
     const px = this.px;

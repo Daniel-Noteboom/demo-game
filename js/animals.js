@@ -45,10 +45,10 @@ const AnimalMixin = {
     Object.assign(a, {
       isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, shadow, pack,
       mode: 'wander', dest: null, target: null, aggro: null, aggroUntil: 0, thinkAt: 0, lastAttack: -9999,
-      idleUntil: 0, knockUntil: 0, attackingUntil: 0,
+      idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0,
     });
     if (pack !== null && kind === 'wolf') {
-      this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0 };
+      this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0 };
       this.wolfPacks[pack].members.push(a);
     }
     this.animals.push(a);
@@ -60,7 +60,8 @@ const AnimalMixin = {
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
     let r = range;
-    if (t.hidden) r *= 0.45;
+    if (t.concealed) r *= 0.3;
+    else if (t.hidden || t.sneaking) r *= 0.6;
     if (t.sheltered) r *= 0.25;
     return dist(a, t) <= r;
   },
@@ -68,7 +69,7 @@ const AnimalMixin = {
   thinkAnimal(a) {
     const now = this.time.now;
     const def = a.def;
-    const dusk = this.elapsed / CFG.DAY_SECONDS > 0.7;
+    const dusk = this.isDusk();
     if (a.aggro && (!a.aggro.alive || now > a.aggroUntil)) a.aggro = null;
 
     if (a.kind === 'rabbit') {
@@ -76,16 +77,16 @@ const AnimalMixin = {
       if (threat || a.aggro) return this.setMode(a, 'flee', threat || a.aggro);
     } else if (a.kind === 'boar') {
       if (a.aggro) return this.setMode(a, 'charge', a.aggro);
-      const close = this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
-      if (close) { a.aggro = close; a.aggroUntil = now + 5000; return this.setMode(a, 'charge', close); }
+      const close = now > a.calmUntil && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
+      if (close) { a.aggro = close; a.aggroUntil = now + 4000; a.calmUntil = now + 14000; return this.setMode(a, 'charge', close); }
     } else if (a.kind === 'wolf') {
       const pack = this.wolfPacks[a.pack];
       if (a.hp < 15) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
-      if (pack && pack.target && pack.target.alive && now < pack.until && dist(a, pack.target) < 700) return this.setMode(a, 'chase', pack.target);
-      const prey = this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight)), a);
+      if (pack && pack.target && pack.target.alive && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
+      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight)), a);
       if (prey) {
-        if (pack) { pack.target = prey; pack.until = now + 12000; }
+        if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
         if (prey.isPlayer && now > (this.wolfWarnAt || 0)) { this.wolfWarnAt = now + 20000; this.log('Wolves have caught your scent!'); }
         return this.setMode(a, 'chase', prey);
       }

@@ -462,6 +462,22 @@ function drawBush(ctx, cx, cy, berries, rnd) {
   }
 }
 
+// A clump of waist-high grass seen from above: blades fanning out from a few roots.
+function drawTallGrass(ctx, w, h, rnd) {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 150; i++) {
+    const a = rnd.realInRange(0, Math.PI * 2), r = Math.sqrt(rnd.frac());
+    const x = w / 2 + Math.cos(a) * r * (w / 2 - 16), y = h / 2 + Math.sin(a) * r * (h / 2 - 16);
+    const lean = rnd.realInRange(-9, 9), len = rnd.between(9, 16);
+    ctx.strokeStyle = css(rnd.pick([0x4f7a2c, 0x638f35, 0x7ba344, 0x94b455, 0x3f6625]), 0.95);
+    ctx.lineWidth = rnd.realInRange(1.6, 3);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + lean * 0.2, y - len * 0.6, x + lean, y - len);
+    ctx.stroke();
+  }
+}
+
 function drawCornucopia(ctx) {
   // A golden horn lying on its side, mouth facing left
   ctx.save();
@@ -606,6 +622,7 @@ function generateArt(scene) {
 
   canvasTex(scene, 'bush', 44, 44, (ctx) => drawBush(ctx, 22, 22, true, new Phaser.Math.RandomDataGenerator(['bush'])));
   canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, false, new Phaser.Math.RandomDataGenerator(['bush'])));
+  for (let i = 0; i < 3; i++) canvasTex(scene, `grass${i}`, 128, 116, (ctx) => drawTallGrass(ctx, 128, 116, new Phaser.Math.RandomDataGenerator([`grass${i}`])));
   canvasTex(scene, 'cornucopia', 196, 140, drawCornucopia);
   canvasTex(scene, 'cornShadow', 200, 120, (ctx) => {
     ctx.save(); ctx.translate(100, 60); ctx.scale(1, 0.55);

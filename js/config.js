@@ -10,16 +10,43 @@ const CFG = {
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
   START_RADIUS: 360,
   PLAYER_SPEED: 140,
-  AI_SPEED: 100,
+  AI_SPEED: 118,
+  SNEAK: 0.5, // share of full speed while holding Shift
   HP_REGEN_PER_SEC: 0.6, // when fed and watered
   HUNGER_PER_MIN: 12,
   THIRST_PER_MIN: 18,
   STARVE_DPS: 1.5,
-  AI_COOLDOWN_SCALE: 2.2, // AI swings slower than you
-  AI_MISS_CHANCE: 0.35,
-  SIGHT: 360,
-  HUNT_RANGE: 230,
+  // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
+  AI_COOLDOWN_SCALE: 1.7, // AI swings slower than you
+  AI_MISS_CHANCE: 0.25,
+  AI_VS_AI_DAMAGE: 0.55,
+  ANIMAL_VS_AI_DAMAGE: 0.4,
+  AI_KILLS_PER_DAY: 3, // rivals only pick fights with each other up to this many kills, spread over the day
+  FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
+  HUNT_RANGE: 260,
   KILL_REST_MS: 40000, // a hunter rests after a kill
+  CHASE_MS: 8000, // give up a chase this long after the last hit
+  CHASE_REST_MS: 20000, // and catch their breath before starting another
+  MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
+
+  // how far away a tribute can be noticed
+  SIGHT: 360,
+  SIGHT_SNEAKING: 210,
+  SIGHT_COVER_MOVING: 160,
+  SIGHT_COVER_STILL: 65,
+  SIGHT_SHELTER: 60,
+  SIGHT_BEHIND: 0.4, // multiplier outside the field of view
+  SIGHT_DUSK: 0.75,
+  FIELD_OF_VIEW: 1.25, // half-angle, radians
+  REVEAL_MS: 2500, // attacking gives away your cover
+
+  // water is for drinking, not for fighting
+  CHILL_GRACE: 3, // seconds in a pond before it hurts
+  CHILL_MAX: 8,
+  CHILL_DPS: 3,
+  CHILL_SLOW: 0.4, // slowdown at full chill, until you warm up
+
+  DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
   NIGHT_SHELTER_HEAL: 30,
   NIGHT_DRAIN: 15, // hunger and thirst lost overnight
@@ -68,6 +95,6 @@ const ARROWS_PER_BUNDLE = 5;
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, count: 14 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 10, cooldown: 1500, sight: 90, meat: 2, count: 6 },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 8, cooldown: 1100, sight: 230, duskSight: 340, meat: 1, packs: 2, packSize: 3 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 10, cooldown: 1500, sight: 75, meat: 2, count: 6 },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 8, cooldown: 1100, sight: 150, duskSight: 300, meat: 1, packs: 2, packSize: 3 },
 };
