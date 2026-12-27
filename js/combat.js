@@ -4,6 +4,15 @@
 const CombatMixin = {
   freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, openUntil: 0, dodgeReadyAt: 0, readBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
+  // ----- what they fight with -----
+  skill(t) { return SKILLS[t.info.pack ? 'vanguard' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
+  cooldown(a) { return this.stats(a).cooldown * (a.isPlayer ? 1 : this.skill(a).cooldown); },
+  // what the contender actually fights with (a bow with no arrows is just a club)
+  stats(t) { return t.weapon === 'bow' && t.arrows <= 0 ? WEAPONS.fists : WEAPONS[t.weapon || 'fists']; },
+  rank(t) { return this.stats(t).rank; },
+  // What something on the ground would be worth in their hands: an empty bow is no use without arrows.
+  rankFor(t, item) { return !WEAPONS[item.kind] || (item.kind === 'bow' && t.arrows + this.arrowsWith(item) <= 0) ? 0 : WEAPONS[item.kind].rank; },
+
   // mid-swing, or knocked open by a guard: no guarding, dodging or striking until it's over
   isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil); },
   isDodging(t) { return this.time.now < t.dodgeUntil; },
@@ -32,6 +41,76 @@ const CombatMixin = {
     return w.thrown ? this.throwWeapon(t, w) : this.attack(t, foe, w);
   },
   dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null }); },
+
+  // ----- blows and arrows (animals share damage and arrowHit) -----
+  attack(a, wantTarget = null, w = this.stats(a)) {
+    const now = this.time.now;
+    if (now - a.lastAttack < this.cooldown(a) || this.isStaggered(a) || a.up || a.down) return false;
+    a.wounds.binding = 0;
+    this.lowerGuard(a);
+    if (!a.isPlayer) this.planGuard(a);
+    if (this.inPond(a.x, a.y)) {
+      if (a.isPlayer) this.log("You can't fight in the water.");
+      a.lastAttack = now;
+      return false;
+    }
+    if (a.isPlayer) a.action = null;
+    a.lastAttack = now;
+    a.revealedUntil = now + CFG.REVEAL_MS;
+    a.attackingUntil = now + (w.ranged ? 300 : 230);
+    this.view.swung(a, w);
+    if (w.ranged) return this.shoot(a, w);
+    if (a.isPlayer && a.weapon === 'bow') this.log('Out of arrows. Find a bundle, or swap the bow for a blade.');
+
+    if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
+
+    const reached = [];
+    let hit = null, best = Infinity;
+    for (const t of [...this.aliveContenders(), ...this.aliveAnimals()]) {
+      if (t === a || this.packmates(a, t)) continue;
+      const d = dist(a, t);
+      if (d > w.range + SWING_RIM || (t.up && !w.ranged)) continue; // up a tree, out of reach
+      const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
+      if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > w.arc + 0.15) continue;
+      if (w.sweeps) reached.push([t, d]);
+      if (wantTarget && t !== wantTarget && d > best) continue;
+      if (d < best) { best = d; hit = t; }
+    }
+    const struck = (w.sweeps ? reached : hit ? [[hit, best]] : []).filter(([t]) => !this.pullsUp(t));
+    struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
+    return struck.length > 0;
+  },
+
+  shoot(a, w) {
+    if (!w.thrown) a.arrows -= 1;
+    const moving = a.body.velocity.length() > 60;
+    const spread = a.isPlayer ? (moving ? 0.14 : 0.03) : 0.09; // stand still to shoot straight
+    const ang = a.rotation + this.rnd.realInRange(-spread, spread);
+    const x = a.x + Math.cos(ang) * 20, y = a.y + Math.sin(ang) * 20;
+    const arrow = this.addBody(this.arrowGroup, x, y, 3).setRotation(ang);
+    arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
+    Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, thrown: w.thrown ? a.weapon : null, from: { x, y } });
+    if (a.isPlayer || dist(a, this.player) < 500) SFX.bow();
+    if (a.isPlayer && !w.thrown && a.arrows === 0) this.log('That was your last arrow.');
+    return true;
+  },
+
+  arrowHit(arrow, t) {
+    if (!arrow.active || t === arrow.owner || !t.alive || (!t.isAnimal && this.packmates(arrow.owner, t))) return;
+    const { def } = arrow;
+    this.damage(t, def.damage, arrow.owner, def.knock, { def, reach: dist(arrow.from, arrow), angle: arrow.rotation });
+    this.dropThrown(arrow);
+    arrow.destroy();
+  },
+
+  arrowStuck(arrow) {
+    if (!arrow.active) return;
+    this.view.arrowLanded(arrow);
+    this.dropThrown(arrow);
+    const nest = this.nearest(this.nests.filter((n) => n.hanging), arrow, CFG.CLIMB_REACH);
+    if (nest) this.stirNest(nest, arrow.owner);
+    arrow.destroy();
+  },
 
   // ----- heavy moves: one for each weapon, in WEAPONS -----
   // Slow, plain to see, and no guard stops them.
