@@ -1424,7 +1424,7 @@ class GameScene extends Phaser.Scene {
     s.contenders.forEach((st, i) => {
       const t = this.contenders[i];
       Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
-      if (!t.isPlayer && t.pack !== st.band) this.joinPack(t, st.band);
+      if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
       t.setTexture(this.sheet(t), 'w0');
