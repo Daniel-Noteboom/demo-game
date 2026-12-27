@@ -54,10 +54,10 @@ const DayMixin = {
     this.duskWarned = false;
     this.aiKills = 0;
     this.douseCampfire();
-    this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); this.showBush(b); });
+    this.regrowBushes();
     this.replenishAnimals();
     this.regrowPlants();
-    this.gifts.slice().forEach((g) => this.landGift(g));
+    this.landGifts();
     this.updateStory();
     this.snapshot = this.takeSnapshot();
     this.underway = false;
@@ -69,37 +69,34 @@ const DayMixin = {
     if (this.isFinale()) this.log('So few left. The survivors are closing in on the Cornucopia.');
   },
 
-  // Everything needed to restart the current day from dawn.
+  // Everything needed to restart the current day from dawn. Each part of the arena says what it needs kept (its ...Snapshot),
+  // and takes it back in its setup or restore. Saved runs hold these too, so keep the names.
   takeSnapshot() {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
       contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
-      items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
-      bushes: this.bushes.map((b) => b.berries),
+      ...this.worldSnapshot(),
       biomes: this.biomeSnapshot(),
-      explored: [...this.explored],
+      explored: this.exploringSnapshot(),
       crafting: this.craftingSnapshot(),
       camps: this.campsSnapshot(),
-      zones: this.zones.map((z) => z.at),
+      zones: this.closingSnapshot(),
       nests: this.nestSnapshot(),
       jays: this.jaySnapshot(),
       show: this.showSnapshot(),
       story: this.story,
-      animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
-      shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
+      animals: this.animalSnapshot(),
       fallen: this.fallen.map((f) => ({ index: ALL_CONTENDERS.indexOf(f.info), cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed })),
-      pact: this.pact && { ally: this.pact.ally.index, loyalty: this.pact.loyalty, warned: this.pact.warned },
+      pact: this.pactSnapshot(),
       minds: this.mindSnapshot(),
-      packs: Object.fromEntries(Object.entries(this.packs).map(([k, v]) => [k, v.broken])),
+      packs: this.packSnapshot(),
     }));
   },
 
   restore(s) {
     this.day = s.day;
-    this.items.slice().forEach((i) => this.removeItem(i));
-    s.items.forEach((i) => { const it = this.addItem(i.kind, i.x, i.y); if (i.count !== null) it.count = i.count; });
-    this.bushes.forEach((b, i) => { b.berries = s.bushes[i]; this.showBush(b); });
+    this.restoreWorld(s);
     this.restoreBiomes(s.biomes);
     s.contenders.forEach((st, i) => {
       const t = this.contenders[i];
@@ -111,7 +108,6 @@ const DayMixin = {
       if (!st.alive) this.kill(t, '', null, true);
     });
     this.fallen = s.fallen.map((f) => ({ info: ALL_CONTENDERS[f.index], cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed }));
-    Object.entries(s.packs).forEach(([k, broken]) => { if (this.packs[k]) this.packs[k].broken = broken; });
-    if (s.shelter) this.placeShelter(s.shelter.x, s.shelter.y);
+    this.restorePacks(s.packs);
   },
 };

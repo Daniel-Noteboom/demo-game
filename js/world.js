@@ -169,4 +169,20 @@ const WorldMixin = {
     });
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   },
+
+  // ----- from one day to the next -----
+  worldSnapshot() {
+    return {
+      items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
+      bushes: this.bushes.map((b) => b.berries),
+      shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
+    };
+  },
+  restoreWorld({ items, bushes, shelter }) {
+    this.items.slice().forEach((i) => this.removeItem(i));
+    items.forEach((i) => { const item = this.addItem(i.kind, i.x, i.y); if (i.count !== null) item.count = i.count; });
+    this.bushes.forEach((b, i) => { b.berries = bushes[i]; this.showBush(b); });
+    if (shelter) this.placeShelter(shelter.x, shelter.y);
+  },
+  regrowBushes() { this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); this.showBush(b); }); },
 };

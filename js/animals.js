@@ -21,6 +21,8 @@ const AnimalMixin = {
     }
   },
 
+  animalSnapshot() { return this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })); },
+
   // somewhere away from the Stockpile, not in water or a tree
   wildSpot(minCenter = 520, biome = null) {
     for (let i = 0; i < 300; i++) {

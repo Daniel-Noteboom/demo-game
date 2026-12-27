@@ -19,6 +19,9 @@ const PackMixin = {
     this.packs[name] = this.packs[name] || { name, vanguard: name === 'vanguard', target: null, until: 0, restUntil: 0, broken: false, killer: null, shakenUntil: 0 };
   },
 
+  packSnapshot() { return Object.fromEntries(Object.entries(this.packs).map(([name, pack]) => [name, pack.broken])); },
+  restorePacks(saved) { Object.entries(saved).forEach(([name, broken]) => { if (this.packs[name]) this.packs[name].broken = broken; }); },
+
   // The pack someone belongs to, or null if they never had one or it has fallen apart.
   packOf(t) { const pack = t.pack && this.packs[t.pack]; return pack && !pack.broken ? pack : null; },
   // on the same side: in one pack, or you and your ally
