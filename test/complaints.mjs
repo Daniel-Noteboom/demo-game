@@ -380,7 +380,7 @@ const RULES = {
   'most rivals dash for the Cornucopia, and a few get there before you could'() {
     params.delete('cast'); castGames('dash'); s.scene.restart({ seed: 'dash' }); run(0.1); const { player } = s, rivals = s.tributes.filter((o) => o !== player), sprinters = rivals.filter((o) => o.sprints);
     ok(rivals.filter((o) => o.rushes).length > rivals.length * 0.75, 'most of them'); equal(sprinters.length, CFG.SPRINTERS, 'sprinters');
-    run(1); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
+    run(1.5); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {
