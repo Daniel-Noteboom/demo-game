@@ -13,23 +13,24 @@ class HudScene extends Phaser.Scene {
 
     // survival panel
     const g = this.add.graphics();
-    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 124, 12);
-    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 124, 12);
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 153, 12);
+    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 153, 12);
     g.fillStyle(0x000000, 0.35).fillRoundedRect(234, 24, 62, 62, 10);
     g.lineStyle(1, 0xc9a54a, 0.6).strokeRoundedRect(234, 24, 62, 62, 10);
     this.add.image(34, 34, 'ic_heart');
     this.add.image(34, 63, 'ic_food');
     this.add.image(34, 92, 'ic_water');
+    this.add.image(34, 121, 'ic_stamina');
     this.barG = this.add.graphics();
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
-    this.add.image(36, 118, 'ic_wood').setScale(0.9);
-    this.woodText = this.add.text(54, 118, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream }).setOrigin(0, 0.5);
-    this.shelterText = this.add.text(296, 118, '', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(1, 0.5);
+    this.add.image(36, 147, 'ic_wood').setScale(0.9);
+    this.woodText = this.add.text(54, 147, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream }).setOrigin(0, 0.5);
+    this.shelterText = this.add.text(296, 147, '', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(1, 0.5);
 
-    this.stealthText = this.add.text(20, 144, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
-    this.allyText = this.add.text(20, 164, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
-    this.woundText = this.add.text(20, 184, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.stealthText = this.add.text(20, 173, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.allyText = this.add.text(20, 193, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.woundText = this.add.text(20, 213, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
 
     // day panel
     const px = W - 262;
@@ -80,6 +81,7 @@ class HudScene extends Phaser.Scene {
     bar(34, p.hp, 0xe5484d);
     bar(63, p.hunger, 0xe8943a);
     bar(92, p.thirst, 0x3ea0e8);
+    bar(121, p.stamina, p.winded ? 0xe5484d : 0x8fc45a);
     const icon = { knife: ['knife', 1.3, -0.6], spear: ['spear', 0.75, -0.7], axe: ['axe', 1.1, -0.3], bow: ['bow', 0.95, 0.5] }[p.weapon] || ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : (p.weapon || 'fists').toUpperCase());
@@ -88,10 +90,11 @@ class HudScene extends Phaser.Scene {
     this.shelterText.setText(a.shelter ? (p.sheltered ? 'In your shelter' : 'Shelter built') : 'No shelter');
     this.shelterText.setColor(a.shelter ? (p.sheltered ? '#9fd68a' : UI.muted) : '#d9a35a');
     const [label, color] = {
-      hunted: ['! Being hunted', '#ff6a5f'], searched: ['? Someone is looking for you', UI.gold],
+      hunted: ['! Being hunted', '#ff6a5f'], tooClose: ['! Too close to hide', '#ff6a5f'],
+      lost: ['? They lost you. Move away from where you vanished', UI.gold], searched: ['? Someone is looking for you', UI.gold],
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
-    this.stealthText.setText(label).setColor(color);
+    this.stealthText.setText(p.winded ? `${label} · winded` : label).setColor(color);
     const mood = a.pact && a.loyaltyMood();
     this.allyText.setText(mood ? `Ally: ${a.pact.ally.info.name}, ${mood}` : '');
     if (mood) this.allyText.setColor({ loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);

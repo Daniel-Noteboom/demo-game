@@ -1,4 +1,5 @@
 // Headless pacing check: scripted players play whole days, much faster than real time.
+//   node test/playtest.mjs --drill [--seeds 30]   chases only: how often each way of escaping works
 //   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,diplomat,brawler,tactician,ghost] [--json]
 // Needs Playwright with Chromium. Add a bot to BOTS to try a new play style.
 import http from 'node:http';
@@ -102,6 +103,7 @@ function play({ botName, days }) {
       const near = s.nearest([...rivals().filter((t) => !p.concealed || dist(t, p) < 110), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit' && dist(a, p) < 190)], p, 240);
       if (near) {
         k.E.isDown = false;
+        k.SPACE.isDown = p.stamina > 8 && near.target === p && ['fight', 'chase', 'charge'].includes(near.mode); // run only once they're after you
         // run for open ground: away from the threat, but not into water or the arena edge
         let best = null, score = -Infinity;
         for (let i = 0; i < 16; i++) {
@@ -184,7 +186,7 @@ function play({ botName, days }) {
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
-    while (!s.over) { BOTS[botName](); t += DT; game.headlessStep(t, DT); }
+    while (!s.over) { k.SPACE.isDown = false; BOTS[botName](); t += DT; game.headlessStep(t, DT); }
     const today = s.fallen.filter((f) => f.day === s.day);
     out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), alive: s.aliveTributes().length, hp: Math.round(p.hp),
       pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
@@ -197,18 +199,112 @@ function play({ botName, days }) {
   return { days: out, hits };
 }
 
+// Runs in the page: one chase, from a standing start with the hunter `gap` behind.
+function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
+  const s = window.__arena, game = window.game;
+  game.loop.stop();
+  let t = game.loop.now || performance.now();
+  delete s.damage; delete s.endDay; // from the last chase in this page
+  s.scene.restart({ seed });
+  for (let i = 0; i < 3; i++) { t += 16; game.headlessStep(t, 16); }
+  const p = s.player, k = s.keys, rnd = s.rnd;
+  const beasts = foes === 'wolf';
+  const hunters = beasts ? s.animals.filter((a) => a.kind === 'wolf' && a.pack === 0) : foes.map((name) => s.tributes.find((t) => t.info.name === name));
+  s.tributes.forEach((o) => { if (o !== p && !hunters.includes(o)) s.kill(o, '', null, true); });
+  s.aliveAnimals().forEach((a) => { if (!hunters.includes(a)) { a.alive = false; a.body.enable = false; } });
+  s.endDay = () => {}; // a lone hunter's Games would be over
+  const clear = (q) => !s.inPond(q.x, q.y, 1.6) && !s.trees.some((t) => dist(t, q) < 45);
+  let start, from, heading;
+  do {
+    start = { x: rnd.between(500, 2100), y: rnd.between(500, 2100) };
+    heading = Math.atan2(CENTER - start.y, CENTER - start.x) + rnd.realInRange(-1, 1); // room to run
+    from = { x: start.x - Math.cos(heading) * gap, y: start.y - Math.sin(heading) * gap };
+  } while (!clear(start) || !clear(from) || dist(start, { x: CENTER, y: CENTER }) < 300);
+  p.body.reset(start.x, start.y);
+  Object.assign(p, { stamina, hp: 100 });
+  wounds.forEach((w) => s.wound(p, w));
+  hunters.forEach((h, i) => {
+    h.body.reset(from.x + i * 30, from.y + i * 30);
+    if (!beasts) { h.setRotation(heading); h.weapon = 'knife'; s.provoke(h, p); }
+  });
+  if (beasts) Object.assign(s.wolfPacks[0], { target: p, until: s.time.now + 9000, restUntil: s.time.now + 40000 });
+  // the nearest grass that isn't back past the hunter
+  const nextGrass = (threat, not) => s.nearest(s.grass.filter((g) => g !== not && dist(g, threat) > dist(g, p) + dist(p, threat) * 0.6), p, 700);
+  let grass = nextGrass(from);
+  const go = (ang, moving = true) => {
+    const dx = moving ? Math.cos(ang) : 0, dy = moving ? Math.sin(ang) : 0;
+    k.A.isDown = dx < -0.38; k.D.isDown = dx > 0.38; k.W.isDown = dy < -0.38; k.S.isDown = dy > 0.38;
+  };
+  const toward = (q) => s.steerClear(p, Math.atan2(q.y - p.y, q.x - p.x));
+  let hits = 0, quitAt = null, left = stamina, spot = null;
+  const { damage } = s;
+  s.damage = (who, ...rest) => { if (who === p) hits += 1; damage.call(s, who, ...rest); };
+  const after = () => hunters.some((h) => h.alive && (beasts ? h.mode === 'chase' : s.hunting(h)));
+  for (let ms = 0; ms < 25000 && !hits && !(quitAt !== null && ms > quitAt + 3000); ms += 1000 / 60) {
+    const near = s.nearest(hunters, p);
+    const out = Math.atan2(p.y - near.y, p.x - near.x);
+    const edge = p.x < 150 || p.y < 150 || p.x > CFG.WORLD - 150 || p.y > CFG.WORLD - 150;
+    const away = s.steerClear(p, edge ? Math.atan2(CENTER - p.y, CENTER - p.x) : out);
+    k.SPACE.isDown = k.SHIFT.isDown = false;
+    if (quitAt !== null) go(0, false);
+    else if (policy === 'walk') go(away);
+    else if (policy === 'run') { k.SPACE.isDown = p.stamina > 28 || (p.running && p.stamina > 5); go(away); } // stops short of winded
+    else { // run for the grass, then the far side of it (or, badly, the near edge)
+      if (policy === 'hide' && grass && dist(p, grass) < grass.r && dist(p, near) < CFG.SIGHT_CHASE_COVER + 45) grass = nextGrass(near, grass); // too close: on to the next
+      if (!spot && grass && dist(p, grass) < grass.r - 8) {
+        const line = Math.atan2(grass.y - p.y, grass.x - p.x), side = policy === 'hide' ? 1 : -1;
+        spot = { x: grass.x + Math.cos(line) * (grass.r - 8) * side, y: grass.y + Math.sin(line) * (grass.r - 8) * side };
+      }
+      if (!spot) { k.SPACE.isDown = p.stamina > 5; go(grass ? toward(grass) : away); }
+      else { k.SHIFT.isDown = true; go(Math.atan2(spot.y - p.y, spot.x - p.x), dist(p, spot) > 8); }
+    }
+    t += 1000 / 60; game.headlessStep(t, 1000 / 60);
+    if (after()) { quitAt = null; left = Math.min(left, p.stamina); } else quitAt = quitAt ?? ms;
+  }
+  return { escaped: !hits && quitAt !== null, left };
+}
+const CHASES = [
+  ['Career 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
+  ['Career 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
+  ['Career 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'bleed' }] }],
+  ['Career 120px, leg hurt', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'leg', secs: 8 }] }],
+  ['Career pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
+  ['Loner 120px, full', { foes: ['Thorne'], gap: 120, stamina: 100 }],
+  ['Wolves 170px, full', { foes: 'wolf', gap: 170, stamina: 100 }],
+];
+
 const browser = await chromium.launch();
 let errors = 0;
+async function inArena(seed, use) {
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => { errors += 1; console.error('PAGE ERROR', e.message); });
+  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}`);
+  await page.waitForFunction(() => window.__arena && window.__arena.keys);
+  const result = await use(page);
+  await page.close();
+  return result;
+}
+
+if (process.argv.includes('--drill')) {
+  const POLICIES = ['walk', 'run', 'hide', 'edge'];
+  console.log('escapes without a scratch (lowest stamina along the way)');
+  // one page per way of escaping
+  const table = await Promise.all(POLICIES.map((policy) => inArena('chase', async (page) => {
+    const cells = [];
+    for (const [, setup] of CHASES) {
+      const runs = [];
+      for (let i = 1; i <= SEEDS; i++) runs.push(await page.evaluate(chase, { policy, seed: `chase-${i}`, ...setup }));
+      const won = runs.filter((r) => r.escaped);
+      const left = won.length ? Math.round(won.reduce((sum, r) => sum + r.left, 0) / won.length) : 0;
+      cells.push(`${policy} ${String(Math.round((won.length / runs.length) * 100)).padStart(3)}% (${left})`.padEnd(16));
+    }
+    return cells;
+  })));
+  CHASES.forEach(([name], i) => console.log(`  ${name.padEnd(24)} ${table.map((cells) => cells[i]).join(' ')}`));
+  BOT_NAMES.length = 0;
+}
 for (const botName of BOT_NAMES) {
-  const runs = await Promise.all(Array.from({ length: SEEDS }, async (_, i) => {
-    const page = await browser.newPage();
-    page.on('pageerror', (e) => { errors += 1; console.error('PAGE ERROR', e.message); });
-    await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=play-${i + 1}`);
-    await page.waitForFunction(() => window.__arena && window.__arena.keys);
-    const run = await page.evaluate(play, { botName, days: DAYS });
-    await page.close();
-    return run;
-  }));
+  const runs = await Promise.all(Array.from({ length: SEEDS }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days: DAYS }))));
   console.log(`\n${botName}`);
   runs.forEach(({ days }, i) => days.forEach((d) => {
     console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);

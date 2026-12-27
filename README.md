@@ -21,6 +21,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | B | Build a shelter (6 wood) |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
+| Hold Space | Run, until you tire |
 | Hold F | Stand still and bind a bleeding wound |
 | Hold Shift | Sneak |
 | M | Open or close the full map |
@@ -69,6 +70,12 @@ The Cornucopia holds one of each, and more are scattered around the arena. Press
 
 Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
 
+## Running and hiding
+
+You run faster than anyone, but only for five seconds, and it makes you thirsty. Run the bar empty and you're winded: slow, and unable to run until you've caught your breath. Rivals tire too, and a winded hunter gives up once you're well ahead.
+
+To lose a hunter without spending the whole bar, get a lead, stop running inside cover, and move off the spot. They search where you vanished, then the next cover along. A chaser isn't fooled by cover within 140 px, and runners are seen from 480 px even in cover.
+
 ## Wounds
 
 What hits you decides the wound, and how it lands decides how bad it is. There are no dice.
@@ -97,7 +104,7 @@ Each weapon's wounds are its `solid`, `running` and `stagger` fields in `js/conf
 
 ## Playtests
 
-`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, diplomat, brawler, tactician) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, diplomat, brawler, tactician) and prints how long each lasts and who is left. `--drill` runs chases only and shows how often walking, running and hiding each escape. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 ## Debug URL options
 
@@ -118,6 +125,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/animals.js`: wild animal behaviour
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
+- `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/map.js`: the arena map (corner and full size)
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
