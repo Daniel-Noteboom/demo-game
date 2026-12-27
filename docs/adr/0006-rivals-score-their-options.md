@@ -9,4 +9,4 @@ Before a fight they play it forward 30 times in a small model (`js/foresight.js`
 - A new behaviour is one more entry in `OPTIONS` (`js/choices.js`) and its weight, not another line in `think`.
 - Rivals may use only what they could have seen, as you can (see 0001). Read other people through `belief`, never their real health.
 - The fight model has to follow the rules it imitates. After changing combat, run `node test/tune.mjs --fights`.
-- The weights come from self-play. Change them with `node test/tune.mjs`, then check that a skilled player still wins about 1 in 4.
+- The weights are set by hand. Tuning by self-play was tried twice, and neither result beat them on new arenas (-0.029 ± 0.026, then -0.002 ± 0.026), so single weights matter little. Test a change with `node test/tune.mjs --compare`, then check that a skilled player still wins about 1 in 4.
