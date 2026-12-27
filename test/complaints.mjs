@@ -98,6 +98,11 @@ const RULES = {
   'hunters do not dither over a bow with no arrows'() {
     away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'); let swaps = 0; const { pickUp } = s; s.pickUp = (who, i) => { if (who === t && WEAPONS[i.kind]) swaps += 1; pickUp.call(s, who, i); };
     place(t, 600, 0); Object.assign(t, { weapon: 'bow', arrows: 0, restUntil: 0 }); const it = s.addItem('knife', t.x + 60, t.y); it.count = 1; run(12); ok(swaps >= 1 && swaps <= 2, `picked up ${swaps} weapons`);
+    s.elapsed = 15; s.openingOver = false; swaps = 0; place(t, 600, 0); Object.assign(t, { weapon: 'bow', arrows: 0, rushes: true }); s.addItem('bow', t.x + 40, t.y).count = 0; run(5); ok(swaps <= 1, `picked up ${swaps} weapons in the opening`);
+  },
+  'rivals do not circle a pond after something that fell in it'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), pond = s.ponds[1]; s.items.slice().forEach((i) => s.removeItem(i)); const it = s.addItem('food', pond.x - 5, pond.y);
+    ok(!s.inPond(it.x, it.y), 'it washes ashore'); t.body.reset(pond.x - pond.rx - 110, pond.y); Object.assign(t, { weapon: 'axe', hunger: 70, thirst: 90, bag: [], restUntil: 1e9 }); run(20); ok(!s.items.includes(it), 'and they get it');
   },
   'rivals carry supplies, make camp and sleep, and can be robbed'() {
     away(); const t = s.contenders.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));

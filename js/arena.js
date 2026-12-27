@@ -246,6 +246,13 @@ class GameScene extends Phaser.Scene {
     return dx * dx + dy * dy; // < 1 means inside
   }
   inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin); }
+  // The nearest dry ground: where things that fall in a pond wash up, and as close as a rival will go.
+  ashore(x, y) {
+    const pond = this.ponds.find((p) => this.pondValue(p, x, y) < 1.3);
+    if (!pond) return { x, y };
+    const a = Math.atan2((y - pond.y) / pond.ry, (x - pond.x) / pond.rx), out = Math.sqrt(1.3);
+    return { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
+  }
   isDusk() { return this.elapsed > CFG.DAY_SECONDS * CFG.DUSK; }
   inCover(t) { return this.underCanopy(t) || this.inCave(t) || this.standingGrass().some((g) => Math.hypot(g.x - t.x, g.y - t.y) < g.r); }
   standingGrass() { return this.grass.filter((g) => g.left > 0); } // stripped clumps hide no one
@@ -268,7 +275,8 @@ class GameScene extends Phaser.Scene {
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
-  addItem(kind, x, y) {
+  addItem(kind, atX, atY) {
+    const { x, y } = this.ashore(atX, atY);
     const sprite = this.add.image(x, y, kind).setDepth(3).setRotation(this.rnd.realInRange(-0.8, 0.8));
     this.tweens.add({ targets: sprite, scale: 1.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: this.rnd.between(0, 900) });
     const item = { kind, x, y, sprite };
@@ -1022,7 +1030,7 @@ class GameScene extends Phaser.Scene {
     const fighter = t.info.type === 'hunter', prey = this.nearest(seen, t, CFG.OPENING_SIGHT);
     if (t.hp < 30 && prey) return this.flee(t, prey);
     if (t.rushes && !armed) {
-      const weapon = this.nearest(this.items.filter((i) => WEAPONS[i.kind] && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.OPENING_GROUND), t);
+      const weapon = this.nearest(this.items.filter((i) => this.rankFor(t, i) > 0 && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.OPENING_GROUND), t);
       if (weapon) return this.setMode(t, 'goto', null, weapon);
     }
     if (fighter && armed && prey && out < CFG.OPENING_GROUND) {
@@ -1088,7 +1096,7 @@ class GameScene extends Phaser.Scene {
   setMode(t, mode, target = null, dest = null) {
     t.mode = mode;
     t.target = target;
-    if (dest) t.dest = dest;
+    if (dest) t.dest = this.inPond(dest.x, dest.y) ? { ...dest, ...this.ashore(dest.x, dest.y) } : dest;
   }
 
   updateAI(t, dt) {
@@ -1212,7 +1220,7 @@ class GameScene extends Phaser.Scene {
   // Bend the path around ponds, trees and rocks, no farther ahead than `reach`.
   // `steerSide` remembers which way they went round, so they don't dither in front of something.
   steerClear(t, ang, reach = 50) {
-    const px = t.x + Math.cos(ang) * 45, py = t.y + Math.sin(ang) * 45;
+    const ahead = Math.min(45, reach), px = t.x + Math.cos(ang) * ahead, py = t.y + Math.sin(ang) * ahead;
     const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
     if (pond) {
       const out = Math.atan2(t.y - pond.y, t.x - pond.x);
