@@ -17,7 +17,10 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | WASD / arrows | Move |
 | Mouse | Aim |
 | Click | Attack (fists, or knife once you have one) |
-| E | Pick up items, eat berries; hold at a tree to gather wood |
+| E | Pick up items, eat berries; hold at trees, rocks, tall grass and herbs to gather |
+| 1-6 | Use what is in that pack slot |
+| G + 1-6 | Drop that slot |
+| C | Open crafting, then a number to make something |
 | B | Build a shelter (6 wood) |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
@@ -31,6 +34,28 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
 - **Dawn:** each bush regrows one handful, rabbits return, and a few supplies are dropped around the arena.
+
+## Pack and crafting
+
+You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
+
+By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Standing still is part of the price: moving, attacking or being hit stops the work, at no cost.
+
+A campfire smokes after 5 seconds, and one party of hunters comes to look. Snares catch rabbits by berry bushes and hold a rival for a moment, unless they saw you set it.
+
+## The land
+
+Five biomes surround the centre, one per wedge, in an order set by the seed.
+
+| Biome | Rule | Good for |
+| --- | --- | --- |
+| Forest | You are spotted from less far | Wood |
+| Hills | You see farther, and are spotted from farther | Stone, and a cave that hides a fire's smoke |
+| Marsh | Mud slows everyone | Herbs, tall grass |
+| Meadow | Wolves come at dusk | Berries, rabbits |
+| Ruins | Walls block sight and arrows | Loot, and a supply cache that opens once |
+
+The best ground is mostly in the far zones, which close first.
 
 ## The closing arena
 
@@ -64,7 +89,7 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 | Axe | Slow, heavy, wide swing, big knockback |
 | Bow | Ranged; comes with 6 arrows, more in arrow bundles |
 
-The Cornucopia holds one of each, and more are scattered around the arena. Press E on a weapon to swap; you drop the one you were holding. Weapon stats live in `WEAPONS` in `js/config.js`.
+The Cornucopia holds one of each, and more are scattered around the arena. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
 Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
 
@@ -76,7 +101,9 @@ Rivals wind up before they strike, showing the area they will hit in red: step o
 
 ## Playtests
 
-`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, diplomat, brawler, tactician) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, crafter, diplomat, brawler, tactician) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+
+`node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
 ## Debug URL options
 
@@ -97,6 +124,11 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/animals.js`: wild animal behaviour
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
+- `js/pack.js`: what the player carries
+- `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract
+- `js/biomes.js`: the five biomes, landmarks and gathering
+- `js/art-land.js`: art for the biomes and items
+- `js/pack-hud.js`: the pack bar and crafting panel
 - `js/map.js`: the arena map (corner and full size)
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens

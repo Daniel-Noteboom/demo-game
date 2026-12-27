@@ -1,0 +1,31 @@
+// Serves the game and opens arenas in headless Chromium, for the scripts in this folder.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
+const server = http.createServer(async (req, res) => {
+  const file = path.join(ROOT, path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  try { res.setHeader('Content-Type', TYPES[path.extname(file)] || 'text/plain'); res.end(await readFile(file)); }
+  catch { res.statusCode = 404; res.end(); }
+}).listen(0);
+await new Promise((r) => server.once('listening', r));
+const browser = await chromium.launch();
+
+// A page playing the given seed, past the title and countdown, and the errors it has thrown so far.
+export async function openArena(seed) {
+  const page = await browser.newPage(), errors = [];
+  page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
+  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}`);
+  await page.waitForFunction(() => window.__arena && window.__arena.keys);
+  return { page, errors };
+}
+
+export async function close() {
+  await browser.close();
+  server.close();
+}

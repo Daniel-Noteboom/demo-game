@@ -151,7 +151,10 @@ class HudScene extends Phaser.Scene {
     }
     this.centerSub.setText(a.centerSub);
     const log = a.logLines.join('\n');
-    if (log !== this.shown.log) { this.shown.log = log; this.logText.setText(log); }
+    if (log !== this.shown.log) {
+      this.shown.log = log;
+      this.logText.setText(this.logText.getWrappedText(log).slice(-5).join('\n')); // long lines wrap beside the pack
+    }
   }
 
   // Brighter means closer. Hidden once they are on screen.

@@ -217,7 +217,7 @@ const RECIPES = [
 // The counts are how many of each thing grow there; the ones in `far` grow mostly in the far zone, which closes first.
 const BIOMES = {
   forest: { label: 'Forest', sight: 0.7, rule: 'The trees close in. You are harder to spot here.', trees: 52, rocks: 3, bushes: 3, grass: 6, herbs: 3, far: ['trees'], ground: ['#2f4a22', '#3a5228', '#4a4a26', '#5a4a2a'] },
-  hills: { label: 'Hills', sight: 1.3, rule: 'High ground. You see farther, and are seen from farther.', trees: 14, rocks: 16, bushes: 2, grass: 3, herbs: 0, far: ['rocks'], ground: ['#8a836c', '#7a745f', '#938b70', '#6f6e58'] },
+  hills: { label: 'Hills', sight: 1.3, rule: 'High ground. You see farther, and are seen from farther.', trees: 14, rocks: 16, bushes: 2, grass: 3, herbs: 0, far: ['rocks'], ground: ['#9a8a5e', '#8c7d54', '#a5966a', '#7d7350'] },
   marsh: { label: 'Marsh', sight: 1, rule: 'Mud slows everyone who crosses it. Herbs grow here.', trees: 22, rocks: 2, bushes: 2, grass: 14, herbs: 9, far: ['grass', 'herbs'], ground: ['#4a5a30', '#566234', '#3f5236', '#5d6238'] },
   meadow: { label: 'Meadow', sight: 1, rule: 'Berries and rabbits. Wolves come at dusk.', trees: 12, rocks: 2, bushes: 8, grass: 14, herbs: 2, far: ['bushes', 'grass'], ground: ['#a3a352', '#94a04c', '#b0a75a', '#869a48'] },
   ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
