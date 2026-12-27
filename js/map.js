@@ -26,6 +26,8 @@ class ArenaMap extends Phaser.GameObjects.Container {
 
     this.frame = scene.add.graphics();
     this.terrain = scene.add.image(0, 0, 'map').setOrigin(0);
+    if (!scene.textures.exists('mapFog')) scene.textures.createCanvas('mapFog', EXPLORE_COLS, EXPLORE_COLS);
+    this.fog = scene.add.image(0, 0, 'mapFog').setOrigin(0);
     // Scaled to the map, so anything drawn here uses world coordinates. Cleared every frame.
     this.areas = scene.add.graphics();
     this.shelter = scene.add.graphics(); // a hut
@@ -38,7 +40,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.caption = scene.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
     this.labels = arena.biomes.map((biome, i) => scene.add.text(0, 0, BIOMES[biome].label, { fontFamily: UI.font, fontSize: '15px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)
       .setPosition((CENTER + Math.cos(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD), (CENTER + Math.sin(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD)));
-    this.add([this.frame, this.terrain, this.areas, ...this.labels, this.shelter, this.you, this.caption]);
+    this.add([this.frame, this.terrain, this.fog, this.areas, ...this.labels, this.shelter, this.you, this.caption]);
     this.setOpen(false);
   }
 
@@ -55,7 +57,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.shelter.setScale(open ? 1 : 0.7);
     this.you.setScale(open ? 1 : 0.7);
     this.caption.setPosition(size / 2, size + 5).setVisible(open);
-    this.labels.forEach((l) => l.setVisible(open));
+    this.fog.setDisplaySize(size, size);
     this.frame.clear();
     this.frame.fillStyle(0x0c100b, 0.85).fillRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
     this.frame.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
@@ -64,36 +66,40 @@ class ArenaMap extends Phaser.GameObjects.Container {
   // Put a marker at a spot in the arena.
   place(marker, spot) { marker.setPosition(spot.x * this.unit, spot.y * this.unit); }
 
-  // Closed ground is filled in, a zone about to close blinks, and the rest of today's are outlined.
-  drawZones() {
-    const { arena, areas } = this;
-    for (const z of arena.zones) {
-      const { edge } = HAZARDS[z.kind];
-      if (z.stage === 'open') {
-        if (z.day === arena.day) areas.lineStyle(16, edge, 0.8).strokePoints(arena.zoneOutline(z), true, true);
-      } else if (z.stage === 'warning') areas.fillStyle(edge, 0.3 + 0.2 * Math.sin(this.scene.time.now / 200)).fillPoints(arena.zoneOutline(z), true, true);
-      else areas.fillStyle(edge, 0.65).fillPoints(arena.zoneOutline(z, arena.zoneFront(z)), true, true);
-    }
+  // Dark where you haven't been, and tinted where you've seen fire or poison take the ground.
+  drawFog() {
+    const { explored, zones } = this.arena, tex = this.scene.textures.get('mapFog'), ctx = tex.getContext();
+    const image = ctx.createImageData(EXPLORE_COLS, EXPLORE_COLS), size = CFG.EXPLORE_CELL;
+    explored.forEach((state, i) => {
+      if (state === SEEN) return;
+      const at = { x: ((i % EXPLORE_COLS) + 0.5) * size, y: (Math.floor(i / EXPLORE_COLS) + 0.5) * size };
+      const zone = state === CLOSED && zones.length && this.arena.zoneAt(at);
+      const color = Phaser.Display.Color.IntegerToRGB(zone ? HAZARDS[zone.kind].edge : 0x12160f);
+      image.data.set([color.r, color.g, color.b, zone ? 165 : 255], i * 4);
+    });
+    ctx.putImageData(image, 0, 0);
+    tex.refresh();
   }
 
-  // Yours: snares, fire. And what you've been told about: the cave and the unopened cache.
+  // Yours: snares, fire. And what you've found: the cave and the unopened cache.
   drawSpots() {
     const { cave, cache, snares, fire } = this.arena, spot = (o, color, r) => this.areas.fillStyle(0x10140f, 1).fillCircle(o.x, o.y, r + 7).fillStyle(color, 1).fillCircle(o.x, o.y, r);
-    if (this.open) spot(cave, 0xb9b2a0, 20);
-    if (this.open && !cache.open) spot(cache, 0xffd166, 20);
+    if (this.open && this.arena.hasSeen(cave)) spot(cave, 0xb9b2a0, 20);
+    if (this.open && !cache.open && this.arena.hasSeen(cache)) spot(cache, 0xffd166, 20);
     snares.forEach((s) => spot(s, 0xe0cf98, 14));
     if (fire) spot(fire, 0xff8a3c, 20);
   }
 
   refresh() {
-    const { player, shelter } = this.arena;
+    const { player, shelter, known, exploreCount } = this.arena;
     this.areas.clear();
-    this.drawZones();
+    if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
+    this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
     this.drawSpots();
     this.place(this.you, player);
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText(shelter ? 'You   ·   Hut: shelter   ·   Grey: cave   ·   Yellow: supply cache' : 'You   ·   Grey: cave   ·   Yellow: supply cache   ·   No shelter yet');
+this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
   }
 }

@@ -35,7 +35,7 @@ class PackBar {
       icon.setVisible(!!slot);
       if (slot) fitIcon(icon, slot.kind).setAlpha(empty ? 0.4 : craftOpen ? 0.6 : 1);
       key.setAlpha(craftOpen ? 0.3 : 1);
-      count.setText(empty ? 'empty' : slot && slot.n > 1 ? String(slot.n) : '').setFontSize(empty ? 10 : 13);
+      count.setText(empty ? 'empty' : slot && slot.n > 1 ? String(slot.n) : '').setScale(empty ? 0.77 : 1);
     });
     this.cloak.setText(player.cloak ? 'Wearing\na cloak' : '');
   }

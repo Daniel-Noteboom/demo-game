@@ -83,7 +83,6 @@ const CFG = {
   SCOUT_FROM: 0.2, // share of the day
   PACK_CALL: 500, // how far off packmates join a fight
   PACK_CALL_SCOUTING: 300,
-  PACK_HEARD: 900, // you can tell which way they are within this distance
   PACK_SHAKEN_MS: 10000, // they fall back from whoever killed one of them
 
   // how far away a tribute can be noticed
@@ -132,13 +131,20 @@ const CFG = {
 
   // the arena closes in (js/closing.js). Times are shares of the day.
   CLOSINGS: [[0.6], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65]], // when a zone closes, day by day
-  CLOSE_WARNING: 0.19, // notice given before each one (45 seconds)
+  CLOSE_SIGNS: 0.042, // smoke, sound and fleeing animals before each one (10 seconds). Nothing else gives it away.
+  CLOSE_SIGNS_RANGE: 260, // you notice them this close to the zone
   CLOSE_SWEEP: 0.1, // time for the fire or poison to cross the zone
   CLOSE_CORE: 560, // the centre never closes
   CLOSE_MID: 1100, // boundary between inner and outer zones
   FIRE_DPS: 14,
   POISON_DPS: 2,
   POISON_RAMP: 0.7, // extra damage per second for each second spent breathing it
+
+  // what you can tell (js/explore.js)
+  EXPLORE_CELL: 40, // px per square of the map
+  EXPLORE_RANGE: 320, // you map what is this close
+  NAME_RANGE: 110, // close enough to know a face
+  HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
 
   DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter

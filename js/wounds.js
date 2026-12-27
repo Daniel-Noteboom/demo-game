@@ -144,18 +144,7 @@ const WoundMixin = {
     return true;
   },
 
-  // ----- drawing -----
-  // One mark per wound beside a rival's health bar: a drop (hollow once bound) and a bent leg.
-  drawWounds(t, g) {
-    let x = t.x + 24;
-    const y = t.y - 19;
-    if (t.wounds.bleed) {
-      if (t.wounds.bleed.bound) g.lineStyle(1.5, 0xff5a4f, 1).strokeCircle(x, y, 3);
-      else g.fillStyle(0xff3b30, 1).fillCircle(x, y + 1, 3.5).fillTriangle(x - 3, y, x + 3, y, x, y - 6);
-      x += 11;
-    }
-    if (this.isLame(t)) g.lineStyle(2.5, 0xffd166, 1).beginPath().moveTo(x - 1, y - 5).lineTo(x + 2, y - 1).lineTo(x - 2, y + 4).lineTo(x + 3, y + 4).strokePath();
-  },
+  // ----- for the HUD -----
   woundText(t) {
     const parts = [];
     if (t.wounds.bleed) parts.push(t.wounds.bleed.bound ? 'Wound bound' : 'Bleeding: hold F to bind');

@@ -70,7 +70,7 @@ const AllyMixin = {
     if (!who || dist(who, p) > CFG.TALK_RANGE) {
       this.talkHeld = 0;
       const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed), p, 300);
-      return far ? { text: `Sneak (Shift) up to ${far.info.name} to talk` } : null;
+      return far ? { text: 'Sneak (Shift) up to them to talk' } : null;
     }
     const name = who.info.name;
     const done = down && held + dt >= CFG.TALK_SECONDS;

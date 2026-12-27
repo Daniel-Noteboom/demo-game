@@ -230,11 +230,11 @@ const CraftingMixin = {
     this.dustFx.explode(5, snare.x, snare.y);
     if (near) SFX.chop();
     if (t.kind === 'rabbit') {
-      this.log(`Your snare ${near ? '' : `to the ${this.bearing(snare)} `}catches a rabbit.`);
+      this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
       return this.killAnimal(t);
     }
     Object.assign(t, { heldUntil: now + CFG.SNARE_HOLD_MS, snareImmuneUntil: now + CFG.SNARE_HOLD_MS + CFG.SNARE_IMMUNE_MS });
-    this.log(`${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : t.info.name} is caught in your snare${near ? '!' : ` to the ${this.bearing(snare)}.`}`);
+    this.log(near ? `${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : 'Someone'} is caught in your snare!` : 'Somewhere, one of your snares has sprung.');
     // caught, they look around: no free ambush
     if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }
   },

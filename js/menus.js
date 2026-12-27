@@ -61,7 +61,7 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 300, 416, 'B'));
       add(s.add.text(340, 416, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 456, 'M'));
-      add(s.add.text(340, 456, 'Open or close the full map: you, your shelter, water and cover', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
       add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 416, 'F'));
@@ -79,8 +79,8 @@ const HOWTO_PAGES = [
       rows.forEach(([icon, name, text], i) => {
         const y = 175 + i * 74;
         add(s.add.image(150, y, icon).setScale(1.6));
-        add(s.add.text(185, y - 12, name, textStyle(18, false, UI.gold)));
-        add(s.add.text(185, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
+        add(s.add.text(185, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(185, y + 13, text, textStyle(15)).setOrigin(0, 0.5));
       });
       const y = 430;
       [['food', 'Ration'], ['water', 'Water bottle'], ['bush', 'Berry bush']].forEach(([k, label], i) => {
@@ -149,8 +149,8 @@ const HOWTO_PAGES = [
         'rivals must almost step on you to notice.',
         'Running or attacking gives you away.',
         '',
-        '?  they half-noticed you and will come looking',
-        '!  they have seen you and are attacking',
+        'Nobody tells you that you\'ve been seen. If one',
+        'turns and walks your way, they are looking.',
         '',
         'Rivals see less behind them and at dusk.',
         'Break their line, get into cover, and wait.',
@@ -176,7 +176,7 @@ const HOWTO_PAGES = [
         add(s.add.text(195, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(195, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 484, 'A winded hunter gives up once you\'re well ahead. Rest: standing still brings your breath back fastest.', textStyle(14, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 484, 'A winded hunter pants, and gives up once you\'re well ahead. Rest: standing still brings your breath back fastest.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
   {
@@ -244,7 +244,7 @@ const HOWTO_PAGES = [
   {
     title: 'The land',
     draw(s, add) {
-      add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names them.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names those you\'ve entered.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Weapons, food and the supply cache.' };
       Object.entries(BIOMES).forEach(([biome, { label, rule, ground }], i) => {
         const y = 188 + i * 58, g = s.add.graphics();
@@ -279,9 +279,9 @@ const HOWTO_PAGES = [
       add(s.add.text(cx, 450, 'Far zones close first, then the near ones.\nThe centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
       add(s.add.text(470, 170, 'Fire and poison close the arena, day by day.', textStyle(18, false, UI.gold)));
       add(s.add.text(470, 210, [
-        'The next zone is named on screen and on the map.',
-        'It smokes for a while, then the danger sweeps',
-        'in from the edge. It never opens again.',
+        'Nobody tells you which ground is next. Animals bolt,',
+        'birds scatter, the ground rumbles, a haze builds.',
+        'You have about 10 seconds, then it sweeps in.',
         '',
         'Fire kills in seconds. Never run through it.',
         'Poison builds up: a short dash is survivable,',
@@ -314,7 +314,7 @@ const HOWTO_PAGES = [
     title: 'Your rivals',
     draw(s, add) {
       const groups = [
-        ['The Career pack', 'Trained volunteers. They scout in pairs by day and camp together at the Cornucopia at dusk. An arrow shows which way they are. Kill one and the rest fall back for a while.', AI_ROSTER.filter((r) => r.pack)],
+        ['The Career pack', 'Trained volunteers. They scout in pairs by day and camp together at the Cornucopia at dusk. Watch for their smoke. Kill one and the rest fall back for a while.', AI_ROSTER.filter((r) => r.pack)],
         ['Lone hunters', 'The best fighters here, and slightly faster on their feet. They patrol water and supplies. Lose them in cover.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
         ['Hiders', 'Run for the trees and avoid fights, but an armed one fights back when cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
       ];
@@ -334,7 +334,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'You can have one ally at a time. The Career pack takes no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['Approach slowly', 'Sneak up with Shift. They hesitate (…) for a few seconds before they run or attack.'],
+        ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
         ['Make an offer', 'Hold T close by. It costs you 20 food and water. Lone hunters also want to see you armed.'],
         ['Or save them', 'Hit someone who is attacking them, and they will join you for nothing.'],
         ['Fight together', 'They follow you, call out hunters, and fight if armed. Leave a weapon for them to pick up.'],
@@ -354,7 +354,7 @@ const HOWTO_PAGES = [
       const items = [
         ['Last one standing wins.', 'Outlast the other eleven tributes, however many days it takes.'],
         ['Each day ends at nightfall.', 'Sleep, then wake to a new day. Supplies are dropped at dawn.'],
-        ['Every death fires a cannon.', 'At nightfall, the day\'s fallen appear in the sky.'],
+        ['Every death fires a cannon.', 'It won\'t say who. At nightfall, the fallen appear in the sky.'],
         ['If you fall, retry the day.', 'You restart at that day\'s dawn, so learn from it.'],
       ];
       items.forEach(([h, t], i) => {
