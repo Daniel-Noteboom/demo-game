@@ -143,7 +143,7 @@ const HOWTO_PAGES = [
       add(s.add.image(250, 250, 'shelter').setScale(1.9));
       add(s.add.image(210, 400, 'ic_wood').setScale(1.8));
       add(s.add.text(250, 400, '× 6', textStyle(20, false, UI.gold)).setOrigin(0, 0.5));
-      add(s.add.text(470, 170, 'Each day lasts 5 minutes. Then night falls.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 170, 'Each day lasts 4 minutes. Then night falls.', textStyle(18, false, UI.gold)));
       add(s.add.text(470, 210, [
         'Hold E at a tree trunk to gather wood.',
         'An axe gathers twice as fast.',

@@ -82,7 +82,7 @@ Rivals wind up before they strike, showing the area they will hit in red: step o
 
 - `?autoplay`: skip the title screen and countdown
 - `?seed=abc`: use a fixed arena layout
-- `?day=60`: set the day length in seconds (default 300)
+- `?day=60`: set the day length in seconds (default 240)
 - `?debug`: show physics bodies
 - `?howto`: open the How to Play guide directly
 
