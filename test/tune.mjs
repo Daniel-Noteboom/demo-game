@@ -1,5 +1,5 @@
 // Finds good WEIGHTS for the rivals (js/choices.js) by self-play, and measures whether a change makes them better.
-//   node test/tune.mjs [--rounds 3] [--games 60]                  tunes the weights, checks them on new arenas and prints them
+//   node test/tune.mjs [--games 240]                              tunes the weights and says whether they do better on new arenas (about 30 minutes)
 //   node test/tune.mjs --compare '{"hunt":0.8}' [--games 24]      the current weights against changed ones, half the rivals each
 //   node test/tune.mjs --fights [--games 60]                      does looking ahead pick better fights than comparing strength?
 import { close } from './arena-page.mjs';
@@ -34,10 +34,10 @@ async function duel(ours, theirs, arenas) {
 const show = ({ lead, error }) => `${signed(lead)} ± ${error.toFixed(3)}`;
 
 // Every rival in every game gets their own slightly different weights. Whatever the ones who did well had more of, turn up.
-async function tune(weights, round, games) {
+async function tune(weights, games) {
   const names = Object.keys(weights).filter((k) => !SWITCHES.includes(k));
   const nudge = () => Object.fromEntries(names.map((k) => [k, (Math.random() + Math.random() - 1) * 0.8]));
-  const samples = (await Promise.all(seeds(`tune-${round}`, games).map(async (seed) => {
+  const samples = (await Promise.all(seeds('tune', games).map(async (seed) => {
     const nudges = Array.from({ length: 24 }, nudge);
     const scores = await game(seed, nudges.map((n) => ({ ...weights, ...Object.fromEntries(names.map((k) => [k, weights[k] * Math.exp(n[k])])) })));
     return scores.map((score, who) => ({ who, score, nudges: nudges[who] })).filter((x) => x.score !== null);
@@ -48,9 +48,9 @@ async function tune(weights, round, games) {
   names.forEach((k) => {
     const size = mean(samples.map((x) => x.nudges[k] ** 2)), slope = mean(samples.map((x) => (x.score - usual[x.who]) * x.nudges[k])) / size;
     const error = Math.sqrt(mean(samples.map((x) => (x.score - usual[x.who]) ** 2)) / size / samples.length);
-    const sure = slope / error; // under about 1 is noise
-    if (Math.abs(sure) > 1) next[k] = Number((weights[k] * Math.exp(Math.max(-0.4, Math.min(0.4, 0.15 * sure)))).toFixed(3));
-    if (Math.abs(sure) > 1) console.log(`  ${k.padEnd(9)} ${signed(slope)} ± ${error.toFixed(3)}   ${weights[k]} to ${next[k]}`);
+    const sure = slope / error; // with this many weights, some reach 1 by luck alone
+    if (Math.abs(sure) > 2) next[k] = Number((weights[k] * Math.exp(Math.max(-0.5, Math.min(0.5, 0.15 * sure)))).toFixed(2));
+    console.log(`  ${k.padEnd(9)} ${signed(slope)} ± ${error.toFixed(3)}${next[k] === weights[k] ? '' : `   ${weights[k]} to ${next[k]}`}`);
   });
   return next;
 }
@@ -104,13 +104,9 @@ if (process.argv.includes('--fights')) {
 } else if (arg('compare', null)) {
   console.log(`current weights against the change: ${show(await duel(start, { ...start, ...JSON.parse(arg('compare')) }, seeds('compare', Number(arg('games', 24)))))}`);
 } else {
-  const games = Number(arg('games', 60));
-  let best = start;
-  for (let round = 1; round <= Number(arg('rounds', 3)); round++) {
-    console.log(`round ${round}`);
-    best = await tune(best, round, games);
-  }
-  console.log(JSON.stringify(best));
-  console.log(`on new arenas, against the weights we started from: ${show(await duel(best, start, seeds('final', Math.ceil(games / 2))))}`);
+  const games = Number(arg('games', 240)), tuned = await tune(start, games);
+  const result = await duel(tuned, start, seeds('final', Math.ceil(games / 4)));
+  console.log(`on new arenas, tuned against untuned: ${show(result)}, so ${result.lead > 2 * result.error ? 'use these' : 'no clear gain: keep the old ones'}`);
+  console.log(JSON.stringify(tuned));
 }
 await close();

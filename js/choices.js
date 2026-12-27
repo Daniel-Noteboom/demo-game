@@ -4,8 +4,8 @@
 
 // How much each thing counts. Found by self-play: see test/tune.mjs before changing any by hand.
 const WEIGHTS = {
-  flee: 2.4, trap: 2.6, meet: 1.98, settle: 0.87, gift: 1.9, feast: 1.78, drink: 1.82, eat: 1.4, arm: 1.84, urgent: 1.57, steal: 1.1, camp: 1.51, hunt: 1.19, hunch: 0.85,
-  spare: 0.81, look: 1.05, cache: 0.67, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.86, hide: 0.23, prowl: 0.27,
+  flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, hunt: 1, hunch: 0.85,
+  spare: 0.95, look: 1.05, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
