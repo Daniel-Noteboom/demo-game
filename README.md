@@ -145,10 +145,10 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 | Weapon | Feel | Heavy move |
 | --- | --- | --- |
 | Fists | Weak, always available | Shove: throws them back and staggers them |
-| Knife | Quick and reliable | Lunge: a dash and a stab |
-| Spear | Longest melee reach, narrow thrust | Throw: hits hard from afar, then lies where it lands |
-| Axe | Slow, heavy, wide swing, big knockback | Cleave: hits everyone around you |
-| Bow | Ranged; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
+| Knife | Quick and reliable: three clean hits kill | Lunge: a dash and a stab |
+| Spear | Longest melee reach, narrow thrust, three hits | Throw: hits hard from afar, then lies where it lands |
+| Axe | Slow, heavy, wide swing, big knockback, two hits | Cleave: hits everyone around you |
+| Bow | Ranged, three hits; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
 
 Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
@@ -160,7 +160,7 @@ Five things decide a fight, and rivals use them all by the same rules.
 
 - **Strike:** your blow lands a tenth of a second after the click. Rivals wind up longer, showing the area they will hit: red for a quick blow, orange for a heavy one.
 - **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
-- **Guard:** stops 75% of a blow from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
+- **Guard:** stops 85% of a blow from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
 - **Parry:** a guard raised in the last 0.15 seconds costs nothing and staggers them.
 - **Dodge:** a short dash for a little stamina. You're safe because you've moved, not because blows pass through you.
 
@@ -188,13 +188,13 @@ Each weapon's wounds are its `solid`, `running` and `stagger` fields in `js/conf
 
 ## Running and hiding
 
-You run faster than anyone, but only for five seconds, and it makes you thirsty. Run the bar empty and you're winded: slow, and unable to run until you've caught your breath. Rivals tire too, and a winded hunter gives up once you're well ahead.
+After the bloodbath, you run faster than anyone, but only for five seconds, and it makes you thirsty. Run the bar empty and you're winded: slow, and unable to run until you've caught your breath. Rivals tire too, and a winded hunter gives up once you're well ahead.
 
 To lose a hunter without spending the whole bar, get a lead, stop running inside cover, and move off the spot. They search where you vanished, then the next cover along. A chaser isn't fooled by cover within 140 px, and runners are seen from 480 px even in cover.
 
 ## Rivals
 
-- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. The cannons sound once it's over.
+- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes almost three seconds of standing still with your back turned, less if you're strong. Those who came to fight do it in half a second, then go for whoever is still pulling. Off the plates, everyone sprints as fast as you. Run straight for the trees and you'll likely live; dash in for a weapon and you'll more often be hurt than not. The cannons sound once it's over.
 - **Your partner:** from your district, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
@@ -280,6 +280,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds
+- `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it

@@ -129,10 +129,10 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 24 hits to win. Q shoves them away.'],
-        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 9 hits. Q lunges at them.'],
-        ['spear', 1, -0.3, 'Spear', 'Longest reach. Narrow thrust, so aim well. Q throws it: then go and fetch it.'],
-        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 5 hits. Q sweeps all around you.'],
+        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
+        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
+        ['spear', 1, -0.3, 'Spear', 'Longest reach. Three hits, but a narrow thrust. Q throws it: then go and fetch it.'],
+        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
         ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles. Q draws fully: farther, harder.'],
       ];
       rows.forEach(([key, sc, rot, name, text], i) => {

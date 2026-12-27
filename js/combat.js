@@ -57,7 +57,7 @@ const CombatMixin = {
     const chance = {
       shove: d < reach ? 0.4 : 0,
       lunge: d > w.range && d < reach - 10 ? 0.5 : foe.guarding && d < reach ? 0.6 : 0,
-      throw: d > 100 && d < 230 && (foe.hp < 35 || foe.running) ? 0.5 : 0, // only to finish it: it leaves them with their fists
+      throw: d > 100 && d < 230 && (foe.hp < 35 || foe.running) ? (this.isOpening() ? 1 : 0.5) : 0, // only to finish it: it leaves them with their fists
       cleave: d < reach - 8 ? (crowd > 1 || foe.guarding ? 0.7 : 0.2) : 0,
       draw: d > 180 && d < 400 && foe.body.velocity.length() < CFG.QUIET_SPEED ? 0.5 : 0,
     }[move.id];

@@ -180,7 +180,6 @@ class GameScene extends Phaser.Scene {
   }
 
   // ----- times of day -----
-  isOpening() { return this.day === 1 && this.elapsed < CFG.OPENING_SECONDS; }
   isScouting() { return this.elapsed > CFG.DAY_SECONDS * CFG.SCOUT_FROM && (!this.isDusk() || this.isNight()) && !this.isFinale(); }
 
   // ----- HUD state (drawn by HudScene) -----
@@ -310,9 +309,8 @@ class GameScene extends Phaser.Scene {
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
-    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? CFG.OPENING_DAMAGE : CFG.AI_VS_AI_DAMAGE;
-    const duel = blow && !hit.ambush && src && !src.isAnimal && !t.isAnimal && !blow.def.ranged && (src.isPlayer || t.isPlayer);
-    amount *= hit.scale * severity * (duel ? CFG.DUEL_DAMAGE : 1);
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? 1 : CFG.AI_VS_AI_DAMAGE;
+    amount *= hit.scale * severity;
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);
     if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
@@ -454,30 +452,6 @@ class GameScene extends Phaser.Scene {
 
   isFinale() { return this.day > 1 && !this.isDusk() && this.aliveContenders().length <= CFG.FINALE_AT; }
 
-  // The first minute. Fighters arm themselves and turn on whoever is near; the bold snatch something and get out; the rest are already running.
-  thinkOpening(t, seen, pack) {
-    const now = this.time.now, armed = this.rank(t) > 0, out = Math.hypot(t.x - CENTER, t.y - CENTER);
-    const fighter = t.info.type === 'hunter', prey = this.nearest(seen, t, CFG.OPENING_SIGHT);
-    if (t.hp < 30 && prey) return this.flee(t, prey);
-    if (t.rushes && !armed) {
-      const weapon = this.nearest(this.items.filter((i) => this.rankFor(t, i) > 0 && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.OPENING_GROUND), t);
-      if (weapon) return this.setMode(t, 'goto', null, weapon);
-    }
-    if (fighter && armed && prey && out < CFG.OPENING_GROUND) {
-      this.provoke(t, prey);
-      return this.setMode(t, 'fight', prey);
-    }
-    if (pack && pack.vanguard) return this.setMode(t, 'wander', null, PACK_CAMP);
-    const grab = t.rushes && t.bag.slots.filter(Boolean).length < 2 && !(prey && dist(prey, t) < 110) && this.spareSupply(t, this.items, 200);
-    if (grab) return this.setMode(t, 'goto', null, grab);
-    if (prey && dist(prey, t) < 160) return this.flee(t, prey);
-    if (t.mode === 'goto' && t.dest && !t.dest.kind && dist(t, t.dest) > 40) return;
-    const lead = pack ? this.squad(t)[0] : t; // a band runs the same way
-    const a = Math.atan2(lead.y - CENTER, lead.x - CENTER) + ((lead.index * 0.7) % 0.8) - 0.4;
-    if (out < 800) return this.setMode(t, 'goto', null, { x: CENTER + Math.cos(a) * 1000, y: CENTER + Math.sin(a) * 1000 });
-    this.hide(t);
-  }
-
   // ----- main loop -----
   update(time, delta) {
     const dt = Math.min(delta, 100) / 1000;
@@ -565,4 +539,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, PlayerMixin, WorldMixin, RivalMixin, FootworkMixin, DayMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, BloodbathMixin, PlayerMixin, WorldMixin, RivalMixin, FootworkMixin, DayMixin);

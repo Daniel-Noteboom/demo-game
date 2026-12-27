@@ -266,6 +266,29 @@ export function play({ botName, days }) {
   return { days: out, hits, hurtBy, deeds };
 }
 
+// Runs in the page: a dash into the bloodbath for `grabs` things, a weapon first, and straight out again without a fight.
+export function raid({ grabs }) {
+  const s = window.__arena, game = window.game, p = s.player, k = s.keys;
+  game.loop.stop();
+  Object.defineProperty(s.input, 'activePointer', { value: { worldX: CENTER, worldY: CENTER, updateWorldPoint() {} }, configurable: true });
+  let t = game.loop.now || performance.now(), got = 0, blows = 0;
+  const { damage, pickUp } = s, out = () => Math.hypot(p.x - CENTER, p.y - CENTER);
+  s.pickUp = (who, i) => { pickUp.call(s, who, i); if (who === p) got += 1; };
+  s.damage = (who, ...rest) => { const { hp } = who; damage.call(s, who, ...rest); if (who === p && p.hp < hp) blows += 1; };
+  while (p.alive && s.elapsed < CFG.OPENING_SECONDS && !(got >= grabs && out() > CFG.OPENING_GROUND + 100)) {
+    const wanted = s.nearest(s.items.filter((i) => (p.weapon ? !WEAPONS[i.kind] && i.kind !== 'arrows' : WEAPONS[i.kind])), p, 500);
+    if (!wanted) got = grabs; // nothing left worth it
+    const pulling = got < grabs && dist(p, wanted) < 34, foe = s.nearest(s.aliveContenders().filter((o) => o !== p), p, 200);
+    let to = got < grabs ? { x: wanted.x - p.x, y: wanted.y - p.y } : { x: (p.x - CENTER) / out(), y: (p.y - CENTER) / out() };
+    if (got >= grabs && foe) to = { x: to.x + (p.x - foe.x) / dist(p, foe), y: to.y + (p.y - foe.y) / dist(p, foe) }; // veer away from whoever is closest
+    const ang = s.steerClear(p, Math.atan2(to.y, to.x) + (out() < 75 ? 0.9 : 0)), dx = pulling ? 0 : Math.cos(ang), dy = pulling ? 0 : Math.sin(ang); // round the horn, not into it
+    k.A.isDown = dx < -0.38; k.D.isDown = dx > 0.38; k.W.isDown = dy < -0.38; k.S.isDown = dy > 0.38; k.SPACE.isDown = p.stamina > 3;
+    if (pulling && !p.action) s.reachFor(wanted);
+    t += 1000 / 60; game.headlessStep(t, 1000 / 60);
+  }
+  return { alive: p.alive, hp: Math.max(0, Math.round(p.hp)), blows, weapon: p.weapon, secs: Math.round(s.elapsed) };
+}
+
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.
 export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   const s = window.__arena, game = window.game;

@@ -38,10 +38,10 @@ const WorldMixin = {
       }
     };
     // every real weapon in the arena starts here
-    ring(5, 95, 150, 'knife');
-    ring(4, 95, 150, 'spear');
-    ring(2, 95, 135, 'axe');
-    ring(2, 95, 135, 'bow');
+    ring(5, 75, 120, 'knife');
+    ring(4, 70, 115, 'spear');
+    ring(2, 65, 95, 'axe');
+    ring(2, 65, 95, 'bow');
     ring(3, 120, 170, 'arrows');
     ring(6, 100, 210, 'food');
     ring(6, 100, 240, 'water');
@@ -117,7 +117,10 @@ const WorldMixin = {
     this.items.push(item);
     return item;
   },
-  removeItem(item) { this.items = this.items.filter((i) => i !== item); },
+  removeItem(item) {
+    this.items = this.items.filter((i) => i !== item);
+    this.losePull(item);
+  },
 
   removeShelter() { this.shelter = null; },
   placeShelter(x, y) { this.shelter = { x, y }; },
