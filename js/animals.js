@@ -25,7 +25,7 @@ const AnimalMixin = {
     for (let i = 0; i < 200; i++) {
       const x = this.rnd.between(80, CFG.WORLD - 80), y = this.rnd.between(80, CFG.WORLD - 80);
       if (Math.hypot(x - CENTER, y - CENTER) < minCenter) continue;
-      if (this.inPond(x, y, 1.6)) continue;
+      if (this.inPond(x, y, 1.6) || this.hazardAt({ x, y })) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
       return { x, y };
     }
@@ -71,6 +71,8 @@ const AnimalMixin = {
     const def = a.def;
     const dusk = this.isDusk();
     if (a.aggro && (!a.aggro.alive || now > a.aggroUntil)) a.aggro = null;
+    const exit = this.escapeFrom(a);
+    if (exit) return this.setMode(a, 'evacuate', null, exit);
 
     if (a.kind === 'rabbit') {
       const threat = this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
@@ -133,6 +135,7 @@ const AnimalMixin = {
     } else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
       tx = a.dest.x; ty = a.dest.y;
       if (a.mode === 'follow') speed = def.speed * 1.2;
+      if (a.mode === 'evacuate') speed = def.flee || def.chase || def.charge;
     }
 
     if (now >= a.knockUntil) {
@@ -140,6 +143,7 @@ const AnimalMixin = {
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
+        ang = this.skirtHazard(a, ang);
         const s = speed * (this.inPond(a.x, a.y) ? 0.5 : 1);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
         a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, ang, 0.18));

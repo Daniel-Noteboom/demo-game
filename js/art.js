@@ -727,6 +727,11 @@ function generateArt(scene) {
 
   // particles + effects
   canvasTex(scene, 'dust', 16, 16, (ctx) => { circle(ctx, 8, 8, 8); ctx.fillStyle = radial(ctx, 8, 8, 0, 8, [[0, 'rgba(200,180,140,0.9)'], [1, 'rgba(200,180,140,0)']]); ctx.fill(); });
+  canvasTex(scene, 'flame', 24, 36, (ctx) => {
+    ctx.beginPath(); ctx.moveTo(12, 0); ctx.quadraticCurveTo(26, 22, 12, 35); ctx.quadraticCurveTo(-2, 22, 12, 0);
+    ctx.fillStyle = radial(ctx, 12, 25, 0, 24, [[0, 'rgba(255,240,170,1)'], [0.35, 'rgba(255,160,50,0.9)'], [1, 'rgba(210,50,20,0)']]); ctx.fill();
+  });
+  canvasTex(scene, 'fog', 96, 96, (ctx) => { circle(ctx, 48, 48, 48); ctx.fillStyle = radial(ctx, 48, 48, 0, 48, [[0, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]); ctx.fill(); });
   canvasTex(scene, 'spark', 10, 10, (ctx) => { circle(ctx, 5, 5, 5); ctx.fillStyle = radial(ctx, 5, 5, 0, 5, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,230,180,0)']]); ctx.fill(); });
   canvasTex(scene, 'splash', 12, 12, (ctx) => { circle(ctx, 6, 6, 6); ctx.fillStyle = radial(ctx, 6, 6, 0, 6, [[0, 'rgba(200,235,255,0.9)'], [1, 'rgba(200,235,255,0)']]); ctx.fill(); });
   canvasTex(scene, 'waves', 128, 128, (ctx) => {

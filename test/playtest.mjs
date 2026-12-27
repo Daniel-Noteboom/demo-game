@@ -1,5 +1,5 @@
 // Headless pacing check: scripted players play whole days, much faster than real time.
-//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,brawler,tactician,ghost] [--json]
+//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,diplomat,brawler,tactician,ghost] [--json]
 // Needs Playwright with Chromium. Add a bot to BOTS to try a new play style.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const SEEDS = Number(arg('seeds', 6)), DAYS = Number(arg('days', 1));
-const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,brawler,tactician').split(',');
+const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,diplomat,brawler,tactician').split(',');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
 const server = http.createServer(async (req, res) => {
@@ -29,11 +29,12 @@ function play({ botName, days }) {
   Object.defineProperty(s.input, 'activePointer', { value: pointer, configurable: true });
   const k = s.keys;
   const move = (to, stop = 12) => {
-    const dx = to ? to.x - p.x : 0, dy = to ? to.y - p.y : 0, far = Math.hypot(dx, dy) > stop;
-    k.A.isDown = far && dx < -3; k.D.isDown = far && dx > 3; k.W.isDown = far && dy < -3; k.S.isDown = far && dy > 3;
+    const far = !!to && dist(p, to) > stop, ang = far ? s.skirtHazard(p, Math.atan2(to.y - p.y, to.x - p.x)) : 0;
+    const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
+    k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
   };
-  const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed);
+  const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed && !s.isAlly(t));
   const grab = (kinds, max = Infinity) => {
     const it = s.nearest(s.items.filter((i) => kinds.includes(i.kind)), p, max);
     if (it) { move(it); if (dist(p, it) < 34) s.pickUp(p, it); }
@@ -45,6 +46,12 @@ function play({ botName, days }) {
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
     if (d < (w.ranged ? 430 : w.range + 8)) s.attack(p, t);
   };
+  // step out of any zone that is closing
+  const evacuate = () => {
+    const z = s.doomedAt(p); if (!z) return false;
+    const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
+    k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
+  };
   const needs = () => {
     k.E.isDown = false;
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
@@ -52,7 +59,7 @@ function play({ botName, days }) {
     }
     p.drinking = false;
     if (p.hunger < 50) {
-      const b = s.nearest([...s.bushes.filter((x) => x.berries > 0), ...s.items.filter((i) => i.kind === 'food' || i.kind === 'meat')], p);
+      const b = s.nearest([...s.bushes.filter((x) => x.berries > 0), ...s.items.filter((i) => i.kind === 'food' || i.kind === 'meat')].filter((x) => !s.doomedAt(x)), p);
       if (b) { move(b); if (dist(p, b) < 30) (b.kind ? s.pickUp(p, b) : s.eatBush(p, b)); return true; }
     }
     return false;
@@ -80,10 +87,11 @@ function play({ botName, days }) {
       k.E.isDown = p.thirst < 90; move(s.nearestPondPoint(p), 14);
       const t = s.nearest(rivals(), p, 430); if (t) strike(t);
     },
-    // can't die and stays in a corner: shows how the Games play out without you
-    ghost() { p.hp = p.hunger = p.thirst = 100; move({ x: 40, y: 40 }); },
+    // can't die and stays in a corner while it's open: shows how the Games play out without you
+    ghost() { p.hp = p.hunger = p.thirst = 100; if (!evacuate()) move(s.day === 1 && !s.doomedAt({ x: 40, y: 40 }) ? { x: 40, y: 40 } : null); },
     // survival play: gather, build, stay in cover, keep away from people
     hider() {
+      if (evacuate()) return;
       const near = s.nearest([...rivals().filter((t) => !p.concealed || dist(t, p) < 110), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit' && dist(a, p) < 190)], p, 240);
       if (near) {
         k.E.isDown = false;
@@ -97,12 +105,28 @@ function play({ botName, days }) {
         return move(best);
       }
       if (needs()) return;
-      if (!s.shelter && p.wood < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.wood > 0 && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
+      if (!s.shelter && p.wood < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.wood > 0 && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
+    // the hider, but first sneaks up on someone and offers an alliance, then keeps them fed
+    diplomat() {
+      k.T.isDown = k.SHIFT.isDown = false;
+      if (s.pact) {
+        if (s.pact.loyalty < CFG.LOYALTY_UNEASY && s.canShare() && s.time.now % 1000 < 100) k.T.isDown = true;
+        return BOTS.hider();
+      }
+      const danger = rivals().some((t) => !s.approachable(t) && dist(t, p) < 260);
+      const t = !danger && s.canShare() && s.nearest(s.tributes.filter((x) => s.approachable(x) && (x.info.type === 'hider' || s.rank(p) > 0)), p, 900);
+      if (!t) return BOTS.hider();
+      k.E.isDown = false;
+      k.SHIFT.isDown = dist(p, t) < 280;
+      k.T.isDown = dist(p, t) < CFG.TALK_RANGE - 10;
+      move(t, 60);
+    },
     // charges everyone with perfect aim
     brawler() {
+      if (evacuate()) return;
       if (!p.weapon && grab(['axe', 'spear', 'knife', 'bow'])) return;
       if (p.hp < 45) return BOTS.hider();
       if (needs()) return;
@@ -120,12 +144,12 @@ function play({ botName, days }) {
       if (beast) { move(beast, range - 12); return strike(beast); }
       const crowd = foes.filter((t) => dist(t, p) < 330).length;
       if (crowd > 1 || p.hp < 50) return BOTS.hider();
-      const alone = foes.filter((t) => !foes.some((o) => o !== t && dist(o, t) < 260));
+      const alone = foes.filter((t) => !s.doomedAt(t) && !foes.some((o) => o !== t && dist(o, t) < 260));
       const close = s.nearest(alone, p, 160);
       if (!close && needs()) return;
       const far = (i) => Math.hypot(i.x - CENTER, i.y - CENTER) > 330;
       if (!p.weapon && !close) {
-        const w = s.nearest(s.items.filter((i) => WEAPONS[i.kind] && i.kind !== 'bow' && far(i)), p);
+        const w = s.nearest(s.items.filter((i) => WEAPONS[i.kind] && i.kind !== 'bow' && far(i) && !s.doomedAt(i)), p);
         if (w) { k.E.isDown = false; move(w); if (dist(p, w) < 34) s.pickUp(p, w); return; }
       }
       const t = close || (p.hp > 75 && s.shelter && !s.isDusk() && s.nearest(alone, p));
@@ -137,13 +161,19 @@ function play({ botName, days }) {
       move(t, range - 12); strike(t);
     },
   };
+  const pacts = []; // how each alliance went
+  const { offerPact, endPact, betray, noteDeath } = s;
+  s.offerPact = (t) => { offerPact.call(s, t); pacts.push(`${Math.round(s.elapsed)}s ${t.info.name} ${s.pact ? 'joins' : 'refuses'}`); };
+  s.betray = () => { pacts.push(`${Math.round(s.elapsed)}s ${s.pact.ally.info.name} betrays you`); betray.call(s); };
+  s.endPact = (ms) => { pacts.push(`${Math.round(s.elapsed)}s pact with ${s.pact.ally.info.name} ends`); endPact.call(s, ms); };
+  s.noteDeath = (t, src) => { if (s.isAlly(t)) pacts.push(`${Math.round(s.elapsed)}s ally ${t.info.name} dies`); noteDeath.call(s, t, src); };
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
     while (!s.over) { BOTS[botName](); t += DT; game.headlessStep(t, DT); }
     const today = s.fallen.filter((f) => f.day === s.day);
     out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), alive: s.aliveTributes().length, hp: Math.round(p.hp),
-      left: s.aliveTributes().map((x) => x.info.name).join(' '),
+      pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
     if (s.result !== 'nightfall') break;
     for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } // let the nightfall screen open
@@ -167,7 +197,7 @@ for (const botName of BOT_NAMES) {
   }));
   console.log(`\n${botName}`);
   runs.forEach((days, i) => days.forEach((d) => {
-    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp`);
+    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
     if (process.argv.includes('--deaths')) [...d.deaths, `left: ${d.left}`].forEach((x) => console.log(`       ${x}`));
   }));
 }

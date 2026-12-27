@@ -1,0 +1,239 @@
+// Alliances: one pact at a time with a tribute outside the Career pack. Loyalty starts modest, drains faster
+// as the field shrinks, and is earned back by sharing supplies and winning fights together. At zero they turn on you.
+// Mixed into GameScene, like the animals.
+const AllyMixin = {
+  setupAllies(saved) {
+    this.pact = saved ? { ally: this.tributes[saved.ally], loyalty: saved.loyalty, warned: saved.warned } : null;
+    this.talkHeld = 0; // seconds T has been held; -1 once that hold has done its job
+    this.spotAt = 0;
+  },
+  isAlly(t) { return !!this.pact && this.pact.ally === t; },
+
+  // ----- making a pact -----
+  // Someone who might hear you out: not a Career, not wronged by you, not already attacking you.
+  approachable(t) {
+    return t.alive && !t.isPlayer && !t.info.pack && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
+  },
+
+  // Come slowly (or having saved them) and a tribute hesitates for a few seconds instead of running or attacking.
+  hearsOut(t, near) {
+    const p = this.player, now = this.time.now;
+    if (this.pact || near !== p || !this.approachable(t) || dist(t, p) > CFG.PARLEY_RANGE) return false;
+    if (t.owes) return true;
+    if (now < p.revealedUntil) return false; // you're in a fight
+    if (!p.sneaking && !this.talkHeld) return false;
+    if (now > t.parleyUntil + CFG.PARLEY_REST_MS) t.parleyUntil = now + CFG.PARLEY_MS;
+    return now < t.parleyUntil;
+  },
+
+  // Why they would say no, or null if they'd accept.
+  refusal(t) {
+    const name = t.info.name;
+    if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
+    if (t.info.type === 'hunter' && this.rank(this.player) === 0) return `${name} looks at your empty hands. "Come back with a weapon."`;
+    if (!t.owes && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
+    return null;
+  },
+  canShare() { return Math.min(this.player.hunger, this.player.thirst) > CFG.SHARE_COST + 10; },
+  giveSupplies(t) {
+    const p = this.player;
+    p.hunger -= CFG.SHARE_COST;
+    p.thirst -= CFG.SHARE_COST;
+    t.hunger = Math.min(100, t.hunger + CFG.SHARE_COST);
+    t.thirst = Math.min(100, t.thirst + CFG.SHARE_COST);
+    SFX.pickup();
+  },
+
+  offerPact(t) {
+    const no = this.refusal(t);
+    if (no) {
+      this.log(no);
+      t.parleyUntil = Math.min(t.parleyUntil, this.time.now + 1500); // time to back away
+      return;
+    }
+    if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
+    else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
+    this.pact = { ally: t, loyalty: CFG.LOYALTY_START[t.info.type] + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
+    Object.assign(t, { owes: false, notice: {}, thinkAt: 0 });
+  },
+
+  // T near a stranger: hold to offer a pact. T near your ally: tap to share supplies, hold to part ways.
+  // Returns the hint to show; `pressing` hints outrank the everyday ones.
+  updateTalk(dt) {
+    const p = this.player, down = this.keys.T.isDown, held = this.talkHeld;
+    const ally = this.pact && this.pact.ally;
+    const who = ally || this.nearest(this.tributes.filter((t) => this.approachable(t)), p, CFG.TALK_RANGE);
+    if (held < 0) { // wait for the key to come up
+      if (!down) this.talkHeld = 0;
+      return null;
+    }
+    if (!who || dist(who, p) > CFG.TALK_RANGE) {
+      this.talkHeld = 0;
+      const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed), p, 300);
+      return far ? { text: `Sneak (Shift) up to ${far.info.name} to talk` } : null;
+    }
+    const name = who.info.name;
+    const done = down && held + dt >= CFG.TALK_SECONDS;
+    const percent = Math.round((held / CFG.TALK_SECONDS) * 100);
+    this.talkHeld = done ? -1 : down ? held + dt : 0;
+
+    if (!ally) {
+      if (down) who.notice[p.index] = 1; // they hear you
+      if (done) { this.offerPact(who); return null; }
+      const price = who.owes ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
+      return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : `Hold T  Offer ${name} an alliance${price}` };
+    }
+    if (done) {
+      this.log(`You and ${name} part ways. They'll keep their distance for a while.`);
+      this.endPact();
+      return null;
+    }
+    if (!down && held > 0 && held < 0.4) this.shareWithAlly();
+    if (held > 0.4) return { pressing: true, text: `Parting ways with ${name}… ${percent}%` };
+    return this.loyaltyMood() === 'loyal' ? null : { text: `T  Share supplies with ${name}   ·   Hold T  Part ways` };
+  },
+
+  shareWithAlly() {
+    const { ally } = this.pact;
+    if (!this.canShare()) { this.log('You are too hungry or thirsty to share.'); return; }
+    this.giveSupplies(ally);
+    this.addLoyalty(CFG.LOYALTY_SHARE);
+    this.log(`You share your supplies with ${ally.info.name}.`);
+  },
+
+  // ----- keeping it -----
+  addLoyalty(n) {
+    const pact = this.pact;
+    pact.loyalty = clamp(pact.loyalty + n, 0, Math.min(100, CFG.LOYALTY_CAP * this.aliveTributes().length));
+    if (pact.loyalty >= CFG.LOYALTY_WARN) pact.warned = false;
+  },
+  loyaltyMood() {
+    const l = this.pact.loyalty;
+    return l >= CFG.LOYALTY_UNEASY ? 'loyal' : l >= CFG.LOYALTY_WARN ? 'uneasy' : 'watching you';
+  },
+
+  updatePact(dt) {
+    if (!this.pact) return;
+    const pact = this.pact, { ally } = pact, p = this.player, name = ally.info.name;
+    const field = this.aliveTributes().length;
+    if (field === 2) {
+      this.log(`Only you and ${name} are left. The alliance is over.`);
+      this.endPact(CFG.LAST_TWO_TRUCE_MS);
+      return;
+    }
+    const starving = Math.min(ally.hunger, ally.thirst) < 20;
+    const perMin = CFG.LOYALTY_DRAIN + CFG.LOYALTY_DRAIN_FIELD * Math.max(0, CFG.LOYALTY_FIELD - field) + (starving ? CFG.LOYALTY_DRAIN_STARVING : 0);
+    this.addLoyalty((-perMin / 60) * dt);
+    if (pact.loyalty < CFG.LOYALTY_WARN && !pact.warned) {
+      pact.warned = true;
+      this.log(`${name} has gone quiet, and keeps watching you.`);
+    }
+    const opening = pact.loyalty < CFG.LOYALTY_WARN && p.hp < CFG.BETRAY_HP && dist(ally, p) < 150;
+    if (pact.loyalty <= 0 || opening) this.betray();
+  },
+
+  // They strike if they like their chances, and slip away if they don't.
+  betray() {
+    const { ally } = this.pact, p = this.player;
+    this.endPact();
+    ally.grudge = true;
+    if (this.rank(ally) === 0 || this.outmatched(ally, p)) {
+      this.log(`${ally.info.name} no longer trusts you, and slips away.`);
+      return;
+    }
+    this.log(`${ally.info.name} turns on you!`);
+    ally.truceUntil = 0;
+    this.provoke(ally, p);
+  },
+
+  endPact(truceMs = CFG.PART_TRUCE_MS) {
+    const { ally } = this.pact;
+    this.pact = null;
+    Object.assign(ally, { truceUntil: this.time.now + truceMs, aggro: null, mode: 'wander', target: null, dest: null, thinkAt: 0 });
+  },
+
+  // An ally on the edge doesn't wait for morning: they leave in the night, with your weapon if it beats theirs.
+  allyNight(sheltered) {
+    if (!this.pact) return;
+    const { ally, loyalty } = this.pact, p = this.player;
+    if (loyalty >= CFG.LOYALTY_WARN) {
+      if (sheltered && dist(ally, p) < 200) ally.hp = Math.min(100, ally.hp + CFG.NIGHT_SHELTER_HEAL);
+      return;
+    }
+    const loot = this.rank(p) > this.rank(ally) ? p.weapon : null;
+    this.log(`${ally.info.name} is gone${loot ? `, and so is your ${loot}` : ''}.`);
+    if (loot) {
+      Object.assign(ally, { weapon: loot, arrows: ally.arrows + p.arrows });
+      Object.assign(p, { weapon: null, arrows: 0 });
+    }
+    this.endPact(0);
+    ally.grudge = true;
+    const far = this.wildSpot();
+    ally.body.reset(far.x, far.y);
+  },
+
+  // ----- what everyone's deeds mean for a pact -----
+  noteBlow(t, src) {
+    if (!src || !src.isPlayer) return;
+    Object.assign(src, { foe: t, foeUntil: this.time.now + 6000 });
+    if (t.isAnimal) return;
+    t.grudge = true;
+    t.owes = false;
+    // hitting someone's attacker is how you earn their trust
+    const saved = t.mode === 'fight' && t.target;
+    if (saved && !saved.isAnimal && !saved.isPlayer && !saved.info.pack && !saved.grudge) saved.owes = true;
+  },
+  noteDeath(t, src) {
+    if (!this.pact) return;
+    if (this.isAlly(t)) {
+      this.log(`Your ally ${t.info.name} has fallen.`);
+      this.pact = null;
+    } else if (src && (src.isPlayer || this.isAlly(src))) this.addLoyalty(CFG.LOYALTY_KILL);
+  },
+
+  // ----- ally AI -----
+  // Who the two of you should be fighting: whoever is on the ally, on you, or that you just struck.
+  allyThreat(t) {
+    const p = this.player, now = this.time.now;
+    if (t.aggro && (!t.aggro.alive || dist(t, t.aggro) > 400 || now > t.chaseUntil)) t.aggro = null;
+    if (t.aggro) return t.aggro;
+    const onUs = [...this.aliveTributes(), ...this.aliveAnimals()]
+      .filter((o) => (o.target === p || o.target === t) && ['fight', 'chase', 'charge'].includes(o.mode));
+    const close = this.nearest(onUs, t, 300);
+    if (close) return close;
+    const foe = p.foe;
+    return foe && foe.alive && foe.kind !== 'rabbit' && now < p.foeUntil && dist(t, foe) < 300 ? foe : null;
+  },
+
+  thinkAlly(t) {
+    const p = this.player, apart = dist(t, p);
+    this.callOut(t, this.look(t));
+
+    const threat = this.allyThreat(t);
+    if (threat && apart < 450) {
+      if (this.rank(t) > 0 && t.hp > 30) return this.setMode(t, 'fight', threat);
+      if (dist(t, threat) < 200) return this.flee(t, threat);
+    }
+    if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
+    if (apart < 350) {
+      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);
+      if (food) return this.setMode(t, 'goto', null, food);
+      const mine = this.rank(t);
+      const better = this.nearest(this.items.filter((i) => !this.doomedAt(i) && WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine), t, 220);
+      if (better) return this.setMode(t, 'goto', null, better);
+    }
+    // walk at your shoulder, or tuck in beside you when you're hiding
+    const gap = p.hidden || p.sheltered ? 24 : 50;
+    const side = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y);
+    this.setMode(t, 'follow', null, { x: p.x + Math.cos(side) * gap, y: p.y + Math.sin(side) * gap });
+  },
+
+  // A second pair of eyes: allies see farther and warn you about hunters.
+  callOut(t, seen) {
+    const now = this.time.now;
+    const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
+    if (!hunter) return;
+    this.spotAt = now + 20000;
+    this.log(`${t.info.name} whispers: "${hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
+  },
+};
