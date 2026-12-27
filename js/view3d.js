@@ -432,12 +432,13 @@ class View3D extends View {
     root.visible = this.isNear(t) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
     if (t.guarding) this.drawGuard(t);
+    if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, 0xffe9b0);
       floor.arc(t, 17, 2, 0, Math.PI * 2, 0xffd166, 0.7);
       this.drawStamina(t);
     } else {
-      if (t.windupUntil) this.drawWindup(t, t.move ? 0xffa02e : 0xff5a4f);
+      if (t.windupUntil) this.drawWindup(t, blowColor(t));
       const at = this.toScreen(perch, perch.lift + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
       recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
@@ -445,7 +446,7 @@ class View3D extends View {
     if (!root.visible) return;
     figure.pose({
       ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
-      weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: (arena.blowOf(t).arc || 0) < 0.5,
+      weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, kneeling: arena.isKneeling(t), up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
@@ -501,7 +502,7 @@ class View3D extends View {
     const parrying = t.isPlayer && this.arena.time.now < t.parryUntil;
     this.signs.arc(t, 24, parrying ? 5 : 3.5, t.rotation - CFG.GUARD_ARC, t.rotation + CFG.GUARD_ARC, parrying ? 0xffd166 : 0xdfe8ee, 0.85);
   }
-  // The warning before a blow: the area it will hit fills in, red for a quick one and orange for a heavy one. The faint part only grazes.
+  // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, color) {
     const { arena, signs } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
     if (w.ranged) {
@@ -605,11 +606,13 @@ class View3D extends View {
   // ----- blows -----
   swung(a, w) {
     this.strike(a);
+    const figure = this.figureOf(a);
+    if (figure) figure.thrust = isThrust(w);
     if (w.ranged) return;
     const { x, y, rotation } = a, heavy = a.weapon === 'axe', height = 0.85;
     const ahead = (r) => ({ x: x + Math.cos(rotation) * r, y: y + Math.sin(rotation) * r });
     this.mark(180, (k) => {
-      if (w.arc < 0.5) this.signs.line(ahead(30), ahead(w.range + 4), 3, 0xffffff, 0.6 * (1 - k), height); // a thrust, not a swing
+      if (isThrust(w)) this.signs.line(ahead(30), ahead(w.range + 4), 3, 0xffffff, 0.6 * (1 - k), height); // a thrust, not a swing
       else this.signs.arc({ x, y }, w.range - 6, heavy ? 6 : a.weapon ? 4 : 2.5, rotation - w.arc * 0.75, rotation + w.arc * 0.75, 0xffffff, 0.6 * (1 - k), height);
     });
   }

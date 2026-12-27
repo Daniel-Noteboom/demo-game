@@ -135,9 +135,9 @@ const HOWTO_PAGES = [
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
-        ['spear', 1, -0.3, 'Spear', 'Longest reach. Three hits, but a narrow thrust. Q throws it: then go and fetch it.'],
+        ['spear', 1, -0.3, 'Spear', 'The longest thrust. Three hits, weak up close. Q throws it: then go and fetch it.'],
         ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
-        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles. Q draws fully: farther, harder.'],
+        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
       ];
       rows.forEach(([key, sc, rot, name, text], i) => {
         const y = 192 + i * 62;
@@ -145,7 +145,7 @@ const HOWTO_PAGES = [
         add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 484, 'Rivals wind up before they strike. Guard or get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 484, 'Click to slash. Click while guarding to thrust: slower, but it goes past a raised guard.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
@@ -154,19 +154,20 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals fight by the same rules.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['Strike', 'Click', 'Quick, but a raised guard stops it and leaves you open for a moment.'],
-        ['Heavy move', 'Q', 'Slow, but no guard stops it. Each weapon has its own, back in a few seconds.'],
-        ['Guard', 'Hold right click, or X', 'Stops most of a blow from the front, and its wound. Each one costs stamina.'],
-        ['Parry', 'Guard at the last moment', 'Turns the blow aside, costs nothing and staggers them. Hit back.'],
+        ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
+        ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. Parry it or step aside.'],
+        ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
+        ['Guard', 'Hold right click, or X', 'Stops most of a slash from the front, and its wound. Each one costs stamina.'],
+        ['Parry', 'Guard at the last moment', 'Turns a slash or thrust aside and staggers them. Strike within a second to hit 50% harder.'],
         ['Dodge', 'Space', 'A dash the way you\'re moving, for a little stamina. Keep holding to run.'],
       ];
       rows.forEach(([name, control, text], i) => {
-        const y = 184 + i * 54;
-        add(s.add.text(150, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
-        add(s.add.text(270, y - 11, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
-        add(s.add.text(150, y + 13, text, textStyle(15)).setOrigin(0, 0.5));
+        const y = 176 + i * 48;
+        add(s.add.text(150, y - 9, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(270, y - 9, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
+        add(s.add.text(150, y + 10, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 464, 'Rivals show the area they are about to hit. Guard against red, and dodge out of orange: that one is heavy.\nWinded, you can do neither. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 474, 'Rivals show where they will hit. Red slash: guard. Blue thrust: parry or step aside. Orange, heavy: dodge.\nWinded, you can neither guard nor dodge. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -553,10 +554,12 @@ const ARENA_RULES = [
   ['Crags', `R climbs these six rocks. It takes ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. A blow breaks your grip.`],
   ['On top', 'You see farther, and are seen from farther. Wolves can\'t follow, but people can. Heavy blows throw you off.'],
   ['Jumping', 'V takes you over rocks and snares, or off a crag, which leaves you off balance unless you trained in climbing.'],
+  ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but it goes past a held guard.'],
+  ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
 ];
 function drawArenaRules(s, add) {
   ARENA_RULES.forEach(([name, text], i) => {
-    const y = 160 + i * 58;
+    const y = 154 + i * 47;
     add(s.add.text(120, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
     add(s.add.text(120, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
   });

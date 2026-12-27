@@ -82,6 +82,11 @@ class View {
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 
+// A rival's wind-up is drawn in the colour of the answer it needs: guard against red, parry or sidestep blue, dodge out of orange.
+const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces ? 0x6fc8ff : 0xffa02e);
+// A stab or a throw, not a swing.
+const isThrust = (w) => !!w.thrown || w.arc < 0.5;
+
 // 2D or 3D, as chosen in the menu and remembered in this browser. ?view=3d chooses for one visit.
 const Look = {
   KEY: 'arena-view',

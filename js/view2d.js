@@ -250,13 +250,14 @@ class View2D extends View {
     this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     signs.clear();
     if (t.guarding) this.drawGuard(t, signs);
+    if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, signs, 0xffe9b0);
       parts.ring.setPosition(t.x, t.y);
       this.drawStamina(t, parts.stamina.clear());
       return;
     }
-    if (t.windupUntil) this.drawWindup(t, signs, t.move ? 0xffa02e : 0xff5a4f);
+    if (t.windupUntil) this.drawWindup(t, signs, blowColor(t));
     recolor(parts.label.setPosition(t.x, t.y - 22), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
@@ -317,7 +318,7 @@ class View2D extends View {
     const parrying = t.isPlayer && this.arena.time.now < t.parryUntil;
     g.lineStyle(parrying ? 5 : 3.5, parrying ? 0xffd166 : 0xdfe8ee, 0.85).beginPath().arc(t.x, t.y, 22, t.rotation - CFG.GUARD_ARC, t.rotation + CFG.GUARD_ARC).strokePath();
   }
-  // The warning before a blow: the area it will hit fills in, red for a quick one and orange for a heavy one. The faint part only grazes.
+  // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, g, color) {
     const { arena } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
     if (w.ranged) {
@@ -463,7 +464,7 @@ class View2D extends View {
     this.act(a, 'attack');
     if (w.ranged) return;
     const g = this.add.graphics().setDepth(25), { x, y, rotation } = a;
-    if (w.arc < 0.5) { // a thrust, not a swing
+    if (isThrust(w)) { // a thrust, not a swing
       g.lineStyle(3, 0xffffff, 0.5);
       g.lineBetween(x + Math.cos(rotation) * 30, y + Math.sin(rotation) * 30, x + Math.cos(rotation) * (w.range + 4), y + Math.sin(rotation) * (w.range + 4));
     } else {

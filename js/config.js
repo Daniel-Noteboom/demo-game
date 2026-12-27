@@ -88,6 +88,7 @@ const CFG = {
 
   // guard, parry and dodge (js/combat.js)
   PLAYER_WINDUP: 100, // from your click to the blow
+  PLAYER_THRUST: 380, // a thrust takes longer, so it can be read
   SWING_PACE: 0.6, // share of full speed mid-swing
   GUARD_ARC: Math.PI / 3, // how far to either side a guard covers
   GUARD_PACE: 0.5,
@@ -97,6 +98,12 @@ const CFG = {
   BLOCKED_OPEN_MS: 650, // a blocked attacker is open this long
   BLOCK_STAMINA: 0.5, // per point of the weapon's damage
   PARRY_MS: 150, // a guard raised this soon before the blow turns it aside
+  RIPOSTE_MS: 1000, // after a parry, a strike this soon is a riposte
+  RIPOSTE_DAMAGE: 1.5,
+  THRUST_SHARE: 0.15, // how often rivals thrust
+  THRUST_AT_GUARDER: 0.45, // at someone who guarded a moment ago
+  THRUST_AT_GUARD: 0.75, // at a raised guard
+  GUARDER_MS: 6000,
   GUARD_REST_MS: 600, // down at least this long before it can parry again
   DODGE_MS: 160,
   DODGE_SPEED: 500,
@@ -465,9 +472,9 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
-  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, dodge: 0.2, raiseMs: 100 },
-  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
+  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, parry: 0.3, dodge: 0.2, raiseMs: 200 },
+  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, parry: 0.4, dodge: 0.2, raiseMs: 100 },
+  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, parry: 0.1, dodge: 0.5, raiseMs: 500 },
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
@@ -497,14 +504,17 @@ const DEEP_LEG = { kind: 'leg', secs: 12 };
 const LUNGE = { id: 'lunge', label: 'Lunge', windup: 320, rest: 6000, damage: 42, range: 120, arc: 0.3, dash: 70, breaks: true };
 const THROW = { id: 'throw', label: 'Throw', windup: 450, rest: 1000, damage: 50, range: 300, speed: 480, ranged: true, thrown: true, tooClose: 0 };
 
+// A thrust: narrow, longer than a slash, and it goes past a raised guard. Only a parry or a step aside answers it.
+const THRUST = { id: 'thrust', label: 'Thrust', windup: 480, arc: 0.24, pierces: true };
+
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, move: LUNGE },
-  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 38, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, move: THROW },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
-  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, move: { ...LUNGE, damage: 31 } },
-  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 29, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, move: { ...THROW, damage: 38 } },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
+  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
+  spear: { label: 'Spear', blurb: 'the longest thrust', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.7, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 98, damage: 40 }, move: THROW },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: { ...THRUST, windup: 620, range: 68, damage: 36 }, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 64, damage: 27 }, move: { ...LUNGE, damage: 31 } },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 72, damage: 26, cooldown: 950, windup: 460, arc: 0.7, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 92, damage: 30 }, move: { ...THROW, damage: 38 } },
   bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 36, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 55, range: 620, spent: 620, speed: 780, rooted: true } },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art

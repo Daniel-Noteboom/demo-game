@@ -1,8 +1,8 @@
-// Fighting back and defending: the wind-up on your blows, each weapon's heavy move, guard, parry and dodge. The same rules bind you and every rival.
+// Fighting back and defending: slashes and thrusts, each weapon's heavy move, guard, parry, riposte and dodge. The same rules bind you and every rival.
 // A blow is judged in js/wounds.js first; `defend` then says what a raised guard makes of it.
 // Mixed into GameScene, like the animals.
 const CombatMixin = {
-  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, openUntil: 0, dodgeReadyAt: 0, readBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
+  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
   // ----- what they fight with -----
   skill(t) { return SKILLS[t.info.pack ? 'careers' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
@@ -21,21 +21,23 @@ const CombatMixin = {
   stancePace(t) { return t.move && t.move.rooted ? 0 : t.guarding ? CFG.GUARD_PACE : this.isCommitted(t) && (t.isPlayer || !t.windupUntil) ? CFG.SWING_PACE : 1; },
 
   // ----- striking -----
-  // Your click: a short wind-up, then `attack` lands it. Rivals wind up in fightMove.
-  startSwing(p) { if (this.canStrike(p)) this.windUp(p); },
+  // Your click: a slash, or a thrust from behind your guard. A short wind-up, then `attack` lands it. Rivals wind up in fightMove.
+  startSwing(p) { if (this.canStrike(p)) this.windUp(p, this.wantsGuard() ? this.stats(p).thrust : null); },
   canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= t.openUntil && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap; },
   windUp(t, move = null) {
     this.lowerGuard(t);
     Object.assign(t, { move, action: null });
     t.windupUntil = this.time.now + this.windupMs(t);
   },
-  // what the blow being wound up will do: the weapon's own, or its heavy move's
+  // t.move is what they're winding up: null for a slash, or the weapon's thrust or heavy move.
+  isHeavy(t) { return !!t.move && t.move !== this.stats(t).thrust; },
+  // what the blow being wound up will do
   blowOf(t) { return t.move ? { ...this.stats(t), ...t.move } : this.stats(t); },
   // the wind-up is over
   landBlow(t, foe = null) {
-    const w = this.blowOf(t), heavy = !!t.move;
+    const w = this.blowOf(t), heavy = this.isHeavy(t);
     this.dropWindup(t);
-    if (!heavy) return this.attack(t, foe);
+    if (!heavy) return this.attack(t, foe, w);
     t.moveReadyAt = this.time.now + w.rest;
     if (w.dash) this.rush(t, t.rotation, w.dash);
     return w.thrown ? this.throwWeapon(t, w) : this.attack(t, foe, w);
@@ -64,6 +66,8 @@ const CombatMixin = {
 
     if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
 
+    const riposte = !w.rest && now < a.riposteUntil;
+    a.riposteUntil = 0;
     const reached = [];
     let hit = null, best = Infinity;
     for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
@@ -77,7 +81,7 @@ const CombatMixin = {
       if (d < best) { best = d; hit = t; }
     }
     const struck = (w.sweeps ? reached : hit ? [[hit, best]] : []).filter(([t]) => !this.pullsUp(t));
-    struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
+    struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, riposte, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
     return struck.length > 0;
   },
 
@@ -131,7 +135,7 @@ const CombatMixin = {
   wantsMove(t, foe, d) {
     const now = this.time.now, w = this.stats(t), move = w.move;
     if (foe.isAnimal || now < t.moveThinkAt || !this.canMove(t)) return false;
-    if (this.tributes.some((o) => o !== t && o.alive && o.move && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
+    if (this.tributes.some((o) => o !== t && o.alive && this.isHeavy(o) && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
     const reach = move.range, crowd = this.aliveTributes().filter((o) => o !== t && !this.packmates(t, o) && dist(o, t) < reach).length;
     const chance = {
       shove: d < reach ? 0.4 : 0,
@@ -144,7 +148,16 @@ const CombatMixin = {
     t.moveThinkAt = now + CFG.MOVE_THINK_MS;
     return this.rnd.frac() < chance;
   },
-  windupMs(t) { return t.move ? t.move.windup : t.isPlayer ? CFG.PLAYER_WINDUP : this.stats(t).windup; },
+  // Whether a rival's next blow is a thrust: seldom, unless they've seen a guard to get past.
+  wantsThrust(t, foe) {
+    if (foe.isAnimal || !this.stats(t).thrust) return false;
+    const guards = this.time.now - foe.guardDownAt < CFG.GUARDER_MS;
+    return this.rnd.frac() < (foe.guarding ? CFG.THRUST_AT_GUARD : guards ? CFG.THRUST_AT_GUARDER : CFG.THRUST_SHARE);
+  },
+  windupMs(t) {
+    if (!t.isPlayer || this.isHeavy(t)) return this.blowOf(t).windup;
+    return t.move && this.time.now >= t.riposteUntil ? CFG.PLAYER_THRUST : CFG.PLAYER_WINDUP; // a riposte is always quick
+  },
   recovered(t) { return this.time.now - t.lastAttack >= this.cooldown(t); },
 
   // ----- guard -----
@@ -168,9 +181,10 @@ const CombatMixin = {
     if (now < t.parryUntil) {
       src.wounds.steadyUntil = 0; // a parry always tells
       this.stagger(src);
-      Object.assign(t, { lastAttack: -Infinity, coverUntil: 0 });
+      Object.assign(t, { lastAttack: -Infinity, coverUntil: 0, riposteUntil: now + CFG.RIPOSTE_MS });
       return { parried: true, scale: 0 };
     }
+    if (def.pierces) return { ...hit, pierced: true };
     t.stamina -= def.damage * CFG.BLOCK_STAMINA;
     t.ranAt = now;
     if (t.stamina <= 0) { // beaten down
@@ -212,8 +226,9 @@ const CombatMixin = {
     if (p.windupUntil && this.time.now >= p.windupUntil) this.landBlow(p);
     if (heavy) this.startMove(p);
     if (dash && !p.sneaking) this.dodge(p, vx || vy ? Math.atan2(vy, vx) : p.rotation + Math.PI);
-    this.setGuard(p, !p.action && (k.X.isDown || !!(this.input.activePointer.buttons & 2)));
+    this.setGuard(p, !p.action && this.wantsGuard());
   },
+  wantsGuard() { return this.keys.X.isDown || !!(this.input.activePointer.buttons & 2); },
 
   // ----- how rivals defend -----
   // Called each frame of a fight, before they choose their footwork.
@@ -230,18 +245,23 @@ const CombatMixin = {
     if (threatened && now - t.facedAt > CFG.SIZE_UP_MS) this.planGuard(t); // a new fight
     if (threatened) t.facedAt = now;
     // a slow blow is read, a beat late, and met once: with a guard, a step aside, or not at all
-    const coming = threatened && foe.windupUntil && this.faces(foe, t, w.arc + 0.3) && now > foe.windupUntil - this.windupMs(foe) + CFG.REACT_MS;
+    const coming = threatened && !!foe.windupUntil && this.faces(foe, t, w.arc + 0.3) && now > foe.windupUntil - this.windupMs(foe) + CFG.REACT_MS;
     if (coming && t.readBlow !== foe.windupUntil) {
       t.readBlow = foe.windupUntil;
       const roll = this.rnd.frac();
-      if (foe.move) { // no guard will hold: get out of the way
+      if (w.pierces) { // time a parry, or step aside. A guard already up can't parry.
+        const sidestep = roll < skill.parry + skill.dodge && (t.guarding || roll >= skill.parry);
+        if (sidestep) this.dodge(t, foe.rotation + (Math.PI / 2) * t.strafe);
+        else if (roll < skill.parry) t.parryBlow = foe.windupUntil;
+      } else if (foe.move) { // no guard will hold: get out of the way
         t.guardsNext = false;
         if (roll < skill.guard + skill.dodge - CFG.HEAVY_MISREAD) this.dodge(t, foe.rotation + (w.arc > 1 ? 0 : (Math.PI / 2) * t.strafe));
       } else if (roll < skill.guard) t.guardsNext = true;
       else if (roll < skill.guard + skill.dodge) this.dodge(t, foe.rotation + (Math.PI / 2) * t.strafe);
     }
     const between = now > t.attackingUntil + skill.raiseMs && now < t.coverUntil;
-    this.setGuard(t, threatened && t.guardsNext && (between || !!coming));
+    const parrying = coming && t.parryBlow === foe.windupUntil && now > foe.windupUntil - CFG.PARRY_MS * 0.8;
+    this.setGuard(t, parrying || (threatened && t.guardsNext && (between || (coming && !w.pierces))));
   },
   // After each swing they decide whether to cover up or trust their feet. Behind a guard they wait a moment for you to
   // strike it, which opens you up, and then swing whether you did or not.

@@ -26,8 +26,8 @@ const WoundMixin = {
 
   // ----- judging a hit -----
   // blow: def = the weapon or animal, reach = how far it travelled, angle = its direction. First match wins, no dice.
-  judgeHit(t, src, { def, reach, angle }) {
-    const solid = { scale: 1, wound: def.solid, stagger: def.stagger };
+  judgeHit(t, src, { def, reach, angle, riposte }) {
+    const solid = { scale: riposte ? CFG.RIPOSTE_DAMAGE : 1, riposte, wound: def.solid, stagger: def.stagger };
     // catching a rival unaware with a blade hurts twice as much
     if (src.isPlayer && !t.isAnimal && !def.ranged && !(t.notice[src.index] >= 1)) return { ...solid, ambush: true, scale: CFG.AMBUSH_DAMAGE };
     const edge = !src.isAnimal && (def.ranged ? reach > (def.spent || CFG.ARROW_SPENT) : reach > def.range || reach < (def.tooClose || 0));
@@ -67,6 +67,8 @@ const WoundMixin = {
     const wounded = hit.wound && !t.isAnimal && this.wound(t, hit.wound, src, severity);
     if (!t.isPlayer && !src.isPlayer) return;
     if (hit.graze) this.view.word(t, 'Grazed', '#d5d5d5');
+    else if (hit.riposte) this.view.word(t, 'Riposte', UI.gold);
+    else if (hit.pierced) this.view.word(t, 'Past the guard', '#ff7a6b');
     else if (wounded) this.view.word(t, hit.wound.kind === 'bleed' ? 'Bleeding' : 'Leg hit', '#ff7a6b');
     else if (staggered) this.view.word(t, 'Staggered', UI.gold);
   },
