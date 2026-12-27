@@ -131,6 +131,15 @@ function generateLandArt(scene) {
     ellipse(ctx, 12, 13, 8, 2.2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(15, 13); ctx.quadraticCurveTo(13, 4, 5, 1); ctx.quadraticCurveTo(8, 8, 9, 13); ctx.quadraticCurveTo(8, 18, 5, 25); ctx.quadraticCurveTo(13, 22, 15, 13); ctx.fill();
   });
+  canvasTex(scene, 'parachute', 48, 66, (ctx) => { // silver, with a tin hanging from it
+    ctx.beginPath(); ctx.moveTo(3, 24); ctx.bezierCurveTo(4, -4, 44, -4, 45, 24); ctx.quadraticCurveTo(38, 19, 31, 24); ctx.quadraticCurveTo(24, 19, 17, 24); ctx.quadraticCurveTo(10, 19, 3, 24);
+    ctx.fillStyle = radial(ctx, 24, 12, 2, 26, [[0, '#f7f9fc'], [0.6, '#c3ccd6'], [1, '#8b97a5']]); ctx.fill();
+    ctx.strokeStyle = '#66717e'; ctx.lineWidth = 1; ctx.stroke();
+    [[17, 24], [31, 24]].forEach(([x, y]) => line(ctx, 'rgba(90,100,112,0.55)', 1, [24, 2], [x, y]));
+    [3, 17, 31, 45].forEach((x) => line(ctx, '#d9dee5', 0.9, [x, 24], [24, 50]));
+    ctx.fillStyle = '#aeb8c3'; roundRect(ctx, 16, 49, 16, 13, 3); ctx.fill(); ctx.strokeStyle = '#5f6a76'; ctx.stroke();
+    line(ctx, '#5f6a76', 1.2, [16, 54], [32, 54]);
+  });
   canvasTex(scene, 'wood', 26, 22, (ctx) => {
     shadow(ctx, 13, 19, 11, 2.5);
     [[3, 12, '#7d5631'], [5, 6, '#6e4a2a']].forEach(([x, y, c]) => {

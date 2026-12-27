@@ -48,6 +48,7 @@ const StaminaMixin = {
   callOff(t, foe) {
     const now = this.time.now, pack = this.packOf(t);
     t.restUntil = now + CFG.CHASE_REST_MS;
+    if (!foe.isAnimal && foe.alive) this.pleaseCrowd(foe, CFG.FAVOR.escaped);
     if (pack && pack.target === foe) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the pack calls it off together
     Object.assign(t, { aggro: null, lost: null, mode: 'wander', target: null, dest: null });
   },

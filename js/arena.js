@@ -50,7 +50,7 @@ class GameScene extends Phaser.Scene {
     this.buildEffects();
     this.setupWounds();
     this.spawnTributes();
-    this.setupClosing();
+    this.setupClosing(this.saved && this.saved.zones);
     this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
@@ -58,6 +58,7 @@ class GameScene extends Phaser.Scene {
     this.setupCrafting(this.saved && this.saved.crafting);
     if (this.saved) this.restore(this.saved);
     this.setupAllies(this.saved && this.saved.pact);
+    this.setupShow(this.saved && this.saved.show);
     this.player.tired = !!(this.saved && this.saved.tired);
     this.snapshot = this.saved || null; // day 1 retries from the very start
 
@@ -415,10 +416,13 @@ class GameScene extends Phaser.Scene {
   }
 
   announceDawn() {
-    this.centerText = `Day ${this.day}`;
-    this.centerSub = `${this.aliveTributes().length} tributes remain`;
+    this.announce(`Day ${this.day}`, `${this.aliveTributes().length} tributes remain`);
     this.log(`Dawn breaks on day ${this.day}.`);
-    this.time.delayedCall(2600, () => { this.centerText = ''; this.centerSub = ''; });
+  }
+  // Big words across the middle of the screen, for a moment.
+  announce(title, sub) {
+    Object.assign(this, { centerText: title, centerSub: sub });
+    this.time.delayedCall(2600, () => { if (this.centerText === title) Object.assign(this, { centerText: '', centerSub: '' }); });
   }
 
   // ----- combat (tributes and animals share this) -----
@@ -534,6 +538,8 @@ class GameScene extends Phaser.Scene {
         const pack = this.packOf(t);
         if (pack && !src.isAnimal) Object.assign(pack, { target: src, until: this.time.now + 15000 });
       }
+      t.lull = 0;
+      if (!src.isAnimal) this.pleaseCrowd(src, CFG.FAVOR.hit);
       if (!src.isPlayer && !src.isAnimal) src.chaseUntil = this.time.now + CFG.CHASE_MS; // landing a hit keeps the chase alive
       if (t.isPlayer) this.cameras.main.shake(90, 0.004);
     }
@@ -558,6 +564,8 @@ class GameScene extends Phaser.Scene {
     if (t.bag) t.bag.forEach((kind, i) => this.addItem(kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9));
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
+    this.quiet = 0;
+    if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, CFG.FAVOR.kill);
     if (!this.isOpening()) this.fireCannon();
     if (src && !src.isPlayer && !src.isAnimal && !this.isOpening()) {
       if (!t.isPlayer) this.aiKills += 1;
@@ -928,6 +936,8 @@ class GameScene extends Phaser.Scene {
     if (!near && this.careersSleep(t)) return;
     if (this.isCampTime(t) && this.campOf(t) && t.thirst > 25 && t.hunger > 15 && !near) return this.thinkCamp(t); // settled for the night
     this.useBag(t, near);
+    if (this.fetchGift(t)) return;
+    if (t.feasting && this.thinkFeast(t)) return;
     // supplies in a closing zone aren't worth dying for
     const items = this.items.filter((i) => !this.doomedAt(i));
     const bushes = this.bushes.filter((b) => b.berries > 0 && !this.doomedAt(b));
@@ -1280,6 +1290,7 @@ class GameScene extends Phaser.Scene {
     this.updateBlood();
     this.updatePact(dt);
     this.updateClosing();
+    this.updateShow(dt);
     for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
     this.updateCrafting(dt);
@@ -1375,16 +1386,13 @@ class GameScene extends Phaser.Scene {
     this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); b.sprite.setTexture('bush'); });
     this.replenishAnimals();
     this.regrowHerbs();
-    // a parachute drop of supplies at dawn, with extra food once the closing arena has taken most of the bushes
-    const supplies = ['food', 'water', 'water', ...(this.day > 3 ? ['food'] : [])];
-    supplies.forEach((kind) => { const s = this.wildSpot(300); this.addItem(kind, s.x, s.y); });
+    this.gifts.slice().forEach((g) => this.landGift(g));
     if (p.hp <= 0) {
       this.over = false;
       this.scene.resume();
       this.kill(p, night.cause);
       return;
     }
-    this.sponsorGift();
     this.snapshot = this.takeSnapshot();
     this.over = false;
     this.physics.resume();
@@ -1404,6 +1412,8 @@ class GameScene extends Phaser.Scene {
       biomes: this.biomeSnapshot(),
       explored: [...this.explored],
       crafting: this.craftingSnapshot(),
+      zones: this.zones.map((z) => z.at),
+      show: this.showSnapshot(),
       animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
       shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
       fallen: this.fallen.map((f) => ({ index: ALL_TRIBUTES.indexOf(f.info), cause: f.cause, day: f.day, time: f.time })),
@@ -1432,4 +1442,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, NightMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, NightMixin, ShowMixin);

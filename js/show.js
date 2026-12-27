@@ -1,0 +1,163 @@
+// The Games are a show. When the arena goes quiet the Gamemakers stir it up near whoever has hidden longest,
+// sponsors send gifts to whoever puts on a good one, and late on there is a feast.
+// Mixed into GameScene.
+const ShowMixin = {
+  setupShow(saved) {
+    this.quiet = 0; // seconds since anything worth watching
+    this.showCheckAt = 0;
+    this.packsReleased = saved ? saved.packsReleased : 0; // wolf packs, so far
+    this.feast = saved ? saved.feast : null; // { at: clock, laid, over }
+    this.gifts = []; // on their way down
+    this.tributes.forEach((t, i) => Object.assign(t, saved ? saved.tributes[i] : { favor: this.firstImpression(t), lull: 0 }));
+  },
+  showSnapshot() {
+    return { packsReleased: this.packsReleased, feast: this.feast, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
+  },
+
+  updateShow(dt) {
+    this.updateGifts();
+    if (this.isOpening()) return;
+    this.quiet += dt;
+    this.aliveTributes().forEach((t) => { t.lull += dt; });
+    this.updateFeast();
+    if (this.time.now < this.showCheckAt) return;
+    this.showCheckAt = this.time.now + 500;
+    this.sendGifts();
+    this.stirThingsUp();
+  },
+
+  // ----- the Gamemakers -----
+  // Late in the day they leave things be, so you know where it's safe to sleep.
+  stirThingsUp() {
+    const share = this.elapsed / CFG.DAY_SECONDS, dawn = (this.day - 1) * CFG.DAY_SECONDS;
+    if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL || (this.feast && !this.feast.over)) return;
+    const today = this.zones.filter((z) => z.at !== null && z.at >= dawn).length;
+    const due = !today && share > CFG.CLOSE_BY; // no day passes without one
+    if (this.quiet < CFG.SHOW_QUIET && !due) return;
+    const target = this.dullest(), zone = today < CFG.CLOSE_PER_DAY[Math.min(this.day, CFG.CLOSE_PER_DAY.length) - 1] && this.zoneToClose(target);
+    const wolves = this.packsReleased < this.day && this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize;
+    if (!zone && !wolves) return;
+    if (zone && (due || !wolves || this.rnd.frac() > CFG.WOLVES_CHANCE)) this.closeZone(zone); else this.releaseWolves(target);
+    target.lull = 0;
+    this.quiet = 0;
+  },
+  // Whoever has gone longest without a fight, or anything else worth watching.
+  dullest() { return this.aliveTributes().reduce((a, b) => (b.lull > a.lull ? b : a)); },
+  releaseWolves(target) {
+    const spots = Array.from({ length: 16 }, (_, i) => ({ x: target.x + Math.cos((i * Math.PI) / 8) * CFG.WOLVES_FROM, y: target.y + Math.sin((i * Math.PI) / 8) * CFG.WOLVES_FROM }));
+    const open = spots.filter((at) => Math.min(at.x, at.y) > 60 && Math.max(at.x, at.y) < CFG.WORLD - 60 && !this.inPond(at.x, at.y, 1.4) && !this.doomedAt(at) && !this.trees.some((tr) => dist(tr, at) < 45));
+    if (!open.length) return;
+    const from = open.reduce((a, b) => (dist(b, this.player) > dist(a, this.player) ? b : a)), pack = this.wolfPacks.length; // never where you'd see them appear
+    for (let i = 0; i < ANIMALS.wolf.packSize; i++) {
+      const wolf = this.spawnAnimal('wolf', from.x + this.rnd.between(-30, 30), from.y + this.rnd.between(-30, 30), pack);
+      wolf.dest = { x: target.x, y: target.y }; // set on their trail, no more: cover still works
+    }
+    this.packsReleased += 1;
+    if (dist(from, this.player) > CFG.GIFT_CHIME) return;
+    SFX.howl();
+    this.log('Howls, all at once. The Gamemakers have let something loose.');
+  },
+
+  // ----- the crowd -----
+  // A good training score is a head start.
+  firstImpression(t) { return (t.info.score - 4) * CFG.FAVOR_PER_POINT; },
+  giftPrice() { return CFG.GIFT_PRICE + CFG.GIFT_PRICE_RISE * (this.day - 1); },
+  // Something bold: sponsors like it, and the Gamemakers look elsewhere.
+  pleaseCrowd(t, amount) {
+    const before = t.favor, price = this.giftPrice();
+    t.lull = 0;
+    t.favor = Math.min(price * 2, t.favor + amount);
+    if (t.isPlayer && before < price && t.favor >= price) this.log('The crowd likes you. When you need something badly, a sponsor may send it.');
+  },
+  // What a sponsor would send them now, or null if they're doing fine.
+  needOf(t) {
+    const loved = t.favor >= this.giftPrice() * 1.5;
+    if (t.hp < 50 || this.isBleeding(t)) return loved ? 'salve' : 'bandage';
+    if (t.thirst < 35) return 'water';
+    if (t.hunger < 35) return 'food';
+    return loved && !t.weapon ? 'knife' : null;
+  },
+  sendGifts() {
+    for (const t of this.aliveTributes()) {
+      const kind = t.favor >= this.giftPrice() && t.giftDay !== this.day && !this.hazardAt(t) && this.needOf(t);
+      if (kind) this.sendGift(t, kind);
+    }
+  },
+  sendGift(to, kind) {
+    const { x, y } = this.landingSpot(to);
+    to.favor -= this.giftPrice();
+    to.giftDay = this.day;
+    this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0, sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) });
+    if (to.isPlayer) this.log('A chime above you. Something silver is drifting down.');
+    else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');
+  },
+  // It chimes all the way down, so whoever is near comes to look. First there gets it.
+  updateGifts() {
+    for (const g of this.gifts.slice()) {
+      const left = clamp((g.lands - this.elapsed) / CFG.GIFT_FALL, 0, 1), swing = Math.sin(left * 14) * left;
+      g.sprite.setPosition(g.x + swing * 16, g.y - left * 210).setRotation(swing * 0.25).setScale(1 + left * 0.5);
+      g.shadow.setScale(1.2 - left * 0.7);
+      if (this.elapsed >= g.chimeAt && dist(g, this.player) < CFG.GIFT_CHIME) { g.chimeAt = this.elapsed + 0.9; SFX.chime(); }
+      if (left > 0) continue;
+      this.landGift(g);
+    }
+  },
+  landGift(g) {
+    this.gifts = this.gifts.filter((o) => o !== g);
+    g.sprite.destroy(); g.shadow.destroy();
+    const item = this.addItem(g.kind, g.x, g.y);
+    if (g.to.isPlayer) this.log(`The parachute lands beside you: ${labelOf(g.kind).toLowerCase()}.`); else g.to.gift = item;
+    this.disturb(g, CFG.GIFT_HEARD, [g.to]);
+  },
+  // A rival fetches what was sent to them, unless someone else has. True if they're on their way.
+  fetchGift(t) {
+    if (!t.gift || !this.items.includes(t.gift) || this.doomedAt(t.gift)) t.gift = null;
+    if (t.gift) this.setMode(t, 'goto', null, t.gift);
+    return !!t.gift;
+  },
+
+  // ----- the feast -----
+  // Once, when few are left: something each of them needs, at the Cornucopia, and time enough to get there.
+  updateFeast() {
+    const f = this.feast, now = this.clock(), left = this.aliveTributes();
+    if (!f) {
+      if (left.length > CFG.FEAST_AT || left.length < 3 || this.elapsed > CFG.DAY_SECONDS * CFG.FEAST_BEFORE) return;
+      this.feast = { at: now + CFG.FEAST_NOTICE, laid: false, over: false };
+      this.quiet = 0;
+      left.forEach((t) => { t.feasting = !t.isPlayer && this.willFeast(t); });
+      SFX.fanfare();
+      this.announce('A feast', `At the Cornucopia, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
+      this.log(`A voice fills the sky: a feast, at the Cornucopia, in ${CFG.FEAST_NOTICE} seconds.`);
+    } else if (!f.laid && now >= f.at) this.layFeast();
+    else if (f.laid && !f.over && now >= f.at + CFG.FEAST_LASTS) { f.over = true; left.forEach((t) => { t.feasting = false; }); }
+  },
+  // Fighters go to fight, the desperate because they must, and some of the rest take the chance.
+  willFeast(t) {
+    if (t.info.type === 'hunter' || t.info.bold || Math.min(t.hunger, t.thirst) < 40 || (t.hp < 50 && !t.bag.length)) return true;
+    return t.hp > 60 && this.rnd.frac() < 0.35;
+  },
+  layFeast() {
+    const needs = this.aliveTributes().map((t) => this.needOf(t) || (t.hunger < t.thirst ? 'cooked' : 'water')), table = [...needs, ...CFG.FEAST_TABLE], turn = this.rnd.realInRange(0, Math.PI * 2);
+    table.forEach((kind, i) => {
+      const a = turn + (Math.PI * 2 * i) / table.length, r = i % 2 ? 100 : 130;
+      this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
+    });
+    this.feast.laid = true;
+    this.quiet = 0;
+    if (dist(this.player, { x: CENTER, y: CENTER }) < CFG.GIFT_CHIME) this.log('The feast is laid out around the Cornucopia.');
+  },
+  // They wait out of sight of each other until it's laid, run in for something, and get out. False once they've had their fill.
+  thinkFeast(t) {
+    const middle = { x: CENTER, y: CENTER }, a = Math.atan2(t.y - CENTER, t.x - CENTER);
+    if (!this.feast.laid) {
+      this.setMode(t, 'wander', null, { x: CENTER + Math.cos(a) * CFG.FEAST_WAIT, y: CENTER + Math.sin(a) * CFG.FEAST_WAIT });
+      return true;
+    }
+    const wants = (i) => dist(i, middle) < 200 && (WEAPONS[i.kind] ? WEAPONS[i.kind].rank > this.rank(t) : BAGGABLE.includes(i.kind) && t.bag.length < CFG.BAG_MAX);
+    const pick = t.grabbed === 2 ? null : this.nearest(this.items.filter(wants), t);
+    if (!pick) { t.feasting = false; return false; }
+    if (dist(pick, t) < 34) t.grabbed = (t.grabbed || 0) + 1;
+    this.setMode(t, 'goto', null, pick);
+    return true;
+  },
+};

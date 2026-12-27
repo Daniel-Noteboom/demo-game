@@ -50,5 +50,7 @@ const SFX = {
   chop() { noiseBurst(0.07, 1400, 0.25); tone({ type: 'square', from: 220, to: 120, dur: 0.06, vol: 0.05 }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
+  chime() { tone({ from: 1320, to: 1310, dur: 0.7, vol: 0.05 }); tone({ from: 1980, to: 1970, dur: 0.5, vol: 0.025 }); },
+  fanfare() { [262, 330, 392, 523].forEach((f, i) => setTimeout(() => tone({ type: 'triangle', from: f, to: f * 0.995, dur: i === 3 ? 1.4 : 0.35, vol: 0.14 }), i * 190)); },
   gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },
 };

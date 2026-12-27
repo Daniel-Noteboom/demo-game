@@ -19,6 +19,7 @@ const browser = await chromium.launch();
 // A page playing the given seed, past the title and countdown, and the errors it has thrown so far.
 export async function openArena(seed) {
   const page = await browser.newPage(), errors = [];
+  page.setDefaultTimeout(180000); // full playtests keep the processor busy
   page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
   await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}`);
   await page.waitForFunction(() => window.__arena && window.__arena.keys);

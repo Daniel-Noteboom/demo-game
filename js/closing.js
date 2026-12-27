@@ -1,7 +1,7 @@
 // The arena closes in, a zone at a time, with fire and poison.
-// Five wedges (one per pond), each split into an outer and an inner zone. Outer zones close first.
-// The centre and one inner zone, with the last pond, stay open.
-// Every zone's state follows from the seed and the clock, so there is nothing to save in a snapshot.
+// Five wedges (one per pond), each split into an outer and an inner zone. In each, the outer zone closes first.
+// The centre and one inner zone, with the last pond, stay open. js/show.js decides when, and near whom.
+// A zone's state follows from when it started closing (`at`, null while it's open) and the clock.
 // Mixed into GameScene.
 const WEDGES = ['east', 'south', 'south-west', 'north-west', 'north'];
 const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
@@ -13,17 +13,15 @@ const HAZARDS = {
 };
 
 const ClosingMixin = {
-  setupClosing() {
+  setupClosing(saved) {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-closing`]);
-    const ring = (outer) => rnd.shuffle(WEDGES.map((name, wedge) => ({
+    const ring = (outer) => WEDGES.map((name, wedge) => ({
       wedge, outer, name: `${outer ? 'far ' : ''}${name}`,
       inner: outer ? CFG.CLOSE_MID : CFG.CLOSE_CORE,
       rim: outer ? CFG.WORLD * Math.SQRT1_2 : CFG.CLOSE_MID,
-    })));
-    const order = [...ring(true), ...ring(false).slice(1)];
-    const slots = CFG.CLOSINGS.flatMap((times, i) => times.map((share) => ({ day: i + 1, at: share * CFG.DAY_SECONDS })));
+    }));
     const first = rnd.between(0, 1);
-    this.zones = slots.map((slot, i) => ({ ...order[i], ...slot, kind: (i + first) % 2 ? 'fire' : 'poison', stage: 'open', scenery: [] }));
+    this.zones = [...ring(true), ...ring(false)].map((z, i) => ({ ...z, at: saved ? saved[i] : null, kind: (i + first) % 2 ? 'fire' : 'poison', stage: 'open', scenery: [] }));
 
     for (const o of [...this.trees, ...this.grass, ...this.bushes, ...this.herbs, this.cave, this.cache]) {
       const zone = this.zoneAt(o);
@@ -41,8 +39,21 @@ const ClosingMixin = {
   },
 
   // ----- where and when -----
+  // Seconds of daylight since the Games began. It stands still at night.
+  clock() { return (this.day - 1) * CFG.DAY_SECONDS + Math.min(this.elapsed, CFG.DAY_SECONDS); },
+  // The signs start now, and the fire or poison follows.
+  closeZone(z) { z.at = this.clock() + CFG.CLOSE_SIGNS * CFG.DAY_SECONDS; },
+  // The nearest ground to someone that can close: far zones before the near ones behind them, and never the last near one.
+  zoneToClose(near) {
+    const spent = (z) => z.at !== null, sweep = CFG.CLOSE_SWEEP * CFG.DAY_SECONDS;
+    const inner = this.zones.filter((z) => !z.outer && !spent(z)), outer = this.zones.filter((z) => z.outer);
+    const ready = [...outer.filter((z) => !spent(z)), ...(inner.length > 1 ? inner.filter((z) => this.zoneAge(outer[z.wedge]) > sweep) : [])];
+    if (ready.includes(this.zoneAt(near))) return this.zoneAt(near);
+    const middle = (z) => { const r = (z.inner + CFG.CLOSE_MID + (z.outer ? 300 : 0)) / 2, a = z.wedge * WEDGE_ANGLE; return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
+    return ready.reduce((a, b) => (!a || dist(middle(b), near) < dist(middle(a), near) ? b : a), null);
+  },
   // Seconds since the zone started closing; negative means still to come.
-  zoneAge(z) { return (this.day - z.day) * CFG.DAY_SECONDS + this.elapsed - z.at; },
+  zoneAge(z) { return z.at === null ? -Infinity : this.clock() - z.at; },
   // Fire and poison sweep in from the rim. Beyond this distance from the centre, the zone is deadly.
   zoneFront(z) {
     const swept = clamp(this.zoneAge(z) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 0, 1);

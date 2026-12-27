@@ -156,6 +156,7 @@ const CampMixin = {
       p.arrows += t.arrows;
       this.log(`You take ${loot.map((kind) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} doesn't stir.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
       Object.assign(t, { bag: [], weapon: null, arrows: 0 });
+      this.pleaseCrowd(p, CFG.FAVOR.robbed);
     });
   },
   emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive)), p, 40); },

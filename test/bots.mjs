@@ -43,7 +43,13 @@ export function play({ botName, days }) {
   };
   const needs = () => {
     k.E.isDown = false;
+    if ((p.hp < 60 || s.isWounded(p)) && !p.mending) use('salve', 'bandage');
     if (bind()) return true;
+    // whatever a sponsor sent
+    const falling = s.gifts.find((g) => g.to === p);
+    if (falling) p.sent = { x: falling.x, y: falling.y };
+    const gift = p.sent && s.items.find((i) => dist(i, p.sent) < 4);
+    if (gift) { move(gift); if (dist(p, gift) < 34) { s.pickUp(p, gift); p.sent = null; } return true; }
     if (p.hunger < 50 && use('cooked', 'food', 'meat')) return false;
     if (p.thirst < 45 && p.pack.bottle && p.pack.bottle.full) use('water');
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {

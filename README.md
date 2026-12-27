@@ -46,7 +46,7 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
 
-Careers go for high scorers first and look farther for them. A score of 9 or more also earns a sponsor's gift each dawn.
+Careers go for high scorers first and look farther for them. It is also a head start with sponsors.
 
 ## Survival
 
@@ -54,7 +54,7 @@ Careers go for high scorers first and look farther for them. A score of 9 or mor
 - **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
-- **Dawn:** each bush regrows one handful, rabbits return, and a few supplies are dropped around the arena.
+- **Dawn:** each bush regrows one handful, and rabbits return.
 
 ## Pack and crafting
 
@@ -76,13 +76,21 @@ Five biomes surround the centre, one per wedge, in an order set by the seed.
 | Meadow | Wolves come at dusk | Berries, rabbits |
 | Ruins | Walls block sight and arrows | Loot, and a supply cache that opens once |
 
-The best ground is mostly in the far zones, which close first.
+The best ground is mostly in the far zones, where each stretch of closing starts.
+
+## The show
+
+- **Gamemakers:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day.
+- **Sponsors:** fights, kills, robbing a sleeper, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
+- **The feast:** once, when eight are left, weapons and supplies are laid out at the Cornucopia with 45 seconds' notice. Fighters and the desperate will come.
+
+The code is in `js/show.js`; tuning is under `the show` in `js/config.js`.
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then two a day, far zones first. Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
 
-Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. The schedule comes from the seed, so Retry Day replays it. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
+Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
 
 ## Map
 
@@ -184,6 +192,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
 - `js/camps.js`: what rivals carry, their camps, sleep, and robbing them
+- `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
 - `js/night.js`: sleeping, staying up in the dark, the cold, and what lights the night
 - `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
 - `js/training.js`: the training screen and the scores

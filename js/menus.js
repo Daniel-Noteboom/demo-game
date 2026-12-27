@@ -83,7 +83,7 @@ const HOWTO_PAGES = [
         add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score brings you a gift each dawn, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score gives you a head start with sponsors, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -314,13 +314,13 @@ const HOWTO_PAGES = [
         g.lineBetween(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, cx + Math.cos(a) * 130, cy + Math.sin(a) * 130);
       }
       add(g);
-      add(s.add.text(cx, 450, 'Far zones close first, then the near ones.\nThe centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
-      add(s.add.text(470, 170, 'Fire and poison close the arena, day by day.', textStyle(18, false, UI.gold)));
+      add(s.add.text(cx, 450, 'A far zone closes first, then the near one\nbehind it. The centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
+      add(s.add.text(470, 170, 'Fire and poison close the arena, bit by bit.', textStyle(18, false, UI.gold)));
       add(s.add.text(470, 210, [
-        'Nobody tells you which ground is next. Animals bolt,',
+        'Nobody tells you which ground is next, but it\'s often',
+        'where someone has hidden too long. Animals bolt,',
         'birds scatter, the ground rumbles, a haze builds.',
         'You have about 10 seconds, then it sweeps in.',
-        '',
         'Fire kills in seconds. Never run through it.',
         'Poison builds up: a short dash is survivable,',
         'and rivals won\'t follow you in.',
@@ -328,6 +328,25 @@ const HOWTO_PAGES = [
         'A shelter in a closed zone is lost. Ponds too,',
         'until only one is left. Plan where you sleep.',
       ].join('\n'), textStyle(15)));
+    },
+  },
+  {
+    title: 'The show',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'All of it is watched. Be worth watching.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or wolves to whoever hid longest.'],
+        ['ic_fist', 1.2, 'Boldness wins sponsors', 'Fights, kills, robbing a sleeper and shaking off a hunter all count. So does your training score.'],
+        ['parachute', 0.85, 'Gifts', 'Once they like you, sponsors send what you need when you are hurt, parched, starving or unarmed.'],
+        ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
+        ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 45 seconds\' notice.'],
+      ];
+      rows.forEach(([key, scale, name, text], i) => {
+        const y = 196 + i * 62;
+        add(s.add.image(165, y, key).setScale(scale));
+        add(s.add.text(215, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(215, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+      });
     },
   },
   {
@@ -412,7 +431,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const items = [
         ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
-        ['Each day ends at nightfall.', 'Sleep, or see the night through. Supplies are dropped at dawn.'],
+        ['Each day ends at nightfall.', 'Sleep, or see the night through. Then it starts again, with less ground and fewer people.'],
         ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
         ['If you fall, retry the day.', 'You restart at that day\'s dawn, so learn from it.'],
       ];

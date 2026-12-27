@@ -42,9 +42,7 @@ const NightMixin = {
     this.result = null;
     this.physics.resume();
     this.scene.resume();
-    this.centerText = `Night ${this.day}`;
-    this.centerSub = 'Most of the arena sleeps. Some of it hunts.';
-    this.time.delayedCall(2600, () => { this.centerText = ''; this.centerSub = ''; });
+    this.announce(`Night ${this.day}`, 'Most of the arena sleeps. Some of it hunts.');
     this.log(this.isWarm(this.player) ? 'You stay up. Press Z when you want to sleep.' : 'You stay up. Find warmth, or the cold will wear you down. Press Z to sleep.');
   },
   trySleep() {
