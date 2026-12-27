@@ -276,7 +276,7 @@ class GameScene extends Phaser.Scene {
     if (t.hp <= 0) this.kill(t, 'froze in the water');
   }
   moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
-  underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
+  underCanopy({ x, y }) { return this.trees.some((tr) => tr.canopy && (tr.x - x) ** 2 + (tr.y - y) ** 2 < (tr.r * 0.75) ** 2); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
   addItem(kind, atX, atY) {

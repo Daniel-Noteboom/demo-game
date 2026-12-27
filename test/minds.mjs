@@ -30,12 +30,12 @@ const CHECKS = {
     const odds = { mean: 0.2, spread: 0.7 }; t.nature.bold = 1; ok(s.worth(t, odds) > 0, 'the bold fight'); t.nature.bold = 0; ok(s.worth(t, odds) < 0, 'the careful do not');
   },
   'someone patient makes a knife and lies in wait by a pond'() {
-    const t = rival('Sable'); t.weapon = null; Object.assign(t, { restUntil: 0, plan: null, planAt: 0 }); const spot = s.ambushSpot(t); ok(spot, 'a place to wait');
+    const t = rival('Sable'); t.weapon = null; Object.assign(t, { restUntil: 0, plan: null, planAt: 0 }); t.setPosition(CENTER, CENTER); const spot = s.ambushSpot(t); ok(spot, 'a place to wait');
     s.items.slice().forEach((i) => s.removeItem(i)); const rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); t.setPosition(rock.x + 50, rock.y);
     const made = s.findSteps(t, { spot }, 'ambushed'); equal(made.names.join(), 'knap,lieInWait', 'steps'); t.weapon = 'knife'; equal(s.findSteps(t, { spot }, 'ambushed').names.join(), 'lieInWait', 'steps when armed');
   },
   'an ambush is sprung on whoever comes close, and not before'() {
-    const t = rival('Sable'), spot = s.ambushSpot(t); t.body.reset(spot.x, spot.y); t.setPosition(spot.x, spot.y); Object.assign(t, { weapon: 'axe', restUntil: 0, concealed: true }); p.setPosition(spot.x + 240, spot.y);
+    const t = rival('Sable'); t.setPosition(CENTER, CENTER); const spot = s.ambushSpot(t); t.body.reset(spot.x, spot.y); t.setPosition(spot.x, spot.y); Object.assign(t, { weapon: 'axe', restUntil: 0, concealed: true }); p.setPosition(spot.x + 240, spot.y);
     const plan = { kind: 'ambush', steps: ['lieInWait'], spot, worth: 1, until: Infinity }; t.plan = plan; equal(s.lieInWait(t, plan, { near: p, nd: 240 }), 1, 'too far'); equal(t.mode, 'hide', 'still waiting');
     p.setPosition(spot.x + 80, spot.y); p.hp = 20; s.remember(t, p); equal(s.lieInWait(t, plan, { near: p, nd: 80 }), 'done', 'sprung'); equal(t.target, p, 'their target');
   },
@@ -51,7 +51,7 @@ const CHECKS = {
   },
   'a band sets out bait beside its ambush'() {
     const band = Object.values(s.packs).find((x) => !x.vanguard && s.membersOf(x.name).length > 1), [lead, mate] = s.membersOf(band.name); [lead, mate].forEach((t) => { t.weapon = 'knife'; });
-    const spot = s.ambushSpot(lead); lead.setPosition(spot.x, spot.y); lead.plan = { steps: ['lieInWait'], spot }; const bait = s.membersOf(band.name).slice(1).find((t) => s.isBait(t)); ok(bait, 'someone is bait'); s.partInTrap(bait, {}).act(); equal(bait.mode, 'wander', 'in the open');
+    lead.setPosition(CENTER, CENTER); const spot = s.ambushSpot(lead); lead.setPosition(spot.x, spot.y); lead.plan = { steps: ['lieInWait'], spot }; const bait = s.membersOf(band.name).slice(1).find((t) => s.isBait(t)); ok(bait, 'someone is bait'); s.partInTrap(bait, {}).act(); equal(bait.mode, 'wander', 'in the open');
   },
   'two loners who trust each other team up, and it survives a retry'() {
     const [a, b] = s.contenders.filter((t) => !t.isPlayer && !t.info.pack && !s.packOf(t) && t.nature.loyal >= 0.5); ok(a && b, 'two loners'); ok(s.couldTrust(a, b), 'they could'); s.damage(a, 20, b, 0); ok(!s.couldTrust(a, b), 'not after a blow'); a.mind.wrongs = {}; a.aggro = null;

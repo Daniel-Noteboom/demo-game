@@ -5,7 +5,7 @@
 // How much each thing counts. Found by self-play: see test/tune.mjs before changing any by hand.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, hunt: 1, hunch: 0.85,
-  spare: 0.6, look: 0.5, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  spare: 0.95, look: 1.05, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
@@ -74,10 +74,9 @@ const OPTIONS = {
     return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
   },
   // smoke or noise
-  look(s, t, c) {
-    if (!c.hunter || c.resting || !c.leads) return null;
-    const d = s.disturbanceFor(t);
-    return d && { score: 1, act: () => s.investigate(t, d) };
+  look: (s, t, c) => c.hunter && !c.resting && c.leads && s.disturbances.length > 0 && {
+    score: 1,
+    act() { const d = s.disturbanceFor(t); return d ? s.investigate(t, d) : false; }, // asking claims it, so only once they've decided to go
   },
   // a quiet moment: make something of it
   cache: (s, t, c) => c.quiet && !c.vanguard && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
@@ -110,7 +109,7 @@ const ChoiceMixin = {
 
   // Food or water left, as how badly they need more: nothing above 70, urgent at 45, desperate at 0.
   needFor(left) { return left >= 70 ? 0 : left > 45 ? 0.5 * (70 - left) / 25 : 1 + (45 - left) / 45; },
-  riskAt(t, at) { return this.dangersNear(t, at) * t.weights.danger * (1.3 - 0.8 * t.nature.bold); },
+  riskAt(t, at) { return Math.min(0.6, this.dangersNear(t, at) * t.weights.danger * (1.3 - 0.8 * t.nature.bold)); },
   // The highest scoring of a list, as { one, score }, or null if nothing scores above zero.
   bestOf(list, score) {
     let best = null;

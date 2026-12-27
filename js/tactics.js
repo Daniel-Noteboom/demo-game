@@ -34,7 +34,7 @@ const TacticMixin = {
   // t's part in the trap: { score, act }, or null if there isn't one
   partInTrap(t, c) {
     const leader = this.trapOf(t);
-    if (!leader || leader === t || !this.rank(t) || (c.near && c.near.target === t)) return null;
+    if (!leader || leader === t || !this.rank(t) || Math.min(t.thirst, t.hunger) < 30 || (c.near && c.near.target === t)) return null;
     if (c.near && c.nd < CFG.AMBUSH_REACH) return this.wantsFight(t, c.near) ? { score: 1, act: () => this.startFight(t, c.near) } : null;
     const { spot } = leader.plan;
     if (this.isBait(t)) return { score: 1, act: () => this.setMode(t, 'wander', null, this.nearestPondPoint(spot)) };
