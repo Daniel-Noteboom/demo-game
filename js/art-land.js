@@ -152,6 +152,10 @@ function generateLandArt(scene) {
     ctx.fillStyle = 'rgba(38,26,14,0.75)';
     [[8, 3.5], [22, 10.5]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x + 1.5, y, 3.6, 2.3, 0, 0, Math.PI * 2); ctx.fill(); circle(ctx, x - 3.6, y, 1.8); ctx.fill(); });
   });
+  canvasTex(scene, 'mist', 512, 384, (ctx) => { // a clearing around whoever is in it. Drawn at a quarter of its size in the world.
+    ctx.fillStyle = radial(ctx, 256, 192, 0, (CFG.MIST_SEE * 1.3) / 4, [[0, 'rgba(198,206,208,0)'], [0.45, 'rgba(198,206,208,0.12)'], [1, 'rgba(198,206,208,1)']]);
+    ctx.fillRect(0, 0, 512, 384);
+  });
   canvasTex(scene, 'rain', 128, 128, (ctx) => {
     const rnd = new Phaser.Math.RandomDataGenerator(['rain']);
     ctx.strokeStyle = 'rgba(205,220,235,0.55)'; ctx.lineWidth = 1;

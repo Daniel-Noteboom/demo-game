@@ -13,7 +13,7 @@ class HudScene extends Phaser.Scene {
     this.nightShade = this.add.rectangle(0, 0, W, H, 0x0a1238, 0).setOrigin(0);
     this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setVisible(false);
     this.lamp = this.make.image({ key: 'lamp', add: false });
-    this.mist = this.add.renderTexture(0, 0, W, H).setOrigin(0).setVisible(false);
+    this.mist = this.add.image(0, 0, 'mist').setVisible(false);
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x1c2a3a, 0).setOrigin(0);
     this.rain = this.add.tileSprite(0, 0, W, H, 'rain').setOrigin(0).setVisible(false);
     this.add.image(0, 0, 'vignette').setOrigin(0);
@@ -191,11 +191,7 @@ class HudScene extends Phaser.Scene {
   // Mist closes in around you. Rain falls in front of everything.
   drawWeather(a) {
     const mist = a.weather('mist'), rain = a.weather('rain'), cam = a.cameras.main, view = cam.worldView, { player: p } = a;
-    this.mist.setVisible(mist > 0);
-    if (mist) {
-      this.mist.clear().fill(0xc6ced0, 0.9 * mist);
-      this.mist.erase(this.lamp.setScale((CFG.MIST_SEE * 2.6 * cam.zoom) / this.lamp.width), (p.x - view.x) * cam.zoom, (p.y - view.y) * cam.zoom);
-    }
+    this.mist.setVisible(mist > 0).setAlpha(0.9 * mist).setScale(4 * cam.zoom).setPosition((p.x - view.x) * cam.zoom, (p.y - view.y) * cam.zoom);
     this.rainShade.setFillStyle(0x1c2a3a, 0.2 * rain);
     this.rain.setVisible(rain > 0).setAlpha(rain * 0.8);
     this.rain.tilePositionY = -this.time.now * 0.7;
