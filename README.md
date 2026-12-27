@@ -46,7 +46,7 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Climbing | Takes a moment of standing still. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
-| Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill lay them by their hiding places |
+| Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
 
@@ -58,7 +58,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 - **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
-- **Dawn:** each bush regrows one handful, and rabbits return.
+- **Dawn:** each bush regrows one handful, rabbits and a few herbs return, and grass that wasn't stripped bare thickens again.
 
 ## Pack and crafting
 
@@ -158,9 +158,10 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Your partner:** from your district, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
-- **Camps:** rivals carry up to four supplies. Late in the day they build a shelter, some light a fire whose smoke you can follow, and they sleep, taking turns if there's company. A sleeper hears footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
+- **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
+- **Camps:** hiders build a shelter from about a third of the way into the day, rest there, and keep it for as long as they live; loners build one for the night. Some light a fire whose smoke you can follow. After dusk they sleep, taking turns if there's company, and the stealthiest rob other sleepers. A sleeper hears footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
-- **Hiders:** go to ground and only come out for food and water. One without a weapon finds a rock and makes a stone knife.
+- **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
 ## What you can tell
 
@@ -195,7 +196,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
-- `js/camps.js`: what rivals carry, their camps, sleep, and robbing them
+- `js/camps.js`: what rivals carry, their shelters and fires, sleep, and robbing them
+- `js/chores.js`: what rivals gather, make, trap and steal
 - `js/story.js`, `js/interview.js`: what you did, remembered, and the interview at the end
 - `js/run.js`: the saved run and past victories, in the browser's storage
 - `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
@@ -204,7 +206,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map
-- `js/pack.js`: what the player carries
+- `js/pack.js`: the slots everyone carries things in
 - `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract
 - `js/biomes.js`: the five biomes, landmarks and gathering
 - `js/art-land.js`: art for the biomes and items

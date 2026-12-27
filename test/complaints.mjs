@@ -292,8 +292,8 @@ async function playGames() {
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
-  expect('"other players aren\'t using all the mechanics": rivals outside the Vanguard with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
-  expect('...and different things they make or do in two days, of 12', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 12);
+  expect('"other players aren\'t using all the mechanics": rivals outside the Career pack with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
+  expect('...and different things they make or do in two days, of 14', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 14);
   expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 5, 10);
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
