@@ -51,12 +51,15 @@ const AbilityMixin = {
   },
   // Halfway up is halfway safe. The climb under way, for you or a rival: { tree, time, seconds }, or null.
   climbOf(t) { return t.isPlayer ? t.action && t.action.tree && t.action : t.climbing; },
+  // The tree they're in or on the way up, and how far: 0 on the ground, 1 in the branches.
+  treeOf(t) { const climb = this.climbOf(t); return t.up || (climb ? climb.tree : null); },
+  heightUp(t) { const climb = this.climbOf(t); return t.up ? 1 : climb ? clamp(climb.time / climb.seconds, 0, 1) : 0; },
   // A blow from below lands, or they get their legs up in time. The higher they are, the likelier. True if they got away.
   pullsUp(t) {
     const climb = this.climbOf(t);
     if (!climb) return false;
     const [low, high] = CFG.CLIMB_ESCAPE;
-    if (this.rnd.frac() >= low + (high - low) * clamp(climb.time / climb.seconds, 0, 1)) return false;
+    if (this.rnd.frac() >= low + (high - low) * this.heightUp(t)) return false;
     t.action = null;
     this.climb(t, climb.tree);
     if (t.isPlayer) this.log('You pull your legs up just in time.');

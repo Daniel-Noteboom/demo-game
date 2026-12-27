@@ -261,11 +261,11 @@ class View3D extends View {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
     const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
-    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t));
-    const show = [p, ...inTheOpen(people), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
+    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && this.perches.has(t) && this.shows(t));
+    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
-      const spot = new THREE.Vector3(o.x / UNIT, (o.up ? PERCH : 0) + 0.8, o.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
+      const at = this.perchOf(o), spot = new THREE.Vector3(at.x / UNIT, at.height * PERCH + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
       spot.project(camera);
       uniforms.cuts.value[i].set(((spot.x + 1) / 2) * size.x, ((spot.y + 1) / 2) * size.y, (reach * camera.projectionMatrix.elements[5] * size.y) / 2 / away, (spot.z + 1) / 2);
     });
@@ -358,6 +358,8 @@ class View3D extends View {
   }
   drawPerson({ figure: root, label }, t, dt) {
     const { arena, floor, signs } = this, now = arena.time.now, figure = root.userData.figure, unseen = arena.isUnseen(t), speed = t.body.velocity.length();
+    this.moveOnTree(t, dt);
+    const perch = this.perchOf(t);
     figure.shown += ((unseen ? 0 : 1) - figure.shown) * 0.15;
     root.visible = this.isNear(t) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
@@ -368,13 +370,13 @@ class View3D extends View {
       this.drawStamina(t);
     } else {
       if (t.windupUntil) this.drawWindup(t, t.move ? 0xffa02e : 0xff5a4f);
-      const at = this.toScreen(t, (t.up ? PERCH : 0) + 1.75);
+      const at = this.toScreen(perch, perch.height * PERCH + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
       recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     }
     if (!root.visible) return;
     figure.pose({
-      x: t.x, y: t.y, rotation: t.rotation, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
+      ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: (arena.blowOf(t).arc || 0) < 0.5,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
@@ -383,6 +385,7 @@ class View3D extends View {
     });
 
     if (unseen) return;
+    if (perch.climbing && Math.random() < dt * 9) this.motes.burst('leaf', perch, 1, 1.9, 0.6);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
       figure.dustAt = now + 280;
       if (arena.inPond(t.x, t.y, 1.05)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
