@@ -23,7 +23,7 @@ const NightMixin = {
   },
   // What sleeping from now until dawn would do to you. Half a night costs half as much, and heals half as much.
   nightOutcome() {
-    const p = this.player, left = this.nightLeft(), part = left < 1 ? ' for what is left of the night' : '';
+    const p = this.player, left = this.nightLeft(), part = left < 0.95 ? ' for what is left of the night' : '';
     if (this.hazardAt(p)) return { sheltered: false, fatal: true, cause: HAZARDS[this.hazardAt(p).kind].cause, text: `Night falls with you still in the ${this.hazardAt(p).kind}.` };
     if (p.sheltered) return { sheltered: true, heal: CFG.NIGHT_SHELTER_HEAL * left, text: `You can sleep in your shelter${part}. +${Math.round(CFG.NIGHT_SHELTER_HEAL * left)} health.` };
     const warm = this.isWarm(p), bleeding = this.isBleeding(p);
@@ -90,8 +90,9 @@ const NightMixin = {
   // ----- what lights the dark (drawn by HudScene) -----
   // Every light on screen: { x, y, r } in world px.
   lightSources() {
-    const p = this.player, fires = [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean);
+    const p = this.player;
     const torches = this.aliveTributes().filter((t) => !t.isPlayer && this.packOf(t) && t.info.pack && t.mode !== 'camp');
-    return [{ x: p.x, y: p.y, r: CFG.NIGHT_SEE }, ...fires.map(({ x, y }) => ({ x, y, r: CFG.FIRE_LIGHT })), ...torches.map(({ x, y }) => ({ x, y, r: CFG.TORCH_LIGHT }))];
+    return [{ x: p.x, y: p.y, r: CFG.NIGHT_SEE }, ...this.fires().map(({ x, y }) => ({ x, y, r: CFG.FIRE_LIGHT })), ...torches.map(({ x, y }) => ({ x, y, r: CFG.TORCH_LIGHT }))];
   },
+  isLit(t) { return !this.isNight() || this.lightSources().some((l) => dist(l, t) < l.r); },
 };

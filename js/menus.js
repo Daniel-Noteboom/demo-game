@@ -531,9 +531,9 @@ class DayEndScene extends Phaser.Scene {
     this.tweens.add({ targets: stars, alpha: 1, duration: 1400 });
     this.tweens.add({ targets: stars, alpha: 0.7, duration: 1800, yoyo: true, repeat: -1, delay: 1400 });
 
-    const me = fallen.find((f) => f.isPlayer);
+    const { cause = '' } = fallen.find((f) => f.isPlayer) || {};
     const titles = {
-      dead: ['You have fallen', `You were ${me ? me.cause : 'killed'} on day ${day}.`],
+      dead: ['You have fallen', `You ${/^(killed|mauled|choked)/.test(cause) ? 'were ' : ''}${cause}${cause.endsWith('night') ? '' : ` on day ${day}`}.`],
       victory: ['Last one standing', `You survived ${day} day${day > 1 ? 's' : ''}. You are the victor.`],
       nightfall: [`Night ${day}`, `${remaining} tributes remain.`],
     };
@@ -571,8 +571,8 @@ class DayEndScene extends Phaser.Scene {
       const back = (go) => () => { const g = this.scene.get('game'); this.scene.stop(); g[go](); };
       if (trouble) button(this, cx, by, 'Stay awake', back('stayAwake'), { width: 280, primary: true });
       else {
-        button(this, cx - 150, by, 'Sleep until dawn', back('nextDay'), { width: 270, primary: true });
-        button(this, cx + 150, by, 'Stay awake', back('stayAwake'), { width: 270 });
+        button(this, cx - 150, by, 'Sleep until dawn', back('nextDay'), { width: 270, primary: !night.fatal });
+        button(this, cx + 150, by, 'Stay awake', back('stayAwake'), { width: 270, primary: night.fatal });
       }
     } else if (reason === 'dead') {
       button(this, cx - 160, by, `Retry Day ${day}`, () => { stopGame(); this.scene.start('game', { seed, snapshot }); }, { width: 220, primary: true });
