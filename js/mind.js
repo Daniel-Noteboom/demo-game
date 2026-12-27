@@ -84,9 +84,9 @@ const MindMixin = {
   // ----- weighing someone up -----
   // Everyone on o's side whom t can see or saw moments ago, o included.
   sideOf(t, o) {
-    return this.contenders.filter((x) => x === o || (x.alive && x !== t && this.packmates(x, o) && t.mind.people[x.index] && this.clock() - t.mind.people[x.index].at < 5 && dist(x, o) < 260));
+    return this.contenders.filter((x) => x === o || (x.alive && !x.down && x !== t && this.packmates(x, o) && t.mind.people[x.index] && this.clock() - t.mind.people[x.index].at < 5 && dist(x, o) < 260));
   },
-  mySide(t) { return this.aliveContenders().filter((o) => o === t || (this.packmates(o, t) && dist(o, t) < 260)); },
+  mySide(t) { return this.aliveContenders().filter((o) => o === t || (!o.down && this.packmates(o, t) && dist(o, t) < 260)); },
   outmatched(t, foe) {
     const worth = (health, rank) => health * (1 + rank * 0.35);
     const mine = this.mySide(t).reduce((sum, o) => sum + worth(o.hp, this.rank(o)), 0);
