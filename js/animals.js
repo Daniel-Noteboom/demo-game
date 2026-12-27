@@ -60,7 +60,7 @@ const AnimalMixin = {
 
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
-    if (this.wallBetween(a, t)) return false;
+    if (t.up || this.wallBetween(a, t)) return false;
     let r = range;
     if (t.concealed) r *= 0.3;
     else if (t.hidden || t.sneaking) r *= 0.6;
@@ -72,7 +72,7 @@ const AnimalMixin = {
     const now = this.time.now;
     const def = a.def;
     const dusk = this.isDusk();
-    if (a.aggro && (!a.aggro.alive || now > a.aggroUntil)) a.aggro = null;
+    if (a.aggro && (!a.aggro.alive || a.aggro.up || now > a.aggroUntil)) a.aggro = null;
     const exit = this.escapeFrom(a);
     if (exit) return this.setMode(a, 'evacuate', null, exit);
 
@@ -87,7 +87,7 @@ const AnimalMixin = {
       const pack = this.wolfPacks[a.pack];
       if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
-      if (pack && pack.target && pack.target.alive && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
+      if (pack && pack.target && pack.target.alive && !pack.target.up && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
       const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
       if (prey) {
         if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
@@ -130,7 +130,7 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < (a.kind === 'boar' ? 30 : 26) && now - a.lastAttack > def.cooldown && !this.isStaggered(a)) {
+      if (d < (a.kind === 'boar' ? 30 : 26) && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !a.target.up) {
         a.lastAttack = now;
         a.attackingUntil = now + 260;
         a.anims.play(`an_${a.kind}_attack`);

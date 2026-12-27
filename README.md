@@ -27,8 +27,25 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold F | Stand still and bind a bleeding wound |
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
+| Q | Climb a tree, if you trained for it |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
+
+## Training
+
+Before each Games you share nine points between strength, speed and stealth (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, listed in `AI_ROSTER`, but you only hear their scores.
+
+| Ability | Effect |
+| --- | --- |
+| Strength | 10% more or less melee damage per point |
+| Speed | 3.5% faster, and a 12% longer run, per point |
+| Stealth | Spotted from 10% less far per point |
+| Climbing | Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't fight, eat or drink |
+| Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill lay them by their hiding places |
+| Healing | Heal faster, bind in half the time, and medicine heals double |
+| Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
+
+Careers go for high scorers first and look farther for them. A score of 9 or more also earns a sponsor's gift each dawn.
 
 ## Survival
 
@@ -161,6 +178,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
+- `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
+- `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: what the player carries

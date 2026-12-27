@@ -1,0 +1,105 @@
+// Training, before the Games: share out points, pick one skill, decide what to show the judges, then see everyone's scores.
+// Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
+const TRAINED_STATS = [
+  ['strength', 'Strength', 'Harder blows with anything you swing'],
+  ['speed', 'Speed', 'Faster on your feet, for longer'],
+  ['stealth', 'Stealth', 'Spotted from less far'],
+];
+
+class TrainingScene extends Phaser.Scene {
+  constructor() { super('training'); }
+  create() {
+    const cx = CFG.WIDTH / 2, me = PLAYER_INFO;
+    me.talent = me.talent || 'climbing';
+    this.add.image(0, 0, 'menuBg').setOrigin(0);
+    panel(this, 60, 30, CFG.WIDTH - 120, CFG.HEIGHT - 60, { alpha: 0.92 });
+    this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
+    this.page = [];
+    this.showChoices();
+    this.input.keyboard.on('keydown-ENTER', () => (this.scores ? this.enter() : this.showScores()));
+    this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+  }
+  put(...objects) { this.page.push(...objects); return objects[0]; }
+  text(x, y, words, style) { return this.put(this.add.text(x, y, words, style)); }
+
+  // A box you can pick. draw() repaints it whenever a choice changes.
+  option(x, y, w, h, picked, pick) {
+    const g = this.put(this.add.graphics());
+    const draw = () => {
+      const on = picked();
+      g.clear().fillStyle(on ? 0x4a3812 : 0x1b2119, 0.95).fillRoundedRect(x, y, w, h, 10);
+      g.lineStyle(on ? 2.5 : 1.5, on ? 0xffd166 : 0xc9a54a, on ? 1 : 0.45).strokeRoundedRect(x, y, w, h, 10);
+    };
+    this.put(this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true })).on('pointerdown', () => { initAudio(); SFX.click(); pick(); this.refresh(); });
+    this.painters.push(draw);
+  }
+  refresh() { this.painters.forEach((draw) => draw()); }
+  pointsLeft() { return CFG.TRAINING_POINTS - Object.values(PLAYER_INFO.stats).reduce((a, b) => a + b); }
+
+  showChoices() {
+    const me = PLAYER_INFO;
+    this.painters = [];
+    const left = this.text(110, 104, '', textStyle(16, false, UI.gold));
+    this.painters.push(() => { const n = this.pointsLeft(); left.setText(n ? `Your body: ${n} point${n > 1 ? 's' : ''} left to spend` : 'Your body: every point spent'); });
+    TRAINED_STATS.forEach(([stat, label, about], i) => {
+      const y = 152 + i * 52, pips = this.put(this.add.graphics());
+      const change = (by) => {
+        const next = me.stats[stat] + by;
+        if (next < 1 || next > 5 || (by > 0 && !this.pointsLeft())) return;
+        me.stats[stat] = next;
+        this.refresh();
+      };
+      this.text(110, y - 12, label, textStyle(18, false, UI.cream)).setOrigin(0, 0.5);
+      this.text(110, y + 11, about, textStyle(13, false, UI.muted)).setOrigin(0, 0.5);
+      this.put(button(this, 420, y, '−', () => change(-1), { width: 36, height: 34, size: 20 }), button(this, 610, y, '+', () => change(1), { width: 36, height: 34, size: 20 }));
+      this.painters.push(() => { pips.clear(); for (let n = 0; n < 5; n++) pips.fillStyle(n < me.stats[stat] ? 0xffd166 : 0x3a3f33, 1).fillRoundedRect(450 + n * 28, y - 9, 22, 18, 4); });
+    });
+    this.put(this.add.image(755, 192, `${me.key}_portrait`));
+    this.text(755, 250, 'Region 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
+
+    this.text(110, 296, 'One skill you bring with you', textStyle(16, false, UI.gold));
+    Object.entries(TALENTS).forEach(([id, { label, icon, about }], i) => {
+      const x = 110 + i * 188;
+      this.option(x, 324, 176, 116, () => me.talent === id, () => { me.talent = id; });
+      const art = this.put(this.add.image(x + 24, 344, icon));
+      art.setScale(26 / Math.max(art.width, art.height));
+      this.text(x + 46, 344, label, textStyle(17, false, UI.cream)).setOrigin(0, 0.5);
+      this.text(x + 12, 364, about, { ...textStyle(12, false, UI.muted), lineSpacing: 2, wordWrap: { width: 154 } });
+    });
+
+    this.text(110, 452, 'What the judges see, and everyone hears', textStyle(16, false, UI.gold));
+    SESSIONS.forEach(({ label, score, about }, i) => {
+      const x = 110 + i * 251;
+      this.option(x, 480, 238, 58, () => me.score === score, () => { me.score = score; });
+      this.text(x + 12, 495, `${label} (score ${score})`, textStyle(15, false, UI.cream)).setOrigin(0, 0.5);
+      this.text(x + 12, 518, about, textStyle(12, false, UI.muted)).setOrigin(0, 0.5).setWordWrapWidth(220);
+    });
+    this.put(button(this, CFG.WIDTH / 2, 574, 'Hear the scores', () => this.showScores(), { width: 260, height: 44, size: 19, primary: true }));
+    this.refresh();
+  }
+
+  showScores() {
+    this.scores = true;
+    this.page.forEach((o) => o.destroy());
+    this.page = [];
+    this.title.setText('The scores are in');
+    this.text(CFG.WIDTH / 2, 98, 'Out of 12. It is all anyone will tell you about them.', textStyle(15, true, UI.muted)).setOrigin(0.5);
+    ALL_TRIBUTES.toSorted((a, b) => a.region - b.region).forEach((info, i) => {
+      const x = 130 + (i % 8) * 100, y = 160 + Math.floor(i / 8) * 128, mine = info === PLAYER_INFO;
+      const face = this.put(this.add.image(x - 14, y, `${info.key}_portrait`).setScale(0.52));
+      const name = this.text(x, y + 30, `${info.name}\nRegion ${info.region}`, { ...textStyle(12, true, mine ? UI.gold : UI.cream), lineSpacing: 1 }).setOrigin(0.5, 0);
+      const score = this.text(x + 16, y, String(info.score), { fontFamily: UI.font, fontSize: '26px', color: info.score >= 8 ? '#ff8a6b' : mine ? UI.gold : UI.cream }).setOrigin(0, 0.5);
+      this.tweens.add({ targets: [face, name, score], alpha: { from: 0, to: 1 }, duration: 260, delay: 60 * i });
+    });
+    this.put(button(this, CFG.WIDTH / 2, 560, 'Enter the Arena', () => this.enter(), { width: 260, height: 48, size: 20, primary: true }));
+  }
+
+  enter() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.cameras.main.fadeOut(350, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: String(Date.now()) }));
+  }
+  init() { this.scores = this.leaving = false; }
+}

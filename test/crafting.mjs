@@ -68,7 +68,7 @@ const CHECKS = {
   'smoke draws one party; a fire put out early or in the cave draws nobody'() {
     const parties = () => s.disturbances.filter((d) => d.party.length).length;
     away(); const sable = rival('Sable'), thorne = rival('Thorne');
-    const watch = () => { [sable, thorne].forEach((t, i) => { place(t, i ? 500 : -500, 0); Object.assign(t, { weapon: 'bow', arrows: 9, restUntil: 0, hunger: 100, thirst: 100, hp: 100 }); }); };
+    const watch = () => { [sable, thorne].forEach((t, i) => { place(t, i ? 500 : -500, 0); Object.assign(t, { weapon: 'bow', arrows: 9, restUntil: 0, hunger: 100, thirst: 100, hp: 100, notice: {}, lastSeen: {}, aggro: null }); }); };
     watch(); s.lightFire(s.ahead()); run(4); s.stampOutFire(); run(3); equal(s.disturbances.length, 0, 'disturbances after 4 seconds');
     watch(); s.lightFire(s.ahead()); run(5.5); watch(); run(1); equal(parties(), 1, 'parties after smoke'); equal([sable, thorne].filter((t) => t.mode === 'investigate').length, 1, 'rivals coming');
     s.disturbances = []; p.body.reset(s.cave.x, s.cave.y); s.lightFire({ x: s.cave.x, y: s.cave.y }); run(8); equal(s.disturbances.length, 0, 'disturbances from the cave');
