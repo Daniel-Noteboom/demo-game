@@ -48,7 +48,7 @@ const AnimalMixin = {
       idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0,
     });
     if (pack !== null && kind === 'wolf') {
-      this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0 };
+      this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0, scaredUntil: 0 };
       this.wolfPacks[pack].members.push(a);
     }
     this.animals.push(a);
@@ -81,7 +81,7 @@ const AnimalMixin = {
       if (close) { a.aggro = close; a.aggroUntil = now + 4000; a.calmUntil = now + 14000; return this.setMode(a, 'charge', close); }
     } else if (a.kind === 'wolf') {
       const pack = this.wolfPacks[a.pack];
-      if (a.hp < 15) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
+      if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
       if (pack && pack.target && pack.target.alive && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
       const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight)), a);
@@ -179,6 +179,12 @@ const AnimalMixin = {
     a.anims.stop();
     this.puffFx.explode(10, a.x, a.y);
     this.tweens.add({ targets: [a, a.shadow], alpha: 0, duration: 600, onComplete: () => { a.setVisible(false); a.shadow.setVisible(false); } });
+    const pack = a.kind === 'wolf' && this.wolfPacks[a.pack];
+    if (pack) { // killing one drives the others off
+      const now = this.time.now;
+      Object.assign(pack, { target: null, scaredUntil: now + 7000, restUntil: now + 30000 });
+      pack.members.forEach((m) => { m.aggro = null; });
+    }
     for (let i = 0; i < a.def.meat; i++) this.addItem('meat', a.x + this.rnd.between(-10, 10), a.y + this.rnd.between(-10, 10));
     if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}.`);
   },

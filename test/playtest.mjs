@@ -1,5 +1,5 @@
 // Headless pacing check: scripted players play whole days, much faster than real time.
-//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,brawler,ghost] [--json]
+//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,brawler,tactician,ghost] [--json]
 // Needs Playwright with Chromium. Add a bot to BOTS to try a new play style.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
 const SEEDS = Number(arg('seeds', 6)), DAYS = Number(arg('days', 1));
-const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,brawler').split(',');
+const BOT_NAMES = arg('bots', 'idle,camper,bank,hider,brawler,tactician').split(',');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
 const server = http.createServer(async (req, res) => {
@@ -30,7 +30,7 @@ function play({ botName, days }) {
   const k = s.keys;
   const move = (to, stop = 12) => {
     const dx = to ? to.x - p.x : 0, dy = to ? to.y - p.y : 0, far = Math.hypot(dx, dy) > stop;
-    k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
+    k.A.isDown = far && dx < -3; k.D.isDown = far && dx > 3; k.W.isDown = far && dy < -3; k.S.isDown = far && dy > 3;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
   };
   const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed);
@@ -48,12 +48,12 @@ function play({ botName, days }) {
   const needs = () => {
     k.E.isDown = false;
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
-      p.drinking = true; const w = s.nearestPondPoint(p); move(w); k.E.isDown = s.inPond(p.x, p.y, 1.35); if (k.E.isDown) move(null); return true;
+      p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.inPond(p.x, p.y, 1.35); if (k.E.isDown) move(null); return true;
     }
     p.drinking = false;
     if (p.hunger < 50) {
-      const b = s.nearest(s.bushes.filter((x) => x.berries > 0), p);
-      if (b) { move(b); if (dist(p, b) < 30) s.eatBush(p, b); return true; }
+      const b = s.nearest([...s.bushes.filter((x) => x.berries > 0), ...s.items.filter((i) => i.kind === 'food' || i.kind === 'meat')], p);
+      if (b) { move(b); if (dist(p, b) < 30) (b.kind ? s.pickUp(p, b) : s.eatBush(p, b)); return true; }
     }
     return false;
   };
@@ -108,6 +108,33 @@ function play({ botName, days }) {
       if (needs()) return;
       const t = s.nearest(rivals(), p); if (!t) return move({ x: CENTER, y: CENTER });
       move(t, s.stats(p).ranged ? 200 : s.stats(p).range - 12); strike(t);
+    },
+    // plays the way the guide teaches: ambush loners, step out of wind-ups, stay clear of groups, sleep in a shelter
+    tactician() {
+      const foes = rivals(), range = s.stats(p).range;
+      k.SHIFT.isDown = false;
+      // a human-like 220 ms to react to a wind-up
+      const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.stats(t).windup + 220);
+      if (blow && !s.stats(blow).ranged) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
+      const beast = p.weapon && s.nearest(s.aliveAnimals().filter((a) => a.aggro === p || a.target === p), p, 90);
+      if (beast) { move(beast, range - 12); return strike(beast); }
+      const crowd = foes.filter((t) => dist(t, p) < 330).length;
+      if (crowd > 1 || p.hp < 50) return BOTS.hider();
+      const alone = foes.filter((t) => !foes.some((o) => o !== t && dist(o, t) < 260));
+      const close = s.nearest(alone, p, 160);
+      if (!close && needs()) return;
+      const far = (i) => Math.hypot(i.x - CENTER, i.y - CENTER) > 330;
+      if (!p.weapon && !close) {
+        const w = s.nearest(s.items.filter((i) => WEAPONS[i.kind] && i.kind !== 'bow' && far(i)), p);
+        if (w) { k.E.isDown = false; move(w); if (dist(p, w) < 34) s.pickUp(p, w); return; }
+      }
+      const t = close || (p.hp > 75 && s.shelter && !s.isDusk() && s.nearest(alone, p));
+      if (!t || !p.weapon) return BOTS.hider();
+      k.E.isDown = false;
+      const d = dist(p, t), ready = s.time.now - p.lastAttack > s.cooldown(p) - 150;
+      k.SHIFT.isDown = d < 220 && d > range && !(t.notice[p.index] >= 1);
+      if (d < range + 50 && !ready) return move({ x: p.x * 2 - t.x, y: p.y * 2 - t.y }, 0); // back off between swings
+      move(t, range - 12); strike(t);
     },
   };
   const out = []; let t = game.loop.now || performance.now();

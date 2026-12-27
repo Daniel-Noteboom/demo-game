@@ -26,8 +26,9 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ## Survival
 
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleep in it at nightfall for +30 health; sleeping in the open costs 20.
-- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in packs of three and see farther at dusk.
-- **Dawn:** berry bushes refill, rabbits return, and a few supplies are dropped around the arena.
+- **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
+- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
+- **Dawn:** each bush regrows one handful, rabbits return, and a few supplies are dropped around the arena.
 
 ## Hiding
 
@@ -47,11 +48,17 @@ Ponds are for drinking from the bank: you can't attack in water, and standing in
 
 The Cornucopia holds one of each, and more are scattered around the arena. Press E on a weapon to swap; you drop the one you were holding. Weapon stats live in `WEAPONS` in `js/config.js`.
 
-Hunters rush the Cornucopia, then patrol water and supplies; hiders go to ground and only come out for food and water.
+Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
+
+## Rivals
+
+- **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. An arrow at the edge of the screen shows which way they are when they're near. Kill one and the rest fall back for a while.
+- **Lone hunters:** the best fighters, and slightly faster than the rest. They arm themselves away from the Cornucopia, then patrol water and supplies.
+- **Hiders:** go to ground and only come out for food and water.
 
 ## Playtests
 
-`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, brawler) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, brawler, tactician) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 ## Debug URL options
 
