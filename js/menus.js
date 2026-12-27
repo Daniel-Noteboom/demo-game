@@ -54,12 +54,14 @@ const HOWTO_PAGES = [
       add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
-      add(...keyCap(s, 300, 348, 'Shift', { w: 54 }));
-      add(s.add.text(340, 348, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 400, 'B'));
-      add(s.add.text(340, 400, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 452, 'Esc', { w: 54 }));
-      add(s.add.text(340, 452, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 336, 'Shift', { w: 54 }));
+      add(s.add.text(340, 336, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 384, 'B'));
+      add(s.add.text(340, 384, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 432, 'M'));
+      add(s.add.text(340, 432, 'Open or close the full map: you, your shelter, water and cover', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 480, 'Esc', { w: 54 }));
+      add(s.add.text(340, 480, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
@@ -175,7 +177,7 @@ const HOWTO_PAGES = [
       add(s.add.text(cx, 450, 'Far zones close first, then the near ones.\nThe centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
       add(s.add.text(470, 170, 'Fire and poison close the arena, day by day.', textStyle(18, false, UI.gold)));
       add(s.add.text(470, 210, [
-        'The next zone is named at the top of the screen.',
+        'The next zone is named on screen and on the map.',
         'It smokes for a while, then the danger sweeps',
         'in from the edge. It never opens again.',
         '',
