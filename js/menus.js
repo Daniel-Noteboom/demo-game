@@ -212,10 +212,30 @@ const HOWTO_PAGES = [
         'Inside your shelter you are hard to spot,',
         'and you heal three times faster.',
         '',
-        'Be inside it at nightfall: +30 health.',
-        'Sleep in the open and the cold costs 20,',
-        'or 5 in a hide cloak. The cave is not cold.',
+        'Sleep in it for +30 health. In the open the',
+        'cold costs 20, or 5 in a hide cloak.',
+        'A cave or a fire keeps the cold off.',
       ].join('\n'), textStyle(15)));
+    },
+  },
+  {
+    title: 'The night',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'At nightfall the fallen appear in the sky. Then you choose.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['shelter', 0.62, 'Sleep until dawn', 'Only if nobody hunting is near. The better you are hidden, the closer they can pass.'],
+        ['ic_moon', 1.6, 'Or stay awake', 'A minute in the dark. You see little, and so do they. Press Z when you want to sleep.'],
+        ['ic_heart', 1.4, 'Mind the cold', 'Out in the open it wears you down. Shelter, a cave or a fire keeps it off.'],
+        ['ic_wood', 1.6, 'A fire is a risk', 'It warms you, and shows you to every hunter for miles.'],
+        ['ic_fist', 1.2, 'Others sleep', 'A good time to move, or to rob them. Half the Careers sleep too. The rest hunt with torches.'],
+      ];
+      rows.forEach(([key, scale, name, text], i) => {
+        const y = 188 + i * 60;
+        add(s.add.image(170, y, key).setScale(scale));
+        add(s.add.text(230, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(230, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 490, 'Stay up the whole night and you tire sooner the next day.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -392,7 +412,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const items = [
         ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
-        ['Each day ends at nightfall.', 'Sleep, then wake to a new day. Supplies are dropped at dawn.'],
+        ['Each day ends at nightfall.', 'Sleep, or see the night through. Supplies are dropped at dawn.'],
         ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
         ['If you fall, retry the day.', 'You restart at that day\'s dawn, so learn from it.'],
       ];
@@ -476,8 +496,8 @@ class PauseScene extends Phaser.Scene {
     panel(this, cx - 190, 120, 380, 400, { alpha: 0.94 });
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
-    const left = Math.max(0, CFG.DAY_SECONDS - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.aliveTributes ? arena.aliveTributes().length : '?'} tributes left  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to nightfall`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.aliveTributes ? arena.aliveTributes().length : '?'} tributes left  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
@@ -499,7 +519,7 @@ class DayEndScene extends Phaser.Scene {
   constructor() { super('dayEnd'); }
   init(data) { this.info = data; }
   create() {
-    const { reason, fallen, remaining, seed, day, night, snapshot } = this.info;
+    const { reason, fallen, remaining, seed, day, night, trouble, snapshot } = this.info;
     const cx = CFG.WIDTH / 2;
     const bg = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x050818, 0).setOrigin(0);
     bg.setInteractive();
@@ -522,7 +542,7 @@ class DayEndScene extends Phaser.Scene {
     const st = this.add.text(cx, 126, sub, { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5).setAlpha(0);
     const fade = [t, st];
     if (night) {
-      const nt = this.add.text(cx, 154, night.text, { fontFamily: UI.sans, fontSize: '16px', color: night.sheltered ? '#9fd68a' : '#e8a35a' }).setOrigin(0.5).setAlpha(0);
+      const nt = this.add.text(cx, 154, trouble || night.text, { fontFamily: UI.sans, fontSize: '16px', color: night.sheltered && !trouble ? '#9fd68a' : '#e8a35a' }).setOrigin(0.5).setAlpha(0);
       fade.push(nt);
     }
     this.tweens.add({ targets: fade, alpha: 1, duration: 900, delay: 300 });
@@ -548,7 +568,12 @@ class DayEndScene extends Phaser.Scene {
     const by = 500;
     const stopGame = () => this.scene.stop('game');
     if (reason === 'nightfall') {
-      button(this, cx, by, 'Sleep until dawn', () => { const g = this.scene.get('game'); this.scene.stop(); g.nextDay(); }, { width: 280, primary: true });
+      const back = (go) => () => { const g = this.scene.get('game'); this.scene.stop(); g[go](); };
+      if (trouble) button(this, cx, by, 'Stay awake', back('stayAwake'), { width: 280, primary: true });
+      else {
+        button(this, cx - 150, by, 'Sleep until dawn', back('nextDay'), { width: 270, primary: true });
+        button(this, cx + 150, by, 'Stay awake', back('stayAwake'), { width: 270 });
+      }
     } else if (reason === 'dead') {
       button(this, cx - 160, by, `Retry Day ${day}`, () => { stopGame(); this.scene.start('game', { seed, snapshot }); }, { width: 220, primary: true });
       button(this, cx + 160, by, 'New Games', () => { stopGame(); this.scene.start('training'); }, { width: 220 });

@@ -2,7 +2,7 @@
 
 A top-down survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io).
 
-Twenty-four tributes, two from each of twelve regions (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall; the fallen appear in the sky, and Retry Day restarts from that day's dawn.
+Twenty-four tributes, two from each of twelve regions (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
 ## Play
 
@@ -22,6 +22,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | G + 1-6 | Drop that slot |
 | C | Open crafting, then a number to make something |
 | B | Build a shelter (6 wood) |
+| Z | Sleep, once night has fallen |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold F | Stand still and bind a bleeding wound |
@@ -49,7 +50,8 @@ Careers go for high scorers first and look farther for them. A score of 9 or mor
 
 ## Survival
 
-- **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleep in it at nightfall for +30 health; sleeping in the open costs 20.
+- **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
+- **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
 - **Dawn:** each bush regrows one handful, rabbits return, and a few supplies are dropped around the arena.
@@ -182,6 +184,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
 - `js/camps.js`: what rivals carry, their camps, sleep, and robbing them
+- `js/night.js`: sleeping, staying up in the dark, the cold, and what lights the night
 - `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it

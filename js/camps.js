@@ -131,8 +131,7 @@ const CampMixin = {
   // A sleeper sees nothing, but hears anyone who comes close without sneaking.
   hears(t, o) { return dist(t, o) < CFG.SLEEP_HEARING && o.body.velocity.length() > CFG.QUIET_SPEED; },
   wake(t) {
-    const camp = this.campOf(t);
-    (camp ? camp.by : [t]).forEach((o) => { if (dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
+    this.tributes.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },
   drawSleep(t) {
     const breath = t.asleep ? 1 + 0.035 * Math.sin(this.time.now / 520) : 1;

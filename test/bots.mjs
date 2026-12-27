@@ -222,14 +222,23 @@ export function play({ botName, days }) {
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
-    while (!s.over) { k.SPACE.isDown = false; BOTS[botName](); t += DT; game.headlessStep(t, DT); }
-    const today = s.fallen.filter((f) => f.day === s.day);
-    out.push({ day: s.day, result: s.result, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveTributes().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
+    const { day } = s; let awake = false;
+    while (!s.over && s.day === day) {
+      k.SPACE.isDown = false;
+      if (s.isNight() && !s.sleepTrouble()) s.trySleep(); else BOTS[botName]();
+      if (s.day === day) { t += DT; game.headlessStep(t, DT); }
+      // sleep if it's safe; otherwise see the night through
+      if (s.result === 'nightfall' && s.sleepTrouble()) { for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } game.scene.stop('dayEnd'); s.stayAwake(); awake = true; }
+    }
+    const past = s.day !== day, result = past ? 'nightfall' : s.result, today = s.fallen.filter((f) => f.day === day);
+    out.push({ day, result, awake, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveTributes().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
       pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
-    if (s.result !== 'nightfall') break;
-    for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } // let the nightfall screen open
-    game.scene.stop('dayEnd'); s.nextDay();
+    if (result !== 'nightfall') break;
+    if (!past) {
+      for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } // let the nightfall screen open
+      game.scene.stop('dayEnd'); s.nextDay();
+    }
     for (let i = 0; i < 3; i++) { t += DT; game.headlessStep(t, DT); }
   }
   return { days: out, hits, hurtBy };

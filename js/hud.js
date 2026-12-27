@@ -11,6 +11,8 @@ class HudScene extends Phaser.Scene {
 
     this.sunsetShade = this.add.rectangle(0, 0, W, H, 0xff7a2f, 0).setOrigin(0);
     this.nightShade = this.add.rectangle(0, 0, W, H, 0x0a1238, 0).setOrigin(0);
+    this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setVisible(false);
+    this.lamp = this.make.image({ key: 'lamp', add: false });
     this.add.image(0, 0, 'vignette').setOrigin(0);
 
     // survival panel
@@ -97,17 +99,18 @@ class HudScene extends Phaser.Scene {
     const [label, color] = {
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
-    recolor(this.stealthText.setText(p.winded ? `${label} · winded` : label), color);
+    recolor(this.stealthText.setText(`${label}${p.winded ? ' · winded' : p.tired ? ' · tired' : ''}`), color);
     const mood = a.pact && a.loyaltyMood();
     this.allyText.setText(mood ? `Ally: ${a.pact.ally.info.name}, ${mood}` : '');
     if (mood) recolor(this.allyText, { loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);
     recolor(this.woundText.setText(a.woundText(p)), a.isBleeding(p) ? '#ff6a5f' : UI.gold);
-    this.dayTitle.setText(`DAY ${a.day}`);
+    const night = a.isNight();
+    this.dayTitle.setText(`${night ? 'NIGHT' : 'DAY'} ${a.day}`);
 
     const px = this.px;
     const progress = Phaser.Math.Clamp(a.elapsed / CFG.DAY_SECONDS, 0, 1);
-    const left = Math.max(0, CFG.DAY_SECONDS - a.elapsed);
-    this.dayClock.setText(`nightfall in ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`);
+    const left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - a.elapsed);
+    this.dayClock.setText(`${night ? 'dawn' : 'nightfall'} in ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`);
     const d = this.dayBar;
     d.clear();
     d.fillStyle(0x000000, 0.6).fillRoundedRect(px + 38, 51, 174, 10, 5);
@@ -133,6 +136,8 @@ class HudScene extends Phaser.Scene {
     this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
     this.nightShade.setFillStyle(0x0a1238, progress > 0.72 ? ((progress - 0.72) / 0.28) * 0.55 : 0);
 
+    this.drawDark(a, night);
+
     const felt = a.hazardFelt();
     this.hazardText.setText(felt ? felt.text : '');
     if (felt) recolor(this.hazardText, HAZARDS[felt.kind].text);
@@ -157,8 +162,21 @@ class HudScene extends Phaser.Scene {
     const log = a.logLines.join('\n');
     if (log !== this.shown.log) {
       this.shown.log = log;
-      this.logText.setText(this.logText.getWrappedText(log).slice(-5).join('\n')); // long lines wrap beside the pack
+      this.logText.setText(this.logText.getWrappedText(log).slice(-4).join('\n')); // long lines wrap beside the pack, and stay below the hint
     }
+  }
+
+  // The dark, with a hole for everything that gives light.
+  drawDark(a, night) {
+    this.dark.setVisible(night);
+    if (!night) return;
+    const cam = a.cameras.main, view = cam.worldView, flicker = 1 + 0.03 * Math.sin(this.time.now / 90);
+    this.dark.clear().fill(0x04071a, 0.93 * Math.min(1, (a.elapsed - CFG.DAY_SECONDS) / 2 + 0.5));
+    a.lightSources().forEach(({ x, y, r }) => {
+      const at = { x: (x - view.x) * cam.zoom, y: (y - view.y) * cam.zoom }, reach = r * cam.zoom * flicker;
+      if (at.x < -reach || at.y < -reach || at.x > CFG.WIDTH + reach || at.y > CFG.HEIGHT + reach) return;
+      this.dark.erase(this.lamp.setScale((reach * 2) / this.lamp.width), at.x, at.y);
+    });
   }
 
   // Which way home is, while it's out of view.
