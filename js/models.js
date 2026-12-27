@@ -1,0 +1,217 @@
+// The 3D models, built in code. Each is one mesh of coloured facets, measured in units of 32 of the arena's pixels, with y up.
+// People and animals face +z. Everything is made once and kept in MODELS.
+const UNIT = 32;
+const MODELS = {};
+const model = (name, build) => (MODELS[name] = MODELS[name] || sculpt(build));
+
+// Chance for shapes only: never the arena's, so the look of a rock can't change how the Games play out.
+function chance(seed) {
+  let s = seed;
+  const next = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  return { next, between: (a, b) => a + next() * (b - a), pick: (list) => list[Math.floor(next() * list.length)] };
+}
+
+const ball = (r, detail = 1) => new THREE.IcosahedronGeometry(r, detail);
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const rod = (top, bottom, h, sides = 7) => new THREE.CylinderGeometry(top, bottom, h, sides);
+const cone = (r, h, sides = 7) => new THREE.ConeGeometry(r, h, sides);
+const hoop = (r, tube, arc = Math.PI * 2, sides = 14) => new THREE.TorusGeometry(r, tube, 5, sides, arc);
+// Pushes each corner about, keeping corners that share a place together.
+function rough(geometry, amount, rnd) {
+  const p = geometry.attributes.position, moved = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join();
+    if (!moved.has(key)) moved.set(key, [0, 0, 0].map(() => rnd.between(-amount, amount)));
+    const [x, y, z] = moved.get(key);
+    p.setXYZ(i, p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z);
+  }
+  return geometry;
+}
+
+// Merges parts into one mesh. build(add) calls add(shape, colour, [x, y, z], { turn, size, smooth }) for each.
+function sculpt(build) {
+  const positions = [], normals = [], colors = [], v = new THREE.Vector3(), color = new THREE.Color();
+  build((shape, paint, at = [0, 0, 0], { turn = [0, 0, 0], size = [1, 1, 1], smooth = false } = {}) => {
+    const flat = shape.index ? shape.toNonIndexed() : shape;
+    if (!smooth) flat.computeVertexNormals();
+    const matrix = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...size));
+    const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix), { position, normal } = flat.attributes;
+    color.set(paint);
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i).applyMatrix4(matrix); positions.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize(); normals.push(v.x, v.y, v.z);
+      colors.push(color.r, color.g, color.b);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  Object.entries({ position: positions, normal: normals, color: colors }).forEach(([name, values]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
+  return geometry;
+}
+const shade = (color, by) => new THREE.Color(color).multiplyScalar(by);
+
+// ---------- plants, rocks and buildings ----------
+// By the arena's name for how it looks. A model named "x:top" is the part of x that is cut away when it hides someone.
+const SCENERY = {
+  tree(add, i, rnd) { add(rod(0.16, 0.28, 2), '#6b4a2f', [0, 0.95, 0]); [0.8, 2.6, 4.5].forEach((a) => add(cone(0.12, 0.5, 4), '#5d3f28', [Math.cos(a) * 0.22, 0.12, Math.sin(a) * 0.22], { turn: [Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7] })); },
+  'tree:top'(add, i, rnd) {
+    const leaf = ['#4f8a35', '#5f9a3a', '#437c36'][i];
+    [[0, 2.75, 0, 1.08], [0.72, 2.3, 0.2, 0.74], [-0.66, 2.4, 0.4, 0.78], [0.1, 2.25, -0.76, 0.74], [-0.18, 3.35, -0.1, 0.7]].forEach(([x, y, z, r]) => add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.9, 1.08)), [x, y, z]));
+  },
+  pine(add) { add(rod(0.14, 0.24, 1.4), '#5f412a', [0, 0.65, 0]); },
+  'pine:top'(add, i, rnd) {
+    [[1.32, 1.6, 1.6], [1.03, 1.4, 2.55], [0.7, 1.3, 3.45]].forEach(([r, h, y], k) => add(rough(cone(r, h, 9), 0.08, rnd), shade(['#2f6b48', '#28603f'][i], 0.9 + k * 0.1), [0, y, 0], { turn: [0, rnd.next() * 6, 0] }));
+  },
+  rock(add, i, rnd) { [[0, 0.24, 0, 0.62], [0.42, 0.12, 0.22, 0.3], [-0.38, 0.1, -0.2, 0.26]].slice(0, 1 + i).forEach(([x, y, z, r]) => add(rough(ball(r), r * 0.16, rnd), rnd.pick(['#8d8f88', '#9b9a8f', '#84867f']), [x, y, z], { size: [1, 0.8, 1] })); },
+  wall(add, i, rnd) {
+    [[-0.28, 0.25, 0.5], [0.27, 0.25, 0.56], [-0.12, 0.72, 0.8], [0.4, 0.72, 0.24], [i ? 0.2 : -0.24, 1.17, 0.52]].forEach(([x, y, w]) => add(rough(box(w, 0.45, 0.62), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, y, 0]));
+    for (let m = 0; m < 5; m++) add(ball(0.11, 0), '#6f8a48', [rnd.between(-0.5, 0.5), rnd.between(0.4, 1.4), rnd.pick([-0.3, 0.3])], { size: [1.3, 0.8, 0.4] });
+  },
+  bush(add, i, rnd) { [[0, 0.32, 0, 0.44], [0.34, 0.24, 0.1, 0.32], [-0.32, 0.25, 0.14, 0.33]].forEach(([x, y, z, r]) => add(rough(ball(r), 0.04, rnd), i === 2 ? '#4c7040' : '#3f7a3a', [x, y, z])); if (i < 2) for (let b = 0; b < 13; b++) { const a = rnd.next() * 6.28, y = rnd.between(0.3, 0.68); add(ball(0.065, 0), ['#d8323c', '#241a3a'][i], [Math.cos(a) * (0.62 - y * 0.45), y, Math.sin(a) * (0.56 - y * 0.45)]); } },
+  herbs(add) { [-0.4, 0, 0.4].forEach((x, k) => [-0.8, -0.3, 0.3, 0.8].forEach((lean) => { add(cone(0.05, 0.5, 3), '#3f8a4a', [x + lean * 0.14, 0.25, k * 0.12 - 0.1], { turn: [0, 0, -lean * 0.6] }); add(ball(0.06, 0), '#f3f0ff', [x + lean * 0.27, 0.5, k * 0.12 - 0.1]); })); },
+  grass(add, i, rnd) { for (let b = 0; b < 190; b++) { const a = rnd.next() * 6.28, d = Math.sqrt(rnd.next()) * 1.45, h = rnd.between(0.7, 1.35); add(new THREE.ConeGeometry(0.05, h, 3, 1, true).translate(0, h / 2, 0), rnd.pick(['#8fb044', '#a4bd52', '#7da03c']), [Math.cos(a) * d, 0, Math.sin(a) * d], { turn: [rnd.between(-0.2, 0.2), rnd.next() * 6, rnd.between(-0.2, 0.2)] }); } },
+  stubble(add, i, rnd) { for (let b = 0; b < 80; b++) { const a = rnd.next() * 6.28, d = Math.sqrt(rnd.next()) * 1.4; add(new THREE.ConeGeometry(0.035, 0.16, 3, 1, true), rnd.pick(['#b3a45a', '#9a8f4a']), [Math.cos(a) * d, 0.08, Math.sin(a) * d]); } },
+  tuft(add, i, rnd) { for (let b = 0; b < 5; b++) { const h = rnd.between(0.16, 0.34); add(new THREE.ConeGeometry(0.03, h, 3, 1, true).translate(0, h / 2, 0), '#ffffff', [rnd.between(-0.14, 0.14), 0, rnd.between(-0.14, 0.14)], { turn: [rnd.between(-0.4, 0.4), rnd.next() * 6, rnd.between(-0.4, 0.4)] }); } },
+  flower(add) { add(rod(0.012, 0.012, 0.24, 3), '#5f8a3a', [0, 0.12, 0]); add(ball(0.065, 0), '#ffffff', [0, 0.26, 0]); },
+
+  cornucopia(add) {
+    // a great metal horn, open to the south-east
+    for (let i = 0; i < 6; i++) {
+      const r = 1.62 - i * 0.23, x = 0.5 - i * 0.52, bend = i * i * 0.035;
+      add(new THREE.CylinderGeometry(r - 0.17, r, 0.62, 12, 1, true).rotateZ(Math.PI / 2), i % 2 ? '#c9a13f' : '#dbb552', [x, r * 0.72, -bend]);
+      add(hoop(r, 0.07, Math.PI * 2, 14).rotateY(Math.PI / 2), '#8f6b22', [x + 0.3, r * 0.72, -bend]);
+    }
+    add(new THREE.CircleGeometry(1.42, 14).rotateY(Math.PI / 2), '#2a1f0e', [0.45, 1.16, 0]);
+    [[1.15, 0.24, 0.62, 0.5], [1.2, 0.2, -0.5, 0.42], [1.1, 0.68, 0.58, 0.36], [1.55, 0.17, 0.1, 0.34]].forEach(([x, y, z, w], i) => { add(box(w, w, w), i % 2 ? '#5f7350' : '#8a6a40', [x, y, z], { turn: [0, i * 0.5, 0] }); add(box(w * 1.04, w * 0.14, w * 1.04), '#3c3426', [x, y, z], { turn: [0, i * 0.5, 0] }); });
+  },
+  plate(add) { add(rod(0.62, 0.68, 0.1, 20), '#8f979c', [0, 0.05, 0]); add(rod(0.4, 0.4, 0.03, 20), '#c0c7ca', [0, 0.11, 0]); },
+  cave(add, i, rnd) { for (let k = 0; k < 13; k++) { const a = Math.PI * 0.72 + (k / 12) * Math.PI * 1.56, r = rnd.between(0.42, 0.58); add(rough(ball(r), 0.07, rnd), rnd.pick(['#7d7869', '#8b8677', '#716c5f']), [Math.cos(a) * 1.35, 0.3, Math.sin(a) * 1.28]); } },
+  'cave:top'(add, i, rnd) { for (let k = 0; k < 11; k++) { const a = Math.PI * 0.8 + (k / 10) * Math.PI * 1.4; add(rough(ball(0.56), 0.08, rnd), rnd.pick(['#7d7869', '#8b8677']), [Math.cos(a) * 1.05, 1.0, Math.sin(a) * 1.0]); } add(rough(ball(1.05), 0.1, rnd), '#827d6e', [0, 1.35, -0.25], { size: [1.15, 0.5, 1] }); },
+  cache(add) { add(box(1.3, 0.62, 0.8), '#6b5433', [0, 0.31, 0]); add(box(1.34, 0.12, 0.84), '#7d6340', [0, 0.66, 0]); [-0.42, 0.42].forEach((x) => add(box(0.12, 0.74, 0.88), '#8f979c', [x, 0.36, 0])); add(box(0.22, 0.22, 0.06), '#c9a54a', [0, 0.45, 0.42]); },
+  cacheOpen(add) { add(box(1.3, 0.6, 0.8), '#6b5433', [0, 0.3, 0]); add(box(1.12, 0.03, 0.62), '#1f170c', [0, 0.6, 0]); add(box(1.34, 0.1, 0.84), '#7d6340', [0, 0.86, -0.62], { turn: [-1.2, 0, 0] }); },
+  'shelter:top'(add, i, rnd) {
+    for (let k = 0; k < 11; k++) add(rod(0.06, 0.08, 2.3, 5), rnd.pick(['#7a5533', '#6a4a2c']), [-1.2 + k * 0.24, 0.72, -0.1], { turn: [0.95, 0, 0] });
+    for (let k = 0; k < 90; k++) { const v = rnd.between(-0.85, 0.85); add(cone(0.18, 0.42, 3), rnd.pick(['#5d8038', '#78933f', '#4c6d33']), [rnd.between(-1.25, 1.25), 0.82 + v * 0.56, -0.13 + v * 0.8], { turn: [0.95, 0, rnd.between(-0.6, 0.6)], size: [1, 1, 0.35] }); }
+  },
+  shelter(add) { add(rod(0.07, 0.07, 2.8, 5), '#5a3d24', [0, 1.36, 0.8], { turn: [0, 0, Math.PI / 2] }); [-1.25, 1.25].forEach((x) => add(rod(0.06, 0.08, 1.4, 5), '#5a3d24', [x, 0.68, 0.8])); },
+  fire(add, i, rnd) { for (let k = 0; k < 9; k++) add(rough(ball(0.15, 0), 0.03, rnd), '#77766e', [Math.cos(k * 0.7) * 0.5, 0.08, Math.sin(k * 0.7) * 0.5]); for (let k = 0; k < 4; k++) add(rod(0.06, 0.07, 0.8, 6).rotateX(1.2).rotateY(k * 0.8), '#4c3320', [0, 0.18, 0]); },
+  nest(add) { [[0, 0.2, 0.24], [0, 0, 0.3], [0, -0.22, 0.22]].forEach(([x, y, r], k) => add(ball(r), ['#c9b27a', '#b39a60', '#a08850'][k], [x, y, 0], { size: [1, 0.75, 1] })); add(ball(0.07, 0), '#2a1c0c', [0, -0.16, 0.24]); },
+  mockingjay(add) { add(ball(0.17), '#23262c', [0, 0.16, 0], { size: [0.8, 0.85, 1.4] }); add(ball(0.11), '#1b1d22', [0, 0.32, 0.2]); add(cone(0.035, 0.12, 4).rotateX(Math.PI / 2), '#c9a54a', [0, 0.31, 0.34]); add(box(0.12, 0.03, 0.34), '#1b1d22', [0, 0.18, -0.34]); [-0.14, 0.14].forEach((x) => add(ball(0.09), '#f4f4f0', [x, 0.18, -0.02], { size: [0.35, 0.7, 1.4] })); },
+  bird(add) { add(ball(0.09), '#26292e', [0, 0, 0], { size: [0.8, 0.7, 2] }); [-1, 1].forEach((s) => add(new THREE.BufferGeometry().setFromPoints([[0, 0, 0.12], [0, 0, -0.12], [s * 0.42, 0.12, -0.08]].map((q) => new THREE.Vector3(...q))), '#2f3339')); },
+  gift(add) {
+    add(new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.42), '#dfe6ee', [0, 1.1, 0]);
+    for (let k = 0; k < 6; k++) { const a = k * 1.05; add(rod(0.01, 0.01, 1.05, 3), '#66717e', [Math.cos(a) * 0.38, 0.88, Math.sin(a) * 0.38], { turn: [-Math.sin(a) * 0.72, 0, Math.cos(a) * -0.72] }); }
+    add(rod(0.17, 0.17, 0.3, 10), '#b9c2cc', [0, 0.35, 0]);
+  },
+};
+const DOUBLED = new Set(['cornucopia', 'gift', 'bird', 'cave:top']); // seen from both sides
+// The model for a name such as tree2, tree2:top or bush1.
+function scenery(name) {
+  const [, kind, i, top = ''] = name.match(/^([a-zA-Z]+?)(\d*)(:top)?$/);
+  return model(name, (add) => SCENERY[kind + top](add, Number(i || 0), chance(name.length * 97 + Number(i || 0) * 31 + kind.charCodeAt(0))));
+}
+const hasTop = (name) => `${name.replace(/\d+$/, '')}:top` in SCENERY;
+
+// ---------- what people hold and leave lying about ----------
+// Weapons point along +z from the hand.
+const STEEL = '#dfe7ea', GEAR = {
+  knife(add) { add(box(0.05, 0.05, 0.2), '#4a3020'); add(cone(0.06, 0.46, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.32]); },
+  stoneknife(add) { add(box(0.05, 0.05, 0.2), '#7a5a38'); add(cone(0.08, 0.36, 4).rotateX(Math.PI / 2), '#7f837f', [0, 0, 0.27], { size: [1, 0.6, 1] }); },
+  spear(add) { add(rod(0.03, 0.03, 1.9, 5).rotateX(Math.PI / 2), '#85602f', [0, 0, 0.1]); add(cone(0.08, 0.36, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 1.2]); },
+  woodspear(add) { add(rod(0.035, 0.03, 1.85, 5).rotateX(Math.PI / 2), '#9a7544', [0, 0, 0.1]); add(cone(0.07, 0.26, 4).rotateX(Math.PI / 2), '#7f837f', [0, 0, 1.12]); },
+  axe(add) { add(rod(0.03, 0.035, 0.95, 6).rotateX(Math.PI / 2), '#6e4a28', [0, 0, 0.25]); add(rod(0.24, 0.24, 0.05, 9).rotateZ(Math.PI / 2), STEEL, [0, 0.1, 0.64], { size: [1, 1.1, 0.75] }); add(box(0.08, 0.14, 0.16), '#5c6368', [0, 0, 0.64]); },
+  bow(add) { add(hoop(0.62, 0.032, 2.1).rotateZ(-1.05).rotateY(-Math.PI / 2), '#6b4222', [0, 0, -0.42]); add(rod(0.008, 0.008, 1.07, 3), '#efe9d6', [0, 0, -0.11]); },
+  arrow(add) { add(rod(0.018, 0.018, 0.75, 4).rotateX(Math.PI / 2), '#c8a06a'); add(cone(0.045, 0.14, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.42]); add(box(0.1, 0.02, 0.14), '#d8d2c0', [0, 0, -0.34]); },
+  arrows(add) { [-0.09, 0, 0.09].forEach((x) => { add(rod(0.018, 0.018, 0.8, 4).rotateX(Math.PI / 2), '#c8a06a', [x, 0, 0]); add(cone(0.045, 0.14, 4).rotateX(Math.PI / 2), STEEL, [x, 0, 0.45]); add(box(0.07, 0.02, 0.14), '#d8d2c0', [x, 0, -0.36]); }); add(box(0.3, 0.07, 0.07), '#7a5530'); },
+  food(add) { add(box(0.5, 0.26, 0.36), '#a8784a', [0, 0.05, 0]); add(box(0.07, 0.28, 0.38), '#e3cf9a', [0, 0.05, 0]); },
+  cooked(add) { add(ball(0.2), '#8a4f2a', [0, 0.05, 0.06], { size: [0.8, 0.7, 1.2] }); add(rod(0.03, 0.03, 0.4, 5).rotateX(Math.PI / 2), '#f0e6d0', [0, 0.05, -0.26]); },
+  meat(add) { add(ball(0.2), '#c2504a', [0, 0.05, 0.06], { size: [0.9, 0.6, 1.1] }); add(rod(0.03, 0.03, 0.4, 5).rotateX(Math.PI / 2), '#f0e6d0', [0, 0.05, -0.24]); },
+  water(add) { add(rod(0.13, 0.13, 0.4, 9).rotateX(Math.PI / 2), '#3f8fd4'); add(rod(0.06, 0.06, 0.1, 7).rotateX(Math.PI / 2), '#e8eef2', [0, 0, 0.25]); },
+  bandage(add) { [-0.13, 0.13].forEach((x) => { add(rod(0.13, 0.13, 0.2, 10).rotateZ(Math.PI / 2), '#f4efe2', [x, 0, x]); add(rod(0.05, 0.05, 0.21, 7).rotateZ(Math.PI / 2), '#c9bfa6', [x, 0, x]); }); },
+  salve(add) { add(rod(0.17, 0.15, 0.2, 9), '#4f8f5a', [0, 0.02, 0]); add(rod(0.18, 0.18, 0.06, 9), '#e3cf9a', [0, 0.15, 0]); },
+  wood(add) { [[-0.12, 0], [0.12, 0], [0, 0.18]].forEach(([x, y]) => { add(rod(0.1, 0.1, 0.7, 7).rotateX(Math.PI / 2), '#7a5533', [x, y, 0]); add(rod(0.08, 0.08, 0.71, 7).rotateX(Math.PI / 2), '#d0a870', [x, y, 0]); }); },
+  stone(add) { [[-0.13, 0, 0.17], [0.13, 0.05, 0.15], [0, 0.13, 0.12]].forEach(([x, z, r]) => add(ball(r, 0), '#9b9a8f', [x, 0.02, z])); },
+  fibre(add) { for (let i = -3; i <= 3; i++) add(cone(0.03, 0.6, 3).rotateX(Math.PI / 2), '#b9c06a', [i * 0.045, 0.02, 0], { turn: [0, i * 0.09, 0] }); add(box(0.32, 0.08, 0.06), '#7a5530', [0, 0.02, -0.1]); },
+  hide(add) { add(ball(0.34), '#8a6544', [0, 0, 0], { size: [1, 0.16, 0.8] }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => add(ball(0.12), '#7a5738', [x * 0.26, 0, z * 0.2], { size: [1, 0.3, 1] })); },
+  herbs(add) { for (let i = -2; i <= 2; i++) { add(cone(0.04, 0.42, 3).rotateX(Math.PI / 2), '#4f9a58', [i * 0.06, 0.03, 0], { turn: [0, i * 0.2, 0] }); add(ball(0.05, 0), '#f3f0ff', [i * 0.12, 0.05, 0.2]); } },
+  snare(add) { add(hoop(0.26, 0.025).rotateX(Math.PI / 2), '#d9c792', [0, 0.02, 0]); add(rod(0.03, 0.02, 0.36, 5), '#6e4a28', [0.28, 0.1, 0], { turn: [0, 0, -0.4] }); },
+};
+const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);
+
+// ---------- people ----------
+// The pieces of one tribute, in their own colours. `joint`s are where a limb turns.
+function personModel({ key, look }) {
+  const { shirt, pants, skin, hair, hairStyle } = look, part = (name, build) => model(`${key}-${name}`, build), dark = shade(shirt, 0.55), boots = '#4a3222';
+  return {
+    body: part('body', (add) => {
+      add(new THREE.LatheGeometry([[0, 0], [0.24, 0], [0.215, 0.14], [0.235, 0.34], [0.225, 0.47], [0.15, 0.55], [0.08, 0.57], [0, 0.57]].map(([a, b]) => new THREE.Vector2(a, b)), 10), shirt, [0, 0, 0], { size: [1, 1, 0.72] });
+      add(rod(0.245, 0.29, 0.2, 10), shirt, [0, -0.05, 0], { size: [1, 1, 0.74] });
+      add(rod(0.232, 0.24, 0.07, 10), '#3a2a1e', [0, 0.08, 0], { size: [1, 1, 0.76] });
+      add(box(0.08, 0.07, 0.03), '#d6a63c', [0, 0.08, 0.18]);
+      add(hoop(0.105, 0.04, Math.PI * 2, 12).rotateX(Math.PI / 2), dark, [0, 0.56, 0]);
+      add(rod(0.07, 0.08, 0.14, 8), skin, [0, 0.6, 0]);
+      [-0.13, 0.13].forEach((x) => add(box(0.045, 0.42, 0.03), '#5f4a2a', [x, 0.33, 0.165], { turn: [-0.05, 0, 0] }));
+      add(box(0.32, 0.34, 0.16), '#7a6038', [0, 0.34, -0.24]); add(box(0.33, 0.12, 0.18), '#6a5230', [0, 0.47, -0.24]);
+      add(rod(0.07, 0.07, 0.36, 8).rotateZ(Math.PI / 2), '#8d9a6a', [0, 0.6, -0.24]);
+    }),
+    head: part('head', (add) => {
+      add(ball(0.21, 2), skin, [0, 0, 0], { size: [0.95, 1.05, 0.96], smooth: true }); add(ball(0.12, 2), skin, [0, -0.13, 0.06], { size: [1.05, 0.75, 1], smooth: true });
+      add(ball(0.03), skin, [0, -0.045, 0.205]);
+      [-1, 1].forEach((s) => {
+        add(ball(0.045), skin, [s * 0.2, -0.02, 0], { size: [0.6, 1, 0.8] });
+        add(ball(0.036), '#f7f3ea', [s * 0.078, 0.01, 0.172], { size: [1, 1.15, 0.55] }); add(ball(0.021), '#2a1c14', [s * 0.075, 0.008, 0.19], { size: [1, 1.2, 0.5] });
+        add(box(0.075, 0.018, 0.02), hair, [s * 0.078, 0.072, 0.188], { turn: [0, 0, -s * 0.14] });
+      });
+      add(box(0.07, 0.012, 0.012), '#8a4a3c', [0, -0.12, 0.178]);
+      const buzz = hairStyle === 'buzz';
+      add(new THREE.SphereGeometry(buzz ? 0.219 : 0.232, 12, 8, 0, 6.3, 0, buzz ? 1.45 : 1.7), hair, [0, 0.03, -0.035], { turn: [-0.42, 0, 0] });
+      if (!buzz) [[-0.11, 0.15, 0.13, 0.5], [0, 0.175, 0.145, 0.2], [0.11, 0.15, 0.13, -0.5]].forEach(([x, y, z, r]) => add(ball(0.08), hair, [x, y, z], { size: [1.15, 0.6, 0.7], turn: [0, 0, r] }));
+      if (hairStyle === 'long') { add(ball(0.06), '#a33a34', [0, 0.02, -0.25]); add(cone(0.085, 0.42).rotateX(Math.PI), hair, [0, -0.18, -0.29], { turn: [0.15, 0, 0] }); }
+    }),
+    upperArm: part('upperArm', (add) => { add(ball(0.086), shirt); add(rod(0.082, 0.075, 0.2, 8), shirt, [0, -0.1, 0]); }),
+    forearm: part('forearm', (add) => { add(ball(0.075), dark); add(rod(0.075, 0.062, 0.2, 8), dark, [0, -0.1, 0]); add(ball(0.078), skin, [0, -0.25, 0]); }),
+    thigh: part('thigh', (add) => { add(ball(0.115), pants); add(rod(0.11, 0.1, 0.27, 8), pants, [0, -0.135, 0]); }),
+    shin: part('shin', (add) => { add(ball(0.1), pants); add(rod(0.1, 0.08, 0.27, 8), pants, [0, -0.135, 0]); add(rod(0.095, 0.1, 0.2, 8), boots, [0, -0.2, 0]); add(ball(0.12), boots, [0, -0.3, 0.06], { size: [0.8, 0.62, 1.35] }); }),
+  };
+}
+
+// ---------- animals ----------
+// body, leg, and where the legs go
+const BEASTS = {
+  wolf: {
+    legs: [[-0.13, 0.66, 0.34], [0.13, 0.66, 0.34], [-0.13, 0.66, -0.4], [0.13, 0.66, -0.4]],
+    body(add, rnd) {
+      const fur = '#8a8c90', pale = '#c3c1ba', dark = '#5e6167';
+      add(rough(ball(0.27, 2), 0.012, rnd), fur, [0, 0.72, 0.24], { size: [0.85, 1.08, 1.15] }); add(rod(0.2, 0.25, 0.62, 9).rotateX(-Math.PI / 2), fur, [0, 0.72, -0.08], { size: [0.85, 1, 1] });
+      add(rough(ball(0.215, 2), 0.01, rnd), fur, [0, 0.72, -0.4], { size: [0.88, 1, 1.1] }); add(ball(0.2), dark, [0, 0.9, -0.02], { size: [0.6, 0.45, 2.7] }); add(ball(0.17), pale, [0, 0.62, 0.42], { size: [0.8, 1.1, 0.7] });
+      add(rod(0.13, 0.2, 0.42, 8), fur, [0, 0.95, 0.46], { turn: [0.75, 0, 0] });
+      add(ball(0.165, 2), fur, [0, 1.1, 0.64], { size: [0.95, 0.9, 1.05] }); add(rod(0.055, 0.105, 0.27).rotateX(Math.PI / 2), pale, [0, 1.05, 0.85]); add(rod(0.045, 0.08, 0.25, 6).rotateX(Math.PI / 2), dark, [0, 1.1, 0.83]); add(ball(0.035), '#1c1c1e', [0, 1.08, 0.99]);
+      [-1, 1].forEach((s) => { add(cone(0.065, 0.19, 4), dark, [s * 0.09, 1.3, 0.61], { turn: [0, 0, -s * 0.15] }); add(ball(0.024), '#f0c23a', [s * 0.085, 1.145, 0.77]); add(ball(0.09), pale, [s * 0.1, 1.04, 0.68]); });
+      add(rod(0.1, 0.05, 0.3), fur, [0, 0.72, -0.68], { turn: [0.75, 0, 0] }); add(cone(0.1, 0.36).rotateX(Math.PI), dark, [0, 0.49, -0.9], { turn: [0.75, 0, 0] });
+    },
+    leg(add) { add(ball(0.115), '#8a8c90', [0, 0, 0], { size: [0.8, 1.4, 1.1] }); add(rod(0.085, 0.05, 0.34), '#8a8c90', [0, -0.2, 0]); add(rod(0.045, 0.04, 0.3, 6), '#c3c1ba', [0, -0.48, 0]); add(ball(0.06), '#c3c1ba', [0, -0.63, 0.03], { size: [0.9, 0.6, 1.3] }); },
+  },
+  boar: {
+    legs: [[-0.2, 0.42, 0.34], [0.2, 0.42, 0.34], [-0.19, 0.42, -0.38], [0.19, 0.42, -0.38]],
+    body(add, rnd) {
+      const fur = '#6a4c36', dark = '#3a2a1e';
+      add(rough(ball(0.42, 2), 0.02, rnd), fur, [0, 0.66, 0.1], { size: [0.82, 0.95, 1.1] }); add(rough(ball(0.36, 2), 0.02, rnd), fur, [0, 0.62, -0.34], { size: [0.85, 0.92, 1.05] });
+      for (let k = 0; k < 8; k++) add(cone(0.05, 0.2, 3), dark, [0, 1.03 - Math.abs(k - 2.4) * 0.022, 0.4 - k * 0.13], { turn: [-0.5, 0, 0] });
+      add(ball(0.27), fur, [0, 0.62, 0.55], { size: [0.85, 0.9, 1.1] }); add(rod(0.09, 0.17, 0.34, 8).rotateX(Math.PI / 2), '#5a412e', [0, 0.54, 0.82]); add(rod(0.095, 0.09, 0.05, 8).rotateX(Math.PI / 2), '#c9928a', [0, 0.54, 1.01]);
+      [-1, 1].forEach((s) => { add(cone(0.03, 0.2, 4), '#f2ead8', [s * 0.13, 0.57, 0.9], { turn: [0.3, 0, -s * 0.5] }); add(cone(0.08, 0.18, 4), dark, [s * 0.17, 0.87, 0.46], { turn: [-0.2, 0, -s * 0.5] }); add(ball(0.026), '#170f0a', [s * 0.16, 0.7, 0.74]); });
+      add(rod(0.015, 0.02, 0.24, 4), dark, [0, 0.6, -0.74], { turn: [0.6, 0, 0] });
+    },
+    leg(add) { add(rod(0.1, 0.06, 0.34, 7), '#5a412e', [0, -0.12, 0]); add(rod(0.06, 0.07, 0.12, 6), '#2e2118', [0, -0.35, 0]); },
+  },
+  rabbit: {
+    legs: [[-0.06, 0.14, 0.17], [0.06, 0.14, 0.17]],
+    body(add, rnd) {
+      const fur = '#b3946c', pale = '#eadcc4', at = (x, y, z) => [x * 0.55, y * 0.55, z * 0.55], size = (x, y, z) => ({ size: [x * 0.55, y * 0.55, z * 0.55] });
+      add(rough(ball(0.34, 2), 0.012, rnd), fur, at(0, 0.38, -0.12), size(0.85, 0.95, 1.15)); add(ball(0.24, 2), fur, at(0, 0.36, 0.2), size(0.85, 1, 1));
+      add(ball(0.18, 2), fur, at(0, 0.62, 0.42), size(0.9, 0.95, 1.1)); add(ball(0.085), pale, at(0, 0.57, 0.56), size(1, 1, 1));
+      [-1, 1].forEach((s) => { add(ball(0.07), fur, at(s * 0.09, 0.92, 0.35), size(0.8, 3.1, 0.45)); add(ball(0.03), '#241a14', at(s * 0.15, 0.65, 0.52), size(1, 1, 1)); add(ball(0.18), fur, at(s * 0.2, 0.27, -0.2), size(0.6, 1.1, 1.2)); add(ball(0.09), pale, at(s * 0.2, 0.06, -0.05), size(0.8, 0.6, 2.1)); });
+      add(ball(0.12), '#f6f1e6', at(0, 0.42, -0.52), size(1, 1, 1));
+    },
+    leg(add) { add(rod(0.033, 0.028, 0.13, 6), '#b3946c', [0, -0.055, 0]); add(ball(0.033), '#eadcc4', [0, -0.115, 0.016], { size: [1, 0.6, 1.4] }); },
+  },
+};
+const beastModel = (kind) => ({ body: model(`${kind}-body`, (add) => BEASTS[kind].body(add, chance(5))), leg: model(`${kind}-leg`, BEASTS[kind].leg), legs: BEASTS[kind].legs });

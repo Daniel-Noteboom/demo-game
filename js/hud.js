@@ -139,13 +139,7 @@ class HudScene extends Phaser.Scene {
 
     this.drawShelterSign(a);
 
-    // evening and night lighting
-    const sunset = progress < 0.55 ? 0 : progress < 0.8 ? (progress - 0.55) / 0.25 : 1 - (progress - 0.8) / 0.2;
-    this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
-    this.nightShade.setFillStyle(0x0a1238, progress > 0.72 ? ((progress - 0.72) / 0.28) * 0.55 : 0);
-
-    this.drawDark(a, night);
-    this.drawWeather(a);
+    if (!a.view.hasOwnLight) this.drawLight(a, progress);
 
     const felt = a.hazardFelt();
     this.hazardText.setText(felt ? felt.text : '');
@@ -175,8 +169,19 @@ class HudScene extends Phaser.Scene {
     }
   }
 
+  // What lies over a picture that has no light of its own: evening, the dark and the weather.
+  drawLight(a, progress) {
+    const sunset = progress < 0.55 ? 0 : progress < 0.8 ? (progress - 0.55) / 0.25 : 1 - (progress - 0.8) / 0.2;
+    this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
+    this.nightShade.setFillStyle(0x0a1238, progress > 0.72 ? ((progress - 0.72) / 0.28) * 0.55 : 0);
+
+    this.drawDark(a);
+    this.drawWeather(a);
+  }
+
   // The dark, with a hole for everything that gives light.
-  drawDark(a, night) {
+  drawDark(a) {
+    const night = a.isNight();
     this.dark.setVisible(night);
     if (!night) return;
     const flicker = 1 + 0.03 * Math.sin(this.time.now / 90);

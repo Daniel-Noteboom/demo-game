@@ -40,6 +40,8 @@ class GameScene extends Phaser.Scene {
     this.awake = false; // up during the night
   }
 
+  preload() { Look.preload(this); }
+
   create() {
     const W = CFG.WORLD, saved = this.saved || {};
     this.physics.world.setBounds(0, 0, W, W);
@@ -71,7 +73,7 @@ class GameScene extends Phaser.Scene {
     Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
-    this.view = new View2D(this);
+    this.view = Look.createView(this);
 
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());

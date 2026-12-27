@@ -1,0 +1,125 @@
+// The tributes and animals of the 3D view: models from js/models.js with joints, and how they hold themselves.
+// They know nothing of the arena. The view tells them each frame what someone is doing, and they move towards it.
+const PERCH = 1.9; // how high in a tree a climber sits, in units
+const ease = (from, to, k) => from + (to - from) * k;
+const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles to the stage's
+
+class Figure {
+  constructor(stage) {
+    this.stage = stage;
+    this.material = stage.material({ alphaHash: true }); // its own, so that it can flash and fade
+    this.root = new THREE.Group();
+    this.lean = this.group(this.root); // tips over when they lie down
+    this.stride = Math.random() * 6;
+    this.struck = 1; // how far through a blow: 0 as it starts, 1 when it's over
+    this.shown = 1;
+    this.named = 0;
+    this.root.userData = { figure: this, own: [this.material] };
+  }
+  group(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+  part(parent, geometry) { const mesh = this.stage.mesh(geometry, this.material); parent.add(mesh); return mesh; }
+  place({ x, y, rotation }, height) {
+    this.root.position.set(x / UNIT, height, y / UNIT);
+    this.root.rotation.y = heading(rotation);
+  }
+}
+
+class Person extends Figure {
+  constructor(stage, { look }) {
+    super(stage);
+    const model = personModel({ key: Object.values(look).join('-'), look });
+    this.hips = this.group(this.lean, 0, 0.66);
+    this.part(this.hips, model.body);
+    this.head = this.group(this.hips, 0, 0.84);
+    this.part(this.head, model.head);
+    const limb = (x, y, length, upper, lower) => {
+      const joint = this.group(this.hips, x, y), bend = this.group(joint, 0, -length);
+      this.part(joint, upper); this.part(bend, lower);
+      return { joint, bend };
+    };
+    this.legs = [-0.115, 0.115].map((x) => limb(x, 0, 0.27, model.thigh, model.shin));
+    this.arms = [-0.25, 0.25].map((x) => { const arm = limb(x, 0.47, 0.2, model.upperArm, model.forearm); arm.grip = this.group(arm.bend, 0, -0.26); return arm; }); // the right one first
+    this.fold = { crouch: 0, stoop: 0, tip: 0 };
+  }
+
+  hold(weapon) {
+    if (weapon === this.weapon) return;
+    this.weapon = weapon;
+    if (this.held) this.held.removeFromParent();
+    this.held = weapon && this.part(this.arms[weapon === 'bow' ? 1 : 0].grip, gear(weapon));
+  }
+
+  pose(now) {
+    const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down;
+    this.hold(now.weapon || null);
+    this.place(now, now.up ? PERCH : now.wading ? -0.22 : 0);
+
+    this.stride += now.speed * dt * 3.2;
+    const amount = lying || now.up ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
+    fold.crouch = ease(fold.crouch, now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
+    fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.sneaking ? 0.45 : 0) + amount * 0.13, k);
+    fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
+    lean.rotation.x = fold.tip * (Math.PI / 2);
+    lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
+    hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006;
+    hips.rotation.set(fold.stoop, 0, now.limping ? 0.05 + Math.max(0, swing) * 0.22 : 0);
+    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0), 0, 0);
+    legs.forEach(({ joint, bend }, i) => {
+      const side = i ? -1 : 1, bent = fold.crouch * 0.75;
+      joint.rotation.x = now.up ? -1.35 : side * swing * 0.75 - bent - fold.stoop * 0.5;
+      bend.rotation.x = now.up ? 1.3 : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
+    });
+    this.poseArms(now, swing, amount);
+    this.struck = Math.min(1, this.struck + dt / 0.3);
+  }
+
+  // The arms, and the turn of the body behind a blow. `blow` runs from -1, drawn right back, through 0, at rest, to 1, at full stretch.
+  poseArms(now, swing, amount) {
+    const [right, left] = this.arms, k = this.struck, blow = k < 1 ? (k < 0.35 ? -1 + (k / 0.35) * 2 : 1 - (k - 0.35) / 0.65) : -Math.sin((now.drawn * Math.PI) / 2);
+    const set = (arm, x, z, bend) => { arm.joint.rotation.set(x, 0, z); arm.bend.rotation.x = bend; };
+    set(left, swing * 0.7, 0.14, -0.3 - amount * 0.8);
+    set(right, now.weapon ? -0.15 - swing * 0.2 : -swing * 0.7, -0.14, now.weapon ? -1.05 : -0.3 - amount * 0.8);
+    let across = 0;
+    if (now.guarding) {
+      set(right, -1.15, 0.5, -1.0); set(left, -1.15, -0.5, -1.0);
+      across = 1.2;
+    } else if (now.weapon === 'bow') {
+      const drawn = k < 1 ? 0 : now.drawn;
+      set(left, -0.35 - Math.max(drawn, 1 - k) * 1.15, 0.1, -0.35 * (1 - Math.max(drawn, 1 - k)));
+      if (drawn || k < 1) set(right, -1.45 + drawn * 0.2, -0.3 - drawn * 0.5, -0.5 - drawn * 1.6);
+    } else if (blow && now.thrusts) {
+      set(right, -0.15 - blow * 1.2, -0.1, -1.05 + blow * 0.85);
+      this.hips.rotation.y = blow * 0.4;
+    } else if (blow) {
+      const over = now.weapon === 'axe' ? 1 : 0.35; // an axe comes down, the rest come across
+      set(right, -1.35 + (blow < 0 ? blow : 0) * over * 1.3 + Math.max(0, blow) * over * 0.5, -0.45 + blow * 0.35, -0.55 + Math.min(0, blow) * 0.5);
+      this.hips.rotation.y = blow * 0.8;
+    }
+    if (!this.held) return;
+    const arm = now.weapon === 'bow' ? left : right;
+    this.held.rotation.set(-arm.joint.rotation.x - arm.bend.rotation.x - this.hips.rotation.x, across, 0); // level, whatever the arm does
+  }
+}
+
+class Beast extends Figure {
+  constructor(stage, kind) {
+    super(stage);
+    const model = beastModel(kind);
+    this.hops = kind === 'rabbit';
+    this.part(this.lean, model.body);
+    this.legs = model.legs.map(([x, y, z]) => { const joint = this.group(this.lean, x, y, z); this.part(joint, model.leg); return joint; });
+    this.crouch = 0;
+  }
+  pose(now) {
+    const { lean, legs } = this, amount = Math.min(1, now.speed / 2.5), lunge = this.struck < 1 ? Math.sin(this.struck * Math.PI) : 0;
+    this.place(now, 0);
+    this.stride += now.speed * now.dt * (this.hops ? 3 : 2.6);
+    this.crouch = ease(this.crouch, now.crouching ? 1 : 0, 0.2);
+    this.struck = Math.min(1, this.struck + now.dt / 0.35);
+    const bound = Math.sin(this.stride);
+    lean.position.y = (this.hops ? Math.abs(bound) * 0.32 : Math.abs(bound) * 0.05) * amount - this.crouch * 0.16 + lunge * 0.25;
+    lean.position.z = -this.crouch * 0.18 + lunge * 0.35;
+    lean.rotation.x = (this.hops ? -Math.cos(this.stride) * 0.3 : bound * 0.04) * amount - lunge * 0.3 + this.crouch * 0.12;
+    legs.forEach((leg, i) => { leg.rotation.x = this.hops ? -bound * 0.8 * amount : Math.sin(this.stride + (i % 3 ? Math.PI : 0)) * 0.7 * amount - lunge * (i < 2 ? 1.1 : -0.8) + this.crouch * (i < 2 ? -0.5 : 0.4); });
+  }
+}

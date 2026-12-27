@@ -1,6 +1,6 @@
 # Demo Game — The Arena
 
-A top-down survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io).
+A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or in 3D with [three.js](https://threejs.org): **View** on the title screen switches between them. It is the same game either way, down to the saved run.
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
@@ -227,11 +227,14 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/tune.mjs` finds the weights rivals score their options with, by letting them play against each other. `--fights` checks that looking ahead picks better fights than comparing strength.
 
+`node test/views.mjs` checks that 2D and 3D are one game: the same seed plays out the same in both.
+
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
 ## Debug URL options
 
 - `?autoplay`: skip the title screen and countdown
+- `?view=3d` or `?view=2d`: choose the view for this visit
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 240)
 - `?debug`: show physics bodies
@@ -240,7 +243,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 ## Layout
 
-All art is drawn in code on HTML canvas at startup, so there are no image files. Characters have 8-frame walk cycles and 4-frame attack swings, rendered at 2x for sharpness.
+All art is drawn in code on HTML canvas at startup, so there are no image files. In 2D, characters have 8-frame walk cycles and 4-frame attack swings, rendered at 2x for sharpness. In 3D, models are built from simple shapes and posed by their joints.
 
 - `index.html`: page shell
 - `js/config.js`: tuning values and the tribute roster
@@ -286,9 +289,15 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
 - `js/map.js`: the arena map (corner and full size)
-- `js/view2d.js`: draws the arena in 2D, and runs the camera. It reads the arena's state; the rules never draw
+- `js/view.js`: the choice of 2D or 3D, and what both share. A view reads the arena's state and draws it; the rules never draw
+- `js/view2d.js`: draws the arena in 2D, and runs that camera
+- `js/view3d.js`: draws the arena in 3D, and runs that camera
+- `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
+- `js/models.js`: the 3D models of plants, buildings, items, people and animals
+- `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
+- `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`
