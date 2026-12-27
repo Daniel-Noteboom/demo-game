@@ -60,6 +60,7 @@ const BloodbathMixin = {
     const grab = t.rushes && t.bag.slots.filter(Boolean).length < 2 && !(prey && dist(prey, t) < 110) && this.spareSupply(t, this.items, 200);
     if (grab) return this.setMode(t, 'goto', null, grab);
     if (prey && dist(prey, t) < 160) return this.flee(t, prey);
+    if (this.isWaiting(t)) return this.waitForYou(t);
     if (t.mode === 'goto' && t.dest && !t.dest.kind && dist(t, t.dest) > 40) return;
     const lead = pack ? this.squad(t)[0] : t; // a band runs the same way
     const a = Math.atan2(lead.y - CENTER, lead.x - CENTER) + ((lead.index * 0.7) % 0.8) - 0.4;

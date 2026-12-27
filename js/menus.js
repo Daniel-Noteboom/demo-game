@@ -426,7 +426,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const groups = [
         ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
-        ['Your partner', 'From your district. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.district === PLAYER_INFO.district)],
+        ['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.', AI_ROSTER.filter((r) => r.district === PLAYER_INFO.district)],
         ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Up close you see their name, district and score. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
       ];
       groups.forEach(([name, text, list], gi) => {
@@ -504,7 +504,7 @@ const HOWTO_PAGES = [
 // The rules of the first minute, with the weapons. Shown before every Games as well as here.
 function drawBriefing(s, add) {
   const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
-  add(s.add.text(480, 122, 'Every weapon is wedged in the pile. Stand still to pull one free.', textStyle(16, true, UI.cream)).setOrigin(0.5));
+  add(s.add.text(480, 134, 'Every weapon is wedged in the pile. Stand still to pull one free.', textStyle(16, true, UI.cream)).setOrigin(0.5));
   [['Hunters', fighter, UI.cream], [`With ${TALENTS.hands.label.toLowerCase()}`, trained, UI.cream], ['Without', other, UI.cream], ['You', yours, UI.gold]].forEach(([who, seconds, color], i) => {
     const x = 210 + i * 180;
     add(s.add.text(x, 172, secondsText(seconds), { fontFamily: UI.font, fontSize: '28px', color }).setOrigin(0.5), s.add.text(x, 200, who, textStyle(14, true, color)).setOrigin(0.5));
@@ -518,7 +518,8 @@ function drawBriefing(s, add) {
     'Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.',
     'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.',
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
-  ].forEach((line, i) => add(s.add.text(480, 390 + i * 34, line, textStyle(14, true, i === 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+    'Your partner names a pond, waits there by day and whistles when you are near. If it closes, try the next one clockwise.',
+  ].forEach((line, i) => add(s.add.text(480, 384 + i * 32, line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
 }
 
 // 0.5 s, 0.75 s
