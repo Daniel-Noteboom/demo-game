@@ -1,7 +1,7 @@
 // Running, stamina, and losing whoever is after you. The same rules bind you, your ally and every rival.
 // Mixed into GameScene, like the animals.
 const StaminaMixin = {
-  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * CFG.AI_RUN * this.skill(t).speed; },
+  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (this.isRush() ? CFG.OPENING_RUN : CFG.AI_RUN) * this.skill(t).speed; },
   // how fast running empties the bar, per second
   staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1)); },
 
@@ -23,10 +23,10 @@ const StaminaMixin = {
   // When a rival thinks it's worth running.
   wantsToRun(t) {
     if (t.winded) return false;
-    if (t.mode === 'fight' && t.target && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target);
+    if (t.mode === 'fight' && t.target && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target) || (this.isOpening() && dist(t, t.target) > this.stats(t).range + CFG.CHASE_START_GAP);
     if (t.mode === 'flee' && t.target) return dist(t, t.target) < CFG.FLEE_RUN_GAP;
     if (t.mode === 'follow' && t.dest) return dist(t, t.dest) > CFG.FOLLOW_RUN_GAP;
-    if (t.mode === 'goto') return this.day === 1 && this.elapsed < CFG.OPENING_RUSH && (!!t.info.pack || (!!t.dest && !!WEAPONS[t.dest.kind]));
+    if (t.mode === 'goto') return this.isRush() && (!!t.info.pack || (!!t.dest && !!WEAPONS[t.dest.kind]));
     return false;
   },
   // A chaser breaks into a run when their quarry pulls away, and keeps it up until they can strike.

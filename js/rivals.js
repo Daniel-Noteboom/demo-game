@@ -36,7 +36,7 @@ const RivalMixin = {
       const range = this.spotRange(t, o), d = dist(t, o);
       if (d > range && !this.isOpening() && !this.hazardAt(o) && this.hears(t, o)) { this.notices(t, o); return false; }
       if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
-      t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
+      t.notice[o.index] = this.isOpening() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
       if (t.notice[o.index] >= 1) this.remember(t, o);
       return t.notice[o.index] >= 1;
@@ -123,6 +123,7 @@ const RivalMixin = {
     // nothing matters more than getting out of a closing zone
     if (exit) return this.setMode(t, 'evacuate', null, exit);
 
+    if (this.isOpening() && t.aggro && this.gotClear(t.aggro)) Object.assign(t, { aggro: null, lost: null });
     if (this.isOpening() && !t.aggro) return this.thinkOpening(t, seen, pack);
 
     // one of their own just fell: the pack backs away from the killer

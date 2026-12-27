@@ -5,7 +5,7 @@
 // Where a later decision reversed an earlier fix, the check follows the decision.
 import { close } from './arena-page.mjs';
 import { runChecks } from './checks.mjs';
-import { play, chase, inArena } from './bots.mjs';
+import { play, chase, raid, inArena } from './bots.mjs';
 
 const RULES = {
   // ----- "I want to see where I am on the map and where my shelter is" -----
@@ -88,11 +88,11 @@ const RULES = {
       set(); ok(a.crouchUntil, `the ${kind} crouches`); equal(p.hp, 100, 'no bite yet'); run(0.7); ok(p.hp < 100, `${kind}: hurt if you stay`); run(1); set(); s.dodge(p, Math.PI / 2); run(0.6); equal(p.hp, 100, `${kind}: health after a dodge`); run(1); });
   },
   'clicking without defending no longer beats the best'() {
-    let lost = 0; const pointer = s.input.activePointer; s.quiet = -1e6;
+    let lost = 0; const pointer = s.input.activePointer, { kill } = s; s.quiet = -1e6; s.goesDown = () => false; s.kill = (t, ...rest) => { if (t !== p) kill.call(s, t, ...rest); }; // losing one fight doesn't end the rest
     s.contenders.filter((o) => o.info.type === 'hunter' && !o.info.pack).forEach((t) => { away(); Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
       for (let i = 0; i < 60 * 30 && p.hp > 25 && t.alive && t.mode !== 'flee'; i++) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy), go = d > 45; keys.A.isDown = go && dx < -8; keys.D.isDown = go && dx > 8; keys.W.isDown = go && dy < -8; keys.S.isDown = go && dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; if (d < 60) s.startSwing(p); run(0.016); }
       if (p.hp <= 40) lost += 1; s.kill(t, 'x', null, true); });
-    ok(lost >= 2, `badly hurt in ${lost} of 4`);
+    ok(lost >= 3, `badly hurt in ${lost} of 4`);
   },
   // ----- "All the players have the same abilities" -----
   'everyone is built differently, and it matters'() {
@@ -352,6 +352,17 @@ const RULES = {
     const t = rival('Sable'); place(t, 40, 0); t.notice[p.index] = 1; const hit = (kind, reach) => s.judgeHit(t, p, { def: WEAPONS[kind], reach, angle: 0 });
     equal(hit('knife', 40).wound.kind, 'bleed', 'knife'); equal(hit('spear', 60).wound.kind, 'leg', 'spear'); ok(hit('axe', 40).stagger, 'axe staggers'); ok(hit('knife', 60).graze, 'the edge of a swing only grazes');
   },
+  // ----- "in reality you aren't going to get stabbed 7 times and survive" -----
+  'three clean stabs kill, or two blows of an axe, whoever deals them'() {
+    away(); s.quiet = -1e6; s.rnd.frac = () => 1; const t = rival('Pia'), blows = (by, at, kind) => { let n = 0; [p, t].forEach((o) => Object.assign(o, { hp: 100, down: null, wounds: s.freshWounds() })); t.notice[p.index] = 1; t.setTint(0); p.body.velocity.set(0, 0); t.body.velocity.set(0, 0); while (at.hp > 0 && n < 20) { s.judgeHit = () => ({ scale: 1 }); const { kill } = s; s.kill = () => {}; s.damage(at, WEAPONS[kind].damage, by, 0, { def: WEAPONS[kind], reach: 30, angle: 0 }); s.kill = kill; n += 1; } return n; };
+    [[p, t], [t, p]].forEach(([by, at]) => { equal(blows(by, at, 'knife'), 3, 'knife'); equal(blows(by, at, 'spear'), 3, 'spear'); equal(blows(by, at, 'axe'), 2, 'axe'); equal(blows(by, at, 'bow'), 3, 'arrows'); equal(blows(by, at, 'stoneknife'), 4, 'stone knife'); });
+  },
+  // ----- "you can run in and out of the bloodbath without a scratch" -----
+  'pulling a weapon from the pile takes a moment, and a blow makes you start over'() {
+    const it = s.items.find((i) => i.kind === 'knife'), t = rival('Pia'); away(); s.elapsed = 5; s.openingOver = false; s.aliveContenders().forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); put(p, it.x, it.y); s.items.filter((i) => i !== it && dist(i, it) < 60).forEach((i) => s.removeItem(i)); run(0.05);
+    const press = () => { keys.E._justDown = true; run(0.05); }; press(); ok(!p.weapon && s.isPulling(p), 'not at once'); s.damage(p, 1, t, 0); ok(!s.isPulling(p), 'a blow stops it'); run(0.3); press(); run(CFG.PULL_SECONDS.other + 0.2); equal(p.weapon, 'knife', 'then it is yours');
+    const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1.5, 'fighters are quicker'); s.elapsed = CFG.OPENING_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
+  },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {
     [['stoneknife', 'knife'], ['woodspear', 'spear']].forEach(([made, real]) => { const share = WEAPONS[made].damage / WEAPONS[real].damage; ok(share >= 0.7 && share <= 0.8, `${made} does ${share} of a ${real}`); });
@@ -395,15 +406,18 @@ function expect(what, value, low, high) {
 async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
-  const [careful, camper, ghost, skilled, idle, percher, escaped] = await Promise.all([
+  const [careful, camper, ghost, skilled, idle, percher, escaped, raids] = await Promise.all([
     games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
+    Promise.all(Array.from({ length: 40 }, (_, i) => inArena(`raid-${i}`, (page) => page.evaluate(raid, { grabs: 1 })))),
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
   expect('"other players aren\'t using all the mechanics": rivals outside the Career pack with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
   expect('...and different things they make or do in two days, of 14', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 14);
-  expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 5, 10);
+  expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 6, 11);
+  expect('"you can run in and out without a scratch": dashes for a weapon that end unhurt', raids.filter((r) => r.alive && !r.blows).length / raids.length, 0, 0.55);
+  expect('...and that end in death', raids.filter((r) => !r.alive).length / raids.length, 0.15, 0.5);
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
   expect('...and wins', wins(camper), 0, 0);

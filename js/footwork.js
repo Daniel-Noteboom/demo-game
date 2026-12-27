@@ -11,7 +11,7 @@ const lookAround = (s, t) => { t.rotation += Math.sin(s.time.now / 700 + t.index
 // js/stamina.js decides when they run instead.
 const MODES = {
   wander: { pace: 0.65 }, // stroll, don't sprint
-  goto: { during: (s, t) => s.collect(t) },
+  goto: { during: (s, t, dt) => s.collect(t, dt) },
   drink: { stop: 2, during: (s, t, dt) => s.drinkUp(t, dt) },
   follow: { pace: (left) => (left > 120 ? 1.1 : 0.72), stop: 18 },
   meet: { pace: 0.8 },
@@ -95,11 +95,14 @@ const FootworkMixin = {
   isHardPressed(t) { return !!MODES[t.mode].pressed; },
 
   // They've reached what they came for, or someone else took it.
-  collect(t) {
+  collect(t, dt) {
     if (!t.dest) return;
     if (dist(t, t.dest) < 30) {
-      if (this.items.includes(t.dest)) this.pickUp(t, t.dest);
-      else if (this.bushes.includes(t.dest) && t.dest.berries > 0) this.eatBush(t, t.dest);
+      if (this.items.includes(t.dest)) {
+        if (!this.pullFree(t, t.dest, dt)) return;
+        this.pickUp(t, t.dest);
+        if (this.isOpening()) t.thinkAt = 0; // no time to stand about
+      } else if (this.bushes.includes(t.dest) && t.dest.berries > 0) this.eatBush(t, t.dest);
     } else if (!t.dest.kind || this.items.includes(t.dest)) return;
     Object.assign(t, { dest: null, mode: 'wander' });
   },
