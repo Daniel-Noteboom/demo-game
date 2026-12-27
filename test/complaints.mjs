@@ -143,6 +143,7 @@ const RULES = {
     away(); ok(new Set(s.zones.map((z) => z.kind)).size === 2, 'both kinds');
     [1, 2, 3, 4].forEach((day) => { s.day = day; s.quiet = 0; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); run(0.6); ok(s.zones.filter((z) => z.at !== null).length >= day, `something closes on day ${day}, however busy it was`); });
     s.elapsed = CFG.DAY_SECONDS * 0.95; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 4');
+    s.day = 5; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); s.feast = { at: s.clock() + 30, laid: false, over: false }; const shut = s.zones.filter((z) => z.at !== null).length; run(0.6); equal(s.zones.filter((z) => z.at !== null).length, shut + 1, 'closed on the day of the feast');
   },
   'when nothing happens, the Gamemakers go after whoever hid longest'() {
     away(); s.elapsed = 100; const t = rival('Pia'), spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 1200 && !s.inPond(o.x, o.y, 2)); t.body.reset(spot.x + 50, spot.y); t.setPosition(spot.x + 50, spot.y); t.lull = 500;

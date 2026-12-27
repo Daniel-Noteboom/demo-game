@@ -30,10 +30,10 @@ const ShowMixin = {
   // Late in the day they leave things be, so you know where it's safe to sleep.
   stirThingsUp() {
     const share = this.elapsed / CFG.DAY_SECONDS, dawn = (this.day - 1) * CFG.DAY_SECONDS;
-    if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL || (this.feast && !this.feast.over)) return;
+    if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL) return;
     const today = this.zones.filter((z) => z.at !== null && z.at >= dawn).length;
     const due = !today && share > CFG.CLOSE_BY; // no day passes without one
-    if (this.quiet < CFG.SHOW_QUIET && !due) return;
+    if (!due && (this.quiet < CFG.SHOW_QUIET || (this.feast && !this.feast.over))) return;
     const target = this.dullest(), zone = today < CFG.CLOSE_PER_DAY[Math.min(this.day, CFG.CLOSE_PER_DAY.length) - 1] && this.zoneToClose(target);
     const wolves = this.packsReleased < this.day && this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize;
     if (!zone && !wolves) return;
@@ -121,7 +121,7 @@ const ShowMixin = {
   updateFeast() {
     const f = this.feast, now = this.clock(), left = this.aliveTributes();
     if (!f) {
-      if (left.length > CFG.FEAST_AT || left.length < 3 || this.elapsed > CFG.DAY_SECONDS * CFG.FEAST_BEFORE) return;
+      if (left.length > CFG.FEAST_AT || left.length < 3 || this.elapsed < 6 || this.elapsed > CFG.DAY_SECONDS * CFG.FEAST_BEFORE) return;
       this.feast = { at: now + CFG.FEAST_NOTICE, laid: false, over: false };
       this.quiet = 0;
       left.forEach((t) => { t.feasting = !t.isPlayer && this.willFeast(t); });

@@ -46,7 +46,7 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
 
-Careers go for high scorers first and look farther for them. It is also a head start with sponsors.
+Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
 
 ## Survival
 
