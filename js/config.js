@@ -99,6 +99,9 @@ const CFG = {
   GUARD_WAIT_MS: [500, 1300], // how long rivals hold a guard once they could strike
   SIZE_UP_MS: 4000, // out of reach this long, and it's a new fight
   RETREAT: { hunter: 20, hider: 40 }, // health at which rivals break off
+  BROKEN_DAMAGE: 0.6, // share of a heavy move that a guard still stops short
+  MOVE_THINK_MS: 1200, // how often rivals consider theirs
+  HEAVY_MISREAD: 0.25, // how much likelier they are to be caught by yours
   REACT_MS: 250, // how long a rival takes to read a wind-up
 
   // running (js/stamina.js). Stamina runs 0 to 100.
@@ -385,7 +388,7 @@ ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
 
 // The one skill each contender brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'Q by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast. Bandages and salve heal double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
@@ -403,15 +406,19 @@ const LEG = { kind: 'leg', secs: 8 };
 const DEEP_LEG = { kind: 'leg', secs: 12 };
 
 // solid = the wound from a clean hit. running = the wound if they were running from it. stagger = breaks a wind-up.
+// Heavy moves change what the weapon does for one blow. rest = ms before the next. breaks = no guard stops it.
+const LUNGE = { id: 'lunge', label: 'Lunge', windup: 320, rest: 6000, damage: 20, range: 120, arc: 0.3, dash: 70, breaks: true };
+const THROW = { id: 'throw', label: 'Throw', windup: 450, rest: 1000, damage: 28, range: 300, speed: 480, ranged: true, thrown: true, tooClose: 0 };
+
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5 },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG },
-  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42 },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true },
-  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG },
-  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42 },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 3, range: 42, knock: 620, stagger: true, breaks: true } },
+  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, move: LUNGE },
+  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, move: THROW },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 34, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, move: { ...LUNGE, damage: 15 } },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, move: { ...THROW, damage: 21 } },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 34, range: 620, spent: 620, speed: 780, rooted: true } },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;
@@ -463,6 +470,6 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, running: BLEED, stagger: true },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };

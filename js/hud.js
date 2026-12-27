@@ -28,6 +28,7 @@ class HudScene extends Phaser.Scene {
     this.barG = this.add.graphics();
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
+    this.moveText = this.add.text(238, 24, 'Q', { fontFamily: UI.sans, fontSize: '11px', color: UI.gold, fontStyle: 'bold' });
 
     this.stealthText = this.add.text(20, 145, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
     this.allyText = this.add.text(20, 165, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
@@ -94,6 +95,10 @@ class HudScene extends Phaser.Scene {
     const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : this.arena.stats(p).label.toUpperCase());
+    // the heavy move: a strip that fills as it comes back
+    const { move } = a.stats(p), back = Phaser.Math.Clamp(1 - (p.moveReadyAt - now) / move.rest, 0, 1);
+    this.moveText.setAlpha(back < 1 ? 0.35 : 1);
+    g.fillStyle(0x000000, 0.6).fillRect(240, 88, 50, 3).fillStyle(back < 1 ? 0x9a9a8a : 0xffd166, 1).fillRect(240, 88, 50 * back, 3);
     this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
     recolor(this.weaponText, p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {

@@ -32,7 +32,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Tap Space | Dodge |
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
-| Q | Climb a tree, if you trained for it |
+| Q | Your weapon's heavy move |
+| R | Climb a tree, if you trained for it |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
@@ -60,7 +61,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
 - **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
-- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
+- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; both crouch, then go in a straight line you can step off; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
 - **Dawn:** each bush regrows one handful, rabbits and a few herbs return, and grass that wasn't stripped bare thickens again.
 
 ## Pack and crafting
@@ -125,13 +126,13 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 
 ## Weapons
 
-| Weapon | Feel |
-| --- | --- |
-| Fists | Weak, always available |
-| Knife | Quick and reliable |
-| Spear | Longest melee reach, narrow thrust |
-| Axe | Slow, heavy, wide swing, big knockback |
-| Bow | Ranged; comes with 6 arrows, more in arrow bundles |
+| Weapon | Feel | Heavy move |
+| --- | --- | --- |
+| Fists | Weak, always available | Shove: throws them back and staggers them |
+| Knife | Quick and reliable | Lunge: a dash and a stab |
+| Spear | Longest melee reach, narrow thrust | Throw: hits hard from afar, then lies where it lands |
+| Axe | Slow, heavy, wide swing, big knockback | Cleave: hits everyone around you |
+| Bow | Ranged; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
 
 Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
@@ -139,9 +140,10 @@ A blade does double damage to anyone who hasn't noticed you.
 
 ## Fighting
 
-Four things decide a fight, and rivals use them all by the same rules.
+Five things decide a fight, and rivals use them all by the same rules.
 
-- **Strike:** your blow lands a tenth of a second after the click. Rivals wind up longer, showing the area they will hit in red.
+- **Strike:** your blow lands a tenth of a second after the click. Rivals wind up longer, showing the area they will hit: red for a quick blow, orange for a heavy one.
+- **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
 - **Guard:** stops 75% of a blow from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
 - **Parry:** a guard raised in the last 0.15 seconds costs nothing and staggers them.
 - **Dodge:** a short dash for a little stamina. You're safe because you've moved, not because blows pass through you.
