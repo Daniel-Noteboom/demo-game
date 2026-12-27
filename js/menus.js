@@ -332,10 +332,10 @@ const HOWTO_PAGES = [
     title: 'Your rivals',
     draw(s, add) {
       const groups = [
-        ['The Career pack', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. Kill one and the rest fall back.', AI_ROSTER.filter((r) => r.pack)],
+        ['The Career pack', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
         ['Lone hunters', 'The best fighters here, and slightly faster on their feet. They patrol water and supplies. Lose them in cover.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
         ['Your partner', 'From your region. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
-        ['Everyone else', 'They avoid fights, but an armed one fights back when cornered. Without a weapon, they make one.', AI_ROSTER.filter((r) => r.type === 'hider' && r.region !== PLAYER_INFO.region)],
+        ['Everyone else', 'They avoid fights, but the cornered fight back. Some travel in twos and threes until few are left.', AI_ROSTER.filter((r) => r.type === 'hider' && r.region !== PLAYER_INFO.region)],
       ];
       groups.forEach(([name, text, list], gi) => {
         const y = 160 + gi * 88;
@@ -350,9 +350,28 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'How they live',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'They need what you need: food, water, a weapon, and somewhere to sleep.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['food', 1.6, 'They carry supplies', 'Whatever they have saved drops when they fall.'],
+        ['shelter', 0.62, 'They make camp', 'Late in the day they build shelters, out among the trees. Some risk a fire.'],
+        ['fog', 0.6, 'Follow the smoke', 'You will notice a camp\'s smoke from far off. So will the hunters.'],
+        ['ic_moon', 1.6, 'Sleepers hear footsteps', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
+        ['ic_fist', 1.2, 'Rob them, or strike', 'Hold still beside a sleeper and press E to take all they have. Empty shelters are yours to take.'],
+      ];
+      rows.forEach(([key, scale, name, text], i) => {
+        const y = 192 + i * 64;
+        add(s.add.image(170, y, key).setScale(scale));
+        add(s.add.text(230, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(230, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+      });
+    },
+  },
+  {
     title: 'Allies',
     draw(s, add) {
-      add(s.add.text(480, 140, 'You can have one ally at a time. The Career pack takes no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'You can have one ally at a time. Careers, and those already in a band, take no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
         ['Make an offer', 'Hold T close by. It costs 20 food and water, except with your partner. Lone hunters want to see you armed.'],

@@ -46,7 +46,7 @@ const StaminaMixin = {
   },
 
   callOff(t, foe) {
-    const now = this.time.now, pack = t.info.pack && this.packs[t.info.pack];
+    const now = this.time.now, pack = this.packOf(t);
     t.restUntil = now + CFG.CHASE_REST_MS;
     if (pack && pack.target === foe) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the pack calls it off together
     Object.assign(t, { aggro: null, lost: null, mode: 'wander', target: null, dest: null });
