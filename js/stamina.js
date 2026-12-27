@@ -49,7 +49,6 @@ const StaminaMixin = {
     const now = this.time.now, pack = t.info.pack && this.packs[t.info.pack];
     t.restUntil = now + CFG.CHASE_REST_MS;
     if (pack && pack.target === foe) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the pack calls it off together
-    if (foe.isPlayer && !this.tributes.some((o) => o !== t && o.alive && this.hunting(o))) this.log(`${t.info.name} gives up the chase.`);
     Object.assign(t, { aggro: null, lost: null, mode: 'wander', target: null, dest: null });
   },
   hunting(t) { return t.target === this.player && (t.mode === 'fight' || t.mode === 'search'); },

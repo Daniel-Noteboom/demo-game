@@ -1,0 +1,125 @@
+// Every complaint Daniel has raised about the game, as a check that it hasn't come back.
+//   node test/complaints.mjs           everything
+//   node test/complaints.mjs rules     only the quick scripted scenes
+//   node test/complaints.mjs games     only the full playtests, which take several minutes
+// Where a later decision reversed an earlier fix, the check follows the decision.
+import { close } from './arena-page.mjs';
+import { runChecks } from './checks.mjs';
+import { play, chase, inArena } from './bots.mjs';
+
+const RULES = {
+  // ----- "I want to see where I am on the map and where my shelter is" -----
+  'the map shows you and your shelter, and an arrow points home'() {
+    away(); s.placeShelter(p.x + 60, p.y); const look = () => { for (let i = 0; i < 90; i++) { run(0.01); s.cameras.main.preRender(); } run(0.05); }; look();
+    const hud = game.scene.getScene('hud'), { map } = hud;
+    ok(map.you.visible && map.shelter.visible, 'both markers'); near(map.shelter.x, s.shelter.x * map.unit, 'shelter marker');
+    ok(!hud.shelterArrow.visible, 'no arrow while it is in view');
+    p.body.reset(CENTER - 900, p.y); look(); ok(hud.shelterArrow.visible, 'an arrow once it is out of view');
+    ok(Math.abs(Phaser.Math.Angle.Wrap(hud.shelterArrow.rotation - Math.atan2(s.shelter.y - p.y, s.shelter.x - p.x))) < 0.3, 'the arrow points home');
+  },
+  'the map shows only where you have been'() {
+    const far = { x: 200, y: 200 }; ok(s.hasSeen({ x: CENTER, y: CENTER + 200 }), 'the start is known'); ok(!s.hasSeen(far), 'the rest is not');
+    p.body.reset(far.x, far.y); run(0.1); ok(s.hasSeen(far), 'known once visited');
+  },
+  // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
+  'nothing on screen gives rivals away'() {
+    const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
+    ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Careers');
+    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(t.label.alpha > 0.5, 'a name up close');
+  },
+  'a closing zone is never announced, but you can notice it'() {
+    const z = s.zones[0], middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);
+    p.body.reset(at.x, at.y); p.setPosition(at.x, at.y); p.hp = 100;
+    s.elapsed = z.at - 40; s.logLines = []; run(0.1); equal(s.hazardFelt(), null, 'nothing 40 seconds before');
+    s.elapsed = z.at - 5; run(0.2); ok(s.hazardFelt() && !s.hazardFelt().text, 'a haze 5 seconds before'); ok(z.signAt, 'birds and a rumble');
+    ok(!s.logLines.some((l) => /fire|poison|closes|sweeps/i.test(l)), 'no message');
+    ok(CFG.PLAYER_SPEED * 0.5 > (z.rim - z.inner) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 'you can outwalk it');
+  },
+  'the cannon says that someone died, not who or where'() {
+    const t = rival('Juno'), hud = game.scene.getScene('hud'), i = ALL_TRIBUTES.indexOf(t.info);
+    s.kill(t, 'starved'); run(0.1); ok(!s.logLines.some((l) => /Juno|north|south|east|west/.test(l)), 'no name or direction'); ok(!hud.heads[i].crossed, 'not crossed off yet');
+    away(); s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); s.nextDay(); run(0.1); ok(hud.heads[i].crossed, 'crossed off by morning');
+  },
+  // ----- "There is no opportunity to make allies" -----
+  'you can sneak up on someone and win an ally'() {
+    away(); const t = rival('Mira'); place(t, 90, 0); t.setRotation(Math.PI); t.restUntil = 0; keys.SHIFT.isDown = keys.T.isDown = true;
+    for (let i = 0; i < 200 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact');
+  },
+  // ----- "There is no closing off the arena with fires/poison throughout the game" -----
+  'fire and poison close ground every day'() {
+    ok(new Set(s.zones.map((z) => z.kind)).size === 2, 'both kinds'); [1, 2, 3, 4].forEach((day) => ok(s.zones.some((z) => z.day === day), `something closes on day ${day}`));
+    s.day = 3; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 3');
+  },
+  // ----- "nowhere to hide" and "you could win by standing in water and shooting everyone" -----
+  'cover hides you, and the open does not'() {
+    const g = s.grass.find((o) => !s.inPond(o.x, o.y, 2)), t = rival('Sable'); away(); p.body.reset(g.x, g.y); run(0.3); ok(p.concealed, 'hidden in grass');
+    t.setPosition(g.x + 110, g.y).setRotation(Math.PI); ok(s.spotRange(t, p) < 110, 'unseen at 110 px'); p.concealed = p.hidden = false; ok(s.spotRange(t, p) > 200, 'seen in the open');
+  },
+  'you cannot fight from the water, and it hurts to stay'() {
+    const pond = s.ponds[0]; away(); p.body.reset(pond.x, pond.y); Object.assign(p, { weapon: 'bow', arrows: 5 }); run(0.1); ok(!s.attack(p), 'no shot'); equal(p.arrows, 5, 'arrows'); const { hp } = p; run(6); ok(p.hp < hp, 'hurt');
+  },
+  // ----- "There is too much food everywhere" -----
+  'food is scarce'() {
+    const lying = s.items.filter((i) => FOODS.includes(i.kind)).reduce((sum, i) => sum + CFG.FOOD_VALUE[i.kind], 0) + s.bushes.length * CFG.BERRIES_PER_BUSH * CFG.FOOD_VALUE.berries;
+    const need = CFG.HUNGER_PER_MIN * (CFG.DAY_SECONDS / 60) + CFG.NIGHT_DRAIN;
+    ok(lying / (ALL_TRIBUTES.length * need) < 1.2, `all the food would feed everyone for ${(lying / (ALL_TRIBUTES.length * need)).toFixed(1)} days`);
+  },
+  // ----- "The day is too long, shorten to four minutes" -----
+  'a day lasts four minutes'() { equal(CFG.DAY_SECONDS, 240, 'seconds'); },
+  // ----- "More crafting options, more variety of what you can carry, more variety on the map" -----
+  'there is plenty to craft, carry and explore'() {
+    ok(RECIPES.length >= 9, 'recipes'); ok(Object.keys(ITEMS).length >= 12, 'items'); equal(new Set(s.biomes).size, 5, 'biomes');
+  },
+  // ----- "More realistic damage depending on the kind of hit" -----
+  'the weapon and the way it lands decide the wound'() {
+    const t = rival('Sable'); place(t, 40, 0); t.notice[p.index] = 1; const hit = (kind, reach) => s.judgeHit(t, p, { def: WEAPONS[kind], reach, angle: 0 });
+    equal(hit('knife', 40).wound.kind, 'bleed', 'knife'); equal(hit('spear', 60).wound.kind, 'leg', 'spear'); ok(hit('axe', 40).stagger, 'axe staggers'); ok(hit('knife', 60).graze, 'the edge of a swing only grazes');
+  },
+  // ----- "crafted weapons should be slightly less powerful" -----
+  'crafted weapons do about 25% less damage'() {
+    [['stoneknife', 'knife'], ['woodspear', 'spear']].forEach(([made, real]) => { const share = WEAPONS[made].damage / WEAPONS[real].damage; ok(share >= 0.7 && share <= 0.8, `${made} does ${share} of a ${real}`); });
+  },
+  // ----- "can run faster but get tired" -----
+  'running is fast, tires you and leaves you winded'() {
+    away(); p.body.reset(CENTER - 700, CENTER + 420); keys.SPACE.isDown = keys.D.isDown = true; run(1); ok(p.running && p.body.velocity.length() > CFG.PLAYER_SPEED * 0.65, 'running'); run(5); ok(p.winded, 'winded');
+  },
+};
+
+// Full games with scripted players: a rate within a range, over enough games to trust.
+const games = (botName, seeds, days) => Promise.all(Array.from({ length: seeds }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days }))));
+const reachedNight = (runs) => runs.filter(({ days }) => days.length > 1 || days[0].result !== 'dead').length / runs.length;
+const wins = (runs) => runs.filter(({ days }) => days.at(-1).result === 'victory').length / runs.length;
+const escapes = async (policy, setup, n) => {
+  const won = await Promise.all(Array.from({ length: n }, (_, i) => inArena('chase', (page) => page.evaluate(chase, { policy, seed: `chase-${i + 1}`, ...setup }))));
+  return won.filter((r) => r.escaped).length / n;
+};
+let missed = 0;
+function expect(what, value, low, high) {
+  const good = value >= low && value <= high; missed += good ? 0 : 1;
+  const show = (v) => (high <= 1 ? `${Math.round(v * 100)}%` : v.toFixed(1));
+  console.log(`${good ? 'ok  ' : 'FAIL'}  ${what}: ${show(value)} (want ${show(low)} to ${show(high)})`);
+}
+
+async function playGames() {
+  console.log('\nFull playtests');
+  const careful = await games('hider', 20, 1);
+  expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
+  const camper = await games('camper', 12, 1);
+  expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
+  expect('...and wins', wins(camper), 0, 0);
+  const field = (await games('ghost', 12, 2)).map(({ days }) => days.at(-1).alive);
+  expect('"games resolve too quickly": tributes left after two days', field.reduce((a, b) => a + b) / field.length, 4, 12);
+  const skilled = await games('tactician', 24, 6);
+  expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
+  const hurt = skilled.reduce((sum, { hurtBy }) => { Object.entries(hurtBy).forEach(([who, n]) => { sum[who] = (sum[who] || 0) + n; }); return sum; }, {});
+  expect('"everything is easy except the Career pack": their share of the harm done to that player', (hurt.careers || 0) / Object.values(hurt).reduce((a, b) => a + b), 0, 0.65);
+  expect('"they pick you off easily": running and hiding from a Career works', await escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 20), 0.6, 1);
+  const idle = await games('idle', 8, 2);
+  expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);
+}
+
+const only = process.argv[2];
+if (only !== 'games') missed += await runChecks(RULES);
+if (only !== 'rules') await playGames();
+await close();
+process.exitCode = missed ? 1 : process.exitCode;

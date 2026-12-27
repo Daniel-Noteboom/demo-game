@@ -32,7 +32,6 @@ const ClosingMixin = {
 
     this.groundG = this.add.graphics().setDepth(2.5); // scorched earth, under everyone's feet
     this.fogG = this.add.graphics().setDepth(23); // poison hangs over the treetops
-    this.warnG = this.add.graphics().setDepth(2.6);
     const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
     this.hazardFx = {
       fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
@@ -64,9 +63,13 @@ const ClosingMixin = {
   // The zone at this point if it's closed, closing or about to: no place to be heading.
   doomedAt(point) {
     const z = this.zoneAt(point);
-    return z && this.zoneAge(z) >= -CFG.CLOSE_WARNING * CFG.DAY_SECONDS ? z : null;
+    return z && this.zoneAge(z) >= -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? z : null;
   },
-  nextClosing() { return this.zones.find((z) => this.zoneAge(z) < 0); },
+  // Is this zone within r of a point?
+  zoneNear(z, { x, y }, r) {
+    if (this.zoneAt({ x, y }) === z) return true;
+    return Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).some((a) => this.zoneAt({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }) === z);
+  },
   // Outline in arena coordinates, from the given distance out to the rim, clipped to the arena's edge.
   zoneOutline(z, from = z.inner) {
     const points = [], steps = 48, start = (z.wedge - 0.5) * WEDGE_ANGLE;
@@ -85,14 +88,13 @@ const ClosingMixin = {
     let moved = false;
     for (const z of this.zones) {
       const age = this.zoneAge(z), hazard = HAZARDS[z.kind];
-      const stage = age < -CFG.CLOSE_WARNING * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'warning' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
+      const stage = age < -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
       if (stage !== z.stage) {
         moved = true;
         z.stage = stage;
-        if (stage === 'warning') { this.log(`${hazard.label} is coming to the ${z.name}. Clear out.`); SFX.alarm(); }
-        if (stage === 'sweeping') { this.log(`${hazard.label} sweeps in across the ${z.name}.`); SFX.alarm(); }
       }
       if (stage === 'sweeping') moved = true;
+      if (stage === 'signs' || stage === 'sweeping') this.showSigns(z);
       if (age >= 0 && z.scenery.length) {
         const front = this.zoneFront(z);
         z.scenery = z.scenery.filter((o) => {
@@ -107,15 +109,13 @@ const ClosingMixin = {
       this.removeShelter();
     }
     if (moved) this.drawZones();
-    this.warnG.setAlpha(0.55 + 0.35 * Math.sin(this.time.now / 260));
     this.driftHazards();
   },
 
   drawZones() {
-    this.groundG.clear(); this.fogG.clear(); this.warnG.clear();
+    this.groundG.clear(); this.fogG.clear();
     for (const z of this.zones) {
       const hazard = HAZARDS[z.kind];
-      if (z.stage === 'warning') this.warnG.lineStyle(5, hazard.edge, 0.8).strokePoints(this.zoneOutline(z), true, true);
       if (z.stage !== 'sweeping' && z.stage !== 'closed') continue;
       const outline = this.zoneOutline(z, this.zoneFront(z));
       (z.kind === 'fire' ? this.groundG : this.fogG).fillStyle(hazard.ground, hazard.groundAlpha).fillPoints(outline, true, true);
@@ -123,7 +123,27 @@ const ClosingMixin = {
     }
   },
 
-  // Flames, fog and warning smoke, only where the camera is looking.
+  // Nobody announces a closing. If you're near, you hear it build and see birds break from the rim, away from it.
+  showSigns(z) {
+    const p = this.player, now = this.time.now;
+    if (now < (z.signAt || 0) || !this.zoneNear(z, p, CFG.CLOSE_SIGNS_RANGE)) return;
+    z.signAt = now + 1700;
+    const here = this.zoneAt(p) === z;
+    SFX.rumble(here ? 0.5 : 0.25);
+    if (z.stage === 'signs') this.scatterBirds(p);
+  },
+  scatterBirds(near) {
+    const inward = Math.atan2(CENTER - near.y, CENTER - near.x);
+    for (let i = 0; i < 4; i++) {
+      const side = (Math.random() - 0.5) * 420, back = 380 + Math.random() * 120;
+      const from = { x: near.x - Math.cos(inward) * back - Math.sin(inward) * side, y: near.y - Math.sin(inward) * back + Math.cos(inward) * side };
+      const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(inward).setScale(0.8 + Math.random() * 0.4);
+      this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: bird, x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000, duration: 2600 + Math.random() * 700, delay: i * 90, onComplete: () => { this.tweens.killTweensOf(bird); bird.destroy(); } });
+    }
+  },
+
+  // Flames, fog and the first smoke, only where the camera is looking.
   driftHazards() {
     const view = this.cameras.main.worldView;
     for (let i = 0; i < 5; i++) {
@@ -153,12 +173,12 @@ const ClosingMixin = {
   },
 
   // ----- keeping rivals and animals out of it -----
-  // Where to run if this ground is deadly or soon will be. Some leave early, some cut it fine.
+  // Where to run if this ground is deadly or soon will be. Animals know first; some rivals cut it fine.
   escapeFrom(who) {
     const z = this.doomedAt(who);
     if (!z) return null;
-    const nerve = who.isAnimal ? 0.5 : 0.35 + ((who.index * 0.37) % 0.6);
-    if (this.zoneAge(z) < -nerve * CFG.CLOSE_WARNING * CFG.DAY_SECONDS) return null;
+    const nerve = who.isAnimal ? 1 : 0.35 + ((who.index * 0.37) % 0.6);
+    if (this.zoneAge(z) < -nerve * CFG.CLOSE_SIGNS * CFG.DAY_SECONDS) return null;
     const a = Math.atan2(who.y - CENTER, who.x - CENTER), r = z.inner - 70;
     return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r };
   },
@@ -171,16 +191,12 @@ const ClosingMixin = {
   },
 
   // ----- for the HUD -----
-  closingNotice() {
+  // What the player feels where they stand: the haze as a zone nears closing, then the fire or poison itself.
+  hazardFelt() {
     const here = this.hazardAt(this.player);
-    if (here) return { text: here.kind === 'fire' ? 'You are in the fire. Get out!' : 'You are breathing poison. Get out!', color: HAZARDS[here.kind].text, hazard: here.kind };
-    const z = this.zones.find((o) => o.stage === 'sweeping') || this.nextClosing();
-    if (!z || z.day > this.day) return null;
-    const { label, text: color } = HAZARDS[z.kind];
-    const threatened = this.zoneAt(this.player) === z;
-    if (z.stage === 'sweeping') return { text: threatened ? `${label} is sweeping in. Run for the centre!` : `${label} is closing the ${z.name}`, color };
-    const left = Math.ceil(-this.zoneAge(z)), clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    if (z.stage === 'open') return { text: `${label} closes the ${z.name} in ${clock}`, color: UI.muted };
-    return { text: threatened ? `${label} closes this area in ${clock}. Leave!` : `${label} closes the ${z.name} in ${clock}`, color };
+    if (here) return { kind: here.kind, burning: true, strength: 1, text: here.kind === 'fire' ? 'You are in the fire. Get out!' : 'You are breathing poison. Get out!' };
+    const z = this.doomedAt(this.player);
+    if (!z) return null;
+    return { kind: z.kind, burning: false, strength: clamp(1 + this.zoneAge(z) / (CFG.CLOSE_SIGNS * CFG.DAY_SECONDS), 0, 1), text: '' };
   },
 };

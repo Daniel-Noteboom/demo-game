@@ -47,6 +47,7 @@ class GameScene extends Phaser.Scene {
     this.setupWounds();
     this.spawnTributes();
     this.setupClosing();
+    this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupCrafting(this.saved && this.saved.crafting);
@@ -208,6 +209,9 @@ class GameScene extends Phaser.Scene {
       speed: { min: 8, max: 30 }, lifespan: { min: 350, max: 600 }, scale: { start: 0.55, end: 0.1 },
       alpha: { start: 0.45, end: 0 }, emitting: false,
     }).setDepth(8);
+    this.breathFx = this.add.particles(0, 0, 'splash', {
+      speed: { min: 6, max: 20 }, lifespan: { min: 400, max: 700 }, scale: { start: 0.5, end: 1.1 }, alpha: { start: 0.55, end: 0 }, tint: 0xffffff, emitting: false,
+    }).setDepth(26);
     this.splashFx = this.add.particles(0, 0, 'splash', {
       speed: { min: 20, max: 60 }, lifespan: 400, scale: { start: 0.8, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false,
     }).setDepth(9);
@@ -297,9 +301,8 @@ class GameScene extends Phaser.Scene {
       });
       if (info.pack) this.packs[info.pack] = this.packs[info.pack] || { name: info.pack, target: null, until: 0, restUntil: 0, broken: false, killer: null, shakenUntil: 0 };
       if (!s.isPlayer) {
-        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: info.pack ? '#ffb3a8' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
-        s.mark = this.add.text(x, y - 46, '', { fontFamily: UI.sans, fontSize: '20px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(31);
-        s.hpBar = this.add.graphics().setDepth(30);
+        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
+        s.blowG = this.add.graphics().setDepth(30); // the reach of a blow they're winding up
         // The pack rushes the Cornucopia; everyone else runs for the trees.
         if (info.pack) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
         else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
@@ -334,7 +337,7 @@ class GameScene extends Phaser.Scene {
     const speed = t.body.velocity.length();
     if (speed > 15) {
       t.anims.play(this.animKey(t, 'walk'), true);
-      const limp = this.isLame(t) ? 0.7 + 0.5 * Math.sin(now / 90) : 1; // an uneven stride
+      const limp = this.isLame(t) || t.hp < CFG.HURT_LOOK ? 0.7 + 0.5 * Math.sin(now / 90) : 1; // an uneven stride
       t.anims.timeScale = clamp(speed / 120, 0.5, 1.6) * limp;
       if (now > t.dustAt && dist(t, this.player) < 600) {
         t.dustAt = now + 280;
@@ -362,8 +365,6 @@ class GameScene extends Phaser.Scene {
       if (members.length > 1 && outsiders.length > 0) return;
       pack.broken = true;
       this.douseCampfire();
-      if (members.length > 1) this.log('The Career pack turns on itself. Only they are left.');
-      else if (members.length === 1) this.log(`${members[0].info.name} is the last of the Career pack.`);
     });
   }
 
@@ -380,7 +381,7 @@ class GameScene extends Phaser.Scene {
     if (!Object.values(this.packs).some((p) => !p.broken)) return;
     const { x, y } = PACK_CAMP;
     this.campfire = { x, y, parts: this.makeFire(x, y) };
-    this.log('Smoke rises from the Cornucopia. The Career pack has made camp.');
+    this.log('Smoke rises from the Cornucopia.');
   }
   douseCampfire() {
     if (!this.campfire) return;
@@ -403,12 +404,6 @@ class GameScene extends Phaser.Scene {
   douse(parts) { parts.forEach((o) => { this.tweens.killTweensOf(o); o.destroy(); }); }
 
   // ----- HUD state (drawn by HudScene) -----
-  // where the player can tell the pack is: smoke from their camp, or the nearest one within earshot
-  packSign() {
-    const member = this.nearest(this.aliveTributes().filter((t) => t.info.pack && !this.packs[t.info.pack].broken), this.player, CFG.PACK_HEARD);
-    if (member) return { x: member.x, y: member.y, label: 'Career pack', near: 1 - dist(member, this.player) / CFG.PACK_HEARD };
-    return this.campfire && { x: this.campfire.x, y: this.campfire.y, label: 'Smoke', near: 0 };
-  }
   // compass direction from the player, for log messages
   bearing(to) {
     const names = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -419,13 +414,9 @@ class GameScene extends Phaser.Scene {
     if (this.logLines.length > 4) this.logLines.shift();
   }
   setHint(text) { this.hintText = text; }
-  // how exposed the player is right now, for the HUD
+  // how exposed the player is right now, for the HUD. Whether anyone has noticed is for them to judge.
   stealth() {
     const p = this.player;
-    const hunters = this.aliveTributes().filter((t) => this.hunting(t));
-    if (hunters.some((t) => t.mode === 'fight')) return p.hidden ? 'tooClose' : 'hunted';
-    if (hunters.some((t) => t.lost)) return 'lost';
-    if (hunters.length) return 'searched';
     return p.concealed ? 'hidden' : p.sneaking ? 'sneaking' : 'exposed';
   }
 
@@ -579,8 +570,7 @@ class GameScene extends Phaser.Scene {
     t.body.enable = false;
     t.anims.stop();
     if (t.label) t.label.destroy();
-    if (t.mark) t.mark.destroy();
-    if (t.hpBar) t.hpBar.destroy();
+    if (t.blowG) t.blowG.destroy();
     if (quiet) { t.setVisible(false); t.shadow.setVisible(false); return; }
     this.puffFx.explode(18, t.x, t.y);
     this.tweens.add({ targets: t, alpha: 0, scale: t.scale * 0.7, duration: 700 });
@@ -588,7 +578,7 @@ class GameScene extends Phaser.Scene {
     if (t.weapon) this.addItem(t.weapon, t.x + 10, t.y + 6).count = t.weapon === 'bow' ? 0 : 1; // the arrows drop beside it
     if (t.goods) this.addItem(t.goods, t.x - 10, t.y + 10);
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
-    this.fallen.push({ info: t.info, cause, day: this.day, time: this.elapsed });
+    this.fallen.push({ info: t.info, cause, day: this.day, time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     SFX.cannon();
     this.cameras.main.shake(250, 0.006);
     if (src && !src.isPlayer && !src.isAnimal) {
@@ -596,7 +586,7 @@ class GameScene extends Phaser.Scene {
       src.restUntil = this.time.now + CFG.KILL_REST_MS;
       if (src.info.pack && this.packs[src.info.pack]) Object.assign(this.packs[src.info.pack], { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
     }
-    if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : `BOOM. A cannon sounds to the ${this.bearing(t)}.`);
+    if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : 'BOOM. A cannon sounds.');
     const pack = t.info.pack && this.packs[t.info.pack];
     if (pack && !pack.broken) this.shakePack(pack, src);
     this.noteDeath(t, src);
@@ -1172,34 +1162,25 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  // Name, health and alert mark. Someone hiding gives nothing away until you're close.
+  // You judge a rival by how they move, bleed and what they hold. Names show only up close, and someone hiding gives nothing away.
   drawTag(t) {
-    const ally = this.isAlly(t);
-    const unseen = !ally && t.concealed && dist(t, this.player) > 100;
+    const ally = this.isAlly(t), d = dist(t, this.player), now = this.time.now;
+    const unseen = !ally && t.concealed && d > 100;
     t.alpha += ((unseen ? 0 : 1) - t.alpha) * 0.15;
     t.shadow.setAlpha(t.alpha);
-    t.label.setPosition(t.x, t.y - 30).setAlpha(t.alpha).setColor(ally ? '#9fd68a' : t.info.pack ? '#ffb3a8' : '#ffffff');
-    const p = this.player, notice = t.notice[p.index] || 0;
-    const hunting = this.hunting(t);
-    t.mark.setPosition(t.x, t.y - 48).setAlpha(t.alpha).setScale(hunting && t.winded ? 0.65 : 1);
-    if (ally) t.mark.setText('');
-    else if (t.mode === 'parley') t.mark.setText('…').setColor('#9fd68a');
-    else if (hunting && t.winded) t.mark.setText('winded').setColor('#c9d8a0');
-    else if (hunting && t.mode === 'fight') t.mark.setText('!').setColor('#ff5a4f');
-    else if (hunting || (notice > 0.35 && notice < 1)) t.mark.setText('?').setColor('#ffd166');
-    else t.mark.setText('');
-    t.hpBar.clear().setAlpha(t.alpha);
-    if (t.windupUntil) this.drawWindup(t);
-    if (t.hp < 100) {
-      t.hpBar.fillStyle(0x000000, 0.6).fillRoundedRect(t.x - 17, t.y - 22, 34, 6, 3);
-      t.hpBar.fillStyle(0xe5484d, 1).fillRoundedRect(t.x - 16, t.y - 21, 32 * t.hp / 100, 4, 2);
+    t.label.setPosition(t.x, t.y - 30).setColor(ally ? '#9fd68a' : '#ffffff');
+    t.label.alpha += ((ally || (d < CFG.NAME_RANGE && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
+    if (t.winded && !unseen && now > (t.puffAt || 0)) { // out of breath
+      t.puffAt = now + 420;
+      this.breathFx.explode(3, t.x + Math.cos(t.rotation) * 14, t.y + Math.sin(t.rotation) * 14);
     }
-    this.drawWounds(t, t.hpBar);
+    t.blowG.clear();
+    if (t.windupUntil) this.drawWindup(t);
   }
 
   // The warning before a blow: the area it will hit fills in red. The faint part only grazes.
   drawWindup(t) {
-    const w = this.stats(t), g = t.hpBar;
+    const w = this.stats(t), g = t.blowG;
     const progress = clamp(1 - (t.windupUntil - this.time.now) / w.windup, 0, 1);
     if (w.ranged) {
       g.lineStyle(1 + progress * 2, 0xff5a4f, 0.2 + progress * 0.5);
@@ -1235,6 +1216,7 @@ class GameScene extends Phaser.Scene {
     this.updatePlayer(dt);
     this.updateCrafting(dt);
     this.updateBiomes();
+    this.updateExploring();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
@@ -1356,6 +1338,7 @@ class GameScene extends Phaser.Scene {
       items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
       bushes: this.bushes.map((b) => b.berries),
       biomes: this.biomeSnapshot(),
+      explored: [...this.explored],
       crafting: this.craftingSnapshot(),
       animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
       shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
@@ -1385,4 +1368,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin);

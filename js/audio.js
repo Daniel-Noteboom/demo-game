@@ -48,6 +48,7 @@ const SFX = {
   click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
   bow() { tone({ type: 'triangle', from: 260, to: 90, dur: 0.18, vol: 0.12 }); noiseBurst(0.08, 2400, 0.12); },
   chop() { noiseBurst(0.07, 1400, 0.25); tone({ type: 'square', from: 220, to: 120, dur: 0.06, vol: 0.05 }); },
-  alarm() { tone({ type: 'sawtooth', from: 196, to: 294, dur: 0.9, vol: 0.09 }); noiseBurst(1.2, 500, 0.25); },
+  rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
+  howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
   gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },
 };

@@ -45,7 +45,7 @@ class HudScene extends Phaser.Scene {
     this.crossG = this.add.graphics();
 
     this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
-    this.closingText = this.add.text(W / 2, 24, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 370 } }).setOrigin(0.5, 0);
+    this.hazardText = this.add.text(W / 2, 24, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 370 } }).setOrigin(0.5, 0);
     this.map = new ArenaMap(this, this.arena);
     this.input.keyboard.on('keydown-M', () => { if (this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
 
@@ -59,9 +59,9 @@ class HudScene extends Phaser.Scene {
     this.add.text(W - 16, H - 14, 'C  Craft     M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
     this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-    // points off-screen toward the Career pack
-    this.packArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xff8a6a).setVisible(false);
-    this.packLabel = this.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: '#ffb3a8', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setVisible(false);
+    // points off-screen toward your shelter
+    this.shelterArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xf2e6c9).setAlpha(0.8).setVisible(false);
+    this.shelterLabel = this.add.text(0, 0, 'Shelter', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0.8).setVisible(false);
     this.shown = { hint: null, center: null, log: null };
   }
 
@@ -95,8 +95,6 @@ class HudScene extends Phaser.Scene {
     this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
     this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {
-      hunted: ['! Being hunted', '#ff6a5f'], tooClose: ['! Too close to hide', '#ff6a5f'],
-      lost: ['? They lost you. Move away from where you vanished', UI.gold], searched: ['? Someone is looking for you', UI.gold],
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
     this.stealthText.setText(p.winded ? `${label} · winded` : label).setColor(color);
@@ -117,9 +115,10 @@ class HudScene extends Phaser.Scene {
       Phaser.Display.Color.ValueToColor(0xffd166), Phaser.Display.Color.ValueToColor(0x6b7bd6), 100, Math.round(progress * 100));
     d.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1).fillRoundedRect(px + 40, 53, Math.max(4, 170 * progress), 6, 3);
     d.fillStyle(0xffffff, 1).fillCircle(px + 40 + 170 * progress, 56, 4);
-    a.tributes.forEach((t, i) => {
-      const h = this.heads[i];
-      if (!t.alive && !h.crossed) {
+    // the cannon says only that someone died. You learn who at nightfall, unless you were part of it.
+    a.fallen.forEach((f) => {
+      const h = this.heads[ALL_TRIBUTES.indexOf(f.info)];
+      if ((f.day < a.day || f.witnessed) && !h.crossed) {
         h.crossed = true;
         h.img.setTint(0x555555).setAlpha(0.6);
         const x = h.img.x, y = h.img.y;
@@ -127,18 +126,17 @@ class HudScene extends Phaser.Scene {
       }
     });
 
-    this.drawPackSign(a);
+    this.drawShelterSign(a);
 
     // evening and night lighting
     const sunset = progress < 0.55 ? 0 : progress < 0.8 ? (progress - 0.55) / 0.25 : 1 - (progress - 0.8) / 0.2;
     this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
     this.nightShade.setFillStyle(0x0a1238, progress > 0.72 ? ((progress - 0.72) / 0.28) * 0.55 : 0);
 
-    const notice = a.closingNotice();
-    this.closingText.setText(notice ? notice.text : '');
-    if (notice) this.closingText.setColor(notice.color);
-    const hazard = notice && notice.hazard;
-    this.hazardShade.setFillStyle(hazard ? HAZARDS[hazard].edge : 0, hazard ? 0.16 + 0.06 * Math.sin(now / 120) : 0);
+    const felt = a.hazardFelt();
+    this.hazardText.setText(felt ? felt.text : '');
+    if (felt) this.hazardText.setColor(HAZARDS[felt.kind].text);
+    this.hazardShade.setFillStyle(felt ? HAZARDS[felt.kind].edge : 0, !felt ? 0 : felt.burning ? 0.16 + 0.06 * Math.sin(now / 120) : 0.12 * felt.strength);
 
     if (a.hintText !== this.shown.hint) {
       this.shown.hint = a.hintText;
@@ -163,17 +161,16 @@ class HudScene extends Phaser.Scene {
     }
   }
 
-  // Brighter means closer. Hidden once they are on screen.
-  drawPackSign(a) {
-    const sign = a.packSign(), view = a.cameras.main.worldView;
-    const show = !!sign && !a.over && !view.contains(sign.x, sign.y);
-    this.packArrow.setVisible(show);
-    this.packLabel.setVisible(show);
+  // Which way home is, while it's out of view.
+  drawShelterSign(a) {
+    const { shelter } = a, view = a.cameras.main.worldView;
+    const show = !!shelter && !a.over && !this.map.open && !view.contains(shelter.x, shelter.y);
+    this.shelterArrow.setVisible(show);
+    this.shelterLabel.setVisible(show);
     if (!show) return;
-    const angle = Phaser.Math.Angle.Between(view.centerX, view.centerY, sign.x, sign.y);
-    const x = CFG.WIDTH / 2 + Math.cos(angle) * 400, y = CFG.HEIGHT / 2 + Math.sin(angle) * 170;
-    const alpha = 0.45 + 0.55 * sign.near;
-    this.packArrow.setPosition(x, y).setRotation(angle).setAlpha(alpha);
-    this.packLabel.setPosition(x - Math.cos(angle) * 52, y - Math.sin(angle) * 20).setText(sign.label).setAlpha(alpha);
+    const angle = Phaser.Math.Angle.Between(view.centerX, view.centerY, shelter.x, shelter.y);
+    const x = CFG.WIDTH / 2 + Math.cos(angle) * 300, y = CFG.HEIGHT / 2 + Math.sin(angle) * 150;
+    this.shelterArrow.setPosition(x, y).setRotation(angle);
+    this.shelterLabel.setPosition(x - Math.cos(angle) * 40, y - Math.sin(angle) * 20);
   }
 }

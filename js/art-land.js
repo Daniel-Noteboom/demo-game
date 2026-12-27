@@ -125,6 +125,11 @@ function generateLandArt(scene) {
     }
   });
 
+  canvasTex(scene, 'bird', 24, 26, (ctx) => { // seen from above, wings out
+    ctx.fillStyle = '#1d1f24';
+    ellipse(ctx, 12, 13, 8, 2.2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(15, 13); ctx.quadraticCurveTo(13, 4, 5, 1); ctx.quadraticCurveTo(8, 8, 9, 13); ctx.quadraticCurveTo(8, 18, 5, 25); ctx.quadraticCurveTo(13, 22, 15, 13); ctx.fill();
+  });
   canvasTex(scene, 'wood', 26, 22, (ctx) => {
     shadow(ctx, 13, 19, 11, 2.5);
     [[3, 12, '#7d5631'], [5, 6, '#6e4a2a']].forEach(([x, y, c]) => {

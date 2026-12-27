@@ -61,17 +61,17 @@ The best ground is mostly in the far zones, which close first.
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then two a day, far zones first. Each is announced, smokes for 45 seconds, then fire or poison sweeps in from the edge. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then two a day, far zones first. Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
 
 Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. The schedule comes from the seed, so Retry Day replays it. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
 
 ## Map
 
-The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. Zones closing today are outlined, one about to close blinks, and closed ground is filled in. Rivals are never shown.
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals are never shown. While your shelter is out of view, an arrow at the edge of the screen points to it.
 
 ## Hiding
 
-Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view, build up suspicion (`?`) before attacking (`!`), search where they last saw you, then give up. They use cover too.
+Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view and build up suspicion before attacking. Nothing on screen tells you they have noticed: watch for one who turns and walks your way. They search where they last saw you, then give up. They use cover too.
 
 Ponds are for drinking from the bank: you can't attack in water, and standing in it chills, slows and then hurts you.
 
@@ -123,13 +123,19 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. An arrow at the edge of the screen shows which way they are when they're near. Kill one and the rest fall back for a while.
+- **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while.
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They arm themselves away from the Cornucopia, then patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water.
+
+## What you can tell
+
+The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names show only up close.
 
 ## Playtests
 
 `node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, crafter, diplomat, brawler, tactician) and prints how long each lasts and who is left. `--drill` runs chases only and shows how often walking, running and hiding each escape. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+
+`node test/complaints.mjs` checks that nothing Daniel has complained about has come back: scripted scenes for the rules, then full games for difficulty and pace. Add `rules` or `games` to run half of it.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
@@ -154,6 +160,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
+- `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: what the player carries
 - `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract
 - `js/biomes.js`: the five biomes, landmarks and gathering
