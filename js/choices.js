@@ -1,5 +1,5 @@
 // What a rival does when nothing is forcing their hand. Every option gets a score, and the best one wins.
-// Scores are about 1 for something that matters now and 0 for something that can wait. Reflexes come first, in think (js/arena.js).
+// Scores are about 1 for something that matters now and 0 for something that can wait. Reflexes come first, in think (js/rivals.js).
 // Mixed into GameScene.
 
 // How much each thing counts. Found by self-play: see test/tune.mjs before changing any by hand.

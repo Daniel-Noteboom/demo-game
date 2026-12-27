@@ -184,4 +184,19 @@ const CombatMixin = {
     const parrying = t.isPlayer && this.time.now < t.parryUntil;
     g.lineStyle(parrying ? 5 : 3.5, parrying ? 0xffd166 : 0xdfe8ee, 0.85).beginPath().arc(t.x, t.y, 22, t.rotation - CFG.GUARD_ARC, t.rotation + CFG.GUARD_ARC).strokePath();
   },
+
+  // The warning before a blow: the area it will hit fills in, red for a quick one and orange for a heavy one. The faint part only grazes.
+  drawWindup(t, g, color) {
+    const w = this.blowOf(t);
+    const progress = clamp(1 - (t.windupUntil - this.time.now) / this.windupMs(t), 0, 1);
+    if (w.ranged) {
+      g.lineStyle(1 + progress * 2, color, 0.2 + progress * 0.5);
+      g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * Math.min(w.range, 420), t.y + Math.sin(t.rotation) * Math.min(w.range, 420));
+      return;
+    }
+    const from = t.rotation - w.arc, to = t.rotation + w.arc, near = w.tooClose || 0;
+    const band = (r0, r1, alpha) => g.fillStyle(color, alpha).beginPath().arc(t.x, t.y, r1, from, to).arc(t.x, t.y, r0, to, from, true).closePath().fillPath();
+    band(0, w.range + SWING_RIM, 0.14);
+    band(near, near + (w.range - near) * progress, 0.28);
+  },
 };

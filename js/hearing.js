@@ -45,7 +45,7 @@ const HearingMixin = {
     t.heard = { ...at, who: o };
     t.lastSeen[o.index] = at;
     t.notice[o.index] = Math.max(t.notice[o.index] || 0, CFG.HEARING_NOTICE);
-    if (now < t.listenUntil + CFG.LISTEN_REST_MS || ['fight', 'flee', 'evacuate'].includes(t.mode)) return;
+    if (now < t.listenUntil + CFG.LISTEN_REST_MS || this.isHardPressed(t)) return;
     t.listenUntil = now + CFG.LISTEN_MS;
     t.listenAngle = Phaser.Math.Angle.Between(t.x, t.y, at.x, at.y);
   },

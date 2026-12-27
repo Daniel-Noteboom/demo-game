@@ -1,0 +1,218 @@
+// How rivals move: carrying out what they decided, round whatever is in the way.
+// Mixed into GameScene.
+
+const lookAround = (s, t) => { t.rotation += Math.sin(s.time.now / 700 + t.index) * 0.03; };
+// What a rival can be doing (t.mode, see setMode). Each is carried out until they next think.
+//   pace    share of their normal speed on the way, or a function of the distance left
+//   stop    how close is close enough, in px, or a function of the rival
+//   during  done every frame, wherever they are
+//   there   done every frame once they've arrived
+//   pressed they have no attention to spare for sounds or stealth
+// js/stamina.js decides when they run instead.
+const MODES = {
+  wander: { pace: 0.65 }, // stroll, don't sprint
+  goto: { during: (s, t) => s.collect(t) },
+  drink: { stop: 2, during: (s, t, dt) => s.drinkUp(t, dt) },
+  follow: { pace: (left) => (left > 120 ? 1.1 : 0.72), stop: 18 },
+  meet: { pace: 0.8 },
+  hide: { pace: (left) => (left < 90 ? 0.6 : 0.85), there: lookAround },
+  search: { pace: 0.8, there: lookAround },
+  trail: { pace: 0.8 },
+  investigate: { there: lookAround },
+  camp: { there(s, t, dt) { if (!t.asleep) t.rotation += dt * 1.1; } }, // on watch, all the way round
+  work: { stop: (t) => t.job.reach - 10 },
+  bind: {},
+  parley: { during(s, t) { t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, s.player.x, s.player.y), 0.15)); } },
+  fight: { pressed: true },
+  flee: { pressed: true },
+  evacuate: { pace: 1.14, pressed: true },
+  down: {},
+};
+
+const FootworkMixin = {
+  setMode(t, mode, target = null, dest = null) {
+    t.mode = mode;
+    t.target = target;
+    if (dest) t.dest = this.inPond(dest.x, dest.y) ? { ...dest, ...this.ashore(dest.x, dest.y) } : dest;
+  },
+
+  updateAI(t, dt) {
+    const now = this.time.now;
+    if (now >= t.thinkAt) { this.think(t); t.thinkAt = now + 300; }
+    const { during } = MODES[t.mode];
+    if (during) during(this, t, dt);
+
+    this.updateBinding(t, t.mode === 'bind', dt);
+    this.updateJob(t, dt);
+    t.sneaking = this.isCreeping(t);
+    if (t.mode !== 'camp') t.asleep = false;
+    this.updatePerch(t, dt);
+
+    if (t.mode !== 'fight' || !t.target) { this.dropWindup(t); this.lowerGuard(t); }
+    const [x, y, speed] = this.headingOf(t, dt);
+    t.running = this.wantsToRun(t);
+    if (this.isDodging(t)) this.dodgeVelocity(t);
+    else if (!(t.knockUntil && now < t.knockUntil)) this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
+    if (now < t.listenUntil && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
+    if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
+    this.drawTag(t);
+    this.drawSleep(t);
+  },
+
+  // Where they're making for right now, and how fast: [x, y, speed].
+  headingOf(t, dt) {
+    const speed = CFG.AI_SPEED * this.skill(t).speed, { pace = 1, there } = MODES[t.mode];
+    if (t.mode === 'fight' && t.target) return this.fightMove(t, speed);
+    if (t.mode === 'flee' && t.target) {
+      if (t.refuge && dist(t, t.target) > 90) return [t.refuge.x, t.refuge.y, speed];
+      const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
+      return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed];
+    }
+    if (!t.dest || (t.mode === 'drink' && this.atWater(t))) return [t.x, t.y, speed];
+    const left = dist(t, t.dest);
+    if (there && left < 16) there(this, t, dt);
+    return [t.dest.x, t.dest.y, speed * (typeof pace === 'function' ? pace(left) : pace) * (t.sneaking ? CFG.SNEAK : 1)];
+  },
+
+  // One step toward a point, round whatever is in the way.
+  walkTo(t, x, y, speed) {
+    const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
+    const want = left > (typeof stop === 'function' ? stop(t) : stop);
+    if (now >= t.stuckCheckAt) {
+      if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
+      t.lastPos = { x: t.x, y: t.y };
+      t.stuckCheckAt = now + 600;
+    }
+    let ang = Phaser.Math.Angle.Between(t.x, t.y, x, y);
+    if (now < t.detourUntil) ang += t.detourAngle;
+    else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, left)); // drinkers go right up to the bank
+    ang = this.skirtHazard(t, ang);
+    if (!want) { t.setVelocity(0, 0); return; }
+    const s = speed * this.moveScale(t);
+    t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
+    if (t.mode !== 'fight' && now >= t.listenUntil) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
+  },
+  atWater(t) { return this.inPond(t.x, t.y, 1.35); },
+  // too busy to listen out or creep
+  isHardPressed(t) { return !!MODES[t.mode].pressed; },
+
+  // They've reached what they came for, or someone else took it.
+  collect(t) {
+    if (!t.dest) return;
+    if (dist(t, t.dest) < 30) {
+      if (this.items.includes(t.dest)) this.pickUp(t, t.dest);
+      else if (this.bushes.includes(t.dest) && t.dest.berries > 0) this.eatBush(t, t.dest);
+    } else if (!t.dest.kind || this.items.includes(t.dest)) return;
+    Object.assign(t, { dest: null, mode: 'wander' });
+  },
+  drinkUp(t, dt) {
+    if (!this.atWater(t)) return;
+    t.thirst = Math.min(100, t.thirst + 30 * dt);
+    if (t.bag.bottle) t.bag.bottle.full = true;
+    if (t.thirst > 95) t.mode = 'wander';
+  },
+
+  // Footwork: step in to swing, back out while recovering, and circle. Archers kite.
+  fightMove(t, speed) {
+    const foe = t.target, w = this.stats(t), d = dist(t, foe);
+    const now = this.time.now;
+    if (t.windupUntil) { // committed: the aim is locked, so stepping aside works. Someone who ran in keeps running.
+      if (now >= t.windupUntil) this.landBlow(t, foe);
+      const lunge = this.blowOf(t).ranged ? 0 : 60;
+      return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
+    }
+    this.updateRivalStance(t, foe);
+    const windUp = () => { if (this.recovered(t) && !t.guarding && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.inPond(t.x, t.y)) this.windUp(t); };
+    if (this.wantsMove(t, foe, d) && this.faces(t, foe, 0.2)) { this.startMove(t); return [t.x, t.y, speed]; }
+    const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
+    t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
+    const at = (angle, r) => [t.x + Math.cos(angle) * r, t.y + Math.sin(angle) * r];
+    const side = facing + (Math.PI / 2) * t.strafe;
+    if (this.rnd.frac() < 0.006) t.strafe *= -1;
+
+    if (w.ranged) {
+      const lead = d / w.speed + w.windup / 1000; // aim where they're going
+      const aim = Phaser.Math.Angle.Between(t.x, t.y, foe.x + foe.body.velocity.x * lead, foe.y + foe.body.velocity.y * lead);
+      if (d < 420) {
+        t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, aim, 0.15));
+        if (Math.abs(Phaser.Math.Angle.Wrap(aim - t.rotation)) < 0.08) windUp();
+      }
+      if (d < 170) return [...at(facing + Math.PI, 100), speed];
+      if (d > CFG.ARCHER_RANGE) return [foe.x, foe.y, speed];
+      return [...at(side, 60), speed * 0.6];
+    }
+
+    // only a couple press the attack at once; the rest circle and wait for an opening
+    const ahead = this.contenders.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
+    const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
+    const close = w.range * CFG.STRIKE_FROM;
+    if (d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
+    if (ready) {
+      if (d <= close - 4) return [t.x, t.y, speed];
+      // weave while closing on an archer
+      if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
+      return [...this.approach(t, foe), speed * 1.1];
+    }
+    const hold = ahead < CFG.MAX_ATTACKERS ? w.range + 28 : 130;
+    if (d < hold - 12) return [...at(facing + Math.PI - 0.7 * t.strafe, 80), speed];
+    if (d > hold + 40) return [...this.approach(t, foe), speed * 1.1];
+    return [...at(side, 60), speed * 0.7];
+  },
+
+  // Bend the path around ponds, trees and rocks, no farther ahead than `reach`.
+  // `steerSide` remembers which way they went round, so they don't dither in front of something.
+  steerClear(t, ang, reach = 50) {
+    const ahead = Math.min(45, reach), px = t.x + Math.cos(ang) * ahead, py = t.y + Math.sin(ang) * ahead;
+    const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
+    if (pond) {
+      const out = Math.atan2(t.y - pond.y, t.x - pond.x);
+      if (this.pondValue(pond, t.x, t.y) < 1) return out; // fell in: climb out
+      const off = Phaser.Math.Angle.Wrap(ang - out);
+      if (!t.steerSide || Math.abs(off) < 2.4) t.steerSide = off >= 0 ? 1 : -1; // straight across, either way will do
+      return out + t.steerSide * 1.45;
+    }
+    const near = this.trees.filter((tr) => dist(tr, t) < 60);
+    const clear = (a) => near.every((tr) => {
+      const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);
+      return along < 0 || along > reach || Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) >= 24;
+    });
+    if (clear(ang)) return ang;
+    const side = t.steerSide || 1;
+    const turn = [0.4, 0.8, 1.2, 1.6, 2].flatMap((off) => [off * side, -off * side]).find((off) => clear(ang + off));
+    if (!turn) return ang;
+    t.steerSide = Math.sign(turn);
+    return ang + turn;
+  },
+
+  // Alert rivals may sidestep an arrow they can see coming.
+  dodgeArrow(arrow) {
+    const v = arrow.body.velocity;
+    for (const t of this.aliveContenders()) {
+      if (t.isPlayer || t === arrow.owner || (arrow.checked && arrow.checked.has(t)) || dist(t, arrow) > 170) continue;
+      (arrow.checked = arrow.checked || new Set()).add(t);
+      const heading = Phaser.Math.Angle.Between(arrow.x, arrow.y, t.x, t.y);
+      const flight = Math.atan2(v.y, v.x);
+      const off = Phaser.Math.Angle.Wrap(heading - flight);
+      if (Math.abs(off) > 0.3 || !(t.notice[arrow.owner.index] >= 1) || this.rnd.frac() > 0.5) continue;
+      this.dodge(t, flight + (off >= 0 ? 1 : -1) * Math.PI / 2);
+    }
+  },
+
+  // You judge a rival by how they move, bleed and what they hold. Names show only up close, and someone hiding gives nothing away.
+  drawTag(t) {
+    const ally = this.isAlly(t), d = dist(t, this.player), now = this.time.now;
+    const unseen = !ally && t.concealed && d > (t.up ? CFG.CLIMB_REACH : 100);
+    t.alpha += ((unseen ? 0 : 1) - t.alpha) * 0.15;
+    t.shadow.setAlpha(t.alpha);
+    t.label.setPosition(t.x, t.y - 30);
+    recolor(t.label, ally ? '#9fd68a' : '#ffffff');
+    t.label.alpha += ((ally || (d < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE) && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
+    if (t.winded && !unseen && now > (t.puffAt || 0)) { // out of breath
+      t.puffAt = now + 420;
+      this.breathFx.explode(3, t.x + Math.cos(t.rotation) * 14, t.y + Math.sin(t.rotation) * 14);
+    }
+    t.blowG.clear();
+    this.drawGuard(t, t.blowG);
+    if (t.windupUntil) this.drawWindup(t, t.blowG, t.move ? 0xffa02e : 0xff5a4f);
+  },
+};

@@ -147,7 +147,7 @@ const ChoreMixin = {
   },
   // Near someone else's camp they go slowly enough not to be heard, coming and going.
   isCreeping(t) {
-    if (t.info.stats.stealth < CFG.THIEF_STEALTH || ['fight', 'flee', 'evacuate'].includes(t.mode) || this.isAlly(t)) return false;
+    if (t.info.stats.stealth < CFG.THIEF_STEALTH || this.isHardPressed(t) || this.isAlly(t)) return false;
     return this.contenders.some((o) => o.alive && o.asleep && dist(t, o) < CFG.NOISE.walk && !this.packmates(t, o));
   },
 };
