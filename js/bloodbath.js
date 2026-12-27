@@ -72,6 +72,7 @@ const BloodbathMixin = {
   endBloodbath() {
     this.bloodbathOver = true;
     this.story.armed = !!this.player.weapon && !WEAPONS[this.player.weapon].art; // a real one, not one they made
+    this.liftFallen();
     const shots = this.fallen.length;
     if (!shots) return;
     this.log(`The fighting at the Cornucopia is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);

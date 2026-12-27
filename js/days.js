@@ -44,6 +44,7 @@ const DayMixin = {
       Object.assign(t, { stamina: 100, winded: false, lost: null, down: null });
       if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (this.campOf(t) || t.cloak ? 0 : CFG.AI_COLD_DAMAGE)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
+    this.clearBodies();
     this.craftingNight();
     this.campNight();
     this.allyNight(night.sheltered);

@@ -214,6 +214,7 @@ class View2D extends View {
   sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${(who.weapon && WEAPONS[who.weapon].art) || who.weapon || 'fists'}`; }
   drawFigures(dt) {
     const { arena } = this;
+    this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
@@ -235,7 +236,7 @@ class View2D extends View {
     this.moveOnTree(t, dt);
     const perch = this.perchOf(t);
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
-    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1) + perch.height * 0.22 + this.startle(t) * 0.14;
+    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + perch.height * 0.22 + this.startle(t) * 0.14;
     sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.height > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
@@ -254,6 +255,31 @@ class View2D extends View {
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }
     else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
+  }
+  // The dead lie where they fell, and are drawn up into the hovercraft.
+  drawBodies() {
+    const { arena } = this;
+    this.draw('bodies', arena.bodies, (b) => this.fall(this.makePerson(b.who)), ({ sprite, shadow, label }, b) => {
+      const { up } = this.visitOf(b);
+      sprite.setPosition(b.x, b.y - up * 80);
+      this.castShadow(shadow, sprite, b, 3 + up * 40, 1 - up);
+      if (up) sprite.setScale(1.1 - up * 0.3).setDepth(27).setVisible(up < 1);
+      if (label) this.fade(label.setPosition(b.x, b.y - 22), arena.knowsBody(b) && !up ? 1 : 0);
+    });
+    this.draw('hovercraft', arena.bodies.filter((b) => arena.liftOf(b) >= 0), () => ({
+      sprite: this.add.image(0, 0, 'hovercraft').setDepth(28), shadow: this.add.image(0, 0, 'hovercraft').setDepth(24).setTint(0).setAlpha(0.22),
+    }), ({ sprite, shadow }, b) => {
+      const { away } = this.visitOf(b);
+      sprite.setPosition(b.x + away * 900, b.y - 84 - away * 260);
+      shadow.setPosition(sprite.x + 30, sprite.y + 100);
+    });
+  }
+  fall({ sprite, shadow, label, ...rest }) {
+    Object.values(rest).forEach((part) => this.remove(part));
+    sprite.anims.stop();
+    sprite.setTexture(sprite.texture.key.replace(/_[^_]+$/, '_fists'), 'fallen').setTint(0xcfc9d2).setAlpha(1).setDepth(6);
+    this.tweens.add({ targets: sprite.setScale(0.6, 1.1), scaleX: 1.1, duration: 260, ease: 'Quad.in' });
+    return { sprite, shadow, ...(label && { label }) };
   }
   // Hand over hand up the trunk, shaking a few leaves loose.
   climb(sprite, t, { x, y, height }, dt) {
@@ -455,6 +481,7 @@ class View2D extends View {
   }
   died(who) {
     this.fx.puff.explode(who.isAnimal ? 10 : 18, who.x, who.y);
+    if (this.layToRest(who)) return;
     const layer = this.layerOf(who), parts = this.drawingOf(layer, who);
     if (!parts) return;
     this.drawings[layer].delete(who); // it fades away on its own

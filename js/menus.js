@@ -125,6 +125,7 @@ const HOWTO_PAGES = [
     },
   },
   { title: 'The Cornucopia', draw: drawBriefing },
+  { title: 'After the bloodbath', draw: drawArenaRules },
   {
     title: 'Weapons',
     draw(s, add) {
@@ -446,7 +447,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'They need what you need: food, water, a weapon, and somewhere to sleep.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['food', 1.6, 'They gather and craft', 'By the same rules as you. Whatever they carry drops when they fall.'],
+        ['food', 1.6, 'They gather and craft', 'By the same rules as you. When they fall it stays on them: search the body before a hovercraft takes it.'],
         ['shelter', 0.62, 'They make camp', 'They gather wood and build shelters out among the trees. Some risk a fire.'],
         ['fog', 0.6, 'Follow the smoke', 'You will notice a camp\'s smoke from far off. So will the hunters.'],
         ['ic_moon', 1.6, 'Sleepers may hear you', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
@@ -520,6 +521,19 @@ function drawBriefing(s, add) {
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
     'Your partner names a pond, waits there by day and whistles when you are near. If it closes, try the next one clockwise.',
   ].forEach((line, i) => add(s.add.text(480, 384 + i * 32, line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+}
+
+// What to know after the first minute. Shown before every Games as well as here.
+const ARENA_RULES = [
+  ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
+  ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}, on your knees.`],
+];
+function drawArenaRules(s, add) {
+  ARENA_RULES.forEach(([name, text], i) => {
+    const y = 160 + i * 58;
+    add(s.add.text(120, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+    add(s.add.text(120, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+  });
 }
 
 // 0.5 s, 0.75 s

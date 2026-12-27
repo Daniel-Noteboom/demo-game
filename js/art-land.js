@@ -187,6 +187,17 @@ function generateLandArt(scene) {
     ctx.fillStyle = '#f2b620'; ellipse(ctx, 4, 3.6, 3.4, 1.8); ctx.fill();
     ctx.fillStyle = '#1b1408'; ctx.fillRect(2.6, 2, 1, 3.2); ctx.fillRect(4.8, 2, 1, 3.2);
   });
+  canvasTex(scene, 'hovercraft', 190, 130, (ctx) => { // from above, heading left
+    [28, 102].forEach((y) => {
+      ctx.fillStyle = '#474e57'; roundRect(ctx, 92, y - 13, 62, 26, 10); ctx.fill();
+      ctx.fillStyle = '#23272c'; circle(ctx, 130, y, 15); ctx.fill();
+      ctx.fillStyle = radial(ctx, 130, y, 1, 12, [[0, '#dff3ff'], [0.5, '#7fc4f5'], [1, '#2c4a60']]); circle(ctx, 130, y, 11); ctx.fill();
+    });
+    ctx.fillStyle = radial(ctx, 82, 50, 6, 96, [[0, '#8b95a1'], [0.6, '#59616b'], [1, '#343a42']]); ellipse(ctx, 92, 65, 88, 32); ctx.fill();
+    ctx.strokeStyle = '#22262b'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#a9c4d3'; ellipse(ctx, 34, 65, 17, 12); ctx.fill();
+    line(ctx, 'rgba(20,24,28,0.5)', 1.5, [60, 38], [60, 92]); line(ctx, 'rgba(20,24,28,0.5)', 1.5, [130, 38], [130, 92]);
+  });
   canvasTex(scene, 'parachute', 48, 66, (ctx) => { // silver, with a tin hanging from it
     ctx.beginPath(); ctx.moveTo(3, 24); ctx.bezierCurveTo(4, -4, 44, -4, 45, 24); ctx.quadraticCurveTo(38, 19, 31, 24); ctx.quadraticCurveTo(24, 19, 17, 24); ctx.quadraticCurveTo(10, 19, 3, 24);
     ctx.fillStyle = radial(ctx, 24, 12, 2, 26, [[0, '#f7f9fc'], [0.6, '#c3ccd6'], [1, '#8b97a5']]); ctx.fill();

@@ -47,6 +47,19 @@ class View {
   makeLabel({ info }, size) {
     return this.arena.add.text(0, 0, `${info.name}\nDistrict ${info.district} · Score ${info.score}`, { fontFamily: UI.sans, fontSize: `${size}px`, color: '#ffffff', stroke: '#000', strokeThickness: size / 4, align: 'center' }).setOrigin(0.5, 1);
   }
+  // Hands someone's drawing over to their body, which draws from here on (see drawBodies). False if there is nothing to hand over.
+  layToRest(who) {
+    const drawn = this.drawings.people, parts = drawn && drawn.get(who), body = this.arena.bodies.find((b) => b.who === who);
+    if (!parts || !body) return false;
+    drawn.delete(who);
+    (this.drawings.bodies = this.drawings.bodies || new Map()).set(body, this.fall(parts));
+    return true;
+  }
+  // The hovercraft's visit: `away` is how far off it is, from 1 as it comes through 0 overhead to -1 as it goes, and `up` how far it has drawn them up.
+  visitOf(body) {
+    const k = this.arena.liftOf(body), ease = (part) => clamp(part, 0, 1) ** 2;
+    return { away: ease(1 - k / 0.3) - ease((k - 0.75) / 0.25), up: ease((k - 0.35) / 0.4) };
+  }
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 
