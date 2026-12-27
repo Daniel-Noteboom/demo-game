@@ -43,6 +43,32 @@ const RULES = {
     const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock;
     run(12); equal(t.weapon, 'stoneknife', 'their weapon'); ok(rock.left < left, 'the rock is used up');
   },
+  // ----- "All the players have the same abilities" -----
+  'everyone is built differently, and it matters'() {
+    ok(new Set(AI_ROSTER.map(({ stats, talent }) => JSON.stringify([stats, talent]))).size >= 18, 'different people'); equal(new Set(AI_ROSTER.map((r) => r.talent)).size, 4, 'skills among them');
+    away(); const t = rival('Mira'), blow = (strength) => { p.info.stats.strength = strength; Object.assign(p, { weapon: 'knife', lastAttack: -9999, rotation: 0 }); Object.assign(t, { hp: 100, wounds: s.freshWounds() }); place(t, 35, 0); t.notice[p.index] = 1; s.attack(p, t); return 100 - t.hp; };
+    ok(blow(5) > blow(1) * 1.3, 'strength'); const { stats } = p.info; stats.strength = 3;
+    stats.speed = 1; const slow = s.moveScale(p); stats.speed = 5; ok(s.moveScale(p) > slow * 1.1, 'speed'); stats.speed = 3;
+    t.setRotation(Math.PI); stats.stealth = 1; const seen = s.spotRange(t, p); stats.stealth = 5; ok(s.spotRange(t, p) < seen * 0.75, 'stealth');
+  },
+  'a climber is out of reach of blades and wolves, but not of arrows'() {
+    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05);
+    keys.Q._justDown = true; run(0.5); ok(!p.up, 'not at once'); run(1); ok(p.up, 'up'); place(t, 35, 0); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); s.attack(t, p); equal(p.hp, 100, 'health after an axe');
+    ok(!s.animalSees(s.aliveAnimals().find((a) => a.kind === 'wolf'), p, 9999), 'wolves lose you'); ok(!s.attack(p), 'you cannot fight from up there'); p.hunger = 40; give({ food: 1, wood: 6 }); press(1); s.buildShelter(); ok(p.hunger < 41 && !s.shelter, 'nor eat or build'); s.damage(p, 10, t, 0); ok(p.hp < 100, 'arrows hurt');
+    keys.A.isDown = true; run(0.3); ok(!p.up, 'a step takes you down');
+  },
+  'a hunter gives up on someone up a tree'() {
+    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); s.zones.forEach((z) => { z.day += 5; }); p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
+    place(t, 90, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(secs <= 25, `gone after ${secs} seconds`);
+  },
+  'the other skills work, for you and for rivals'() {
+    away(); const t = rival('Dax'); s.placeSnare(p.x, p.y, [], t); run(0.1); ok(s.isHeld(p), 'their snare holds you'); keys.D.isDown = true; const { x } = p; run(0.5); ok(Math.abs(p.x - x) < 3, 'in place');
+    keys.Q._justDown = true; run(0.05); ok(!p.up && !p.action, 'no climbing out of it'); p.info.talent = 'healing'; equal(s.bindSeconds(p), CFG.BIND_SECONDS / 2, 'binding'); p.info.talent = 'fire'; keys.D.isDown = false; run(5); s.lightFire(s.ahead()); run(8); ok(!s.fire.smoking, 'no smoke after 8 seconds'); equal(s.burn(rival('Cole')), 0.5, 'rivals too');
+  },
+  'a high score draws the Careers, and a gift'() {
+    away(); const t = rival('Rowan'), other = rival('Pia'); place(t, 100, 0); place(other, 175, 0); p.info.score = 4; equal(s.prey(t, [p, other]), other, 'the nearer one'); place(other, 230, 0); p.info.score = 10; equal(s.prey(t, [p, other]), p, 'the high scorer');
+    const before = s.items.length; s.sponsorGift(); equal(s.items.length, before + 1, 'a gift');
+  },
   // ----- "No-one else is teaming up besides career pack" -----
   'your partner from home never strikes first, and joins you freely'() {
     away(); const t = s.partner; equal(t.info.region, p.info.region, 'region'); Object.assign(t, { weapon: 'axe', restUntil: 0 }); p.hp = 40;
@@ -135,9 +161,9 @@ function expect(what, value, low, high) {
 async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
-  const [careful, camper, ghost, skilled, idle, escaped] = await Promise.all([
-    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 24, 6), games('idle', 8, 2),
-    escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 20),
+  const [careful, camper, ghost, skilled, idle, percher, escaped] = await Promise.all([
+    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 24, 6), games('idle', 8, 2), games('percher', 12, 6),
+    escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
@@ -147,6 +173,7 @@ async function playGames() {
   expect('...and wins', wins(camper), 0, 0);
   expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 7, 15);
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
+  expect('...and sitting in a tree is no way round it: a climber who only comes down to eat and drink wins', wins(percher), 0, 0.25);
   expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
   expect('"they pick you off easily": running and hiding from a Career works', escaped, 0.6, 1);
   expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);

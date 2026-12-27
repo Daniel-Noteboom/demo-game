@@ -90,7 +90,7 @@ const WoundMixin = {
     const w = t.wounds;
     if (!trying || !this.canBind(t) || t.body.velocity.length() > 15) { w.binding = 0; return; }
     w.binding += dt;
-    if (w.binding < CFG.BIND_SECONDS) return;
+    if (w.binding < this.bindSeconds(t)) return;
     w.binding = 0;
     this.bindWound(t);
     if (t.isPlayer) this.log('You bind the wound. It will close in a while.');

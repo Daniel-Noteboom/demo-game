@@ -16,7 +16,7 @@ const CraftingMixin = {
       if (e.repeat || this.over || this.frozen) return;
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
-      if (!digit) return;
+      if (!digit || this.handsFull()) return;
       const i = Number(digit[1]) - 1;
       if (this.craftOpen) this.craft(RECIPES[i]);
       else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
@@ -25,11 +25,11 @@ const CraftingMixin = {
     if (!saved) return;
     Object.assign(p, { pack: new Pack(saved.pack), cloak: saved.cloak });
     this.known = new Set(saved.known);
-    saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy));
+    saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy, this.tributes[s.owner]));
   },
   craftingSnapshot() {
     const { pack, cloak } = this.player;
-    return { pack: pack.slots, cloak, known: [...this.known], snares: this.snares.map(({ x, y, seenBy }) => ({ x, y, seenBy })) };
+    return { pack: pack.slots, cloak, known: [...this.known], snares: this.snares.map(({ x, y, seenBy, owner }) => ({ x, y, seenBy, owner: owner.index })) };
   },
 
   // The first time you meet something, say what it's for.
@@ -123,14 +123,14 @@ const CraftingMixin = {
       this.startAction('Bandaging', CFG.BANDAGE_SECONDS, () => {
         pack.remove('bandage');
         this.healWounds(p);
-        p.hp = Math.min(100, p.hp + CFG.BANDAGE_HEAL);
+        p.hp = Math.min(100, p.hp + CFG.BANDAGE_HEAL * (this.knows(p, 'healing') ? 2 : 1));
         this.log('You bandage your wounds.');
       });
     } else if (kind === 'salve') {
       if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
       spend();
       this.healWounds(p);
-      p.mending = CFG.SALVE_HEAL;
+      p.mending = CFG.SALVE_HEAL * (this.knows(p, 'healing') ? 2 : 1);
       this.log('The salve closes your wounds and begins to work.');
     } else if (kind === 'snare') this.startSnare();
     else this.log(`${ITEMS[kind].label}: ${ITEMS[kind].about}`);
@@ -173,7 +173,7 @@ const CraftingMixin = {
     if (!p.alive) return;
     const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
     if (no) return this.log(no);
-    this.startAction(`Making: ${recipe.label.toLowerCase()}`, recipe.seconds, () => {
+    this.startAction(`Making: ${recipe.label.toLowerCase()}`, this.craftSeconds(p, recipe), () => {
       if (this.craftBlock(recipe)) return;
       p.pack.pay(recipe.cost);
       if (recipe.id === 'campfire') return this.lightFire(this.ahead());
@@ -192,18 +192,18 @@ const CraftingMixin = {
   // ----- snares -----
   startSnare() {
     const p = this.player, spot = this.ahead();
-    const near = this.nearest(this.snares, spot, CFG.SNARE_RADIUS * 2);
-    if (this.snares.length >= CFG.SNARE_MAX) return this.log(`You can keep ${CFG.SNARE_MAX} snares set. Take one back first.`);
+    const near = this.nearest(this.snares, spot, CFG.SNARE_RADIUS * 2), most = this.snareLimit(p);
+    if (this.snares.filter((s) => s.owner === p).length >= most) return this.log(`You can keep ${most} snares set. Take one back first.`);
     if (near || !this.canPlace(spot)) return this.log("You can't set a snare here.");
-    this.startAction('Setting a snare', CFG.SNARE_SECONDS, () => {
+    this.startAction('Setting a snare', this.snareSeconds(p), () => {
       p.pack.remove('snare');
       this.placeSnare(spot.x, spot.y, this.aliveTributes().filter((t) => !t.isPlayer && t.notice[p.index] >= 1).map((t) => t.index));
       this.log('The snare is set.');
     });
   },
-  // seenBy: rivals who watched you set it, and won't step in it
-  placeSnare(x, y, seenBy) {
-    this.snares.push({ x, y, seenBy, sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(0.85) });
+  // seenBy: whoever watched it being set, and won't step in it. A rival's is hard to make out in the grass.
+  placeSnare(x, y, seenBy, owner = this.player) {
+    this.snares.push({ x, y, seenBy, owner, sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(owner.isPlayer ? 0.85 : 0.45) });
   },
   removeSnare(snare) {
     snare.sprite.destroy();
@@ -219,13 +219,13 @@ const CraftingMixin = {
     const now = this.time.now;
     for (const snare of this.snares) {
       if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
-      const caught = [...this.aliveTributes(), ...this.aliveAnimals()].find((t) => !t.isPlayer && dist(t, snare) < CFG.SNARE_RADIUS
-        && !this.isAlly(t) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
+      const { owner } = snare, prey = owner.isPlayer ? [...this.aliveTributes(), ...this.aliveAnimals()] : this.aliveTributes();
+      const caught = prey.find((t) => t !== owner && !t.up && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
       if (caught) this.springSnare(snare, caught);
     }
   },
   springSnare(snare, t) {
-    const now = this.time.now, p = this.player, near = dist(snare, p) < 500;
+    const now = this.time.now, p = this.player, { owner } = snare, near = dist(snare, p) < 500, hold = this.snareHold(owner);
     this.removeSnare(snare);
     this.dustFx.explode(5, snare.x, snare.y);
     if (near) SFX.chop();
@@ -233,7 +233,12 @@ const CraftingMixin = {
       this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
       return this.killAnimal(t);
     }
-    Object.assign(t, { heldUntil: now + CFG.SNARE_HOLD_MS, snareImmuneUntil: now + CFG.SNARE_HOLD_MS + CFG.SNARE_IMMUNE_MS });
+    Object.assign(t, { action: null, heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
+    if (!owner.isPlayer) {
+      if (t.isPlayer) this.log("A snare closes on your leg! Someone set it, and they won't be far.");
+      if (owner.alive && dist(owner, t) < CFG.SNARE_ALERT) { owner.notice[t.index] = 1; owner.lastSeen[t.index] = { x: t.x, y: t.y }; }
+      return;
+    }
     this.log(near ? `${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : 'Someone'} is caught in your snare!` : 'Somewhere, one of your snares has sprung.');
     // caught, they look around: no free ambush
     if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }
@@ -260,7 +265,7 @@ const CraftingMixin = {
     if (!fire) return;
     const age = this.elapsed - fire.lit;
     if (age > CFG.FIRE_SECONDS || this.hazardAt(fire)) { this.stampOutFire(); return; }
-    if (fire.smoking || fire.hidden || age < CFG.SMOKE_AFTER) return;
+    if (fire.smoking || fire.hidden || age < this.smokeAfter(this.player)) return;
     fire.smoking = true;
     fire.parts.push(this.makeSmoke(fire.x, fire.y));
     this.disturb(fire, CFG.SMOKE_RANGE);
@@ -295,7 +300,7 @@ const CraftingMixin = {
     this.updateFire();
     this.updateDisturbances();
     if (p.mending > 0) {
-      const heal = Math.min(p.mending, (CFG.SALVE_HEAL / CFG.SALVE_SECONDS) * dt);
+      const heal = Math.min(p.mending, (CFG.SALVE_HEAL / CFG.SALVE_SECONDS) * (this.knows(p, 'healing') ? 2 : 1) * dt);
       p.mending -= heal;
       p.hp = Math.min(100, p.hp + heal);
     }

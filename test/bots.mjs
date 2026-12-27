@@ -85,6 +85,16 @@ export function play({ botName, days }) {
       k.E.isDown = p.thirst < 90; move(s.nearestPondPoint(p), 14);
       const t = s.nearest(rivals(), p, 430); if (t) strike(t);
     },
+    // the tree version: up a tree whenever it isn't eating or drinking
+    percher() {
+      p.info.talent = 'climbing'; k.E.isDown = false;
+      const near = s.nearest(rivals(), p, 200), fed = p.hunger > 35 && p.thirst > 35;
+      if (p.up && !s.doomedAt(p) && (fed || (near && Math.min(p.hunger, p.thirst) > 5))) { move(null); k.Q.isDown = false; return; }
+      if (p.up) s.climb(p, null);
+      if (evacuate() || (!near && needs())) return;
+      const tree = s.nearest(s.trees.filter((x) => x.canopy && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 600), p);
+      k.SPACE.isDown = p.stamina > 20; move(tree, 26); if (s.treeInReach(p) === tree && !s.isLame(p)) s.climb(p, tree);
+    },
     // can't die and stays in a corner while it's open: shows how the Games play out without you
     ghost() { p.hp = p.hunger = p.thirst = 100; if (!evacuate()) move(s.day === 1 && !s.doomedAt({ x: 40, y: 40 }) ? { x: 40, y: 40 } : null); },
     // survival play: gather, build, stay in cover, keep away from people

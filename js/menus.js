@@ -31,7 +31,7 @@ class TitleScene extends Phaser.Scene {
   startGame() {
     initAudio();
     this.cameras.main.fadeOut(350, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: String(Date.now()) }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('training'));
   }
 }
 
@@ -57,15 +57,33 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
       add(s.add.text(340, 336, 'Hold to run, until you tire', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
-      add(s.add.text(340, 376, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 376, 'Hold to sneak: harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 416, 'B'));
       add(s.add.text(340, 416, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 456, 'M'));
       add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
       add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 620, 376, 'Q'));
+      add(s.add.text(660, 376, 'Climb a tree, if trained', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 416, 'F'));
       add(s.add.text(660, 416, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
+    },
+  },
+  {
+    title: 'Training',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'Before the Games you train. Everyone is good at something, and so are you.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ...TRAINED_STATS.map(([, label, about]) => [label, `${about}.`]),
+        ...Object.values(TALENTS).map(({ label, about }) => [label, about]),
+      ];
+      rows.forEach(([label, about], i) => {
+        const y = 178 + i * 38 + (i > 2 ? 14 : 0);
+        add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score brings you a gift each dawn, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -514,9 +532,9 @@ class DayEndScene extends Phaser.Scene {
       button(this, cx, by, 'Sleep until dawn', () => { const g = this.scene.get('game'); this.scene.stop(); g.nextDay(); }, { width: 280, primary: true });
     } else if (reason === 'dead') {
       button(this, cx - 160, by, `Retry Day ${day}`, () => { stopGame(); this.scene.start('game', { seed, snapshot }); }, { width: 220, primary: true });
-      button(this, cx + 160, by, 'New Games', () => { stopGame(); this.scene.start('game', { seed: String(Date.now()) }); }, { width: 220 });
+      button(this, cx + 160, by, 'New Games', () => { stopGame(); this.scene.start('training'); }, { width: 220 });
     } else {
-      button(this, cx, by, 'New Games', () => { stopGame(); this.scene.start('game', { seed: String(Date.now()) }); }, { width: 260, primary: true });
+      button(this, cx, by, 'New Games', () => { stopGame(); this.scene.start('training'); }, { width: 260, primary: true });
     }
     button(this, cx, by + 62, 'Main Menu', () => { stopGame(); this.scene.start('title'); }, { width: 220, height: 44, size: 18 });
   }

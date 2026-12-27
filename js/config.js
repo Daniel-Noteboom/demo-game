@@ -182,6 +182,9 @@ const CFG = {
   SNARE_RADIUS: 18,
   SNARE_HOLD_MS: 1500, // being hit frees them sooner
   SNARE_IMMUNE_MS: 4000,
+  TRAPPER_SNARE_MAX: 6, // for someone who knows snares
+  AI_SNARE_MAX: 2, // per rival who does
+  AI_SNARE_EVERY_MS: 30000,
   SNARE_ALERT: 160, // someone caught notices you within this distance
 
   CORNUCOPIA_CLEAR: 140, // no shelter or campfire this close to it
@@ -189,10 +192,23 @@ const CFG = {
   FIRE_WARMTH: 60, // cook and craft within this distance
   FIRE_WOLVES: 110, // wolves start no chase this close to it
   SMOKE_AFTER: 5, // seconds before the smoke can be seen
+  FIRECRAFT_SMOKE_AFTER: 15, // for someone who knows fire
   SMOKE_RANGE: 700,
   CACHE_SECONDS: 4,
   CACHE_NOISE: 500,
   INVESTIGATE_MS: 4000, // time hunters spend looking around smoke or noise
+
+  // abilities (js/abilities.js): the change for each point above or below 3
+  STRENGTH_DAMAGE: 0.1,
+  SPEED_PACE: 0.035,
+  SPEED_WIND: 0.12, // how long a run lasts
+  STEALTH_SIGHT: 0.1,
+  TRAINING_POINTS: 9,
+  CLIMB_REACH: 38,
+  CLIMB_SECONDS: 1.2, // too slow to dodge a blow
+  SIGHT_CLIMBED: 30,
+  SCORE_APPEAL: 0.07, // Careers look this much farther for you per point of score above 7
+  SPONSOR_SCORE: 9,
 
   // terrain (js/biomes.js)
   MUD_SLOW: 0.7,
@@ -204,39 +220,40 @@ const CFG = {
 const CENTER = CFG.WORLD / 2;
 
 // Two tributes from each region. Looks: shirt, pants, skin, hair (hex numbers).
-// pack = travels and fights with the others in that pack. bold = runs for the Cornucopia rather than the trees.
+// stats, talent and score: see js/abilities.js. pack = travels and fights with the others in that pack. bold = runs for the Cornucopia rather than the trees.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
+  stats: { strength: 3, speed: 3, stealth: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
 };
 const AI_ROSTER = [
   // the Career pack: trained volunteers who hunt together until only they remain
-  { name: 'Rowan', region: 1, type: 'hunter', pack: 'careers', look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
-  { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
-  { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
-  { name: 'Dax', region: 4, type: 'hunter', pack: 'careers', look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
-  { name: 'Vera', region: 2, type: 'hunter', pack: 'careers', look: { shirt: 0x9c2f58, pants: 0x2b2329, skin: 0xe8c3a0, hair: 0x2a1512, hairStyle: 'long' } },
-  { name: 'Marlo', region: 4, type: 'hunter', pack: 'careers', look: { shirt: 0x2a6f8f, pants: 0x23303a, skin: 0xb07a52, hair: 0x9a7a3a, hairStyle: 'short' } },
+  { name: 'Rowan', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'healing', score: 10, look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
+  { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 3, speed: 4, stealth: 4 }, talent: 'climbing', score: 9, look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
+  { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 9, look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
+  { name: 'Dax', region: 4, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 4, stealth: 2 }, talent: 'snares', score: 9, look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
+  { name: 'Vera', region: 2, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 3, stealth: 4 }, talent: 'healing', score: 10, look: { shirt: 0x9c2f58, pants: 0x2b2329, skin: 0xe8c3a0, hair: 0x2a1512, hairStyle: 'long' } },
+  { name: 'Marlo', region: 4, type: 'hunter', pack: 'careers', stats: { strength: 4, speed: 4, stealth: 3 }, talent: 'climbing', score: 8, look: { shirt: 0x2a6f8f, pants: 0x23303a, skin: 0xb07a52, hair: 0x9a7a3a, hairStyle: 'short' } },
   // loners
-  { name: 'Sable', region: 6, type: 'hunter', bold: true, look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
-  { name: 'Thorne', region: 10, type: 'hunter', bold: true, look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
-  { name: 'Bram', region: 7, type: 'hunter', bold: true, look: { shirt: 0x56683f, pants: 0x3a3424, skin: 0x7a4c30, hair: 0x17100b, hairStyle: 'buzz' } },
-  { name: 'Hollis', region: 12, type: 'hunter', bold: true, look: { shirt: 0x3c4650, pants: 0x2a2624, skin: 0xd8b59a, hair: 0x16120f, hairStyle: 'short' } },
+  { name: 'Sable', region: 6, type: 'hunter', bold: true, stats: { strength: 3, speed: 4, stealth: 5 }, talent: 'climbing', score: 8, look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
+  { name: 'Thorne', region: 10, type: 'hunter', bold: true, stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 8, look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
+  { name: 'Bram', region: 7, type: 'hunter', bold: true, stats: { strength: 4, speed: 3, stealth: 3 }, talent: 'snares', score: 7, look: { shirt: 0x56683f, pants: 0x3a3424, skin: 0x7a4c30, hair: 0x17100b, hairStyle: 'buzz' } },
+  { name: 'Hollis', region: 12, type: 'hunter', bold: true, stats: { strength: 4, speed: 3, stealth: 4 }, talent: 'healing', score: 7, look: { shirt: 0x3c4650, pants: 0x2a2624, skin: 0xd8b59a, hair: 0x16120f, hairStyle: 'short' } },
   // your partner from home
-  { name: 'Linnet', region: 9, type: 'hider', look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'long' } },
+  { name: 'Linnet', region: 9, type: 'hider', stats: { strength: 2, speed: 3, stealth: 4 }, talent: 'healing', score: 6, look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'long' } },
   // everyone else
-  { name: 'Mira', region: 5, type: 'hider', look: { shirt: 0xd99a2b, pants: 0x4a3b2a, skin: 0xf0c9a5, hair: 0xb5562a, hairStyle: 'long' } },
-  { name: 'Orin', region: 5, type: 'hider', bold: true, look: { shirt: 0xe0c04a, pants: 0x3d3a30, skin: 0x9a6644, hair: 0x20140d, hairStyle: 'buzz' } },
-  { name: 'Ash', region: 11, type: 'hider', look: { shirt: 0x3a9db3, pants: 0x3b4a3a, skin: 0xd9a77e, hair: 0xd8c27a, hairStyle: 'long' } },
-  { name: 'Cade', region: 11, type: 'hider', bold: true, look: { shirt: 0x5a9a5f, pants: 0x3a3f2a, skin: 0x6f452b, hair: 0x110c08, hairStyle: 'short' } },
-  { name: 'Wren', region: 8, type: 'hider', look: { shirt: 0xc2567a, pants: 0x3a2a33, skin: 0x9a6644, hair: 0x1a120c, hairStyle: 'long' } },
-  { name: 'Odell', region: 8, type: 'hider', bold: true, look: { shirt: 0xa36bb0, pants: 0x33293a, skin: 0xf0cdb0, hair: 0xa8562c, hairStyle: 'short' } },
-  { name: 'Lio', region: 3, type: 'hider', look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
-  { name: 'Nell', region: 3, type: 'hider', bold: true, look: { shirt: 0x7a86a8, pants: 0x2c2f3a, skin: 0xc68a63, hair: 0x2a1a10, hairStyle: 'long' } },
-  { name: 'Juno', region: 7, type: 'hider', bold: true, look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
-  { name: 'Kit', region: 6, type: 'hider', bold: true, look: { shirt: 0x8d8f96, pants: 0x33343a, skin: 0xecc7a6, hair: 0xd0a85a, hairStyle: 'short' } },
-  { name: 'Tamsin', region: 10, type: 'hider', bold: true, look: { shirt: 0xb0703a, pants: 0x443422, skin: 0x8d5a3c, hair: 0x2b1a10, hairStyle: 'long' } },
-  { name: 'Pia', region: 12, type: 'hider', look: { shirt: 0x6a6f78, pants: 0x2e2a28, skin: 0xe2bfa4, hair: 0x4a2c1a, hairStyle: 'long' } },
+  { name: 'Mira', region: 5, type: 'hider', stats: { strength: 2, speed: 4, stealth: 4 }, talent: 'climbing', score: 5, look: { shirt: 0xd99a2b, pants: 0x4a3b2a, skin: 0xf0c9a5, hair: 0xb5562a, hairStyle: 'long' } },
+  { name: 'Orin', region: 5, type: 'hider', bold: true, stats: { strength: 3, speed: 3, stealth: 2 }, talent: 'fire', score: 5, look: { shirt: 0xe0c04a, pants: 0x3d3a30, skin: 0x9a6644, hair: 0x20140d, hairStyle: 'buzz' } },
+  { name: 'Ash', region: 11, type: 'hider', stats: { strength: 2, speed: 3, stealth: 5 }, talent: 'snares', score: 6, look: { shirt: 0x3a9db3, pants: 0x3b4a3a, skin: 0xd9a77e, hair: 0xd8c27a, hairStyle: 'long' } },
+  { name: 'Cade', region: 11, type: 'hider', bold: true, stats: { strength: 4, speed: 3, stealth: 2 }, talent: 'fire', score: 7, look: { shirt: 0x5a9a5f, pants: 0x3a3f2a, skin: 0x6f452b, hair: 0x110c08, hairStyle: 'short' } },
+  { name: 'Wren', region: 8, type: 'hider', stats: { strength: 2, speed: 4, stealth: 3 }, talent: 'healing', score: 4, look: { shirt: 0xc2567a, pants: 0x3a2a33, skin: 0x9a6644, hair: 0x1a120c, hairStyle: 'long' } },
+  { name: 'Odell', region: 8, type: 'hider', bold: true, stats: { strength: 3, speed: 2, stealth: 3 }, talent: 'fire', score: 4, look: { shirt: 0xa36bb0, pants: 0x33293a, skin: 0xf0cdb0, hair: 0xa8562c, hairStyle: 'short' } },
+  { name: 'Lio', region: 3, type: 'hider', stats: { strength: 2, speed: 2, stealth: 4 }, talent: 'snares', score: 5, look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
+  { name: 'Nell', region: 3, type: 'hider', bold: true, stats: { strength: 2, speed: 3, stealth: 4 }, talent: 'snares', score: 6, look: { shirt: 0x7a86a8, pants: 0x2c2f3a, skin: 0xc68a63, hair: 0x2a1a10, hairStyle: 'long' } },
+  { name: 'Juno', region: 7, type: 'hider', bold: true, stats: { strength: 3, speed: 4, stealth: 3 }, talent: 'climbing', score: 6, look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
+  { name: 'Kit', region: 6, type: 'hider', bold: true, stats: { strength: 2, speed: 4, stealth: 3 }, talent: 'climbing', score: 4, look: { shirt: 0x8d8f96, pants: 0x33343a, skin: 0xecc7a6, hair: 0xd0a85a, hairStyle: 'short' } },
+  { name: 'Tamsin', region: 10, type: 'hider', bold: true, stats: { strength: 3, speed: 3, stealth: 3 }, talent: 'healing', score: 5, look: { shirt: 0xb0703a, pants: 0x443422, skin: 0x8d5a3c, hair: 0x2b1a10, hairStyle: 'long' } },
+  { name: 'Pia', region: 12, type: 'hider', stats: { strength: 2, speed: 3, stealth: 5 }, talent: 'climbing', score: 3, look: { shirt: 0x6a6f78, pants: 0x2e2a28, skin: 0xe2bfa4, hair: 0x4a2c1a, hairStyle: 'long' } },
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
@@ -246,6 +263,20 @@ const SKILLS = {
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
+
+// The one skill each tribute brings to the arena.
+const TALENTS = {
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'Q by a trunk takes you up. Blades and wolves can\'t follow, and few look up.' },
+  snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
+  healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast. Bandages and salve heal double.' },
+  fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
+};
+// How much you let the judges see.
+const SESSIONS = [
+  { label: 'Hold back', score: 4, about: 'Careers will leave you for later.' },
+  { label: 'Do your best', score: 7, about: 'Neither feared nor forgotten.' },
+  { label: 'Show off', score: 10, about: 'Gifts at dawn. Careers come first.' },
+];
 
 // Wounds a hit can leave
 const BLEED = { kind: 'bleed' };

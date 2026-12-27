@@ -3,7 +3,7 @@
 const StaminaMixin = {
   runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * CFG.AI_RUN * this.skill(t).speed; },
   // how fast running empties the bar, per second
-  staminaDrain(t) { return 100 / (t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds); },
+  staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND)); },
 
   // Run until empty and you're winded: slow, and unable to run until you've caught your breath.
   updateStamina(t, dt) {
@@ -42,7 +42,7 @@ const StaminaMixin = {
 
   // time to give up: outrun, or the search or chase has gone on long enough
   beaten(t, foe) {
-    return this.outrun(t, foe) || (this.time.now > t.chaseUntil && (t.lost === foe || dist(t, foe) > 110));
+    return this.outrun(t, foe) || (this.time.now > t.chaseUntil && (t.lost === foe || foe.up || dist(t, foe) > 110));
   },
 
   callOff(t, foe) {
@@ -63,7 +63,7 @@ const StaminaMixin = {
     t.lost = foe;
     t.lookedAt = 0;
     t.searchSpots = [{ ...seen }, next && this.standIn(next)].filter(Boolean).slice(covered ? -1 : 0);
-    t.chaseUntil = this.time.now + CFG.SEARCH_MS;
+    if (!foe.up) t.chaseUntil = this.time.now + CFG.SEARCH_MS; // someone up a tree isn't worth a longer wait
   },
   // the place to look now: move on once this one has been looked over
   searchSpot(t) {
