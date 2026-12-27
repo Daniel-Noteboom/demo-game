@@ -29,7 +29,9 @@ const CFG = {
   ARROW_SPENT: 320, // an arrow that has flown farther than this only grazes
   RUNNING: 85, // moving faster than this (a stroll or a sneak is slower), away from the blow, counts as caught running
   RUNNING_ARC: Math.PI / 3, // how far from straight away still counts
-  WINDUP_LUNGE: 0.5, // share of full speed while winding up a swing
+  DUEL_DAMAGE: 0.7, // blades between you and a rival, so a fight lasts long enough to read
+  STRIKE_FROM: 0.75, // rivals step inside this share of their reach before winding up, so a step back isn't enough
+  WINDUP_LUNGE: 0.9, // share of full speed while winding up a swing
   AI_VS_AI_DAMAGE: 0.55,
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
@@ -55,7 +57,7 @@ const CFG = {
   BOUND_SECONDS: 60, // a bound wound closes after this
   BIND_SECONDS: 3, // hold F, standing still
   SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
-  BLEED_RETREAT: 10, // bleeding rivals break off with this much more health left
+  BLEED_RETREAT: 5, // bleeding rivals break off with this much more health left
   BIND_CLEARANCE: 260, // and stop to bind once nobody is this close
   LEG_PACE: 0.9, // share of full speed
   LEG_SAFE_MS: 8000, // after a leg wound heals, before the next
@@ -66,6 +68,27 @@ const CFG = {
   BLOOD_MS: 40000,
   BLOOD_MAX: 200,
   TRAIL_RANGE: 160, // a hunter picks up your trail this close to where they lost you
+
+  // guard, parry and dodge (js/combat.js)
+  PLAYER_WINDUP: 100, // from your click to the blow
+  SWING_PACE: 0.6, // share of full speed mid-swing
+  GUARD_ARC: Math.PI / 3, // how far to either side a guard covers
+  GUARD_PACE: 0.5,
+  GUARD_NEAR: 40, // rivals cover up this close to your reach
+  BLOCKED_DAMAGE: 0.25, // share that still gets through; a weapon's `guard` overrides it
+  BLOCKED_KNOCK: 0.4,
+  BLOCKED_OPEN_MS: 650, // a blocked attacker is open this long
+  BLOCK_STAMINA: 1, // per point of the weapon's damage
+  PARRY_MS: 150, // a guard raised this soon before the blow turns it aside
+  GUARD_REST_MS: 600, // down at least this long before it can parry again
+  DODGE_MS: 160,
+  DODGE_SPEED: 500,
+  DODGE_REST_MS: 700,
+  DODGE_STAMINA: 15,
+  GUARD_WAIT_MS: [500, 1300], // how long rivals hold a guard once they could strike
+  SIZE_UP_MS: 4000, // out of reach this long, and it's a new fight
+  RETREAT: { hunter: 20, hider: 40 }, // health at which rivals break off
+  REACT_MS: 250, // how long a rival takes to read a wind-up
 
   // running (js/stamina.js). Stamina runs 0 to 100.
   PLAYER_RUN: 205,
@@ -342,9 +365,9 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  vanguard: { cooldown: 1.9, miss: 0.22, speed: 1, runSeconds: 11 },
-  loner: { cooldown: 1.3, miss: 0.1, speed: 1.08, runSeconds: 9.5 },
-  hider: { cooldown: 1.5, miss: 0.2, speed: 1, runSeconds: 5 },
+  vanguard: { cooldown: 1.4, speed: 1, runSeconds: 11, guard: 0.65, dodge: 0.2, raiseMs: 200 },
+  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, dodge: 0.2, raiseMs: 100 },
+  hider: { cooldown: 1.6, speed: 1, runSeconds: 5, guard: 0.2, dodge: 0.5, raiseMs: 500 },
 };
 const ALL_CONTENDERS = [PLAYER_INFO, ...AI_ROSTER];
 ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
@@ -371,13 +394,13 @@ const DEEP_LEG = { kind: 'leg', secs: 12 };
 // solid = the wound from a clean hit. running = the wound if they were running from it. stagger = breaks a wind-up.
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5 },
   knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG },
   spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42 },
   axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true },
   stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 12, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG },
   woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 82, damage: 15, cooldown: 950, windup: 480, arc: 0.32, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42 },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, rank: 3, solid: BLEED, running: LEG },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;

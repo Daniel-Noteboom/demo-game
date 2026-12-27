@@ -28,6 +28,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold F | Stand still and bind a bleeding wound |
+| Hold right click, or X | Guard |
+| Tap Space | Dodge |
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | Q | Climb a tree, if you trained for it |
@@ -133,7 +135,18 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 
 Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
-Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
+A blade does double damage to anyone who hasn't noticed you.
+
+## Fighting
+
+Four things decide a fight, and rivals use them all by the same rules.
+
+- **Strike:** your blow lands a tenth of a second after the click. Rivals wind up longer, showing the area they will hit in red.
+- **Guard:** stops 75% of a blow from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
+- **Parry:** a guard raised in the last 0.15 seconds costs nothing and staggers them.
+- **Dodge:** a short dash for a little stamina. You're safe because you've moved, not because blows pass through you.
+
+Winded, you can neither guard nor dodge. Lone hunters guard most, others would rather dodge. The code is in `js/combat.js`; tuning is under `guard, parry and dodge` and `SKILLS` in `js/config.js`.
 
 ## Wounds
 
@@ -201,6 +214,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
+- `js/combat.js`: your wind-up, guard, parry and dodge, and how rivals use them
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid

@@ -13,7 +13,7 @@ const StaminaMixin = {
       t.ranAt = now;
       if (t.isPlayer) t.thirst = Math.max(0, t.thirst - CFG.RUN_THIRST * dt);
       if (t.stamina <= 0) Object.assign(t, { stamina: 0, winded: true, running: false });
-    } else if (now > t.ranAt + CFG.STAMINA_DELAY_MS) {
+    } else if (!t.guarding && now > t.ranAt + CFG.STAMINA_DELAY_MS) {
       const resting = t.body.velocity.length() < CFG.QUIET_SPEED;
       t.stamina = Math.min(100, t.stamina + (resting ? CFG.STAMINA_REST : CFG.STAMINA_WALK) * dt);
       if (t.stamina >= CFG.WINDED_UNTIL) t.winded = false;

@@ -55,14 +55,14 @@ const HOWTO_PAGES = [
       add(s.add.text(200, y0 + 40, 'Move\n(or arrow keys)', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(mouseIcon(s, 480, y0 - 12));
-      add(s.add.text(480, y0 + 40, 'Aim with the mouse\nClick to attack', textStyle(15, true)).setOrigin(0.5, 0));
+      add(s.add.text(480, y0 + 40, 'Aim with the mouse, click to attack\nHold right click (or X) to guard', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(...keyCap(s, 760, y0 - 12, 'E'));
       add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
       add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
-      add(s.add.text(340, 336, 'Hold to run, until you tire', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 336, 'Tap to dodge, hold to run', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
       add(s.add.text(340, 376, 'Hold to sneak: harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 416, 'B'));
@@ -126,10 +126,10 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 17 hits to win.'],
-        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 7 hits.'],
+        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 24 hits to win.'],
+        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 9 hits.'],
         ['spear', 1, -0.3, 'Spear', 'Longest reach. Narrow thrust, so aim straight at them.'],
-        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 4 hits.'],
+        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 5 hits.'],
         ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles.'],
       ];
       rows.forEach(([key, sc, rot, name, text], i) => {
@@ -138,8 +138,27 @@ const HOWTO_PAGES = [
         add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 484, 'Rivals wind up before they strike. Get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 484, 'Rivals wind up before they strike. Guard or get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
+    },
+  },
+  {
+    title: 'Fighting',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals fight by the same rules.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['Strike', 'Click', 'Quick, but a raised guard stops it and leaves you open for a moment.'],
+        ['Guard', 'Hold right click, or X', 'Stops most of a blow from the front, and its wound. Each one costs stamina.'],
+        ['Parry', 'Guard at the last moment', 'Turns the blow aside, costs nothing and staggers them. Hit back.'],
+        ['Dodge', 'Space', 'A dash the way you\'re moving, for a little stamina. Keep holding to run.'],
+      ];
+      rows.forEach(([name, control, text], i) => {
+        const y = 186 + i * 64;
+        add(s.add.text(150, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(250, y - 11, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
+        add(s.add.text(150, y + 13, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 464, 'Rivals wind up before they strike, showing the area in red. Guard, dodge out of it, or be hit.\nWinded, you can do neither. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
