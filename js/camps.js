@@ -161,18 +161,17 @@ const CampMixin = {
     this.contenders.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },
   drawSleep(t) {
-    const breath = t.asleep ? 1 + 0.035 * Math.sin(this.time.now / 520) : 1;
-    t.setScale(breath / RES);
     if (!t.asleep || this.time.now < (t.puffAt || 0) || dist(t, this.player) > 300) return;
     t.puffAt = this.time.now + 1700;
     this.breathFx.explode(1, t.x + Math.cos(t.rotation) * 12, t.y + Math.sin(t.rotation) * 12);
   },
 
   // ----- you, at someone else's camp -----
-  sleeperInReach(p) { return this.nearest(this.contenders.filter((t) => t.alive && t.asleep && (t.weapon || t.bag.slots.some(Boolean))), p, 40); },
+  helplessInReach(p) { return this.nearest(this.contenders.filter((t) => t.alive && (t.asleep || t.down) && (t.weapon || t.bag.slots.some(Boolean)) && t !== p), p, 40); },
   startRobbing(t) {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
-      if (!t.asleep) return;
+      const { down } = t;
+      if (!t.asleep && !down) return;
       const p = this.player, loot = [...t.bag.slots.filter(Boolean), ...(t.weapon ? [{ kind: t.weapon, n: 1 }] : [])];
       let dropped = false;
       loot.forEach(({ kind, n, full }) => {
@@ -184,7 +183,7 @@ const CampMixin = {
         if (kind === 'water' && full && p.pack.bottle) p.pack.bottle.full = true;
       });
       p.arrows += t.arrows;
-      this.log(`You take ${loot.map(({ kind }) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} doesn't stir.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
+      this.log(`You take ${loot.map(({ kind }) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
       Object.assign(t, { bag: new Pack(), weapon: null, arrows: 0 });
       this.pleaseCrowd(p, CFG.FAVOR.robbed);
       this.story.robbed += 1;

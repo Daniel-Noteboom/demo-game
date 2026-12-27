@@ -444,6 +444,7 @@ function drawRock(ctx, cx, cy, r, rnd) {
   }
 }
 
+// berries: 'red', 'black' (nightlock: darker, and no shine) or null
 function drawBush(ctx, cx, cy, berries, rnd) {
   for (let i = 0; i < 11; i++) {
     const a = rnd.frac() * Math.PI * 2, d = rnd.realInRange(0, 9);
@@ -456,8 +457,8 @@ function drawBush(ctx, cx, cy, berries, rnd) {
     for (let i = 0; i < 7; i++) {
       const a = rnd.frac() * Math.PI * 2, d = rnd.realInRange(3, 11);
       const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
-      circle(ctx, x, y, 2.4); ctx.fillStyle = '#c0252e'; ctx.fill();
-      circle(ctx, x - 0.7, y - 0.8, 0.8); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
+      circle(ctx, x, y, 2.4); ctx.fillStyle = berries === 'red' ? '#c0252e' : '#4a1238'; ctx.fill();
+      if (berries === 'red') { circle(ctx, x - 0.7, y - 0.8, 0.8); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill(); }
     }
   }
 }
@@ -627,8 +628,9 @@ function generateArt(scene) {
   canvasTex(scene, 'pine1', 104, 104, (ctx) => drawPine(ctx, 52, 52, 42, 0x2c5232, rnd));
   for (let i = 0; i < 3; i++) canvasTex(scene, `rock${i}`, 56, 56, (ctx) => drawRock(ctx, 28, 28, 21, rnd));
 
-  canvasTex(scene, 'bush', 44, 44, (ctx) => drawBush(ctx, 22, 22, true, new Phaser.Math.RandomDataGenerator(['bush'])));
-  canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, false, new Phaser.Math.RandomDataGenerator(['bush'])));
+  canvasTex(scene, 'bush', 44, 44, (ctx) => drawBush(ctx, 22, 22, 'red', new Phaser.Math.RandomDataGenerator(['bush'])));
+  canvasTex(scene, 'nightlock', 44, 44, (ctx) => drawBush(ctx, 22, 22, 'black', new Phaser.Math.RandomDataGenerator(['bush'])));
+  canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, null, new Phaser.Math.RandomDataGenerator(['bush'])));
   for (let i = 0; i < 3; i++) canvasTex(scene, `grass${i}`, 128, 116, (ctx) => drawTallGrass(ctx, 128, 116, new Phaser.Math.RandomDataGenerator([`grass${i}`])));
   canvasTex(scene, 'stockpile', 196, 140, drawStockpile);
   canvasTex(scene, 'stockShadow', 200, 120, (ctx) => {

@@ -9,11 +9,12 @@ const WoundMixin = {
     legUntil: 0, legSafeUntil: 0,
     staggerUntil: 0, steadyUntil: 0,
     venomUntil: 0, // from tracker jackers
+    poisonUntil: 0, // from nightlock
     binding: 0, // seconds spent binding so far
   }),
 
   isBleeding(t) { return !!t.wounds.bleed && !t.wounds.bleed.bound; },
-  isWounded(t) { return !!t.wounds.bleed || this.isLame(t) || this.isEnvenomed(t); },
+  isWounded(t) { return !!t.wounds.bleed || this.isLame(t) || this.isEnvenomed(t) || this.isPoisoned(t); },
   isEnvenomed(t) { return this.time.now < t.wounds.venomUntil; },
   isLame(t) { return this.time.now < t.wounds.legUntil; },
   isStaggered(t) { return this.time.now < t.wounds.staggerUntil; },
@@ -119,7 +120,7 @@ const WoundMixin = {
     const { x, y } = who;
     const sprite = this.add.image(x, y, 'blood').setDepth(2).setRotation(Math.random() * 6).setScale(0.7 + Math.random() * 0.5);
     this.tweens.add({ targets: sprite, alpha: 0, duration: CFG.BLOOD_MS, ease: 'Cubic.in' });
-    const drop = { x, y, who, at: this.time.now, sprite };
+    const drop = { x, y, who, at: this.time.now, until: this.time.now + CFG.BLOOD_MS, sprite };
     this.blood.push(drop);
     return drop;
   },
@@ -130,18 +131,18 @@ const WoundMixin = {
       sprite.destroy();
     }
   },
-  updateBlood() { this.clearBlood((d) => this.time.now - d.at > CFG.BLOOD_MS || this.blood.length > CFG.BLOOD_MAX); },
+  updateBlood() { this.clearBlood((d) => this.time.now > d.until || this.blood.length > CFG.BLOOD_MAX); },
   // the newest drop within r, from anyone or from one contender
   freshBlood(x, y, r, who = null) {
     return this.blood.findLast((d) => (!who || d.who === who) && Math.hypot(d.x - x, d.y - y) < r);
   },
 
-  // A hunter who has reached the last place they saw you picks up your trail. Blood never starts a hunt.
+  // A hunter who has reached the last place they saw you picks up your trail: blood, or footprints (js/tracks.js). Neither ever starts a hunt.
   // Returns true if it gave them a new place to look (js/stamina.js runs the search).
   followTrail(t, foe) {
     const seen = t.lastSeen[foe.index];
     if (dist(t, seen) > 60) return false;
-    const drop = this.freshBlood(seen.x, seen.y, CFG.TRAIL_RANGE, foe);
+    const drop = this.freshSign(seen.x, seen.y, CFG.TRAIL_RANGE, foe);
     if (!drop || drop.at <= (seen.at || 0)) return false;
     t.lastSeen[foe.index] = { x: drop.x, y: drop.y, at: drop.at };
     return true;
@@ -153,6 +154,7 @@ const WoundMixin = {
     if (t.wounds.bleed) parts.push(t.wounds.bleed.bound ? 'Wound bound' : 'Bleeding: hold F to bind');
     if (this.isLame(t)) parts.push('Leg hurt');
     if (this.isEnvenomed(t)) parts.push('Venom');
+    if (this.isPoisoned(t)) parts.push('Poisoned: salve or a bandage stops it');
     return parts.join('  ·  ');
   },
 };

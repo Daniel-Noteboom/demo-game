@@ -12,6 +12,8 @@ class TrainingScene extends Phaser.Scene {
   create() {
     const cx = CFG.WIDTH / 2, me = PLAYER_INFO;
     me.talent = me.talent || 'climbing';
+    this.seed = String(Date.now());
+    castGames(this.seed); // so the scores are theirs
     this.add.image(0, 0, 'menuBg').setOrigin(0);
     panel(this, 60, 30, CFG.WIDTH - 120, CFG.HEIGHT - 60, { alpha: 0.92 });
     this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
@@ -100,7 +102,7 @@ class TrainingScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(350, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: String(Date.now()) }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: this.seed }));
   }
   init() { this.scores = this.leaving = false; }
 }

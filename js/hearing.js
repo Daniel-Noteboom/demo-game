@@ -9,8 +9,10 @@ const HearingMixin = {
     this.luck = new Phaser.Math.RandomDataGenerator([`${this.seed}-luck`]); // yours alone: what is on screen must never change how a seed plays out
   },
 
-  // How far the noise someone is making carries, in px. Sneaking and keeping still are silent.
-  noise(o) {
+  // How far the noise someone is making carries, in px. Rain drowns some of it out.
+  noise(o) { return this.loudness(o) * this.muffled(); },
+  // Sneaking and keeping still are silent.
+  loudness(o) {
     if (this.time.now - o.lastAttack < CFG.NOISE_FIGHT_MS) return CFG.NOISE.fight;
     if (o.running) return CFG.NOISE.run;
     const speed = o.body.velocity.length();
@@ -36,9 +38,10 @@ const HearingMixin = {
   },
 
   // A rival hears someone they can't see: they turn to look, and remember roughly where it came from.
-  notices(t, o) {
-    const now = this.time.now, off = dist(t, o) * CFG.HEARING_ERROR;
-    const at = { x: o.x + this.rnd.realInRange(-off, off), y: o.y + this.rnd.realInRange(-off, off), at: now };
+  // `from` is where the sound was, if it wasn't them: a mockingjay's echo.
+  notices(t, o, from = o) {
+    const now = this.time.now, off = dist(t, from) * CFG.HEARING_ERROR;
+    const at = { x: from.x + this.rnd.realInRange(-off, off), y: from.y + this.rnd.realInRange(-off, off), at: now };
     t.heard = { ...at, who: o };
     t.lastSeen[o.index] = at;
     t.notice[o.index] = Math.max(t.notice[o.index] || 0, CFG.HEARING_NOTICE);
@@ -65,7 +68,7 @@ const HearingMixin = {
     const p = this.player, now = this.time.now;
     if (now < this.listenAt || this.isOpening()) return; // the opening drowns everything out
     this.listenAt = now + CFG.LISTEN_EVERY_MS;
-    const view = this.cameras.main.worldView, seen = (o) => view.contains(o.x, o.y) && this.isLit(o) && !(o.concealed && !o.isAnimal);
+    const view = this.cameras.main.worldView, seen = (o) => view.contains(o.x, o.y) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
     [...this.aliveContenders(), ...this.aliveAnimals()].forEach((o) => {
       if (o === p || this.isAlly(o) || seen(o) || !this.hears(p, o, this.luck)) return;
       const off = CFG.HEARING_ERROR, angle = Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y) + this.luck.realInRange(-off, off);

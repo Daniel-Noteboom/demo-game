@@ -44,7 +44,7 @@ const TacticMixin = {
   // ----- trust -----
   // Would these two rather have each other than fight? Both have to be alone, trusting enough, and owed nothing.
   couldTrust(a, b) {
-    const open = (t, o) => !t.isPlayer && !t.info.pack && !this.packOf(t) && !this.isAlly(t) && !t.asleep && !t.aggro && t.nature.loyal >= 0.5 && this.grudge(t, o) < 0.2;
+    const open = (t, o) => !t.isPlayer && !t.info.pack && !this.packOf(t) && !this.isAlly(t) && !t.asleep && !t.down && !t.aggro && t.nature.loyal >= 0.5 && this.grudge(t, o) < 0.2;
     return !this.isOpening() && this.aliveContenders().length > CFG.BANDS_UNTIL + 2 && open(a, b) && open(b, a);
   },
   // Standing off with someone who might be a friend: { score, act }, or null
@@ -73,7 +73,7 @@ const TacticMixin = {
     if (this.isOpening()) return;
     this.aliveContenders().forEach((t) => {
       const pack = this.packOf(t);
-      if (!pack || pack.vanguard || t.isPlayer || t.nature.loyal >= 0.5 || t.aggro || !this.rank(t)) return;
+      if (!pack || pack.vanguard || t.isPlayer || t.nature.loyal >= 0.5 || t.aggro || t.down || !this.rank(t)) return;
       const mate = this.nearest(this.membersOf(t.pack).filter((o) => o !== t), t, 160);
       if (!mate || this.aiKills >= this.killsDue()) return;
       const temptation = (1 - t.nature.loyal) * (mate.asleep || mate.hp < 50 ? 4 : 1) * (12 / this.aliveContenders().length);

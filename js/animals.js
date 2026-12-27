@@ -62,7 +62,7 @@ const AnimalMixin = {
   // contenders an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
     if (t.up || this.wallBetween(a, t)) return false;
-    let r = range;
+    let r = range * this.clearness();
     if (t.concealed) r *= 0.3;
     else if (t.hidden || t.sneaking) r *= 0.6;
     if (t.sheltered) r *= 0.25;
@@ -110,7 +110,7 @@ const AnimalMixin = {
       a.idleUntil = now + this.rnd.between(800, 3500);
       const r = a.kind === 'wolf' ? 400 : 180;
       a.dest = { x: clamp(a.x + this.rnd.between(-r, r), 60, CFG.WORLD - 60), y: clamp(a.y + this.rnd.between(-r, r), 60, CFG.WORLD - 60) };
-      const bush = a.kind === 'rabbit' && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !this.doomedAt(b)), a, 400);
+      const bush = a.kind === 'rabbit' && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !b.nightlock && !this.doomedAt(b)), a, 400);
       if (bush) a.dest = { x: bush.x + this.rnd.between(-20, 20), y: bush.y + this.rnd.between(-20, 20) };
       if (a.kind === 'wolf' && dusk && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
       if (this.inPond(a.dest.x, a.dest.y, 1.2)) a.dest = { x: a.x, y: a.y };

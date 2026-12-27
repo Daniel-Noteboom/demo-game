@@ -41,7 +41,7 @@ The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reaso
 
 ## Training
 
-Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, listed in `AI_ROSTER`, but you only hear their scores.
+Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
 
 | Ability | Effect |
 | --- | --- |
@@ -51,7 +51,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
 | Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
-| Healing | Heal faster, bind in half the time, and medicine heals double |
+| Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
 
 Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
@@ -79,6 +79,22 @@ Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping 
 ## Tracker jackers
 
 Three trees, different ones every Games, hold a tracker jacker nest. You hear a hum when you're near. Climbing the tree brings the nest down; chopping it or running beneath it might, and so does an arrow, on whoever happens to be there. The swarm chases the nearest tribute for ten seconds, faster than you walk but slower than you run, and stays away from water and fires. Venom slows you and makes the ground sway until it wears off or you use a bandage or salve. Most rivals have spotted each nest and avoid it. The rest haven't.
+
+## Weather, footprints and mockingjays
+
+- **Rain** falls on about half the days, never during the bloodbath. Sounds carry half as far, and blood and footprints wash away in seconds. **Mist** hangs over some mornings and cuts sight almost in half, yours too.
+- **Footprints:** the marsh, the banks of ponds, and everywhere for a while after rain. Hunters who lose you follow fresh ones, as they do blood. Sneaking and wading leave none.
+- **Mockingjays:** six of them repeat running, work and fighting a few seconds later, from their own tree. Rivals take the echo for the real thing, so you can use it to lead them off. Yours comes with a whistle. Running beneath one startles it to another tree.
+
+When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
+
+## Nightlock
+
+Four bushes, different ones every Games, are nightlock: the berries are nearly black where good ones are red, and rabbits stay away. One handful costs about 54 health over 12 seconds unless you use a bandage or salve; two kill. Anyone who knows healing can tell, and so can an ally of yours who does. One rival in five can't.
+
+## Going down
+
+After the bloodbath, a tribute's killing blow has a 40% chance of only putting someone down, disarmed and able to do no more than crawl for 12 seconds. One more blow ends it. Outside the Careers, about a third of rivals walk away instead. Left alone, they get back up with almost nothing left. You can finish a downed rival, take their things (E), hold T to help them up as an ally, or leave them. You go down by the same rules.
 
 ## The land
 
@@ -184,14 +200,14 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
 - **Camps:** hiders build a shelter from about a third of the way into the day, rest there, and keep it for as long as they live; loners build one for the night. Some light a fire whose smoke you can follow. After dusk they sleep, taking turns if there's company, and the stealthiest rob other sleepers. A sleeper may hear footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
-- **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
+- **Lone hunters:** four of the others, new ones every Games: the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
 ### How they think
 
 Danger comes first: fire, poison, an attacker, an open wound. Otherwise every option gets a score from how much it's needed, how far it is and who might be there, and the best one wins.
 
-- **Personality:** bold, patient, greedy and loyal, each from 0 to 1, and the same in every Games. Cole charges in; Sable waits. The boldest hiders pick fights too, once armed. Learn who you're facing.
+- **Personality:** bold, patient, greedy and loyal, each from 0 to 1 and dealt out afresh every Games. One charges in, another waits, so watch how they behave. The boldest hiders pick fights too, once armed. Learn who you're facing.
 - **Memory:** they steer clear of where they saw someone dangerous, and hold a grudge against whoever hurt them or a friend. They judge you by what shows: a limp, blood, the weapon in your hand. Holding a bow keeps the timid away.
 - **Looking ahead:** before a fight they play it forward 30 times in a small model, guessing at what they can't see, and compare fighting, fleeing and lying in wait. The bold go by how it usually ends, the careful by how badly it might.
 - **Plans:** the patient make a weapon and lie in wait by a pond, where the grass stirs now and then. Hunters trail someone hurt from a distance and strike when they're nearly done for, busy, or asleep.
@@ -219,6 +235,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 240)
 - `?debug`: show physics bodies
+- `?cast=roster`: keep every rival as written in `AI_ROSTER`, for scripted tests
 - `?howto`: open the How to Play guide directly
 
 ## Layout
@@ -249,6 +266,12 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/abilities.js`: strength, speed, stealth, skills and climbing, for you and every rival
 - `js/hearing.js`: what everyone hears, and the ripples that show what you hear
 - `js/jackers.js`: tracker jacker nests, swarms and venom
+- `js/cast.js`: who the rivals are this time: hunters, abilities, skills and scores
+- `js/weather.js`: rain and mist
+- `js/tracks.js`: footprints
+- `js/nightlock.js`: poisonous berries
+- `js/mockingjays.js`: birds that repeat sounds
+- `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map

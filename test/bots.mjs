@@ -59,7 +59,7 @@ export function play({ botName, days }) {
     }
     p.drinking = false;
     if (p.hunger < 50) {
-      const b = s.nearest([...s.bushes.filter((x) => x.berries > 0), ...s.items.filter((i) => FOODS.includes(i.kind))].filter((x) => !s.doomedAt(x)), p);
+      const b = s.nearest([...s.bushes.filter((x) => x.berries > 0 && !x.nightlock), ...s.items.filter((i) => FOODS.includes(i.kind))].filter((x) => !s.doomedAt(x)), p);
       if (b) { move(b); if (dist(p, b) < 30) (b.kind ? s.pickUp(p, b) : s.eatBush(p, b)); return true; }
     }
     return false;
@@ -148,7 +148,7 @@ export function play({ botName, days }) {
       }
       if (pack.count('meat') && !s.fire) { if (pack.count('wood') >= 3) return make('campfire'); if (gather('wood', 28)) return; }
       if (pack.count('snare') && s.snares.length < CFG.SNARE_MAX) {
-        const bush = near(s.bushes.filter((b) => !s.snares.some((x) => dist(x, b) < 60)), 900);
+        const bush = near(s.bushes.filter((b) => !b.nightlock && !s.snares.some((x) => dist(x, b) < 60)), 900);
         if (bush) { move(bush, 24); if (dist(p, bush) < 26) { p.setRotation(Math.atan2(bush.y - p.y, bush.x - p.x)); s.useItem(pack.find('snare')); } return; }
       }
       if (!p.weapon) { const lacks = ['stone', 'fibre'].find((kind) => !pack.count(kind)); if (!lacks) return make('stoneknife'); if (gather(lacks, lacks === 'stone' ? 36 : 20)) return; }
@@ -346,7 +346,7 @@ const waiting = [];
 let free = os.availableParallelism();
 export async function inArena(seed, use) {
   if (free > 0) free -= 1; else await new Promise((go) => waiting.push(go));
-  const { page, errors: thrown } = await openArena(seed);
+  const { page, errors: thrown } = await openArena(seed, { cast: seed === 'chase' ? 'roster' : '' });
   const result = await use(page);
   await page.close();
   if (thrown.length) process.exitCode = 1;

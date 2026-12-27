@@ -24,6 +24,11 @@ The code still has older names for some of these: `contender` (tribute), `region
 | **Lull** | In code, how long since a tribute did anything worth watching. |
 | **Ears** | In code, how well someone hears, from 1 to 5. **Hearing** to the player. |
 | **Tracker jackers** | They nest in three trees. A nest that comes down is a **swarm**. |
+| **Nightlock** | Poisonous berries, nearly black, on a few of the bushes. |
+| **Mockingjay** | A bird that repeats sounds from where it sits. What it sings is an **echo**. |
+| **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
+| **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |
+| **Footprints** | What walking on soft ground leaves. In code, `tracks`. |
 | **Gift** | What a sponsor sends by parachute. |
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |

@@ -176,6 +176,45 @@ const CFG = {
   HEARING_ASLEEP: 0.65,
   HEARING_DULLED: 0.5, // running, out of breath, or full of venom
   HEARING_ERROR: 0.25, // how far off they place it, as a share of the distance
+
+  // mockingjays (js/mockingjays.js)
+  JAYS: 6,
+  JAYS_APART: 450,
+  JAY_DELAY_MS: [1500, 4000], // from the sound to the echo
+  JAY_REST_MS: [9000, 20000],
+  JAY_STARTLE: 60, // running this close sends one off
+
+  // weather (js/weather.js); when it comes is in WEATHER
+  WEATHER_FADE: 8, // seconds to set in, and to pass
+  RAIN_MUFFLE: 0.5, // share of its usual distance a sound carries
+  WASH_MS: 6000, // blood and footprints in the rain
+  WET_SECONDS: 50, // the ground stays soft after it
+  MIST_SIGHT: 0.55, // share of the usual distance
+  MIST_SEE: 185, // how far you see, in px
+
+  // footprints (js/tracks.js)
+  TRACK_GAP: 44,
+  TRACK_MS: 45000,
+  TRACK_FRESH_MS: 12000, // hunters trust none older than this
+  BANK: 1.5, // soft ground around a pond, as a share of its size
+
+  // nightlock (js/nightlock.js)
+  NIGHTLOCK: 4, // bushes
+  NIGHTLOCK_KNOWN: 0.8, // share of rivals who can tell, besides those who know healing
+  NIGHTLOCK_SECONDS: 12,
+  NIGHTLOCK_DPS: 4.5,
+
+  // going down before dying (js/downed.js)
+  DOWN_CHANCE: 0.4, // that a killing blow doesn't quite
+  DOWN_HP: 12,
+  DOWN_SECONDS: 12, // until they can stand again
+  CRAWL_SPEED: 26,
+  MERCY: 0.35, // that someone outside the Careers walks away
+
+  // the cast (js/cast.js)
+  LONE_HUNTERS: 4,
+  BOLD_HIDERS: 7,
+  HOLDS_BACK: 0.2, // that a score says less than it should
   HEARING_NOTICE: 0.5, // a sound alone never makes them sure of you
   HEARD_MS: 4000, // how long a sound is worth following up
   LISTEN_MS: 900, // time spent looking toward it
@@ -343,7 +382,7 @@ const CFG = {
 const CENTER = CFG.WORLD / 2;
 
 // Two contenders from each region. Looks: shirt, pants, skin, hair (hex numbers).
-// stats, talent and score: see js/abilities.js. Hearing isn't here: it's rolled each Games (js/hearing.js). pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.
+// type, bold, stats, talent and score are only a sample: every Games deals new ones (js/cast.js). Hearing is rolled in js/hearing.js. pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
   stats: { strength: 3, speed: 3, stealth: 3, hearing: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
@@ -391,7 +430,7 @@ ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
 const TALENTS = {
   climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
-  healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast. Bandages and salve heal double.' },
+  healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, and tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
 };
 // How much you let the judges see.
@@ -467,6 +506,12 @@ const BIOMES = {
   ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
 };
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
+
+// When the weather comes, if it does that day, and for how long, in shares of the day.
+const WEATHER = {
+  mist: { chance: 0.4, start: [0, 0.1], lasts: [0.3, 0.5] },
+  rain: { chance: 0.5, start: [0.35, 0.8], lasts: [0.15, 0.3] },
+};
 
 // Wild animals
 const ANIMALS = {

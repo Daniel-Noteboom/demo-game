@@ -2,7 +2,7 @@
 // Rivals judge others only by what can be seen: a limp, blood, a weapon in hand, who was with them.
 // Mixed into GameScene.
 
-// From 0 to 1, and the same in every Games, so you can learn who you're up against.
+// From 0 to 1. Dealt out afresh each Games (js/cast.js), so you learn who you're up against by watching them. These are for scripted tests.
 // bold: takes risks. patient: waits for the right moment. greedy: wants more than they need. loyal: slow to turn on someone.
 const NATURES = {
   Rowan: { bold: 0.8, patient: 0.6, greedy: 0.4, loyal: 0.8 },
@@ -34,7 +34,7 @@ const MindMixin = {
   setupMinds(saved) {
     this.whim = new Phaser.Math.RandomDataGenerator([`${this.seed}-minds-${this.day}`]); // its own dice, so thinking harder doesn't change the arena
     this.contenders.forEach((t, i) => {
-      t.nature = NATURES[t.info.name];
+      t.nature = t.info.nature || NATURES[t.info.name];
       t.weights = WEIGHTS;
       t.mind = saved ? saved[i] : { people: {}, wrongs: {} };
     });

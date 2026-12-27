@@ -11,9 +11,10 @@ const AllyMixin = {
 
   // ----- making a pact -----
   // Someone who might hear you out: not in the Vanguard, not wronged by you, not already attacking you. In the opening, only your partner.
+  // Someone on the ground will listen to anyone.
   approachable(t) {
     if (this.isOpening() && !this.isPartner(t, this.player)) return false;
-    return t.alive && !t.isPlayer && !t.info.pack && !this.packOf(t) && !t.asleep && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
+    return t.alive && !t.isPlayer && !t.info.pack && !this.packOf(t) && !t.asleep && (!!t.down || (!t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil));
   },
 
   // From the same region. Partners leave each other be until one draws blood or too few are left.
@@ -66,9 +67,10 @@ const AllyMixin = {
     if (partner) this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
     else if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
     else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
+    if (t.down) this.getUp(t);
     this.breakCamp([t]);
     this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
-    Object.assign(t, { owes: false, notice: {}, thinkAt: 0 });
+    Object.assign(t, { owes: false, grudge: false, truceUntil: 0, notice: {}, thinkAt: 0 });
     this.story.allies.push({ name: t.info.name, end: null });
   },
 
@@ -98,7 +100,7 @@ const AllyMixin = {
       if (down) who.notice[p.index] = 1; // they hear you
       if (done) { this.offerPact(who); return null; }
       const price = who.owes || this.isPartner(who, p) ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
-      return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : `Hold T  Offer ${name} an alliance${price}` };
+      return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : who.down ? `Hold T  Help ${name} up, and take them with you${price}` : `Hold T  Offer ${name} an alliance${price}` };
     }
     if (done) {
       this.log(`You and ${name} part ways. They'll keep their distance for a while.`);
@@ -244,7 +246,7 @@ const AllyMixin = {
     if (this.fetchGift(t)) return;
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
-      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => FOODS.includes(i.kind)), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);
+      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => FOODS.includes(i.kind)), ...this.ripeFor(t)].filter((o) => !this.doomedAt(o)), t, 350);
       if (food) return this.setMode(t, 'goto', null, food);
       const mine = this.rank(t);
       const better = this.nearest(this.items.filter((i) => !this.doomedAt(i) && this.rankFor(t, i) > mine), t, 220);
