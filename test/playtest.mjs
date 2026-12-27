@@ -200,7 +200,7 @@ function play({ botName, days }) {
 }
 
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.
-function chase({ policy, foes, gap, stamina, bleeding, seed }) {
+function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   const s = window.__arena, game = window.game;
   game.loop.stop();
   let t = game.loop.now || performance.now();
@@ -222,7 +222,7 @@ function chase({ policy, foes, gap, stamina, bleeding, seed }) {
   } while (!clear(start) || !clear(from) || dist(start, { x: CENTER, y: CENTER }) < 300);
   p.body.reset(start.x, start.y);
   Object.assign(p, { stamina, hp: 100 });
-  if (bleeding) s.wound(p, { kind: 'bleed' });
+  wounds.forEach((w) => s.wound(p, w));
   hunters.forEach((h, i) => {
     h.body.reset(from.x + i * 30, from.y + i * 30);
     if (!beasts) { h.setRotation(heading); h.weapon = 'knife'; s.provoke(h, p); }
@@ -266,7 +266,8 @@ function chase({ policy, foes, gap, stamina, bleeding, seed }) {
 const CHASES = [
   ['Career 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
   ['Career 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
-  ['Career 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, bleeding: true }],
+  ['Career 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'bleed' }] }],
+  ['Career 120px, leg hurt', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'leg', secs: 8 }] }],
   ['Career pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
   ['Loner 120px, full', { foes: ['Thorne'], gap: 120, stamina: 100 }],
   ['Wolves 170px, full', { foes: 'wolf', gap: 170, stamina: 100 }],
