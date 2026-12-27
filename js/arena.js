@@ -276,9 +276,7 @@ class GameScene extends Phaser.Scene {
     const wet = this.inPond(t.x, t.y);
     t.chill = clamp(t.chill + (wet ? dt : -dt * 0.7), 0, CFG.CHILL_MAX);
     if (!wet || t.chill < CFG.CHILL_GRACE) return;
-    t.hp -= CFG.CHILL_DPS * dt;
-    t.hurtBy = 'water';
-    if (t.hp <= 0) this.kill(t, 'froze in the water');
+    this.harm(t, CFG.CHILL_DPS * dt, 'water', 'froze in the water');
   }
   moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
   underCanopy({ x, y }) { return this.trees.some((tr) => tr.canopy && (tr.x - x) ** 2 + (tr.y - y) ** 2 < (tr.r * 0.75) ** 2); }
@@ -589,6 +587,13 @@ class GameScene extends Phaser.Scene {
       const cause = !src ? 'starved' : src.isAnimal ? `mauled by a ${src.def.label.toLowerCase()}` : `killed by ${src.isPlayer ? 'you' : src.info.name}`;
       this.kill(t, cause, src);
     }
+  }
+
+  // Health lost to anything but a blow. `by` is what hurt them (see js/interview.js), `cause` how it reads if it kills them, and src whoever is to blame.
+  harm(t, amount, by, cause, src = null) {
+    t.hp -= amount;
+    t.hurtBy = by;
+    if (t.hp <= 0) this.kill(t, cause, src);
   }
 
   kill(t, cause, src = null, quiet = false) {
@@ -1309,9 +1314,8 @@ class GameScene extends Phaser.Scene {
       t.hunger = Math.max(0, t.hunger - (CFG.HUNGER_PER_MIN / 60) * appetite * dt);
       t.thirst = Math.max(0, t.thirst - (CFG.THIRST_PER_MIN / 60) * appetite * dt);
       if (t.hunger <= 0 || t.thirst <= 0) {
-        t.hp -= CFG.STARVE_DPS * dt;
-        t.hurtBy = t.thirst <= 0 ? 'thirst' : 'hunger';
-        if (t.hp <= 0) this.kill(t, t.thirst <= 0 ? 'died of thirst' : 'starved');
+        if (t.thirst <= 0) this.harm(t, CFG.STARVE_DPS * dt, 'thirst', 'died of thirst');
+        else this.harm(t, CFG.STARVE_DPS * dt, 'hunger', 'starved');
       } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100 && !this.isFreezing(t)) {
         t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * dt);
       }

@@ -110,9 +110,7 @@ const WoundMixin = {
       return;
     }
     if (!bleed.bound && (!bleed.drop || dist(bleed.drop, t) > CFG.BLOOD_GAP)) bleed.drop = this.dropBlood(t);
-    t.hp -= (bleed.bound ? CFG.SEEP_DPS : CFG.BLEED_DPS) * bleed.severity * dt;
-    t.hurtBy = 'bleeding';
-    if (t.hp <= 0) this.kill(t, 'bled to death', bleed.by);
+    this.harm(t, (bleed.bound ? CFG.SEEP_DPS : CFG.BLEED_DPS) * bleed.severity * dt, 'bleeding', 'bled to death', bleed.by);
   },
 
   // ----- blood trails -----
