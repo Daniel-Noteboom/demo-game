@@ -21,6 +21,34 @@ const RULES = {
     const far = { x: 200, y: 200 }; ok(s.hasSeen({ x: CENTER, y: CENTER + 200 }), 'the start is known'); ok(!s.hasSeen(far), 'the rest is not');
     p.body.reset(far.x, far.y); run(0.1); ok(s.hasSeen(far), 'known once visited');
   },
+  // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
+  'every real weapon starts at the Cornucopia, and nowhere else'() {
+    const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
+    ok(real.every((i) => Math.hypot(i.x - CENTER, i.y - CENTER) < 200), 'all at the centre');
+    away(); s.items.slice().forEach((i) => s.removeItem(i)); p.body.reset(s.cache.x, s.cache.y + 40); p.setPosition(s.cache.x, s.cache.y + 40); s.startCache(); run(CFG.CACHE_SECONDS + 0.2);
+    ok(s.cache.open && s.items.length + p.pack.slots.filter(Boolean).length > 0 && !s.items.some((i) => WEAPONS[i.kind]), 'no weapon in the cache');
+  },
+  'few animals, and two wolf packs'() {
+    const count = (kind) => s.aliveAnimals().filter((a) => a.kind === kind).length; ok(count('rabbit') <= 6 && count('boar') <= 3, 'rabbits and boars'); equal(count('wolf'), 6, 'wolves');
+  },
+  'nobody is safe in the opening, you included'() {
+    const t = rival('Rowan'); away(); s.elapsed = 5; place(t, 120, 0); Object.assign(t, { weapon: 'knife', restUntil: 0 }); t.notice[p.index] = 1; t.setRotation(Math.PI);
+    p.body.reset(CENTER + 200, CENTER); place(t, 120, 0); run(0.7); equal(t.target, p, 'their target');
+  },
+  'the opening cannons wait until the fighting is over'() {
+    const { cannon } = SFX; let shots = 0; SFX.cannon = () => { shots += 1; }; Object.assign(s, { elapsed: 5, openingOver: false }); ['Juno', 'Kit', 'Pia'].forEach((name) => s.kill(rival(name), 'bled to death'));
+    equal(shots, 0, 'shots while it lasts'); s.elapsed = CFG.OPENING_SECONDS; run(4); equal(shots, 3, 'shots once it is over'); SFX.cannon = cannon;
+  },
+  'a rival without a weapon makes one'() {
+    const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock;
+    run(12); equal(t.weapon, 'stoneknife', 'their weapon'); ok(rock.left < left, 'the rock is used up');
+  },
+  // ----- "No-one else is teaming up besides career pack" -----
+  'your partner from home never strikes first, and joins you freely'() {
+    away(); const t = s.partner; equal(t.info.region, p.info.region, 'region'); Object.assign(t, { weapon: 'axe', restUntil: 0 }); p.hp = 40;
+    p.body.reset(CENTER + 300, CENTER); place(t, 60, 0); t.setRotation(Math.PI); for (let i = 0; i < 200; i++) { run(0.02); ok(t.target !== p || t.mode === 'parley', 'leaves you be'); }
+    place(t, 60, 0); const { hunger } = p; keys.T.isDown = true; for (let i = 0; i < 120 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact'); ok(p.hunger > hunger - 5, 'at no cost');
+  },
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
@@ -46,7 +74,7 @@ const RULES = {
   },
   // ----- "There is no opportunity to make allies" -----
   'you can sneak up on someone and win an ally'() {
-    away(); const t = rival('Mira'); place(t, 90, 0); t.setRotation(Math.PI); t.restUntil = 0; keys.SHIFT.isDown = keys.T.isDown = true;
+    away(); const t = rival('Mira'); place(t, 90, 0); t.setRotation(Math.PI); Object.assign(t, { restUntil: 0, weapon: 'knife' }); keys.SHIFT.isDown = keys.T.isDown = true;
     for (let i = 0; i < 200 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact');
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----
@@ -113,10 +141,11 @@ async function playGames() {
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
+  expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 5, 10);
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
   expect('...and wins', wins(camper), 0, 0);
-  expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 4, 12);
+  expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 7, 15);
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
   expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
   expect('"they pick you off easily": running and hiding from a Career works', escaped, 0.6, 1);

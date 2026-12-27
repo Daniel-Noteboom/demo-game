@@ -7,7 +7,7 @@ class TitleScene extends Phaser.Scene {
     this.add.image(0, 0, 'menuBg').setOrigin(0);
 
     // Tributes strolling across the meadow
-    ALL_TRIBUTES.forEach((info, i) => {
+    ALL_TRIBUTES.filter((_, i) => i % 2 === 0).forEach((info, i) => {
       const y = 470 + (i % 2) * 34;
       const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3 / RES).setAlpha(0.85);
       s.anims.play(`${info.key}_u_walk`);
@@ -17,7 +17,7 @@ class TitleScene extends Phaser.Scene {
 
     const title = this.add.text(cx, 128, 'THE ARENA', { fontFamily: UI.font, fontSize: '78px', color: UI.cream, stroke: '#2a1d06', strokeThickness: 8 }).setOrigin(0.5);
     title.setShadow(0, 4, '#000000', 12, true, true);
-    this.add.text(cx, 190, 'A Demo Game  ·  twelve tributes, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
+    this.add.text(cx, 190, 'A Demo Game  ·  twenty-four tributes, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
     const g = this.add.graphics();
     g.lineStyle(1.5, 0xc9a54a, 0.6).lineBetween(cx - 200, 215, cx + 200, 215);
 
@@ -99,7 +99,7 @@ const HOWTO_PAGES = [
   {
     title: 'Weapons',
     draw(s, add) {
-      add(s.add.text(480, 140, 'The Cornucopia holds the most. More are scattered around, or make a stone knife or wooden spear.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 17 hits to win.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 7 hits.'],
@@ -245,7 +245,7 @@ const HOWTO_PAGES = [
     title: 'The land',
     draw(s, add) {
       add(s.add.text(480, 140, 'Five lands surround the centre, in a new order every Games. The map (M) names those you\'ve entered.', textStyle(15, true, UI.muted)).setOrigin(0.5));
-      const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Weapons, food and the supply cache.' };
+      const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Food, bandages and the supply cache.' };
       Object.entries(BIOMES).forEach(([biome, { label, rule, ground }], i) => {
         const y = 188 + i * 58, g = s.add.graphics();
         ground.forEach((c, j) => g.fillStyle(Phaser.Display.Color.HexStringToColor(c).color, 1).fillRect(140 + (j % 2) * 26, y - 20 + Math.floor(j / 2) * 20, 26, 20));
@@ -314,17 +314,19 @@ const HOWTO_PAGES = [
     title: 'Your rivals',
     draw(s, add) {
       const groups = [
-        ['The Career pack', 'Trained volunteers. They scout in pairs by day and camp together at the Cornucopia at dusk. Watch for their smoke. Kill one and the rest fall back for a while.', AI_ROSTER.filter((r) => r.pack)],
+        ['The Career pack', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. Kill one and the rest fall back.', AI_ROSTER.filter((r) => r.pack)],
         ['Lone hunters', 'The best fighters here, and slightly faster on their feet. They patrol water and supplies. Lose them in cover.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
-        ['Hiders', 'Run for the trees and avoid fights, but an armed one fights back when cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
+        ['Your partner', 'From your region. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
+        ['Everyone else', 'They avoid fights, but an armed one fights back when cornered. Without a weapon, they make one.', AI_ROSTER.filter((r) => r.type === 'hider' && r.region !== PLAYER_INFO.region)],
       ];
       groups.forEach(([name, text, list], gi) => {
-        const y = 165 + gi * 118;
+        const y = 160 + gi * 88;
         add(s.add.text(120, y - 24, name, textStyle(19, false, UI.gold)));
         add(s.add.text(120, y + 4, text, { ...textStyle(14), wordWrap: { width: 420 } }));
         list.forEach((r, i) => {
-          add(s.add.image(590 + i * 56, y + 8, `${r.key}_portrait`).setScale(0.52));
-          add(s.add.text(590 + i * 56, y + 40, r.name, textStyle(11, true, UI.muted)).setOrigin(0.5, 0));
+          const x = 580 + (i % 6) * 52, py = y - 4 + Math.floor(i / 6) * 58;
+          add(s.add.image(x, py, `${r.key}_portrait`).setScale(0.4));
+          add(s.add.text(x, py + 21, r.name, textStyle(11, true, UI.muted)).setOrigin(0.5, 0));
         });
       });
     },
@@ -352,9 +354,9 @@ const HOWTO_PAGES = [
     title: 'Winning',
     draw(s, add) {
       const items = [
-        ['Last one standing wins.', 'Outlast the other eleven tributes, however many days it takes.'],
+        ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
         ['Each day ends at nightfall.', 'Sleep, then wake to a new day. Supplies are dropped at dawn.'],
-        ['Every death fires a cannon.', 'It won\'t say who. At nightfall, the fallen appear in the sky.'],
+        ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
         ['If you fall, retry the day.', 'You restart at that day\'s dawn, so learn from it.'],
       ];
       items.forEach(([h, t], i) => {
@@ -492,17 +494,18 @@ class DayEndScene extends Phaser.Scene {
     const label = reason === 'nightfall' ? (shown.length ? 'Fallen today, projected in the sky' : 'No cannons sounded today') : (shown.length ? 'The fallen' : '');
     const cap = this.add.text(cx, 196, label, { fontFamily: UI.sans, fontSize: '15px', color: '#9fb3d1' }).setOrigin(0.5).setAlpha(0);
     this.tweens.add({ targets: cap, alpha: 1, duration: 800, delay: 900 });
-    // up to 6 per row; shrink when there are many
-    const perRow = 6, small = shown.length > 6;
-    const spacing = small ? 118 : 150, scale = small ? 0.62 : 0.95, rowH = small ? 118 : 0;
+    // smaller and more to a row when there are many
+    const small = shown.length > 6, many = shown.length > 12;
+    const [perRow, spacing, scale, rowH, top] = many ? [8, 104, 0.46, 86, 238] : small ? [6, 118, 0.62, 118, 258] : [6, 150, 0.95, 0, 290];
+    const beat = Math.min(350, 4000 / shown.length);
     shown.forEach((f, i) => {
       const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);
-      const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = (small ? 258 : 290) + row * rowH;
+      const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = top + row * rowH;
       const glow = this.add.circle(x, y, 62 * scale, 0x9fb3ff, 0.12).setAlpha(0);
       const img = this.add.image(x, y, `${f.key}_portrait`).setScale(scale).setAlpha(0);
-      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nRegion ${f.region}`, { fontFamily: UI.sans, fontSize: small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
-      this.tweens.add({ targets: [glow, img, lab], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + 350 * i, ease: 'Sine.out' });
-      this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + 350 * i });
+      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nRegion ${f.region}`, { fontFamily: UI.sans, fontSize: many ? '11px' : small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
+      this.tweens.add({ targets: [glow, img, lab], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + beat * i, ease: 'Sine.out' });
+      this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + beat * i });
     });
 
     const by = 500;

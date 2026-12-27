@@ -144,9 +144,8 @@ const BiomeMixin = {
     this.startAction('Forcing the cache open', CFG.CACHE_SECONDS, () => {
       this.openCache();
       this.disturb(this.cache, CFG.CACHE_NOISE);
-      const weapon = new Phaser.Math.RandomDataGenerator([`${this.seed}-cache`]).pick(['axe', 'spear']);
-      ['food', 'salve', weapon].forEach((kind, i) => this.addItem(kind, this.cache.x - 24 + i * 24, this.cache.y + 26));
-      this.log(`The cache holds a ration, a salve and ${weapon === 'axe' ? 'an axe' : 'a spear'}. That was loud.`);
+      ['food', 'salve', 'snare'].forEach((kind, i) => this.addItem(kind, this.cache.x - 24 + i * 24, this.cache.y + 26));
+      this.log('The cache holds a ration, a salve and a snare. That was loud.');
     });
   },
   openCache() { this.cache.open = true; this.cache.sprite.setTexture('cache_open'); },

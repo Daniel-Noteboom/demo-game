@@ -32,10 +32,17 @@ const CFG = {
   WINDUP_LUNGE: 0.5, // share of full speed while winding up a swing
   AI_VS_AI_DAMAGE: 0.55,
   ANIMAL_VS_AI_DAMAGE: 0.4,
-  AI_KILLS_PER_DAY: 3, // rivals only pick fights with each other up to this many kills, spread over the day
+  AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
   HUNT_RANGE: 260,
-  OPENING_SECONDS: 20, // hunters arm themselves before they come for you
+
+  // the opening: everyone who runs for the Cornucopia fights for what's there, and about a third of the field dies
+  OPENING_SECONDS: 60,
+  OPENING_DAMAGE: 1.4, // rivals hold nothing back from each other (see AI_VS_AI_DAMAGE afterwards)
+  OPENING_SIGHT: 520, // an armed fighter goes for anyone this close
+  OPENING_GROUND: 640, // the fight stays this near the centre
+  CANNON_GAP_MS: 700, // the opening's cannons all sound once it's over
+
   KILL_REST_MS: 40000, // a hunter rests after a kill
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
   CHASE_REST_MS: 20000, // and catch their breath before starting another
@@ -79,7 +86,7 @@ const CFG = {
   SEARCH_MS: 10000, // looking for someone who slipped away
   SEARCH_LOOK_MS: 1200, // time spent on the first place
 
-  // the Career pack: scouts in pairs by day, regroups around a campfire at dusk
+  // the Career pack: hunts in two parties by day, regroups around a campfire at dusk
   SCOUT_FROM: 0.2, // share of the day
   PACK_CALL: 500, // how far off packmates join a fight
   PACK_CALL_SCOUTING: 300,
@@ -125,6 +132,9 @@ const CFG = {
   LOYALTY_UNEASY: 50,
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
   BETRAY_HP: 45,
+  PARTNER_LOYALTY: 80, // your partner from home starts here
+  PARTNER_NAME_RANGE: 320, // and you'd know them anywhere
+  PARTNER_UNTIL: 6, // with this few left, home no longer counts
   PART_TRUCE_MS: 25000, // a parted ally keeps away from you this long
   LAST_TWO_TRUCE_MS: 8000,
   ALLY_SIGHT: 1.5, // allies keep watch
@@ -165,6 +175,8 @@ const CFG = {
   SALVE_SECONDS: 10,
   CLOAK_COLD_DAMAGE: 5, // sleeping in the open in a hide cloak
 
+  AI_CRAFT_SECONDS: 5, // for a rival to knap a stone knife
+
   SNARE_SECONDS: 1.5, // to set one
   SNARE_MAX: 4,
   SNARE_RADIUS: 18,
@@ -191,7 +203,8 @@ const CFG = {
 
 const CENTER = CFG.WORLD / 2;
 
-// Looks: shirt, pants, skin, hair (hex numbers). pack = travels and fights with the others in that pack.
+// Two tributes from each region. Looks: shirt, pants, skin, hair (hex numbers).
+// pack = travels and fights with the others in that pack. bold = runs for the Cornucopia rather than the trees.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
@@ -202,14 +215,28 @@ const AI_ROSTER = [
   { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
   { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
   { name: 'Dax', region: 4, type: 'hunter', pack: 'careers', look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
+  { name: 'Vera', region: 2, type: 'hunter', pack: 'careers', look: { shirt: 0x9c2f58, pants: 0x2b2329, skin: 0xe8c3a0, hair: 0x2a1512, hairStyle: 'long' } },
+  { name: 'Marlo', region: 4, type: 'hunter', pack: 'careers', look: { shirt: 0x2a6f8f, pants: 0x23303a, skin: 0xb07a52, hair: 0x9a7a3a, hairStyle: 'short' } },
   // loners
-  { name: 'Sable', region: 6, type: 'hunter', look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
-  { name: 'Thorne', region: 10, type: 'hunter', look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
+  { name: 'Sable', region: 6, type: 'hunter', bold: true, look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
+  { name: 'Thorne', region: 10, type: 'hunter', bold: true, look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
+  { name: 'Bram', region: 7, type: 'hunter', bold: true, look: { shirt: 0x56683f, pants: 0x3a3424, skin: 0x7a4c30, hair: 0x17100b, hairStyle: 'buzz' } },
+  { name: 'Hollis', region: 12, type: 'hunter', bold: true, look: { shirt: 0x3c4650, pants: 0x2a2624, skin: 0xd8b59a, hair: 0x16120f, hairStyle: 'short' } },
+  // your partner from home
+  { name: 'Linnet', region: 9, type: 'hider', look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'long' } },
+  // everyone else
   { name: 'Mira', region: 5, type: 'hider', look: { shirt: 0xd99a2b, pants: 0x4a3b2a, skin: 0xf0c9a5, hair: 0xb5562a, hairStyle: 'long' } },
+  { name: 'Orin', region: 5, type: 'hider', bold: true, look: { shirt: 0xe0c04a, pants: 0x3d3a30, skin: 0x9a6644, hair: 0x20140d, hairStyle: 'buzz' } },
   { name: 'Ash', region: 11, type: 'hider', look: { shirt: 0x3a9db3, pants: 0x3b4a3a, skin: 0xd9a77e, hair: 0xd8c27a, hairStyle: 'long' } },
+  { name: 'Cade', region: 11, type: 'hider', bold: true, look: { shirt: 0x5a9a5f, pants: 0x3a3f2a, skin: 0x6f452b, hair: 0x110c08, hairStyle: 'short' } },
   { name: 'Wren', region: 8, type: 'hider', look: { shirt: 0xc2567a, pants: 0x3a2a33, skin: 0x9a6644, hair: 0x1a120c, hairStyle: 'long' } },
+  { name: 'Odell', region: 8, type: 'hider', bold: true, look: { shirt: 0xa36bb0, pants: 0x33293a, skin: 0xf0cdb0, hair: 0xa8562c, hairStyle: 'short' } },
   { name: 'Lio', region: 3, type: 'hider', look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
-  { name: 'Juno', region: 7, type: 'hider', look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
+  { name: 'Nell', region: 3, type: 'hider', bold: true, look: { shirt: 0x7a86a8, pants: 0x2c2f3a, skin: 0xc68a63, hair: 0x2a1a10, hairStyle: 'long' } },
+  { name: 'Juno', region: 7, type: 'hider', bold: true, look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
+  { name: 'Kit', region: 6, type: 'hider', bold: true, look: { shirt: 0x8d8f96, pants: 0x33343a, skin: 0xecc7a6, hair: 0xd0a85a, hairStyle: 'short' } },
+  { name: 'Tamsin', region: 10, type: 'hider', bold: true, look: { shirt: 0xb0703a, pants: 0x443422, skin: 0x8d5a3c, hair: 0x2b1a10, hairStyle: 'long' } },
+  { name: 'Pia', region: 12, type: 'hider', look: { shirt: 0x6a6f78, pants: 0x2e2a28, skin: 0xe2bfa4, hair: 0x4a2c1a, hairStyle: 'long' } },
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
@@ -284,7 +311,7 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 
 // Wild animals
 const ANIMALS = {
-  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 8 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 7, running: BLEED, stagger: true },
+  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, running: BLEED, stagger: true },
   wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
 };

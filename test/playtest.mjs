@@ -33,7 +33,7 @@ for (const botName of BOT_NAMES) {
   const survived = runs.reduce((n, { days }) => n + days.length - 1 + (days.at(-1).result === 'dead' ? days.at(-1).share : 1), 0) / SEEDS;
   console.log(`\n${botName}: ${wins} of ${SEEDS} won, ${survived.toFixed(1)} days survived on average`);
   runs.forEach(({ days }, i) => days.forEach((d) => {
-    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
+    console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/24 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
     if (process.argv.includes('--deaths')) [...d.deaths, `left: ${d.left}`].forEach((x) => console.log(`       ${x}`));
   }));
   ['yours', 'theirs'].forEach((whose, i) => {

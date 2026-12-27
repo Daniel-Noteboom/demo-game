@@ -10,15 +10,25 @@ const AllyMixin = {
   isAlly(t) { return !!this.pact && this.pact.ally === t; },
 
   // ----- making a pact -----
-  // Someone who might hear you out: not a Career, not wronged by you, not already attacking you.
+  // Someone who might hear you out: not a Career, not wronged by you, not already attacking you. In the opening, only your partner.
   approachable(t) {
+    if (this.isOpening() && !this.isPartner(t, this.player)) return false;
     return t.alive && !t.isPlayer && !t.info.pack && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
+  },
+
+  // From the same region. Partners leave each other be until one draws blood or too few are left.
+  isPartner(a, b) {
+    return a !== b && !a.isAnimal && !b.isAnimal && a.info.region === b.info.region && this.aliveTributes().length > CFG.PARTNER_UNTIL
+      && !(b.isPlayer && a.grudge) && !(a.isPlayer && b.grudge);
   },
 
   // Come slowly (or having saved them) and a tribute hesitates for a few seconds instead of running or attacking.
   hearsOut(t, near) {
     const p = this.player, now = this.time.now;
-    if (this.pact || near !== p || !this.approachable(t) || dist(t, p) > CFG.PARLEY_RANGE) return false;
+    const partner = this.isPartner(t, p);
+    if (this.pact || !this.approachable(t) || dist(t, p) > CFG.PARLEY_RANGE) return false;
+    if (partner) return this.talkHeld > 0 || (!near && dist(t, p) < CFG.TALK_RANGE * 1.5);
+    if (near !== p) return false;
     if (t.owes) return true;
     if (now < p.revealedUntil) return false; // you're in a fight
     if (!p.sneaking && !this.talkHeld) return false;
@@ -30,6 +40,7 @@ const AllyMixin = {
   refusal(t) {
     const name = t.info.name;
     if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
+    if (this.isPartner(t, this.player)) return null;
     if (t.info.type === 'hunter' && this.rank(this.player) === 0) return `${name} looks at your empty hands. "Come back with a weapon."`;
     if (!t.owes && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
     return null;
@@ -51,9 +62,11 @@ const AllyMixin = {
       t.parleyUntil = Math.min(t.parleyUntil, this.time.now + 1500); // time to back away
       return;
     }
-    if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
+    const partner = this.isPartner(t, this.player);
+    if (partner) this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
+    else if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
     else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
-    this.pact = { ally: t, loyalty: CFG.LOYALTY_START[t.info.type] + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
+    this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
     Object.assign(t, { owes: false, notice: {}, thinkAt: 0 });
   },
 
@@ -70,7 +83,7 @@ const AllyMixin = {
     if (!who || dist(who, p) > CFG.TALK_RANGE) {
       this.talkHeld = 0;
       const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed), p, 300);
-      return far ? { text: 'Sneak (Shift) up to them to talk' } : null;
+      return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your region. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }
     const name = who.info.name;
     const done = down && held + dt >= CFG.TALK_SECONDS;
@@ -80,7 +93,7 @@ const AllyMixin = {
     if (!ally) {
       if (down) who.notice[p.index] = 1; // they hear you
       if (done) { this.offerPact(who); return null; }
-      const price = who.owes ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
+      const price = who.owes || this.isPartner(who, p) ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
       return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : `Hold T  Offer ${name} an alliance${price}` };
     }
     if (done) {

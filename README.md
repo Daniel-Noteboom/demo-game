@@ -2,7 +2,7 @@
 
 A top-down survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io).
 
-Twelve tributes (you, a four-strong Career pack, two lone hunters and five hiders) fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall; the fallen appear in the sky, and Retry Day restarts from that day's dawn.
+Twenty-four tributes, two from each of twelve regions (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall; the fallen appear in the sky, and Retry Day restarts from that day's dawn.
 
 ## Play
 
@@ -77,7 +77,7 @@ Ponds are for drinking from the bank: you can't attack in water, and standing in
 
 ## Allies
 
-You can have one ally at a time, from anyone outside the Career pack. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
+You can have one ally at a time, from anyone outside the Career pack. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
 
 Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in the HUD) drains faster as the field shrinks, and rises when you share supplies or make kills together. A disloyal ally strikes when you're weak or slips off in the night with your weapon, so part ways first. Alliances end when only the two of you are left.
 
@@ -91,7 +91,7 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 | Axe | Slow, heavy, wide swing, big knockback |
 | Bow | Ranged; comes with 6 arrows, more in arrow bundles |
 
-The Cornucopia holds one of each, and more are scattered around the arena. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
+Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
 Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
 
@@ -123,9 +123,11 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while.
-- **Lone hunters:** the best fighters, and slightly faster than the rest. They arm themselves away from the Cornucopia, then patrol water and supplies.
-- **Hiders:** go to ground and only come out for food and water.
+- **The opening:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. The cannons sound once it's over.
+- **Your partner:** from your region, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while.
+- **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
+- **Hiders:** go to ground and only come out for food and water. One without a weapon finds a rock and makes a stone knife.
 
 ## What you can tell
 

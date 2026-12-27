@@ -5,6 +5,8 @@ const PACK_CAMP = { x: CENTER, y: CENTER + 110 };
 const SWING_RIM = 12; // a swing reaches this far past its range, but only grazes there
 const K = CFG.WORLD / 2000; // layout distances were tuned for a 2000px arena
 
+const PLATE_STEP = 7; // shares no factor with the number of tributes, so everyone gets their own plate
+
 class GameScene extends Phaser.Scene {
   constructor() { super('game'); }
 
@@ -31,6 +33,7 @@ class GameScene extends Phaser.Scene {
     this.packs = {};
     this.result = null;
     this.duskWarned = false;
+    this.openingOver = !!this.saved;
   }
 
   create() {
@@ -145,22 +148,19 @@ class GameScene extends Phaser.Scene {
         this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
       }
     };
-    ring(3, 95, 135, 'knife');
-    ring(2, 95, 135, 'spear');
-    ring(1, 95, 135, 'axe');
-    ring(1, 95, 135, 'bow');
-    ring(2, 120, 170, 'arrows');
-    ring(4, 100, 210, 'food');
-    ring(5, 100, 210, 'water');
-    ring(1, 550 * K, 850 * K, 'knife');
-    ring(1, 550 * K, 850 * K, 'spear');
-    ring(1, 550 * K, 850 * K, 'axe');
-    ring(1, 650 * K, 900 * K, 'bow');
-    ring(2, 500 * K, 900 * K, 'arrows');
+    // every real weapon in the arena starts here
+    ring(5, 95, 150, 'knife');
+    ring(4, 95, 150, 'spear');
+    ring(2, 95, 135, 'axe');
+    ring(2, 95, 135, 'bow');
+    ring(3, 120, 170, 'arrows');
+    ring(6, 100, 210, 'food');
+    ring(6, 100, 240, 'water');
+    ring(3, 150, 240, 'bandage');
     ring(1, 450 * K, 900 * K, 'food');
     ring(3, 450 * K, 900 * K, 'water');
     // the rest was left behind in the ruins
-    ['knife', 'axe', 'arrows', 'food', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
+    ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
   }
 
   plantRock({ x, y }) {
@@ -276,7 +276,7 @@ class GameScene extends Phaser.Scene {
     this.tribGroup = this.physics.add.group();
     const offset = this.rnd.realInRange(0, Math.PI * 2);
     ALL_TRIBUTES.forEach((info, i) => {
-      const a = offset + (Math.PI * 2 * i) / ALL_TRIBUTES.length;
+      const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_TRIBUTES.length; // partners and packs don't start side by side
       const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
       // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
@@ -303,8 +303,9 @@ class GameScene extends Phaser.Scene {
       if (!s.isPlayer) {
         s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
         s.blowG = this.add.graphics().setDepth(30); // the reach of a blow they're winding up
-        // The pack rushes the Cornucopia; everyone else runs for the trees.
-        if (info.pack) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
+        // The pack and the bold rush the Cornucopia; everyone else runs for the trees.
+        s.rushes = !!info.pack || !!info.bold;
+        if (s.rushes) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
         else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
         s.mode = 'goto';
       } else {
@@ -321,6 +322,7 @@ class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.tribGroup, this.tribGroup);
   }
 
+  get partner() { return this.tributes.find((t) => !t.isPlayer && t.info.region === this.player.info.region); }
   aliveTributes() { return this.tributes.filter((t) => t.alive); }
 
   // crafted weapons share the character art of the real thing
@@ -369,13 +371,14 @@ class GameScene extends Phaser.Scene {
     });
   }
 
+  isOpening() { return this.day === 1 && this.elapsed < CFG.OPENING_SECONDS; }
   isScouting() { return this.elapsed > CFG.DAY_SECONDS * CFG.SCOUT_FROM && !this.isDusk() && !this.isFinale(); }
-  // who t is moving with: everyone, or their half of the pack while scouting. The first one leads.
+  // who t is moving with: everyone, or their half of the pack while hunting by day. The first one leads.
   squad(t) {
     const members = this.aliveTributes().filter((m) => m.info.pack === t.info.pack);
     if (!this.isScouting()) return members;
-    const pair = Math.floor(members.indexOf(t) / 2) * 2;
-    return members.slice(pair, pair + 2);
+    const half = Math.ceil(members.length / 2), first = members.indexOf(t) < half;
+    return first ? members.slice(0, half) : members.slice(half);
   }
   // At dusk the pack lights a fire at the Cornucopia, which gives their camp away.
   lightCampfire() {
@@ -424,7 +427,7 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = 'Stay on your plate until the gong. Then rush the Cornucopia, or run for the trees.';
+    this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\n${this.partner.info.name}, from your own region, is out here too.`;
     this.time.addEvent({
       delay: 1000, repeat: n, callback: () => {
         n -= 1;
@@ -532,7 +535,7 @@ class GameScene extends Phaser.Scene {
     if (!t.alive) return;
     const hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
     this.noteBlow(t, src);
-    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : CFG.AI_VS_AI_DAMAGE;
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? CFG.OPENING_DAMAGE : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
     if (blow) this.applyHit(t, hit, src, severity);
     if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
@@ -580,18 +583,31 @@ class GameScene extends Phaser.Scene {
     if (t.goods) this.addItem(t.goods, t.x - 10, t.y + 10);
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     this.fallen.push({ info: t.info, cause, day: this.day, time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
-    SFX.cannon();
-    this.cameras.main.shake(250, 0.006);
-    if (src && !src.isPlayer && !src.isAnimal) {
+    if (!this.isOpening()) this.fireCannon();
+    if (src && !src.isPlayer && !src.isAnimal && !this.isOpening()) {
       if (!t.isPlayer) this.aiKills += 1;
       src.restUntil = this.time.now + CFG.KILL_REST_MS;
       if (src.info.pack && this.packs[src.info.pack]) Object.assign(this.packs[src.info.pack], { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
     }
-    if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : 'BOOM. A cannon sounds.');
+    if (src && src.isPlayer) this.log(`You killed ${t.info.name}.`);
+    else if (!t.isPlayer && !this.isOpening()) this.log('BOOM. A cannon sounds.');
     const pack = t.info.pack && this.packs[t.info.pack];
-    if (pack && !pack.broken) this.shakePack(pack, src);
+    if (pack && !pack.broken && !this.isOpening()) this.shakePack(pack, src);
     this.noteDeath(t, src);
     this.updatePacks();
+  }
+
+  fireCannon() {
+    SFX.cannon();
+    this.cameras.main.shake(250, 0.006);
+  }
+  // Nobody can count the dead while the fighting lasts. Once it's over, a shot for each.
+  endOpening() {
+    this.openingOver = true;
+    const shots = this.fallen.length;
+    if (!shots) return;
+    this.log(`The fighting at the Cornucopia is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
+    this.time.addEvent({ delay: CFG.CANNON_GAP_MS, repeat: shots - 1, callback: () => this.fireCannon() });
   }
 
   // Losing one of their own scatters the pack for a while: the moment to press on, or slip away.
@@ -815,7 +831,7 @@ class GameScene extends Phaser.Scene {
 
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
   wantsFight(t, foe) {
-    if (foe.isPlayer && this.day === 1 && this.elapsed < CFG.OPENING_SECONDS) return false;
+    if (this.isOpening()) return true;
     const due = Math.ceil((this.elapsed / CFG.DAY_SECONDS) * CFG.AI_KILLS_PER_DAY);
     if (!foe.isPlayer && this.aiKills >= due) return false;
     return !this.outmatched(t, foe);
@@ -863,7 +879,7 @@ class GameScene extends Phaser.Scene {
     const now = this.time.now;
     const pack = t.info.pack && !this.packs[t.info.pack].broken ? this.packs[t.info.pack] : null;
     const hunter = t.info.type === 'hunter' || this.isFinale();
-    const seen = this.look(t);
+    const seen = this.look(t).filter((o) => !this.isPartner(t, o));
     const near = this.nearest(seen, t);
     const nd = near ? dist(near, t) : Infinity;
 
@@ -877,6 +893,8 @@ class GameScene extends Phaser.Scene {
 
     // nothing matters more than getting out of a closing zone
     if (exit) return this.setMode(t, 'evacuate', null, exit);
+
+    if (this.isOpening() && !t.aggro) return this.thinkOpening(t, seen, pack);
 
     // one of their own just fell: the pack backs away from the killer
     if (pack && now < pack.shakenUntil && pack.killer && pack.killer.alive && dist(t, pack.killer) < 420) {
@@ -937,6 +955,8 @@ class GameScene extends Phaser.Scene {
       if (pick) return this.setMode(t, 'goto', null, pick);
     }
 
+    if (!t.weapon && !near && !this.isAlly(t) && this.craftKnife(t)) return;
+
     const resting = now < t.restUntil || (pack && now < pack.restUntil);
     if (hunter && this.rank(t) > 0 && !resting) {
       const range = CFG.HUNT_RANGE * (1 + 0.2 * (this.day - 1)); // bolder every day
@@ -976,6 +996,48 @@ class GameScene extends Phaser.Scene {
       return this.hide(t); // lie low; loners go to ground at dusk
     }
     this.prowl(t);
+  }
+
+  // The first minute. Fighters arm themselves and turn on whoever is near; the bold snatch something and get out; the rest are already running.
+  thinkOpening(t, seen, pack) {
+    const now = this.time.now, armed = this.rank(t) > 0, out = Math.hypot(t.x - CENTER, t.y - CENTER);
+    const fighter = t.info.type === 'hunter', prey = this.nearest(seen, t, CFG.OPENING_SIGHT);
+    if (t.hp < 30 && prey) return this.flee(t, prey);
+    if (t.rushes && !armed) {
+      const weapon = this.nearest(this.items.filter((i) => WEAPONS[i.kind] && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.OPENING_GROUND), t);
+      if (weapon) return this.setMode(t, 'goto', null, weapon);
+    }
+    if (fighter && armed && prey && out < CFG.OPENING_GROUND) {
+      this.provoke(t, prey);
+      return this.setMode(t, 'fight', prey);
+    }
+    if (pack) return this.setMode(t, 'wander', null, PACK_CAMP);
+    if (prey && dist(prey, t) < 160) return this.flee(t, prey);
+    if (t.mode === 'goto' && t.dest && !t.dest.kind && dist(t, t.dest) > 40) return;
+    const a = Math.atan2(t.y - CENTER, t.x - CENTER) + ((t.index * 0.7) % 0.8) - 0.4;
+    if (out < 800) return this.setMode(t, 'goto', null, { x: CENTER + Math.cos(a) * 1000, y: CENTER + Math.sin(a) * 1000 });
+    this.hide(t);
+  }
+
+  // Unarmed, with no weapon to be had: find a rock and knap a knife.
+  craftKnife(t) {
+    const rock = this.nearest(this.trees.filter((r) => r.gives === 'stone' && r.left > 0 && !this.doomedAt(r)), t, 900);
+    if (!rock) return false;
+    if (dist(t, rock) > 40) t.knapping = 0;
+    this.setMode(t, 'craft', null, rock);
+    return true;
+  }
+  updateCraft(t, dt) {
+    if (dist(t, t.dest) > 44) return;
+    t.setRotation(Phaser.Math.Angle.Between(t.x, t.y, t.dest.x, t.dest.y));
+    t.knapping = (t.knapping || 0) + dt;
+    if (this.time.now > (t.knockAt || 0)) {
+      t.knockAt = this.time.now + 700;
+      if (dist(t, this.player) < 350) { SFX.chop(); this.chipFx.explode(2, (t.x + t.dest.x) / 2, (t.y + t.dest.y) / 2); }
+    }
+    if (t.knapping < CFG.AI_CRAFT_SECONDS) return;
+    this.setSourceLeft(t.dest, t.dest.left - 1);
+    Object.assign(t, { weapon: 'stoneknife', knapping: 0, mode: 'wander', dest: null });
   }
 
   // Go after someone; if they slip out of sight, search where they were last seen.
@@ -1032,6 +1094,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.updateBinding(t, t.mode === 'bind', dt);
+    if (t.mode === 'craft') this.updateCraft(t, dt);
 
     let tx = t.x, ty = t.y, speed = CFG.AI_SPEED * this.skill(t).speed;
     if (t.mode !== 'fight') t.windupUntil = 0;
@@ -1059,7 +1122,7 @@ class GameScene extends Phaser.Scene {
     if (now < t.dodgeUntil) t.setVelocity(Math.cos(t.dodgeAngle) * 230, Math.sin(t.dodgeAngle) * 230);
     else if (!(t.knockUntil && now < t.knockUntil)) {
       let ang = Phaser.Math.Angle.Between(t.x, t.y, tx, ty);
-      const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : t.mode === 'drink' ? 2 : 10); // drinkers go right up to the bank
+      const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : t.mode === 'drink' ? 2 : t.mode === 'craft' ? 38 : 10); // drinkers go right up to the bank
       if (now >= t.stuckCheckAt) {
         if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
         t.lastPos = { x: t.x, y: t.y };
@@ -1171,7 +1234,7 @@ class GameScene extends Phaser.Scene {
     t.shadow.setAlpha(t.alpha);
     t.label.setPosition(t.x, t.y - 30);
     recolor(t.label, ally ? '#9fd68a' : '#ffffff');
-    t.label.alpha += ((ally || (d < CFG.NAME_RANGE && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
+    t.label.alpha += ((ally || (d < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE) && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
     if (t.winded && !unseen && now > (t.puffAt || 0)) { // out of breath
       t.puffAt = now + 420;
       this.breathFx.explode(3, t.x + Math.cos(t.rotation) * 14, t.y + Math.sin(t.rotation) * 14);
@@ -1211,6 +1274,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    if (!this.openingOver && !this.isOpening()) this.endOpening();
     this.updateBlood();
     this.updatePact(dt);
     this.updateClosing();
