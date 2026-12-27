@@ -795,6 +795,7 @@ class GameScene extends Phaser.Scene {
 
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
   wantsFight(t, foe) {
+    if (foe.isPlayer && this.day === 1 && this.elapsed < CFG.OPENING_SECONDS) return false;
     const due = Math.ceil((this.elapsed / CFG.DAY_SECONDS) * CFG.AI_KILLS_PER_DAY);
     if (!foe.isPlayer && this.aiKills >= due) return false;
     return !this.outmatched(t, foe);
@@ -1277,8 +1278,9 @@ class GameScene extends Phaser.Scene {
     this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); b.sprite.setTexture('bush'); });
     this.replenishAnimals();
     this.regrowHerbs();
-    // a parachute drop of supplies at dawn
-    for (let i = 0; i < 3; i++) { const s = this.wildSpot(300); this.addItem(i === 0 ? 'food' : 'water', s.x, s.y); }
+    // a parachute drop of supplies at dawn, with extra food once the closing arena has taken most of the bushes
+    const supplies = ['food', 'water', 'water', ...(this.day > 3 ? ['food'] : [])];
+    supplies.forEach((kind) => { const s = this.wildSpot(300); this.addItem(kind, s.x, s.y); });
     if (p.hp <= 0) {
       this.over = false;
       this.scene.resume();
