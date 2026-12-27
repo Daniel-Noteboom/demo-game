@@ -134,12 +134,14 @@ class Stage {
     this.scene.add(this.sky, this.sun, this.sun.target);
     game.canvas.parentNode.prepend(this.canvas);
     this.canvas.style.display = '';
+    game.canvas.style.background = 'radial-gradient(circle closest-side, transparent 70%, rgba(0, 0, 0, 0.38) 186%)'; // the HUD's vignette, between the two canvases
     this.onRender = (renderer) => { if (renderer) this.render(); }; // none when a test steps the game without drawing
     game.events.on('prerender', this.onRender);
   }
   end() {
     this.game.events.off('prerender', this.onRender);
     this.canvas.style.display = 'none';
+    this.game.canvas.style.background = '';
     this.scene.traverse((o) => o.userData.own && o.userData.own.forEach((thing) => thing.dispose()));
     this.sun.dispose();
   }

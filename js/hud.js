@@ -17,7 +17,7 @@ class HudScene extends Phaser.Scene {
     this.mist = this.add.image(0, 0, 'mist').setVisible(false);
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x1c2a3a, 0).setOrigin(0);
     this.rain = this.add.tileSprite(0, 0, W, H, 'rain').setOrigin(0).setVisible(false);
-    this.add.image(0, 0, 'vignette').setOrigin(0);
+    this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0);
 
     // survival panel
     const g = this.add.graphics();
@@ -140,12 +140,15 @@ class HudScene extends Phaser.Scene {
 
     this.drawShelterSign(a);
 
+    this.vignette.setVisible(!a.view.hasOwnLight);
     if (!a.view.hasOwnLight) this.drawLight(a, progress);
 
     const felt = a.hazardFelt();
     this.hazardText.setText(felt ? felt.text : '');
     if (felt) recolor(this.hazardText, HAZARDS[felt.kind].text);
     this.hazardShade.setFillStyle(felt ? HAZARDS[felt.kind].edge : 0, !felt ? 0 : felt.burning ? 0.16 + 0.06 * Math.sin(now / 120) : 0.12 * felt.strength);
+    // a clear sheet over the whole screen costs the graphics card as much as a tinted one
+    [this.sunsetShade, this.nightShade, this.rainShade, this.hazardShade].forEach((shade) => shade.setVisible(shade.fillAlpha > 0));
 
     if (a.hintText !== this.shown.hint) {
       this.shown.hint = a.hintText;
