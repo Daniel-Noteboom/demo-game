@@ -1,11 +1,11 @@
-// The arena: the Games, day after day, until one contender is left.
+// The arena: the Games, day after day, until one tribute is left.
 const dist = (a, b) => Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
 const clamp = Phaser.Math.Clamp;
 const PACK_CAMP = { x: CENTER, y: CENTER + 110 };
 const SWING_RIM = 12; // a swing reaches this far past its range, but only grazes there
 const K = CFG.WORLD / 2000; // layout distances were tuned for a 2000px arena
 
-const PLATE_STEP = 7; // shares no factor with the number of contenders, so everyone gets their own plate
+const PLATE_STEP = 7; // shares no factor with the number of tributes, so everyone gets their own plate
 
 class GameScene extends Phaser.Scene {
   constructor() { super('game'); }
@@ -29,14 +29,14 @@ class GameScene extends Phaser.Scene {
     this.grass = [];
     this.plates = []; // where the tributes stand at the start
     this.aiKills = 0; // rivals killed by rivals today
-    this.contenders = [];
+    this.tributes = [];
     this.logLines = [];
     this.shelter = null;
     this.campfire = null;
     this.packs = {};
     this.result = null;
     this.duskWarned = false;
-    this.openingOver = !!this.saved;
+    this.bloodbathOver = !!this.saved;
     this.awake = false; // up during the night
   }
 
@@ -53,7 +53,7 @@ class GameScene extends Phaser.Scene {
     this.setupWounds();
     this.setupTracks();
     this.setupWeather();
-    this.spawnContenders();
+    this.spawnTributes();
     this.setupClosing(saved.zones);
     this.setupExploring(saved.explored);
     this.setupAnimals(saved.animals);
@@ -118,17 +118,17 @@ class GameScene extends Phaser.Scene {
   }
   moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
 
-  // ----- contenders -----
-  spawnContenders() {
-    this.contenderGroup = this.physics.add.group();
+  // ----- tributes -----
+  spawnTributes() {
+    this.tributeGroup = this.physics.add.group();
     const bands = this.formBands();
     const offset = this.rnd.realInRange(0, Math.PI * 2);
-    ALL_CONTENDERS.forEach((info, i) => {
-      const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_CONTENDERS.length; // partners and packs don't start side by side
+    ALL_TRIBUTES.forEach((info, i) => {
+      const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_TRIBUTES.length; // partners and packs don't start side by side
       const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
       this.plates.push({ x, y });
-      const s = this.addBody(this.contenderGroup, x, y, 11);
-      s.setCollideWorldBounds(true).setRotation(a + Math.PI); // face the Stockpile
+      const s = this.addBody(this.tributeGroup, x, y, 11);
+      s.setCollideWorldBounds(true).setRotation(a + Math.PI); // face the Cornucopia
       Object.assign(s, {
         info, index: i, isPlayer: info.type === 'player', alive: true,
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
@@ -141,23 +141,23 @@ class GameScene extends Phaser.Scene {
       });
       this.joinPack(s, info.pack || bands[info.key] || null);
       if (!s.isPlayer) {
-        // The pack and the bold rush the Stockpile; everyone else runs for the trees.
+        // The pack and the bold rush the Cornucopia; everyone else runs for the trees.
         s.rushes = !!info.pack || !!info.bold;
         if (s.rushes) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
         else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
         s.mode = 'goto';
       } else this.player = s;
-      this.contenders.push(s);
+      this.tributes.push(s);
     });
     this.arrowGroup = this.physics.add.group();
-    this.physics.add.overlap(this.arrowGroup, this.contenderGroup, (arrow, t) => this.arrowHit(arrow, t));
+    this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
-    this.physics.add.collider(this.contenderGroup, this.obstacles);
-    this.physics.add.collider(this.contenderGroup, this.contenderGroup);
+    this.physics.add.collider(this.tributeGroup, this.obstacles);
+    this.physics.add.collider(this.tributeGroup, this.tributeGroup);
   }
 
-  get partner() { return this.contenders.find((t) => !t.isPlayer && t.info.region === this.player.info.region); }
-  aliveContenders() { return this.contenders.filter((t) => t.alive); }
+  get partner() { return this.tributes.find((t) => !t.isPlayer && t.info.district === this.player.info.district); }
+  aliveTributes() { return this.tributes.filter((t) => t.alive); }
 
   // Something that moves and gets in the way: a circle, r across from the middle. The view draws whoever is in it.
   addBody(group, x, y, r) {
@@ -213,7 +213,7 @@ class GameScene extends Phaser.Scene {
   }
 
   announceDawn() {
-    this.announce(`Day ${this.day}`, `${this.aliveContenders().length} tributes remain`);
+    this.announce(`Day ${this.day}`, `${this.aliveTributes().length} tributes remain`);
     this.log(`Dawn breaks on day ${this.day}.`);
   }
   // Big words across the middle of the screen, for a moment.
@@ -268,7 +268,7 @@ class GameScene extends Phaser.Scene {
     return best;
   }
 
-  isFinale() { return this.day > 1 && !this.isDusk() && this.aliveContenders().length <= CFG.FINALE_AT; }
+  isFinale() { return this.day > 1 && !this.isDusk() && this.aliveTributes().length <= CFG.FINALE_AT; }
 
   // ----- main loop -----
   update(time, delta) {
@@ -278,15 +278,15 @@ class GameScene extends Phaser.Scene {
   }
 
   play(time, dt) {
-    this.aliveContenders().forEach((t) => this.sway(t));
+    this.aliveTributes().forEach((t) => this.sway(t));
     if (this.frozen) {
-      this.contenders.forEach((t) => t.body && t.setVelocity(0, 0));
+      this.tributes.forEach((t) => t.body && t.setVelocity(0, 0));
       this.faceAim(this.player);
       return;
     }
 
     this.elapsed += dt;
-    if (!this.openingOver && !this.isOpening()) this.endOpening();
+    if (!this.bloodbathOver && !this.isBloodbath()) this.endBloodbath();
     this.updateWeather();
     this.updateBlood();
     this.updateTracks();
@@ -294,7 +294,7 @@ class GameScene extends Phaser.Scene {
     this.updateTrust(dt);
     this.updateClosing();
     this.updateShow(dt);
-    for (const t of this.aliveContenders()) this.updateCover(t);
+    for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
     this.updateCrafting(dt);
     this.updateCamps();
@@ -305,7 +305,7 @@ class GameScene extends Phaser.Scene {
     this.updateExploring();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
 
-    for (const t of this.aliveContenders()) {
+    for (const t of this.aliveTributes()) {
       const appetite = t.isPlayer ? 1 : CFG.AI_APPETITE;
       t.hunger = Math.max(0, t.hunger - (CFG.HUNGER_PER_MIN / 60) * appetite * dt);
       t.thirst = Math.max(0, t.thirst - (CFG.THIRST_PER_MIN / 60) * appetite * dt);
@@ -345,7 +345,7 @@ class GameScene extends Phaser.Scene {
     this.updateNight(dt);
     if (this.over) return; // dawn came
     if (!this.player.alive) return this.endDay('dead');
-    if (this.aliveContenders().length === 1) return this.endDay('victory');
+    if (this.aliveTributes().length === 1) return this.endDay('victory');
     if (this.isNight() && !this.awake) return this.endDay('nightfall');
   }
 }

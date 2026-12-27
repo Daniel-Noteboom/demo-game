@@ -5,9 +5,9 @@ const CombatMixin = {
   freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, openUntil: 0, dodgeReadyAt: 0, readBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
   // ----- what they fight with -----
-  skill(t) { return SKILLS[t.info.pack ? 'vanguard' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
+  skill(t) { return SKILLS[t.info.pack ? 'careers' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
   cooldown(a) { return this.stats(a).cooldown * (a.isPlayer ? 1 : this.skill(a).cooldown); },
-  // what the contender actually fights with (a bow with no arrows is just a club)
+  // what the tribute actually fights with (a bow with no arrows is just a club)
   stats(t) { return t.weapon === 'bow' && t.arrows <= 0 ? WEAPONS.fists : WEAPONS[t.weapon || 'fists']; },
   rank(t) { return this.stats(t).rank; },
   // What something on the ground would be worth in their hands: an empty bow is no use without arrows.
@@ -66,7 +66,7 @@ const CombatMixin = {
 
     const reached = [];
     let hit = null, best = Infinity;
-    for (const t of [...this.aliveContenders(), ...this.aliveAnimals()]) {
+    for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
       if (t === a || this.packmates(a, t)) continue;
       const d = dist(a, t);
       if (d > w.range + SWING_RIM || (t.up && !w.ranged)) continue; // up a tree, out of reach
@@ -131,12 +131,12 @@ const CombatMixin = {
   wantsMove(t, foe, d) {
     const now = this.time.now, w = this.stats(t), move = w.move;
     if (foe.isAnimal || now < t.moveThinkAt || !this.canMove(t)) return false;
-    if (this.contenders.some((o) => o !== t && o.alive && o.move && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
-    const reach = move.range, crowd = this.aliveContenders().filter((o) => o !== t && !this.packmates(t, o) && dist(o, t) < reach).length;
+    if (this.tributes.some((o) => o !== t && o.alive && o.move && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
+    const reach = move.range, crowd = this.aliveTributes().filter((o) => o !== t && !this.packmates(t, o) && dist(o, t) < reach).length;
     const chance = {
       shove: d < reach ? 0.4 : 0,
       lunge: d > w.range && d < reach - 10 ? 0.5 : foe.guarding && d < reach ? 0.6 : 0,
-      throw: d > 100 && d < 230 && (foe.hp < 35 || foe.running) ? (this.isOpening() ? 1 : 0.5) : 0, // only to finish it: it leaves them with their fists
+      throw: d > 100 && d < 230 && (foe.hp < 35 || foe.running) ? (this.isBloodbath() ? 1 : 0.5) : 0, // only to finish it: it leaves them with their fists
       cleave: d < reach - 8 ? (crowd > 1 || foe.guarding ? 0.7 : 0.2) : 0,
       draw: d > 180 && d < 400 && foe.body.velocity.length() < CFG.QUIET_SPEED ? 0.5 : 0,
     }[move.id];

@@ -2,7 +2,7 @@
 
 The words the game, its code and its docs use. The world uses Hunger Games terms, because they are the ones people remember. The tributes themselves are original: no names or characters from the books or films.
 
-The code still has older names for some of these: `contender` (tribute), `region` (district), `stockpile` (Cornucopia), `vanguard` (Careers), and Wardens (Gamemakers) and the opening (the bloodbath) in comments.
+The code uses the same words. Runs saved before it did are translated when they load (`inTodaysWords` in `js/run.js`).
 
 | Term | Meaning |
 | --- | --- |

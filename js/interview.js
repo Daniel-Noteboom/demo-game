@@ -11,7 +11,7 @@ class InterviewScene extends Phaser.Scene {
     this.drawStage(cx);
     this.stage = [
       this.host = this.seat(cx - 235, 'host_portrait', HOST.name, 'Your host'),
-      this.you = this.seat(cx + 235, `${PLAYER_INFO.key}_portrait`, 'You', `Victor, District ${PLAYER_INFO.region}`),
+      this.you = this.seat(cx + 235, `${PLAYER_INFO.key}_portrait`, 'You', `Victor, District ${PLAYER_INFO.district}`),
     ];
     this.box = panel(this, 110, 410, W - 220, 128, { alpha: 0.94 });
     this.speaker = this.add.text(138, 426, '', { ...textStyle(15, false, UI.gold), fontStyle: 'bold' });
@@ -19,7 +19,7 @@ class InterviewScene extends Phaser.Scene {
     this.more = this.add.text(W - 134, 526, 'Click or press Space', textStyle(13, false, UI.muted)).setOrigin(1, 1);
     this.skip = button(this, cx, 582, 'Skip the interview', () => this.showCard(), { width: 220, height: 40, size: 16 });
 
-    this.lines = interview(this.info.story, { ...this.info, score: PLAYER_INFO.score, region: PLAYER_INFO.region }).flat();
+    this.lines = interview(this.info.story, { ...this.info, score: PLAYER_INFO.score, district: PLAYER_INFO.district }).flat();
     const next = () => { if (!this.done) this.next(); };
     this.input.on('pointerdown', (pointer, over) => { if (!over.length) next(); });
     ['SPACE', 'ENTER'].forEach((key) => this.input.keyboard.on(`keydown-${key}`, (e) => { if (!e.repeat) next(); }));

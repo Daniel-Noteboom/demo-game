@@ -1,7 +1,7 @@
 // Running, stamina, and losing whoever is after you. The same rules bind you, your ally and every rival.
 // Mixed into GameScene, like the animals.
 const StaminaMixin = {
-  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (this.isRush() ? CFG.OPENING_RUN : CFG.AI_RUN) * this.skill(t).speed; },
+  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (this.isRush() ? CFG.BLOODBATH_RUN : CFG.AI_RUN) * this.skill(t).speed; },
   // how fast running empties the bar, per second
   staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1)); },
 
@@ -23,7 +23,7 @@ const StaminaMixin = {
   // When a rival thinks it's worth running.
   wantsToRun(t) {
     if (t.winded) return false;
-    if (t.mode === 'fight' && t.target && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target) || (this.isOpening() && dist(t, t.target) > this.stats(t).range + CFG.CHASE_START_GAP);
+    if (t.mode === 'fight' && t.target && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target) || (this.isBloodbath() && dist(t, t.target) > this.stats(t).range + CFG.CHASE_START_GAP);
     if (t.mode === 'flee' && t.target) return dist(t, t.target) < CFG.FLEE_RUN_GAP;
     if (t.mode === 'follow' && t.dest) return dist(t, t.dest) > CFG.FOLLOW_RUN_GAP;
     if (t.mode === 'goto') return this.isRush() && (!!t.info.pack || (!!t.dest && !!WEAPONS[t.dest.kind]));
@@ -60,7 +60,7 @@ const StaminaMixin = {
     const seen = t.lastSeen[foe.index];
     // the cover you ran into doesn't count as next, even if they last saw you a step outside it
     const next = this.nearest(this.coverSpots().filter((s) => dist(s, seen) > s.r + 65 && !this.doomedAt(s)), seen);
-    const covered = this.contenders.some((o) => o !== t && o.alive && o.lost === foe && this.packmates(o, t));
+    const covered = this.tributes.some((o) => o !== t && o.alive && o.lost === foe && this.packmates(o, t));
     t.lost = foe;
     t.lookedAt = 0;
     t.searchSpots = [{ ...seen }, next && this.standIn(next)].filter(Boolean).slice(covered ? -1 : 0);

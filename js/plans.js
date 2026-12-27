@@ -79,7 +79,7 @@ const PlanMixin = {
 
   goalsFor(t) {
     const goals = [], { patient, bold } = t.nature;
-    const spot = !t.info.pack && patient > 0.5 && bold > 0.25 && this.ambushSpot(t); // the Vanguard go looking for people
+    const spot = !t.info.pack && patient > 0.5 && bold > 0.25 && this.ambushSpot(t); // the Careers go looking for people
     if (spot) goals.push({ kind: 'ambush', wants: 'ambushed', spot, worth: 0.7 + 0.6 * patient, until: this.elapsed + CFG.AMBUSH_SECONDS + 25 });
     const quarry = this.weakQuarry(t);
     if (quarry) goals.push({ kind: 'trail', wants: 'struck', quarry, worth: 0.7 + 0.5 * patient + 0.3 * this.grudge(t, quarry), until: this.elapsed + CFG.TRAIL_SECONDS });
@@ -91,7 +91,7 @@ const PlanMixin = {
   // Cover beside a pond, where everyone has to come sooner or later.
   ambushSpot(t) {
     const spots = this.coverSpots().filter((s) => !this.doomedAt(s) && this.ponds.some((p) => { const v = dist(p, s); return v > 60 && v < 260; }));
-    const near = spots.filter((s) => dist(s, t) < 900 && !this.contenders.some((o) => o !== t && o.plan && o.plan.spot && dist(o.plan.spot, s) < 120));
+    const near = spots.filter((s) => dist(s, t) < 900 && !this.tributes.some((o) => o !== t && o.plan && o.plan.spot && dist(o.plan.spot, s) < 120));
     return near.length ? this.standIn(this.whim.pick(near)) : null;
   },
   lieInWait(t, plan, { near, nd }) {
@@ -113,7 +113,7 @@ const PlanMixin = {
   weakQuarry(t) {
     const now = this.clock();
     if (!(t.info.type === 'hunter' || t.nature.bold > 0.55)) return null;
-    return this.nearest(this.aliveContenders().filter((o) => {
+    return this.nearest(this.aliveTributes().filter((o) => {
       const seen = t.mind.people[o.index];
       return o !== t && seen && now - seen.at < 25 && this.belief(t, o).health <= 60 && !this.packmates(t, o) && !this.isPartner(t, o) && !(this.packOf(o) && !this.packOf(t));
     }), t, 600);

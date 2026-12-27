@@ -14,8 +14,8 @@ const DayMixin = {
       this.scene.launch('dayEnd', {
         reason, seed: this.seed, day: this.day, night, trouble: night && this.sleepTrouble(), snapshot: this.snapshot, retries: this.retries, story: this.story,
         fallen: this.fallen.filter((f) => reason !== 'nightfall' || f.day === this.day)
-          .map((f) => ({ key: f.info.key, name: f.info.name, region: f.info.region, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
-        remaining: this.aliveContenders().length,
+          .map((f) => ({ key: f.info.key, name: f.info.name, district: f.info.district, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
+        remaining: this.aliveTributes().length,
       });
       this.scene.bringToTop('dayEnd');
     });
@@ -37,7 +37,7 @@ const DayMixin = {
     if (left > 0) p.tired = false;
     this.blood = [];
     this.tracks = [];
-    this.aliveContenders().forEach((t) => {
+    this.aliveTributes().forEach((t) => {
       t.wounds = this.freshWounds(); // closed by dawn
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN * left);
@@ -75,7 +75,7 @@ const DayMixin = {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
-      contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
+      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
       ...this.worldSnapshot(),
       biomes: this.biomeSnapshot(),
       explored: this.exploringSnapshot(),
@@ -87,7 +87,7 @@ const DayMixin = {
       show: this.showSnapshot(),
       story: this.story,
       animals: this.animalSnapshot(),
-      fallen: this.fallen.map((f) => ({ index: ALL_CONTENDERS.indexOf(f.info), cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed })),
+      fallen: this.fallen.map((f) => ({ index: ALL_TRIBUTES.indexOf(f.info), cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed })),
       pact: this.pactSnapshot(),
       minds: this.mindSnapshot(),
       packs: this.packSnapshot(),
@@ -98,15 +98,15 @@ const DayMixin = {
     this.day = s.day;
     this.restoreWorld(s);
     this.restoreBiomes(s.biomes);
-    s.contenders.forEach((st, i) => {
-      const t = this.contenders[i];
+    s.tributes.forEach((st, i) => {
+      const t = this.tributes[i];
       Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
       if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
       if (!st.alive) this.kill(t, '', null, true);
     });
-    this.fallen = s.fallen.map((f) => ({ info: ALL_CONTENDERS[f.index], cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed }));
+    this.fallen = s.fallen.map((f) => ({ info: ALL_TRIBUTES[f.index], cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed }));
     this.restorePacks(s.packs);
   },
 };

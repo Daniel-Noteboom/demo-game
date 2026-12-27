@@ -1,4 +1,4 @@
-// The arena itself: ponds, trees, rocks, bushes, grass, the Stockpile and your shelter, what lies on the ground, and what hides you.
+// The arena itself: ponds, trees, rocks, bushes, grass, the Cornucopia and your shelter, what lies on the ground, and what hides you.
 // Mixed into GameScene.
 const WorldMixin = {
   layoutPonds() {
@@ -30,7 +30,7 @@ const WorldMixin = {
     this.buildHerbs(free);
     this.buildGrass(free);
 
-    // Stockpile supplies near the mouth, and a little food and water farther out
+    // Cornucopia supplies near the mouth, and a little food and water farther out
     const ring = (n, r0, r1, kind) => {
       for (let i = 0; i < n; i++) {
         const a = rnd.realInRange(0, Math.PI * 2), r = rnd.between(r0, r1);

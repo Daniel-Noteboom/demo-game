@@ -4,7 +4,7 @@
 const HearingMixin = {
   setupHearing() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ears`]);
-    this.contenders.forEach((t) => Object.assign(t, { ears: t.isPlayer ? t.info.stats.hearing : rnd.between(1, 5), heard: null, listenUntil: 0, listenAngle: 0 }));
+    this.tributes.forEach((t) => Object.assign(t, { ears: t.isPlayer ? t.info.stats.hearing : rnd.between(1, 5), heard: null, listenUntil: 0, listenAngle: 0 }));
     this.listenAt = 0;
     this.luck = new Phaser.Math.RandomDataGenerator([`${this.seed}-luck`]); // yours alone: what is on screen must never change how a seed plays out
   },
@@ -66,10 +66,10 @@ const HearingMixin = {
   // Ripples beside you, toward what you can hear but not see.
   updateHearing() {
     const p = this.player, now = this.time.now;
-    if (now < this.listenAt || this.isOpening()) return; // the opening drowns everything out
+    if (now < this.listenAt || this.isBloodbath()) return; // the bloodbath drowns everything out
     this.listenAt = now + CFG.LISTEN_EVERY_MS;
     const seen = (o) => this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
-    [...this.aliveContenders(), ...this.aliveAnimals()].forEach((o) => {
+    [...this.aliveTributes(), ...this.aliveAnimals()].forEach((o) => {
       if (o === p || this.isAlly(o) || seen(o) || !this.hears(p, o, this.luck)) return;
       const off = CFG.HEARING_ERROR, angle = Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y) + this.luck.realInRange(-off, off);
       const loud = clamp(1 - dist(p, o) / (this.noise(o) * this.keenness(p)), 0.25, 1);

@@ -4,9 +4,9 @@
 function castGames(seed) {
   if (params.get('cast') === 'roster') return; // as written in js/config.js, for scripted tests
   const rnd = new Phaser.Math.RandomDataGenerator([`${seed}-cast`]);
-  const others = AI_ROSTER.filter((r) => !r.pack && r.region !== PLAYER_INFO.region);
-  const regions = rnd.shuffle([...new Set(others.map((r) => r.region))]).slice(0, CFG.LONE_HUNTERS);
-  const hunters = regions.map((region) => rnd.pick(others.filter((r) => r.region === region))); // never two from one district
+  const others = AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district);
+  const districts = rnd.shuffle([...new Set(others.map((r) => r.district))]).slice(0, CFG.LONE_HUNTERS);
+  const hunters = districts.map((district) => rnd.pick(others.filter((r) => r.district === district))); // never two from one district
   const bold = rnd.shuffle(others.filter((r) => !hunters.includes(r))).slice(0, CFG.BOLD_HIDERS);
   const talents = rnd.shuffle(AI_ROSTER.map((_, i) => Object.keys(TALENTS)[i % Object.keys(TALENTS).length]));
 

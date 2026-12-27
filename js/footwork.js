@@ -101,7 +101,7 @@ const FootworkMixin = {
       if (this.items.includes(t.dest)) {
         if (!this.pullFree(t, t.dest, dt)) return;
         this.pickUp(t, t.dest);
-        if (this.isOpening()) t.thinkAt = 0; // no time to stand about
+        if (this.isBloodbath()) t.thinkAt = 0; // no time to stand about
       } else if (this.bushes.includes(t.dest) && t.dest.berries > 0) this.eatBush(t, t.dest);
     } else if (!t.dest.kind || this.items.includes(t.dest)) return;
     Object.assign(t, { dest: null, mode: 'wander' });
@@ -144,7 +144,7 @@ const FootworkMixin = {
     }
 
     // only a couple press the attack at once; the rest circle and wait for an opening
-    const ahead = this.contenders.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
+    const ahead = this.tributes.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
     const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
     const close = w.range * CFG.STRIKE_FROM;
     if (d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
@@ -188,7 +188,7 @@ const FootworkMixin = {
   // Alert rivals may sidestep an arrow they can see coming.
   dodgeArrow(arrow) {
     const v = arrow.body.velocity;
-    for (const t of this.aliveContenders()) {
+    for (const t of this.aliveTributes()) {
       if (t.isPlayer || t === arrow.owner || (arrow.checked && arrow.checked.has(t)) || dist(t, arrow) > 170) continue;
       (arrow.checked = arrow.checked || new Set()).add(t);
       const heading = Phaser.Math.Angle.Between(arrow.x, arrow.y, t.x, t.y);

@@ -16,14 +16,14 @@ function runCheck(source) {
     recipe: (id) => RECIPES.find((r) => r.id === id),
     craft(id) { s.craft(recipe(id)); run(recipe(id).seconds + 0.1); },
     press(n, { craft = false } = {}) { s.craftOpen = craft; s.input.keyboard.emit('keydown', { code: `Digit${n}` }); },
-    rival: (name) => s.contenders.find((o) => o.info.name === name),
+    rival: (name) => s.tributes.find((o) => o.info.name === name),
     place(o, dx, dy) { o.body.reset(p.x + dx, p.y + dy); o.setPosition(p.x + dx, p.y + dy); },
     put(o, x, y) { o.body.reset(x, y); o.setPosition(x, y); },
-    loneHider: () => s.contenders.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
+    loneHider: () => s.tributes.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
     farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5)),
-    // everyone else, and every animal, far from the player, with the opening over
+    // everyone else, and every animal, far from the player, with the bloodbath over
     // and a clear sky
-    away() { s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.OPENING_SECONDS); s.aliveContenders().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
+    away() { s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.BLOODBATH_SECONDS); s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
   });
   away();
   run(0.05);

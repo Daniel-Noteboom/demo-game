@@ -33,13 +33,13 @@ const NATURES = {
 const MindMixin = {
   setupMinds(saved) {
     this.whim = new Phaser.Math.RandomDataGenerator([`${this.seed}-minds-${this.day}`]); // its own dice, so thinking harder doesn't change the arena
-    this.contenders.forEach((t, i) => {
+    this.tributes.forEach((t, i) => {
       t.nature = t.info.nature || NATURES[t.info.name];
       t.weights = WEIGHTS;
       t.mind = saved ? saved[i] : { people: {}, wrongs: {} };
     });
   },
-  mindSnapshot() { return this.contenders.map((t) => t.mind); },
+  mindSnapshot() { return this.tributes.map((t) => t.mind); },
 
   // ----- memory -----
   // What t could tell about o by looking.
@@ -67,7 +67,7 @@ const MindMixin = {
   // Friends of the dead remember who did it.
   noteLoss(t, src) {
     if (!src || src.isAnimal) return;
-    this.contenders.forEach((o) => { if (o.alive && !o.isPlayer && o !== src && this.packmates(o, t)) o.mind.wrongs[src.index] = (o.mind.wrongs[src.index] || 0) + 60 * o.nature.loyal; });
+    this.tributes.forEach((o) => { if (o.alive && !o.isPlayer && o !== src && this.packmates(o, t)) o.mind.wrongs[src.index] = (o.mind.wrongs[src.index] || 0) + 60 * o.nature.loyal; });
   },
   // 0 to 1
   grudge(t, o) { return Math.min(1, (t.mind.wrongs[o.index] || 0) / 60); },
@@ -76,7 +76,7 @@ const MindMixin = {
   dangersNear(t, at, range = 260) {
     const now = this.clock();
     return Object.entries(t.mind.people).filter(([i, seen]) => {
-      const o = this.contenders[i];
+      const o = this.tributes[i];
       return o.alive && !this.packmates(t, o) && now - seen.at < CFG.MEMORY_SECONDS && dist(seen, at) < range && this.belief(t, o).rank >= this.rank(t);
     }).length;
   },
@@ -84,9 +84,9 @@ const MindMixin = {
   // ----- weighing someone up -----
   // Everyone on o's side whom t can see or saw moments ago, o included.
   sideOf(t, o) {
-    return this.contenders.filter((x) => x === o || (x.alive && !x.down && x !== t && this.packmates(x, o) && t.mind.people[x.index] && this.clock() - t.mind.people[x.index].at < 5 && dist(x, o) < 260));
+    return this.tributes.filter((x) => x === o || (x.alive && !x.down && x !== t && this.packmates(x, o) && t.mind.people[x.index] && this.clock() - t.mind.people[x.index].at < 5 && dist(x, o) < 260));
   },
-  mySide(t) { return this.aliveContenders().filter((o) => o === t || (!o.down && this.packmates(o, t) && dist(o, t) < 260)); },
+  mySide(t) { return this.aliveTributes().filter((o) => o === t || (!o.down && this.packmates(o, t) && dist(o, t) < 260)); },
   outmatched(t, foe) {
     const worth = (health, rank) => health * (1 + rank * 0.35);
     const mine = this.mySide(t).reduce((sum, o) => sum + worth(o.hp, this.rank(o)), 0);

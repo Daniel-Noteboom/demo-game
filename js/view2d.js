@@ -87,7 +87,7 @@ class View2D extends View {
     const { cave, cache, plates } = this.arena;
     this.cave = this.add.image(cave.x, cave.y, 'cave').setDepth(21);
     this.cache = this.add.image(cache.x, cache.y, 'cache').setDepth(4);
-    const horn = this.add.image(CENTER, CENTER, 'stockpile').setDepth(6);
+    const horn = this.add.image(CENTER, CENTER, 'cornucopia').setDepth(6);
     this.landmarks = [[horn, 34], [this.cave, 22], [this.cache, 9]].map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
@@ -214,7 +214,7 @@ class View2D extends View {
   sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${(who.weapon && WEAPONS[who.weapon].art) || who.weapon || 'fists'}`; }
   drawFigures() {
     const { arena } = this;
-    this.draw('people', arena.aliveContenders(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t));
+    this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t));
     this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
   }

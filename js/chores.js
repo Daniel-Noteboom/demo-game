@@ -2,7 +2,7 @@
 // Mixed into GameScene.
 
 // Most wanted first. Each is done once `wants` holds and everything it takes can be found nearby.
-// urgent = even hunters stop for it. quick = the Vanguard and your ally do it too. evening = still worth doing once they've made camp.
+// urgent = even hunters stop for it. quick = the Careers and your ally do it too. evening = still worth doing once they've made camp.
 const CHORES = [
   { id: 'stoneknife', urgent: true, quick: true, wants: (s, t) => !t.weapon },
   { id: 'arrows', urgent: true, quick: true, wants: (s, t) => t.weapon === 'bow' && t.arrows < 3 },
@@ -126,7 +126,7 @@ const ChoreMixin = {
   // The stealthy creep up on a sleeper once a day, and take what they can use.
   thinkTheft(t, seen) {
     if (t.info.stats.stealth < CFG.THIEF_STEALTH || t.stoleOn === this.day || seen.some((o) => !o.asleep)) return false;
-    const mark = this.nearest(this.contenders.filter((o) => o.alive && o.asleep && !this.packmates(t, o) && !this.isPartner(t, o) && !this.doomedAt(o) && (o.weapon || o.bag.slots.some(Boolean))), t, CFG.THEFT_RANGE);
+    const mark = this.nearest(this.tributes.filter((o) => o.alive && o.asleep && !this.packmates(t, o) && !this.isPartner(t, o) && !this.doomedAt(o) && (o.weapon || o.bag.slots.some(Boolean))), t, CFG.THEFT_RANGE);
     if (!mark) return false;
     return this.startJob(t, mark, mark, CFG.ROB_SECONDS, () => {
       t.stoleOn = this.day;
@@ -148,6 +148,6 @@ const ChoreMixin = {
   // Near someone else's camp they go slowly enough not to be heard, coming and going.
   isCreeping(t) {
     if (t.info.stats.stealth < CFG.THIEF_STEALTH || this.isHardPressed(t) || this.isAlly(t)) return false;
-    return this.contenders.some((o) => o.alive && o.asleep && dist(t, o) < CFG.NOISE.walk && !this.packmates(t, o));
+    return this.tributes.some((o) => o.alive && o.asleep && dist(t, o) < CFG.NOISE.walk && !this.packmates(t, o));
   },
 };

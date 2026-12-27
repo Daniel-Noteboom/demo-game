@@ -14,7 +14,7 @@ const CHECKS = {
     s.elapsed += CFG.MEMORY_SECONDS + 1; equal(s.dangersNear(t, { x: 720, y: 700 }), 0, 'forgotten');
   },
   'they hold a grudge against whoever hurt them or a friend, and it survives a retry'() {
-    const t = rival('Hollis'), dead = rival('Pia'), friend = s.contenders.find((o) => o !== t && !o.isPlayer && !s.packOf(o) && o.nature.loyal >= 0.5);
+    const t = rival('Hollis'), dead = rival('Pia'), friend = s.tributes.find((o) => o !== t && !o.isPlayer && !s.packOf(o) && o.nature.loyal >= 0.5);
     s.damage(t, 30, p, 0); near(s.grudge(t, p), 0.5, 'the one hurt'); s.teamUp(dead, friend); s.kill(dead, 'x', p); ok(s.grudge(friend, p) > 0.4, 'the friend');
     const kept = s.mindSnapshot()[t.index]; near(JSON.parse(JSON.stringify(kept)).wrongs[p.index], 30, 'saved');
   },
@@ -50,12 +50,12 @@ const CHECKS = {
     p.body.velocity.set(-150, 0); ok(s.approach(b, p)[0] < p.x - 100, 'ahead of you');
   },
   'a band sets out bait beside its ambush'() {
-    const band = Object.values(s.packs).find((x) => !x.vanguard && s.membersOf(x.name).length > 1), [lead, mate] = s.membersOf(band.name); [lead, mate].forEach((t) => { t.weapon = 'knife'; });
+    const band = Object.values(s.packs).find((x) => !x.careers && s.membersOf(x.name).length > 1), [lead, mate] = s.membersOf(band.name); [lead, mate].forEach((t) => { t.weapon = 'knife'; });
     lead.setPosition(CENTER, CENTER); const spot = s.ambushSpot(lead); lead.setPosition(spot.x, spot.y); lead.plan = { steps: ['lieInWait'], spot }; const bait = s.membersOf(band.name).slice(1).find((t) => s.isBait(t)); ok(bait, 'someone is bait'); s.partInTrap(bait, {}).act(); equal(bait.mode, 'wander', 'in the open');
   },
   'two loners who trust each other team up, and it survives a retry'() {
-    const [a, b] = s.contenders.filter((t) => !t.isPlayer && !t.info.pack && !s.packOf(t) && t.nature.loyal >= 0.5); ok(a && b, 'two loners'); ok(s.couldTrust(a, b), 'they could'); s.damage(a, 20, b, 0); ok(!s.couldTrust(a, b), 'not after a blow'); a.mind.wrongs = {}; a.aggro = null;
-    s.teamUp(a, b); ok(s.packmates(a, b), 'together'); const snapshot = s.takeSnapshot(), names = [a, b].map((t) => t.info.name); s.scene.restart({ seed: s.seed, snapshot }); run(0.1); const [x, y] = names.map((name) => window.s.contenders.find((t) => t.info.name === name)); ok(s.packmates(x, y), 'still together');
+    const [a, b] = s.tributes.filter((t) => !t.isPlayer && !t.info.pack && !s.packOf(t) && t.nature.loyal >= 0.5); ok(a && b, 'two loners'); ok(s.couldTrust(a, b), 'they could'); s.damage(a, 20, b, 0); ok(!s.couldTrust(a, b), 'not after a blow'); a.mind.wrongs = {}; a.aggro = null;
+    s.teamUp(a, b); ok(s.packmates(a, b), 'together'); const snapshot = s.takeSnapshot(), names = [a, b].map((t) => t.info.name); s.scene.restart({ seed: s.seed, snapshot }); run(0.1); const [x, y] = names.map((name) => window.s.tributes.find((t) => t.info.name === name)); ok(s.packmates(x, y), 'still together');
   },
   'the disloyal turn on a partner, and the partner remembers'() {
     const [a, b] = [rival('Kit'), rival('Pia')]; [a, b].forEach((t) => { t.pack = null; }); s.teamUp(a, b); s.turnOn(a, b, s.packs[a.pack]); ok(!s.packmates(a, b), 'no longer together'); equal(a.aggro, b, 'their target'); equal(s.grudge(b, a), 1, 'grudge');

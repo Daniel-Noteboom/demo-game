@@ -8,7 +8,7 @@ const TacticMixin = {
   approach(t, foe) {
     const straight = [foe.x, foe.y];
     if (foe.isAnimal || !this.packOf(t)) return straight;
-    const mates = this.contenders.filter((o) => o.alive && o.mode === 'fight' && o.target === foe && (o === t || this.packmates(o, t))).sort((a, b) => dist(a, foe) - dist(b, foe));
+    const mates = this.tributes.filter((o) => o.alive && o.mode === 'fight' && o.target === foe && (o === t || this.packmates(o, t))).sort((a, b) => dist(a, foe) - dist(b, foe));
     const place = mates.indexOf(t), d = dist(t, foe), dry = (x, y) => (this.inPond(x, y, 1.2) ? straight : [x, y]);
     if (place < 1 || d < 110) return straight;
     const v = foe.body.velocity, speed = v.length(), side = place % 2 ? 1 : -1;
@@ -45,7 +45,7 @@ const TacticMixin = {
   // Would these two rather have each other than fight? Both have to be alone, trusting enough, and owed nothing.
   couldTrust(a, b) {
     const open = (t, o) => !t.isPlayer && !t.info.pack && !this.packOf(t) && !this.isAlly(t) && !t.asleep && !t.down && !t.aggro && t.nature.loyal >= 0.5 && this.grudge(t, o) < 0.2;
-    return !this.isOpening() && this.aliveContenders().length > CFG.BANDS_UNTIL + 2 && open(a, b) && open(b, a);
+    return !this.isBloodbath() && this.aliveTributes().length > CFG.BANDS_UNTIL + 2 && open(a, b) && open(b, a);
   },
   // Standing off with someone who might be a friend: { score, act }, or null
   meeting(t, c) {
@@ -70,13 +70,13 @@ const TacticMixin = {
 
   // The disloyal look for their moment: a partner who is weak or asleep, and a field that is thinning out.
   updateTrust(dt) {
-    if (this.isOpening()) return;
-    this.aliveContenders().forEach((t) => {
+    if (this.isBloodbath()) return;
+    this.aliveTributes().forEach((t) => {
       const pack = this.packOf(t);
-      if (!pack || pack.vanguard || t.isPlayer || t.nature.loyal >= 0.5 || t.aggro || t.down || !this.rank(t)) return;
+      if (!pack || pack.careers || t.isPlayer || t.nature.loyal >= 0.5 || t.aggro || t.down || !this.rank(t)) return;
       const mate = this.nearest(this.membersOf(t.pack).filter((o) => o !== t), t, 160);
       if (!mate || this.aiKills >= this.killsDue()) return;
-      const temptation = (1 - t.nature.loyal) * (mate.asleep || mate.hp < 50 ? 4 : 1) * (12 / this.aliveContenders().length);
+      const temptation = (1 - t.nature.loyal) * (mate.asleep || mate.hp < 50 ? 4 : 1) * (12 / this.aliveTributes().length);
       if (this.whim.frac() < CFG.TREACHERY * temptation * dt) this.turnOn(t, mate, pack);
     });
   },
