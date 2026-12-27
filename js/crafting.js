@@ -1,0 +1,329 @@
+// Carrying, crafting, medicine, snares and campfires. Only the player crafts; rivals eat what they find on the spot.
+// Mixed into GameScene, like the animals.
+const CraftingMixin = {
+  setupCrafting(saved) {
+    const p = this.player;
+    Object.assign(p, { pack: new Pack(), cloak: false, mending: 0, action: null, gather: 0, filling: 0 });
+    this.known = new Set(); // materials and biomes already explained
+    this.craftOpen = false;
+    this.snares = [];
+    this.fire = null;
+    this.disturbances = []; // smoke and noise that hunters come to look at
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-goods`]);
+    this.tributes.forEach((t) => { if (t.info.type === 'hider') t.goods = rnd.pick(['bandage', 'snare', 'salve', 'stoneknife']); });
+
+    this.input.keyboard.on('keydown', (e) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
+      if (!digit || this.over || this.frozen) return;
+      const i = Number(digit[1]) - 1;
+      if (this.craftOpen) this.craft(RECIPES[i]);
+      else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
+    });
+    this.input.keyboard.on('keydown-C', () => { if (!this.over && !this.frozen) this.craftOpen = !this.craftOpen; });
+
+    if (!saved) return;
+    Object.assign(p, { pack: new Pack(saved.pack), cloak: saved.cloak });
+    this.known = new Set(saved.known);
+    saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy));
+  },
+  craftingSnapshot() {
+    const { pack, cloak } = this.player;
+    return { pack: pack.slots, cloak, known: [...this.known], snares: this.snares.map(({ x, y, seenBy }) => ({ x, y, seenBy })) };
+  },
+
+  // The first time you meet something, say what it's for.
+  explain(id, text) {
+    if (this.known.has(id)) return;
+    this.known.add(id);
+    this.log(text);
+  },
+
+  // ----- picking things up -----
+  // What E would do with an item on the ground: { verb, act }, or { full } if there's nowhere to put it.
+  itemAction(item) {
+    const p = this.player, { pack } = p, { kind } = item;
+    if (kind === 'arrows') return { verb: `Pick up ${item.count ?? ARROWS_PER_BUNDLE} arrows`, act: () => { p.arrows += item.count ?? ARROWS_PER_BUNDLE; } };
+    if (WEAPONS[kind]) {
+      const { label, blurb } = WEAPONS[kind], name = `${label.toLowerCase()} (${blurb})`;
+      const take = (hold) => () => { p.arrows += this.arrowsWith(item); hold(); };
+      if (!p.weapon) return { verb: `Pick up ${name}`, act: take(() => { p.weapon = kind; }) };
+      if (pack.room(kind)) return { verb: `Pack ${name}`, act: take(() => pack.add(kind)) };
+      return { verb: `Swap your ${labelOf(p.weapon).toLowerCase()} for the ${name}`, act: take(() => { this.dropItem(p.weapon); p.weapon = kind; }) };
+    }
+    if (kind === 'water') return this.bottleAction(item);
+    const n = item.count ?? 1;
+    if (pack.room(kind) >= n) return { verb: `Take ${labelOf(kind).toLowerCase()}${n > 1 ? ` ×${n}` : ''}`, act: () => { pack.add(kind, n); this.explain(kind, `${labelOf(kind)}: ${ITEMS[kind].about}`); } };
+    if (FOODS.includes(kind) && p.hunger < 95) return { verb: `Eat ${labelOf(kind).toLowerCase()} (your pack is full)`, act: () => this.eat(p, kind) };
+    return { full: true };
+  },
+  // One bottle is all you need: spare ones top it up, or are drunk on the spot.
+  bottleAction(item) {
+    const p = this.player, { bottle } = p.pack, full = item.count !== 0;
+    if (!bottle && p.pack.room('water')) return { verb: full ? 'Take water bottle' : 'Take empty bottle', act: () => { p.pack.add('water'); p.pack.bottle.full = full; this.explain('water', `Bottle: ${ITEMS.water.about}`); } };
+    if (!full) return { full: true };
+    if (bottle && !bottle.full) return { verb: 'Refill your bottle from this one', act: () => { bottle.full = true; } };
+    if (p.thirst < 95) return { verb: 'Drink water bottle', act: () => this.drinkBottle(p) };
+    return { full: true };
+  },
+  arrowsWith(item) { return item.kind === 'bow' ? item.count ?? ARROWS_WITH_BOW : 0; },
+
+  // Puts something you made or found in your pack; what doesn't fit lands at your feet.
+  give(kind, n = 1) {
+    const left = this.player.pack.add(kind, n);
+    if (left) { this.dropItem(kind, left); this.log(`Your pack is full, so the ${labelOf(kind).toLowerCase()} is at your feet.`); }
+    return left === 0;
+  },
+  // Weapons, and bottles, keep what matters about them in `count`: arrows with a bow, 0 for an empty bottle.
+  dropItem(kind, n = 1) {
+    const p = this.player, back = p.rotation + Math.PI;
+    const item = this.addItem(kind, p.x + Math.cos(back) * 18, p.y + Math.sin(back) * 18);
+    item.count = kind === 'bow' ? 0 : n;
+    return item;
+  },
+  dropSlot(i) {
+    const { pack } = this.player, slot = pack.slots[i];
+    if (!slot) return;
+    this.dropItem(slot.kind, slot.kind === 'water' && !slot.full ? 0 : slot.n);
+    pack.slots[i] = null;
+    SFX.click();
+  },
+
+  // ----- using things -----
+  eat(t, kind) { t.hunger = Math.min(100, t.hunger + CFG.FOOD_VALUE[kind]); if (t.isPlayer) this.log(`You eat the ${labelOf(kind).toLowerCase()}.`); },
+  drinkBottle(t) { t.thirst = Math.min(100, t.thirst + CFG.BOTTLE_VALUE); if (t.isPlayer) this.log('You drink a bottle of water.'); },
+
+  // Nothing is spent if it would do no good.
+  useItem(i) {
+    const p = this.player, { pack } = p, slot = pack.slots[i];
+    if (!slot || !p.alive) return;
+    const { kind } = slot, spend = () => pack.removeAt(i);
+    if (WEAPONS[kind]) {
+      if (p.windupUntil > this.time.now) return;
+      [slot.kind, p.weapon] = [p.weapon, kind];
+      if (!slot.kind) pack.slots[i] = null;
+      p.lastAttack = this.time.now;
+      SFX.click();
+    } else if (FOODS.includes(kind)) {
+      if (p.hunger >= 99) return this.log("You aren't hungry.");
+      spend();
+      this.eat(p, kind);
+      SFX.pickup();
+    } else if (kind === 'water') {
+      if (!slot.full) return this.log('Your bottle is empty. Hold E by water to fill it.');
+      if (p.thirst >= 99) return this.log("You aren't thirsty.");
+      slot.full = false;
+      this.drinkBottle(p);
+      SFX.gulp();
+    } else if (kind === 'herbs') {
+      if (!this.bindWound(p)) return this.log('Herbs bind a cut, and you have none open.');
+      spend();
+      this.log('You press herbs into the cut. The bleeding slows.');
+    } else if (kind === 'bandage') {
+      if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
+      this.startAction('Bandaging', CFG.BANDAGE_SECONDS, () => {
+        pack.remove('bandage');
+        this.healWounds(p);
+        p.hp = Math.min(100, p.hp + CFG.BANDAGE_HEAL);
+        this.log('You bandage your wounds.');
+      });
+    } else if (kind === 'salve') {
+      if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
+      spend();
+      this.healWounds(p);
+      p.mending = CFG.SALVE_HEAL;
+      this.log('The salve closes your wounds and begins to work.');
+    } else if (kind === 'snare') this.startSnare();
+    else this.log(`${ITEMS[kind].label}: ${ITEMS[kind].about}`);
+  },
+
+  // Something that takes a moment of standing still. Moving, attacking or being hit stops it, and costs nothing.
+  startAction(label, seconds, done) {
+    if (this.inPond(this.player.x, this.player.y)) return this.log("You can't do that in the water.");
+    this.player.action = { label, seconds, time: 0, done };
+  },
+  updateAction(dt) {
+    const p = this.player, { action } = p;
+    if (!action) return;
+    if (p.body.velocity.length() > 5) { p.action = null; return; }
+    action.time += dt;
+    if (action.time < action.seconds) return;
+    p.action = null;
+    action.done();
+    SFX.pickup();
+  },
+  actionHint() {
+    const { action } = this.player;
+    return action && `${action.label}… ${Math.round((action.time / action.seconds) * 100)}%`;
+  },
+
+  // ----- recipes -----
+  // Why you can't make this right now, or null if you can.
+  craftBlock(recipe) {
+    const p = this.player;
+    if (recipe.id === 'cloak' && p.cloak) return 'You are already wearing a cloak.';
+    if (recipe.needsBow && p.weapon !== 'bow' && !p.pack.count('bow')) return 'You have no bow to shoot them with.';
+    if (recipe.atFire && !this.nearFire(p, CFG.FIRE_WARMTH)) return `${recipe.label}: you need to be beside your campfire.`;
+    if (!p.pack.has(recipe.cost)) return `${recipe.label} needs ${this.costText(recipe)}.`;
+    return null;
+  },
+  costText({ cost }) { return Object.entries(cost).map(([kind, n]) => `${n} ${labelOf(kind).toLowerCase()}`).join(' and '); },
+
+  craft(recipe) {
+    const p = this.player;
+    if (!p.alive) return;
+    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
+    if (no) return this.log(no);
+    this.startAction(`Making: ${recipe.label.toLowerCase()}`, recipe.seconds, () => {
+      if (this.craftBlock(recipe)) return;
+      p.pack.pay(recipe.cost);
+      if (recipe.id === 'campfire') return this.lightFire(this.ahead());
+      if (recipe.id === 'arrows') p.arrows += recipe.count;
+      else if (recipe.id === 'cloak') p.cloak = true;
+      else if (WEAPONS[recipe.id] && !p.weapon) p.weapon = recipe.id;
+      else if (!this.give(recipe.id, recipe.count)) return;
+      this.log(recipe.id === 'cloak' ? 'You wrap yourself in a hide cloak. Cold nights will hurt less.' : `You make: ${recipe.label.toLowerCase()}.`);
+    });
+  },
+
+  // The spot just in front of you, where snares and fires go.
+  ahead(reach = 24) { const p = this.player; return { x: p.x + Math.cos(p.rotation) * reach, y: p.y + Math.sin(p.rotation) * reach }; },
+  canPlace(spot, clear = 0) { return !this.hazardAt(spot) && !this.inPond(spot.x, spot.y, 1.2) && dist(spot, { x: CENTER, y: CENTER }) >= clear; },
+
+  // ----- snares -----
+  startSnare() {
+    const p = this.player, spot = this.ahead();
+    const near = this.nearest(this.snares, spot, CFG.SNARE_RADIUS * 2);
+    if (this.snares.length >= CFG.SNARE_MAX) return this.log(`You can keep ${CFG.SNARE_MAX} snares set. Take one back first.`);
+    if (near || !this.canPlace(spot)) return this.log("You can't set a snare here.");
+    this.startAction('Setting a snare', CFG.SNARE_SECONDS, () => {
+      p.pack.remove('snare');
+      this.placeSnare(spot.x, spot.y, this.aliveTributes().filter((t) => !t.isPlayer && t.notice[p.index] >= 1).map((t) => t.index));
+      this.log('The snare is set.');
+    });
+  },
+  // seenBy: rivals who watched you set it, and won't step in it
+  placeSnare(x, y, seenBy) {
+    this.snares.push({ x, y, seenBy, sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(0.85) });
+  },
+  removeSnare(snare) {
+    snare.sprite.destroy();
+    this.snares = this.snares.filter((s) => s !== snare);
+  },
+  takeSnare(snare) {
+    if (!this.player.pack.room('snare')) return this.log('Your pack is full.');
+    this.removeSnare(snare);
+    this.player.pack.add('snare');
+    SFX.pickup();
+  },
+  updateSnares() {
+    const now = this.time.now;
+    for (const snare of this.snares) {
+      if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
+      const caught = [...this.aliveTributes(), ...this.aliveAnimals()].find((t) => !t.isPlayer && dist(t, snare) < CFG.SNARE_RADIUS
+        && !this.isAlly(t) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
+      if (caught) this.springSnare(snare, caught);
+    }
+  },
+  springSnare(snare, t) {
+    const now = this.time.now, p = this.player, near = dist(snare, p) < 500;
+    this.removeSnare(snare);
+    this.dustFx.explode(5, snare.x, snare.y);
+    if (near) SFX.chop();
+    if (t.kind === 'rabbit') {
+      this.log(`Your snare ${near ? '' : `to the ${this.bearing(snare)} `}catches a rabbit.`);
+      return this.killAnimal(t);
+    }
+    Object.assign(t, { heldUntil: now + CFG.SNARE_HOLD_MS, snareImmuneUntil: now + CFG.SNARE_HOLD_MS + CFG.SNARE_IMMUNE_MS });
+    this.log(`${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : t.info.name} is caught in your snare${near ? '!' : ` to the ${this.bearing(snare)}.`}`);
+    // caught, they look around: no free ambush
+    if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }
+  },
+  isHeld(t) { return this.time.now < t.heldUntil; },
+  freeFromSnare(t) {
+    if (this.isHeld(t)) Object.assign(t, { heldUntil: 0, snareImmuneUntil: this.time.now + CFG.SNARE_IMMUNE_MS });
+  },
+
+  // ----- your campfire -----
+  lightFire(spot) {
+    this.stampOutFire();
+    this.fire = { ...spot, lit: this.elapsed, smoking: false, hidden: this.inCave(spot), parts: this.makeFire(spot.x, spot.y, false) };
+    this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
+  },
+  nearFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
+  stampOutFire() {
+    if (!this.fire) return;
+    this.douse(this.fire.parts);
+    this.fire = null;
+  },
+  updateFire() {
+    const { fire } = this;
+    if (!fire) return;
+    const age = this.elapsed - fire.lit;
+    if (age > CFG.FIRE_SECONDS || this.hazardAt(fire)) { this.stampOutFire(); return; }
+    if (fire.smoking || fire.hidden || age < CFG.SMOKE_AFTER) return;
+    fire.smoking = true;
+    fire.parts.push(this.makeSmoke(fire.x, fire.y));
+    this.disturb(fire, CFG.SMOKE_RANGE);
+    this.log('Smoke rises from your fire. Hunters will see it.');
+  },
+
+  // ----- smoke and noise -----
+  // Hunters come to look at a disturbance: the first to notice claims it, so only one party goes.
+  disturb({ x, y }, range) { this.disturbances.push({ x, y, range, until: this.elapsed + CFG.FIRE_SECONDS, party: [], checkedAt: 0 }); },
+  updateDisturbances() {
+    this.disturbances = this.disturbances.filter((d) => this.elapsed < d.until && !(d.checkedAt && this.time.now > d.checkedAt));
+  },
+  // The disturbance this hunter should be looking into, if any.
+  disturbanceFor(t) {
+    const mine = this.disturbances.find((d) => d.party.includes(t));
+    if (mine) return this.doomedAt(mine) ? null : mine;
+    const open = this.disturbances.filter((d) => !d.party.some((o) => o.alive) && dist(t, d) < d.range && !this.doomedAt(d));
+    const found = this.nearest(open, t);
+    if (found) found.party = t.info.pack && !this.packs[t.info.pack].broken ? this.squad(t) : [t];
+    return found;
+  },
+  investigate(t, d) {
+    if (!d.checkedAt && dist(t, d) < 60) d.checkedAt = this.time.now + CFG.INVESTIGATE_MS;
+    this.setMode(t, 'investigate', null, { x: d.x, y: d.y });
+  },
+
+  // ----- each frame -----
+  updateCrafting(dt) {
+    const p = this.player;
+    this.updateAction(dt);
+    this.updateSnares();
+    this.updateFire();
+    this.updateDisturbances();
+    if (p.mending > 0) {
+      const heal = Math.min(p.mending, (CFG.SALVE_HEAL / CFG.SALVE_SECONDS) * dt);
+      p.mending -= heal;
+      p.hp = Math.min(100, p.hp + heal);
+    }
+  },
+
+  // ----- the night -----
+  // Before dawn's snapshot: fires die, raw meat spoils, a salve finishes its work.
+  craftingNight() {
+    const p = this.player;
+    this.stampOutFire();
+    this.disturbances = [];
+    p.action = null;
+    p.hp = Math.min(100, p.hp + p.mending);
+    p.mending = 0;
+    if (p.pack.count('meat')) this.log('The raw meat in your pack has spoiled.');
+    p.pack.remove('meat', Infinity);
+    this.items.filter((i) => i.kind === 'meat').forEach((i) => this.removeItem(i));
+  },
+
+  // ----- allies -----
+  // Hands your ally whatever they need most from your pack. False if you have nothing to give.
+  giveFromPack(ally) {
+    const { pack } = this.player, i = pack.find(...['cooked', 'food', 'meat'].filter((k) => pack.count(k)));
+    const food = i >= 0, water = pack.bottle && pack.bottle.full;
+    if (!food && !water) return false;
+    if (food && (!water || ally.hunger <= ally.thirst)) { this.eat(ally, pack.slots[i].kind); pack.removeAt(i); }
+    else { this.drinkBottle(ally); pack.bottle.full = false; }
+    SFX.pickup();
+    return true;
+  },
+};

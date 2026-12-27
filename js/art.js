@@ -516,10 +516,11 @@ function drawCornucopia(ctx) {
 }
 
 // ---------- the ground (built per arena, with ponds) ----------
-function generateGround(scene, ponds, seed) {
+function generateGround(arena) {
+  const { ponds, seed } = arena;
   const rnd = new Phaser.Math.RandomDataGenerator([`ground-${seed}`]);
   const W = CFG.WORLD;
-  canvasTex(scene, 'ground', W, W, (ctx) => {
+  canvasTex(arena, 'ground', W, W, (ctx) => {
     ctx.fillStyle = '#4b6b33';
     ctx.fillRect(0, 0, W, W);
     const greens = ['#3f5f2b', '#56763a', '#5f7f3e', '#6a8644', '#47672f', '#73894a'];
@@ -529,6 +530,7 @@ function generateGround(scene, ponds, seed) {
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, c.replace('#', '#') + '55'], [1, c + '00']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    paintBiomes(ctx, arena, rnd);
     // trampled earth around the Cornucopia
     ctx.fillStyle = radial(ctx, CENTER, CENTER, 0, 380, [[0, 'rgba(146,118,76,0.95)'], [0.55, 'rgba(128,104,66,0.7)'], [1, 'rgba(110,92,58,0)']]);
     ctx.fillRect(CENTER - 380, CENTER - 380, 760, 760);
@@ -537,6 +539,8 @@ function generateGround(scene, ponds, seed) {
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, 'rgba(120,98,62,0.55)'], [1, 'rgba(120,98,62,0)']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    paintBiomeDetails(ctx, arena, rnd);
+    paintMud(ctx, arena.mud, rnd);
     // ponds: muddy bank, sand, depth gradient
     ponds.forEach((p) => {
       ctx.save();
@@ -721,6 +725,7 @@ function generateArt(scene) {
       ctx.strokeStyle = '#9a7448'; ctx.lineWidth = 0.7; ellipse(ctx, x + 17, y + 3, 1.3, 1.6); ctx.stroke();
     });
   });
+  generateLandArt(scene);
   canvasTex(scene, 'shelter', 96, 70, (ctx) => drawShelter(ctx, 96, 70));
   canvasTex(scene, 'chip', 8, 6, (ctx) => { ctx.fillStyle = '#c9a26a'; roundRect(ctx, 0, 1, 8, 4, 1.5); ctx.fill(); });
   Object.keys(ANIMALS).forEach((k) => makeAnimalSheets(scene, k));

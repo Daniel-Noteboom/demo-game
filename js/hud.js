@@ -1,5 +1,7 @@
 // Screen-space HUD, drawn in its own scene so the arena camera can zoom freely.
 // It only reads the arena's state; the arena never touches HUD objects.
+const WEAPON_POSE = { knife: [1.3, -0.6], spear: [0.75, -0.7], axe: [1.1, -0.3], bow: [0.95, 0.5] }; // icon scale and tilt
+
 class HudScene extends Phaser.Scene {
   constructor() { super('hud'); }
 
@@ -13,8 +15,8 @@ class HudScene extends Phaser.Scene {
 
     // survival panel
     const g = this.add.graphics();
-    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 124, 12);
-    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 124, 12);
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 98, 12);
+    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 98, 12);
     g.fillStyle(0x000000, 0.35).fillRoundedRect(234, 24, 62, 62, 10);
     g.lineStyle(1, 0xc9a54a, 0.6).strokeRoundedRect(234, 24, 62, 62, 10);
     this.add.image(34, 34, 'ic_heart');
@@ -23,12 +25,9 @@ class HudScene extends Phaser.Scene {
     this.barG = this.add.graphics();
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
-    this.add.image(36, 118, 'ic_wood').setScale(0.9);
-    this.woodText = this.add.text(54, 118, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream }).setOrigin(0, 0.5);
-    this.shelterText = this.add.text(296, 118, '', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(1, 0.5);
 
-    this.stealthText = this.add.text(20, 144, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
-    this.allyText = this.add.text(20, 164, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.stealthText = this.add.text(20, 116, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
+    this.allyText = this.add.text(20, 136, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
 
     // day panel
     const px = W - 262;
@@ -48,10 +47,14 @@ class HudScene extends Phaser.Scene {
     this.map = new ArenaMap(this, this.arena);
     this.input.keyboard.on('keydown-M', () => { if (this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
 
+    this.pack = new PackBar(this, this.arena);
+    this.craftPanel = new CraftPanel(this, this.arena);
+    this.biomeText = this.add.text(W - 90, H - MAP_SMALL - 52, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1);
+
     this.hintBg = this.add.graphics();
-    this.hint = this.add.text(W / 2, H - 96, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
-    this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3 }).setOrigin(0, 1);
-    this.add.text(W - 16, H - 14, 'M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
+    this.hint = this.add.text(W / 2, H - 134, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
+    this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 300 } }).setOrigin(0, 1);
+    this.add.text(W - 16, H - 14, 'C  Craft     M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
     this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
     // points off-screen toward the Career pack
@@ -65,6 +68,10 @@ class HudScene extends Phaser.Scene {
     if (!a || !a.player) return;
     const p = a.player, g = this.barG, now = this.time.now;
     this.map.refresh();
+    this.pack.refresh();
+    this.craftPanel.refresh();
+    const biome = a.biomeAt(p);
+    this.biomeText.setText(biome ? BIOMES[biome].label : '').setVisible(!this.map.open);
 
     g.clear();
     const bar = (y, v, color) => {
@@ -79,13 +86,10 @@ class HudScene extends Phaser.Scene {
     bar(34, p.hp, 0xe5484d);
     bar(63, p.hunger, 0xe8943a);
     bar(92, p.thirst, 0x3ea0e8);
-    const icon = { knife: ['knife', 1.3, -0.6], spear: ['spear', 0.75, -0.7], axe: ['axe', 1.1, -0.3], bow: ['bow', 0.95, 0.5] }[p.weapon] || ['ic_fist', 1, 0];
+    const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
-    this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : (p.weapon || 'fists').toUpperCase());
+    this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : this.arena.stats(p).label.toUpperCase());
     this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
-    this.woodText.setText(`Wood ${p.wood} / ${CFG.WOOD_FOR_SHELTER}`);
-    this.shelterText.setText(a.shelter ? (p.sheltered ? 'In your shelter' : 'Shelter built') : 'No shelter');
-    this.shelterText.setColor(a.shelter ? (p.sheltered ? '#9fd68a' : UI.muted) : '#d9a35a');
     const [label, color] = {
       hunted: ['! Being hunted', '#ff6a5f'], searched: ['? Someone is looking for you', UI.gold],
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
@@ -136,8 +140,8 @@ class HudScene extends Phaser.Scene {
       this.hintBg.clear();
       if (a.hintText) {
         const w = this.hint.width + 32;
-        this.hintBg.fillStyle(0x0c100b, 0.78).fillRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 114, w, 36, 18);
-        this.hintBg.lineStyle(1.5, 0xffd166, 0.6).strokeRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 114, w, 36, 18);
+        this.hintBg.fillStyle(0x0c100b, 0.78).fillRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 152, w, 36, 18);
+        this.hintBg.lineStyle(1.5, 0xffd166, 0.6).strokeRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 152, w, 36, 18);
       }
     }
     if (a.centerText !== this.shown.center) {

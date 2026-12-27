@@ -1,0 +1,187 @@
+// Art for the biomes, landmarks and everything you can carry or craft.
+
+// ---------- the land, painted into the ground ----------
+// Overlapping soft patches of each biome's colours, so one runs into the next without a hard edge.
+function paintBiomes(ctx, arena, rnd) {
+  const W = CFG.WORLD;
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd.between(0, W), y = rnd.between(0, W), biome = arena.biomeAt({ x, y });
+    if (!biome) continue;
+    const r = rnd.between(40, 130), c = rnd.pick(BIOMES[biome].ground);
+    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `${c}88`], [1, `${c}00`]]);
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+// The small things lying about in each biome.
+function paintBiomeDetails(ctx, arena, rnd) {
+  const details = {
+    forest(x, y) { // leaf litter
+      ctx.fillStyle = rnd.pick(['#6b4a24', '#7d5a2c', '#54401f', '#3f5a28']);
+      ellipse(ctx, x, y, rnd.realInRange(2, 4), rnd.realInRange(1, 2), rnd.frac() * 3); ctx.fill();
+    },
+    hills(x, y) { // scree
+      const r = rnd.realInRange(1.5, 5);
+      ctx.fillStyle = 'rgba(40,38,30,0.35)'; ellipse(ctx, x + 1, y + 1.5, r, r * 0.7); ctx.fill();
+      ctx.fillStyle = rnd.pick(['#a8a18a', '#8f8872', '#bdb69c']); ellipse(ctx, x, y, r, r * 0.7, rnd.frac() * 3); ctx.fill();
+    },
+    marsh(x, y) { // puddles and sedge
+      if (rnd.frac() < 0.2) { ctx.fillStyle = 'rgba(70,96,92,0.5)'; ellipse(ctx, x, y, rnd.between(8, 18), rnd.between(4, 9)); ctx.fill(); return; }
+      ctx.strokeStyle = rnd.pick(['#6d7a35', '#8a8f45', '#465a2a']); ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let b = -2; b <= 2; b++) { ctx.moveTo(x, y); ctx.lineTo(x + b * 2.5, y - rnd.between(6, 11)); }
+      ctx.stroke();
+    },
+    meadow(x, y) { // flowers
+      ctx.fillStyle = rnd.pick(['#f5e06a', '#ffffff', '#e8a0b8', '#f1e9d2']);
+      circle(ctx, x, y, rnd.realInRange(1.2, 2.4)); ctx.fill();
+    },
+    ruins(x, y) { // broken paving
+      if (rnd.frac() < 0.6) return;
+      const w = rnd.between(12, 24), h = rnd.between(10, 18);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rnd.realInRange(-0.4, 0.4));
+      roundRect(ctx, -w / 2, -h / 2, w, h, 2);
+      ctx.fillStyle = rnd.pick(['#979384', '#858272', '#a5a190']); ctx.globalAlpha = 0.75; ctx.fill();
+      ctx.strokeStyle = 'rgba(40,42,34,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    },
+  };
+  for (let i = 0; i < 6500; i++) {
+    const at = { x: rnd.between(0, CFG.WORLD), y: rnd.between(0, CFG.WORLD) }, biome = arena.biomeAt(at);
+    if (biome) details[biome](at.x, at.y);
+  }
+}
+
+function paintMud(ctx, mud, rnd) {
+  mud.forEach((m) => {
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.scale(1, m.ry / m.rx);
+    circle(ctx, 0, 0, m.rx + 8);
+    ctx.fillStyle = radial(ctx, 0, 0, 0, m.rx + 8, [[0, '#4a3824'], [0.8, '#5a452c'], [0.93, 'rgba(98,80,50,0.85)'], [1, 'rgba(98,80,50,0)']]);
+    ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 16; i++) { // wet glints
+      const a = rnd.frac() * Math.PI * 2, k = Math.sqrt(rnd.frac()) * 0.8;
+      ctx.fillStyle = 'rgba(190,175,140,0.16)';
+      ellipse(ctx, m.x + Math.cos(a) * m.rx * k, m.y + Math.sin(a) * m.ry * k, rnd.between(4, 12), rnd.between(2, 4)); ctx.fill();
+    }
+  });
+}
+
+// ---------- landmarks, plants and items ----------
+function generateLandArt(scene) {
+  const rnd = new Phaser.Math.RandomDataGenerator(['land']);
+  const shadow = (ctx, x, y, rx, ry = 3) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, x, y, rx, ry); ctx.fill(); };
+  const line = (ctx, color, width, ...pts) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  };
+
+  for (let i = 0; i < 2; i++) {
+    canvasTex(scene, `wall${i}`, 44, 44, (ctx) => {
+      ctx.fillStyle = '#4e4c44'; roundRect(ctx, 3, 7, 38, 30, 4); ctx.fill();
+      [[4, 8, 17], [22, 8, 18], [4, 23, 11], [16, 23, 24]].forEach(([x, y, w]) => {
+        roundRect(ctx, x, y, w, 13, 3);
+        ctx.fillStyle = rnd.pick(['#a39f90', '#928e80', '#b1ad9d']); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + 2, y + 1.5, w - 4, 2);
+      });
+      for (let m = 0; m < 9; m++) { ctx.fillStyle = 'rgba(96,124,58,0.7)'; circle(ctx, rnd.between(5, 39), rnd.between(9, 35), rnd.realInRange(1.2, 3)); ctx.fill(); }
+    });
+  }
+  canvasTex(scene, 'cave', 128, 116, (ctx) => {
+    circle(ctx, 64, 60, 46); ctx.fillStyle = radial(ctx, 64, 66, 4, 46, [[0, '#2c2620'], [1, '#4b4336']]); ctx.fill();
+    for (let i = 0; i < 13; i++) { // a ring of boulders, open to the south
+      const a = Math.PI * 0.72 + (i / 12) * Math.PI * 1.56;
+      ctx.save(); ctx.translate(64 + Math.cos(a) * 42, 58 + Math.sin(a) * 40); drawRock(ctx, 0, 0, rnd.between(13, 18), rnd); ctx.restore();
+    }
+  });
+  const crate = (ctx, open) => {
+    shadow(ctx, 27, 38, 20, 4);
+    ctx.fillStyle = '#6b5433'; roundRect(ctx, 6, 10, 42, 27, 3); ctx.fill();
+    if (open) { ctx.fillStyle = '#1f170c'; roundRect(ctx, 10, 14, 34, 16, 2); ctx.fill(); }
+    else [17, 24].forEach((y) => line(ctx, '#4a381f', 1.2, [7, y], [47, y]));
+    ctx.strokeStyle = '#3a2b16'; ctx.lineWidth = 2; roundRect(ctx, 6, 10, 42, 27, 3); ctx.stroke();
+    ctx.fillStyle = '#8f979c'; [12, 38].forEach((x) => ctx.fillRect(x, 10, 4, 27));
+    if (!open) { ctx.fillStyle = '#c9a54a'; roundRect(ctx, 23, 20, 8, 9, 2); ctx.fill(); }
+  };
+  canvasTex(scene, 'cache', 54, 46, (ctx) => crate(ctx, false));
+  canvasTex(scene, 'cache_open', 54, 46, (ctx) => crate(ctx, true));
+
+  const sprig = (ctx, x, y, size) => {
+    [-0.9, -0.45, 0, 0.45, 0.9].forEach((lean) => {
+      const tx = x + lean * size, ty = y - size * (1.3 - Math.abs(lean) * 0.5);
+      line(ctx, '#3f7a4a', 1.6, [x, y], [tx, ty]);
+      ctx.fillStyle = '#7cc08a'; ellipse(ctx, tx, ty, size * 0.3, size * 0.18, lean); ctx.fill();
+      ctx.fillStyle = '#f3f0ff'; circle(ctx, tx, ty - 1.5, 1.7); ctx.fill();
+    });
+  };
+  canvasTex(scene, 'herbplant', 40, 36, (ctx) => { shadow(ctx, 20, 30, 12); sprig(ctx, 14, 30, 11); sprig(ctx, 26, 30, 11); sprig(ctx, 20, 31, 15); });
+  canvasTex(scene, 'grass_cut', 128, 116, (ctx) => {
+    const cut = new Phaser.Math.RandomDataGenerator(['stubble']);
+    for (let i = 0; i < 90; i++) {
+      const a = cut.realInRange(0, Math.PI * 2), r = Math.sqrt(cut.frac()), x = 64 + Math.cos(a) * r * 46, y = 58 + Math.sin(a) * r * 40;
+      line(ctx, cut.pick(['#8f9a55', '#a3a862', '#6f7d40']), 1.8, [x, y], [x + cut.realInRange(-1.5, 1.5), y - 4]);
+    }
+  });
+
+  canvasTex(scene, 'wood', 26, 22, (ctx) => {
+    shadow(ctx, 13, 19, 11, 2.5);
+    [[3, 12, '#7d5631'], [5, 6, '#6e4a2a']].forEach(([x, y, c]) => {
+      ctx.fillStyle = c; roundRect(ctx, x, y, 18, 6, 3); ctx.fill();
+      ellipse(ctx, x + 17, y + 3, 2.6, 3); ctx.fillStyle = '#d8b989'; ctx.fill();
+    });
+  });
+  canvasTex(scene, 'stone', 26, 22, (ctx) => { shadow(ctx, 13, 18, 10); drawRock(ctx, 13, 11, 9, rnd); });
+  canvasTex(scene, 'fibre', 26, 22, (ctx) => {
+    shadow(ctx, 13, 19, 10, 2.5);
+    [-6, -3, 0, 3, 6].forEach((d) => line(ctx, d % 2 ? '#b5b768' : '#94a04c', 2.2, [13 + d * 0.5, 18], [13 + d * 0.3, 11], [13 + d * 1.3, 3]));
+    line(ctx, '#7a5530', 2.4, [9, 12], [17, 12]);
+  });
+  canvasTex(scene, 'hide', 28, 24, (ctx) => {
+    shadow(ctx, 14, 21, 11, 2.5);
+    ctx.beginPath(); ctx.moveTo(4, 3); ctx.quadraticCurveTo(14, 8, 24, 3); ctx.quadraticCurveTo(20, 12, 25, 21); ctx.quadraticCurveTo(14, 16, 3, 21); ctx.quadraticCurveTo(8, 12, 4, 3);
+    ctx.fillStyle = radial(ctx, 14, 12, 1, 14, [[0, '#a87c50'], [1, '#6e4b2b']]); ctx.fill();
+    ctx.strokeStyle = '#4a3018'; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+  canvasTex(scene, 'herbs', 26, 24, (ctx) => { shadow(ctx, 13, 21, 9, 2.5); sprig(ctx, 13, 20, 11); line(ctx, '#d9c08a', 2, [10, 18], [16, 18]); });
+  canvasTex(scene, 'cooked', 26, 20, (ctx) => {
+    shadow(ctx, 14, 16, 10);
+    line(ctx, '#efe6d2', 3, [4, 5], [10, 9]);
+    ellipse(ctx, 15, 10, 8.5, 6.5, 0.3); ctx.fillStyle = radial(ctx, 15, 10, 1, 9, [[0, '#b5763a'], [1, '#5a3014']], -2, -2); ctx.fill();
+    [[11, 6, 16, 13], [15, 5, 20, 12]].forEach(([a, b, c, d]) => line(ctx, 'rgba(50,24,8,0.8)', 1.4, [a, b], [c, d]));
+  });
+  canvasTex(scene, 'bandage', 26, 22, (ctx) => {
+    shadow(ctx, 13, 18, 10);
+    ctx.fillStyle = '#e9e0cb'; roundRect(ctx, 4, 5, 15, 12, 5); ctx.fill(); ctx.strokeStyle = '#a89b7c'; ctx.lineWidth = 1; ctx.stroke();
+    circle(ctx, 9, 11, 3.2); ctx.stroke(); circle(ctx, 9, 11, 1.2); ctx.stroke();
+    ctx.fillStyle = '#e9e0cb'; ctx.fillRect(17, 13, 7, 4); ctx.strokeRect(17, 13, 7, 4);
+  });
+  canvasTex(scene, 'salve', 24, 24, (ctx) => {
+    shadow(ctx, 12, 21, 9, 2.5);
+    ctx.fillStyle = '#8a6a46'; roundRect(ctx, 4, 9, 16, 12, 4); ctx.fill();
+    ellipse(ctx, 12, 9, 8, 3.6); ctx.fillStyle = '#5a4128'; ctx.fill();
+    ellipse(ctx, 12, 8.8, 6.4, 2.6); ctx.fillStyle = '#8fd09a'; ctx.fill();
+  });
+  canvasTex(scene, 'snare', 32, 28, (ctx) => {
+    shadow(ctx, 16, 24, 11, 2.5);
+    line(ctx, '#7a5530', 3, [25, 25], [25, 6]);
+    ctx.strokeStyle = '#e0cf98'; ctx.lineWidth = 1.8; ellipse(ctx, 12, 18, 9, 6); ctx.stroke();
+    line(ctx, '#e0cf98', 1.5, [20, 15], [25, 8]);
+  });
+  canvasTex(scene, 'stoneknife', 36, 16, (ctx) => {
+    shadow(ctx, 18, 12, 14, 2.5);
+    ctx.fillStyle = '#7a5530'; roundRect(ctx, 2, 5.5, 13, 5, 2); ctx.fill();
+    line(ctx, '#d9c08a', 1.4, [12, 5], [15, 11]); line(ctx, '#d9c08a', 1.4, [15, 5], [12, 11]);
+    ctx.beginPath(); ctx.moveTo(15, 4.5); ctx.lineTo(23, 3.8); ctx.lineTo(32, 8.6); ctx.lineTo(22, 11.4); ctx.lineTo(15, 11); ctx.closePath();
+    ctx.fillStyle = '#8d8c83'; ctx.fill(); ctx.strokeStyle = '#4a4943'; ctx.lineWidth = 1; ctx.stroke();
+    line(ctx, 'rgba(255,255,255,0.35)', 1, [17, 6.5], [28, 7.6]);
+  });
+  canvasTex(scene, 'woodspear', 64, 14, (ctx) => {
+    shadow(ctx, 32, 11, 28, 2);
+    line(ctx, '#8a6236', 3.2, [3, 7], [50, 7]);
+    line(ctx, '#d9c08a', 1.6, [48, 5], [51, 9]);
+    ctx.beginPath(); ctx.moveTo(50, 3); ctx.lineTo(62, 7); ctx.lineTo(50, 11); ctx.closePath(); ctx.fillStyle = '#8d8c83'; ctx.fill();
+    ctx.strokeStyle = '#4a4943'; ctx.lineWidth = 1; ctx.stroke();
+  });
+}

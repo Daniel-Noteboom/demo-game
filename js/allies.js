@@ -95,8 +95,10 @@ const AllyMixin = {
 
   shareWithAlly() {
     const { ally } = this.pact;
-    if (!this.canShare()) { this.log('You are too hungry or thirsty to share.'); return; }
-    this.giveSupplies(ally);
+    if (!this.giveFromPack(ally)) {
+      if (!this.canShare()) { this.log('You are too hungry or thirsty to share.'); return; }
+      this.giveSupplies(ally);
+    }
     this.addLoyalty(CFG.LOYALTY_SHARE);
     this.log(`You share your supplies with ${ally.info.name}.`);
   },
@@ -161,7 +163,7 @@ const AllyMixin = {
       return;
     }
     const loot = this.rank(p) > this.rank(ally) ? p.weapon : null;
-    this.log(`${ally.info.name} is gone${loot ? `, and so is your ${loot}` : ''}.`);
+    this.log(`${ally.info.name} is gone${loot ? `, and so is your ${labelOf(loot).toLowerCase()}` : ''}.`);
     if (loot) {
       Object.assign(ally, { weapon: loot, arrows: ally.arrows + p.arrows });
       Object.assign(p, { weapon: null, arrows: 0 });
@@ -216,7 +218,7 @@ const AllyMixin = {
     }
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
-      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);
+      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => FOODS.includes(i.kind)), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);
       if (food) return this.setMode(t, 'goto', null, food);
       const mine = this.rank(t);
       const better = this.nearest(this.items.filter((i) => !this.doomedAt(i) && WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine), t, 220);
