@@ -19,7 +19,7 @@ window.game = new Phaser.Game({
   parent: 'game',
   width: CFG.WIDTH,
   height: CFG.HEIGHT,
-  backgroundColor: '#0b0f0c',
+  transparent: true, // the 3D view is drawn on a canvas beneath this one
   physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   disableContextMenu: true,

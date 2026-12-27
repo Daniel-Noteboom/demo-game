@@ -1,13 +1,11 @@
 // Draws the arena in 2D (docs/adr/0004-one-game-two-views.md). The rules never draw: each frame this reads the arena's state,
 // and for what is over in a moment they call it by what happened (picked, struck, died...).
 // It is also where the rules ask what is on screen and where the pointer aims, since both depend on the camera.
-class View2D {
+class View2D extends View {
   constructor(arena) {
-    this.arena = arena;
+    super(arena);
     this.add = arena.add;
     this.tweens = arena.tweens;
-    this.camera = arena.cameras.main;
-    this.drawings = {}; // by layer: each thing drawn there, and its { name: Phaser object }
     this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
     this.drawPonds();
     this.drawLandmarks();
@@ -45,21 +43,7 @@ class View2D {
     camera.setRotation(arena.isEnvenomed(arena.player) ? Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY : 0); // your head swims
   }
 
-  // ----- drawings that come and go with what they show -----
-  // Draws every thing on a list: make() when it first appears, update() each frame, and gone once it leaves the list.
-  draw(layer, things, make, update = () => {}) {
-    const drawn = (this.drawings[layer] = this.drawings[layer] || new Map()), here = new Set(things);
-    drawn.forEach((parts, thing) => {
-      if (here.has(thing)) return;
-      Object.values(parts).forEach((part) => this.remove(part));
-      drawn.delete(thing);
-    });
-    here.forEach((thing) => {
-      if (!drawn.has(thing)) drawn.set(thing, make(thing));
-      update(drawn.get(thing), thing);
-    });
-  }
-  drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
+  // ----- drawings -----
   remove(part) { this.tweens.killTweensOf(part); part.destroy(); }
   fade(sprite, alpha) { sprite.alpha += (alpha - sprite.alpha) * 0.15; }
   shadow(x, y, depth, scale, texture = 'shadow') { return this.add.image(x, y, texture).setDepth(depth).setScale(scale); }
@@ -435,7 +419,6 @@ class View2D {
   }
   cannonFired() { this.camera.shake(250, 0.006); }
 
-  layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
   spriteOf(who) { const parts = this.drawingOf(this.layerOf(who), who); return parts && parts.sprite; }
   act(who, action) { const sprite = this.spriteOf(who); if (sprite) sprite.anims.play(`${this.sheet(who)}_${action}`); }
   flash(who, color) {
