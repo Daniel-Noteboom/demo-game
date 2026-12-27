@@ -57,6 +57,10 @@ const RULES = {
     ok(!s.animalSees(s.aliveAnimals().find((a) => a.kind === 'wolf'), p, 9999), 'wolves lose you'); ok(!s.attack(p), 'you cannot fight from up there'); p.hunger = 40; give({ food: 1, wood: 6 }); press(1); s.buildShelter(); ok(p.hunger < 41 && !s.shelter, 'nor eat or build'); s.damage(p, 10, t, 0); ok(p.hp < 100, 'arrows hurt');
     keys.A.isDown = true; run(0.3); ok(!p.up, 'a step takes you down');
   },
+  'a hunter gives up on someone up a tree'() {
+    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); s.zones.forEach((z) => { z.day += 5; }); p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
+    place(t, 90, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(secs <= 25, `gone after ${secs} seconds`);
+  },
   'the other skills work, for you and for rivals'() {
     away(); const t = rival('Dax'); s.placeSnare(p.x, p.y, [], t); run(0.1); ok(s.isHeld(p), 'their snare holds you'); keys.D.isDown = true; const { x } = p; run(0.5); ok(Math.abs(p.x - x) < 3, 'in place');
     keys.Q._justDown = true; run(0.05); ok(!p.up && !p.action, 'no climbing out of it'); p.info.talent = 'healing'; equal(s.bindSeconds(p), CFG.BIND_SECONDS / 2, 'binding'); p.info.talent = 'fire'; keys.D.isDown = false; run(5); s.lightFire(s.ahead()); run(8); ok(!s.fire.smoking, 'no smoke after 8 seconds'); equal(s.burn(rival('Cole')), 0.5, 'rivals too');

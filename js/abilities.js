@@ -35,8 +35,8 @@ const AbilityMixin = {
   // Dry, open ground close to someone, or their own feet if there is none.
   landingSpot(near) {
     const start = this.rnd.realInRange(0, Math.PI * 2);
-    for (let i = 0; i < 12; i++) {
-      const a = start + (i * Math.PI) / 6, at = { x: near.x + Math.cos(a) * 70, y: near.y + Math.sin(a) * 70 };
+    for (let i = 0; i < 36; i++) { // three widening rings
+      const a = start + (i * Math.PI) / 6, r = 70 * (1 + Math.floor(i / 12)), at = { x: near.x + Math.cos(a) * r, y: near.y + Math.sin(a) * r };
       const inside = Math.min(at.x, at.y) > 40 && Math.max(at.x, at.y) < CFG.WORLD - 40;
       if (inside && this.canPlace(at) && !this.doomedAt(at) && !this.trees.some((tr) => dist(tr, at) < 26)) return at;
     }

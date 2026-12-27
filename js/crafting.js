@@ -233,7 +233,7 @@ const CraftingMixin = {
       this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
       return this.killAnimal(t);
     }
-    Object.assign(t, { heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
+    Object.assign(t, { action: null, heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
     if (!owner.isPlayer) {
       if (t.isPlayer) this.log("A snare closes on your leg! Someone set it, and they won't be far.");
       if (owner.alive && dist(owner, t) < CFG.SNARE_ALERT) { owner.notice[t.index] = 1; owner.lastSeen[t.index] = { x: t.x, y: t.y }; }

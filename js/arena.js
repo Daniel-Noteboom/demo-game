@@ -670,7 +670,7 @@ class GameScene extends Phaser.Scene {
     const source = this.nearSource(p);
     const wood = p.pack.count('wood'), thirsty = p.thirst < 99 || (p.pack.bottle && !p.pack.bottle.full);
     const talk = p.up ? null : this.updateTalk(dt);
-    this.updateBinding(p, k.F.isDown, dt);
+    this.updateBinding(p, k.F.isDown && !p.up, dt);
     let hint = '';
     if (p.up) hint = 'Up a tree. Q or any step takes you down';
     else if (this.isHeld(p)) hint = 'Caught in a snare! Hold on…';

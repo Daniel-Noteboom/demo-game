@@ -63,7 +63,7 @@ const StaminaMixin = {
     t.lost = foe;
     t.lookedAt = 0;
     t.searchSpots = [{ ...seen }, next && this.standIn(next)].filter(Boolean).slice(covered ? -1 : 0);
-    t.chaseUntil = this.time.now + CFG.SEARCH_MS;
+    if (!foe.up) t.chaseUntil = this.time.now + CFG.SEARCH_MS; // someone up a tree isn't worth a longer wait
   },
   // the place to look now: move on once this one has been looked over
   searchSpot(t) {
