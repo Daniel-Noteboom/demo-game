@@ -235,7 +235,7 @@ class View2D extends View {
     this.moveOnTree(t, dt);
     const perch = this.perchOf(t);
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
-    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1) + perch.height * 0.22;
+    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1) + perch.height * 0.22 + this.startle(t) * 0.14;
     sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.height > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);

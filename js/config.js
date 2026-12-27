@@ -218,6 +218,11 @@ const CFG = {
   LONE_HUNTERS: 4,
   BOLD_HIDERS: 7,
   HOLDS_BACK: 0.2, // that a score says less than it should
+  STARE_FROM: 0.4, // someone half sure they've seen you stops for a better look
+  STARE_MS: 600,
+  STARE_REST_MS: 4000, // before another
+  ALMOST_SURE: 0.95,
+  STARE_CLEARANCE: 90, // anyone closer needs no second look
   HEARING_NOTICE: 0.5, // a sound alone never makes them sure of you
   HEARD_MS: 4000, // how long a sound is worth following up
   LISTEN_MS: 900, // time spent looking toward it

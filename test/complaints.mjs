@@ -131,6 +131,14 @@ const RULES = {
     away(); s.elapsed = 100; const t = rival('Rowan'); let cues = 0; s.view.heard = () => { cues += 1; }; s.aliveAnimals().forEach((a) => { a.def = { ...a.def, speed: 0 }; }); s.luck.frac = () => 0; for (let i = 0; i < 90; i++) { run(0.01); s.cameras.main.preRender(); }
     const sound = (dx, dy) => { cues = 0; s.listenAt = 0; place(t, dx, dy); t.running = true; s.updateHearing(); return cues; }; equal(sound(0, 100), 0, 'nothing for someone in view'); equal(sound(0, 250), 1, 'running, out of view'); t.running = false; t.body.velocity.set(0, 0); cues = 0; s.listenAt = 0; s.updateHearing(); equal(cues, 0, 'standing still is silent');
   },
+  // ----- changes that don't usually get built the first time, "like the ones I mentioned" -----
+  'a rival who half sees you stops and stares before they are sure'() {
+    away(); s.quiet = -1e6; const t = rival('Sable'), meet = (dx) => { Object.assign(t, { restUntil: 0, weapon: 'knife', notice: {}, aggro: null, lost: null, mode: 'wander', dest: { x: p.x + 900, y: p.y }, stareUntil: -Infinity, staringAt: null, thinkAt: 0 }); place(t, dx, 0); t.setRotation(dx < 0 ? 0 : Math.PI); };
+    const sureAfter = () => { let secs = 0; while (secs < 5 && !(t.notice[p.index] >= 1)) { run(0.05); secs += 0.05; } return secs; };
+    meet(-150); run(0.1); ok(s.isStaring(t) && t.body.velocity.length() < 1 && s.view.startle(t) > 0, 'they stop with a start'); ok(!(t.notice[p.index] >= 1), 'not sure yet'); const secs = sureAfter(); ok(secs > 0.4 && secs < 1.5, `sure after ${secs} more`);
+    meet(-60); run(0.1); ok(!s.isStaring(t), 'no second look at arm\'s length');
+    meet(-150); run(0.1); s.damage(t, 5, p, 0); ok(!s.isStaring(t), 'a blow ends it');
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');

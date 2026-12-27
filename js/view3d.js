@@ -379,6 +379,7 @@ class View3D extends View {
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
+      startled: this.startle(t),
       limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.inPond(t.x, t.y, 0.95),
     });
 
