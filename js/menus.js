@@ -55,7 +55,7 @@ const HOWTO_PAGES = [
 
       add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
       add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
-      add(s.add.text(340, 336, 'Hold to run: fast, but it tires you, makes you thirsty and is easy to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 336, 'Hold to run, until you tire', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
       add(s.add.text(340, 376, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 416, 'B'));

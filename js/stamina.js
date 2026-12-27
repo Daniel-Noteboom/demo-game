@@ -23,10 +23,10 @@ const StaminaMixin = {
   // When a rival thinks it's worth running.
   wantsToRun(t) {
     if (t.winded) return false;
-    if (t.mode === 'fight' && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target);
-    if (t.mode === 'flee') return dist(t, t.target) < CFG.FLEE_RUN_GAP;
-    if (t.mode === 'follow') return dist(t, t.dest) > CFG.FOLLOW_RUN_GAP;
-    if (t.mode === 'goto') return this.day === 1 && this.elapsed < CFG.OPENING_RUSH && (!!t.info.pack || !!WEAPONS[t.dest && t.dest.kind]);
+    if (t.mode === 'fight' && t.target && !t.target.isAnimal) return t.windupUntil ? t.running : this.losingGround(t, t.target);
+    if (t.mode === 'flee' && t.target) return dist(t, t.target) < CFG.FLEE_RUN_GAP;
+    if (t.mode === 'follow' && t.dest) return dist(t, t.dest) > CFG.FOLLOW_RUN_GAP;
+    if (t.mode === 'goto') return this.day === 1 && this.elapsed < CFG.OPENING_RUSH && (!!t.info.pack || (!!t.dest && !!WEAPONS[t.dest.kind]));
     return false;
   },
   // A chaser breaks into a run when their quarry pulls away, and keeps it up until they can strike.
@@ -58,7 +58,8 @@ const StaminaMixin = {
   // Lost them: check where they vanished, then the next cover along. A packmate goes straight to the second place.
   startSearch(t, foe) {
     const seen = t.lastSeen[foe.index];
-    const next = this.nearest(this.coverSpots().filter((s) => dist(s, seen) > s.r + 20 && !this.doomedAt(s)), seen);
+    // the cover you ran into doesn't count as next, even if they last saw you a step outside it
+    const next = this.nearest(this.coverSpots().filter((s) => dist(s, seen) > s.r + 65 && !this.doomedAt(s)), seen);
     const covered = this.tributes.some((o) => o !== t && o.alive && o.lost === foe && this.packmates(o, t));
     t.lost = foe;
     t.lookedAt = 0;
