@@ -14,11 +14,15 @@ const BloodbathMixin = {
   reachFor(item) {
     const p = this.player, seconds = this.pullSeconds(p, item);
     if (!seconds) return this.pickUp(p, item);
-    this.startAction(`Pulling the ${this.weaponName(item.kind)} free`, seconds, () => {
-      if (this.items.includes(item)) this.pickUp(p, item);
-      else this.log('Someone else got there first.');
-    });
+    this.startAction(`Pulling the ${this.weaponName(item.kind)} free`, seconds, () => this.pickUp(p, item));
     if (p.action) p.action.pulling = item;
+  },
+  // someone took it out of your hands
+  losePull(item) {
+    const p = this.player;
+    if (!p.action || p.action.pulling !== item) return;
+    p.action = null;
+    this.log('Someone else got there first.');
   },
   // Theirs: true once it's free. A blow makes them start over, as it does you.
   pullFree(t, item, dt) {

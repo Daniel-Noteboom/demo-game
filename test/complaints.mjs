@@ -361,6 +361,7 @@ const RULES = {
   'pulling a weapon from the pile takes a moment, and a blow makes you start over'() {
     const it = s.items.find((i) => i.kind === 'knife'), t = rival('Pia'); away(); s.elapsed = 5; s.openingOver = false; s.aliveContenders().forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); put(p, it.x, it.y); s.items.filter((i) => i !== it && dist(i, it) < 60).forEach((i) => s.removeItem(i)); run(0.05);
     const press = () => { keys.E._justDown = true; run(0.05); }; press(); ok(!p.weapon && s.isPulling(p), 'not at once'); s.damage(p, 1, t, 0); ok(!s.isPulling(p), 'a blow stops it'); run(0.3); press(); run(CFG.PULL_SECONDS.other + 0.2); equal(p.weapon, 'knife', 'then it is yours');
+    const lost = s.addItem('axe', CENTER + 100, CENTER); s.reachFor(lost); ok(s.isPulling(p), 'reaching for another'); s.pickUp(t, lost); ok(!s.isPulling(p), 'and someone quicker can take it from under you');
     const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1.5, 'fighters are quicker'); s.elapsed = CFG.OPENING_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
   },
   // ----- "crafted weapons should be slightly less powerful" -----

@@ -117,7 +117,10 @@ const WorldMixin = {
     this.items.push(item);
     return item;
   },
-  removeItem(item) { this.items = this.items.filter((i) => i !== item); },
+  removeItem(item) {
+    this.items = this.items.filter((i) => i !== item);
+    this.losePull(item);
+  },
 
   removeShelter() { this.shelter = null; },
   placeShelter(x, y) { this.shelter = { x, y }; },
