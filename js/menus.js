@@ -191,6 +191,25 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'Allies',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'You can have one ally at a time. The Career pack takes no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['Approach slowly', 'Sneak up with Shift. They hesitate (…) for a few seconds before they run or attack.'],
+        ['Make an offer', 'Hold T close by. It costs you 20 food and water. Lone hunters also want to see you armed.'],
+        ['Or save them', 'Hit someone who is attacking them, and they will join you for nothing.'],
+        ['Fight together', 'They follow you, call out hunters, and fight if armed. Leave a weapon for them to pick up.'],
+        ['Watch their loyalty', 'It fades faster as the field shrinks. Tap T to share supplies, or win fights together.'],
+        ['Know when to leave', 'Once they are "watching you", they strike when you are weak, or rob you in the night. Hold T to part ways.'],
+      ];
+      rows.forEach(([h, t], i) => {
+        const y = 186 + i * 56;
+        add(s.add.text(120, y, h, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(330, y, t, { ...textStyle(14), wordWrap: { width: 510 } }).setOrigin(0, 0.5));
+      });
+    },
+  },
+  {
     title: 'Winning',
     draw(s, add) {
       const items = [

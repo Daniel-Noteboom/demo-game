@@ -19,6 +19,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Click | Attack (fists, or knife once you have one) |
 | E | Pick up items, eat berries; hold at a tree to gather wood |
 | B | Build a shelter (6 wood) |
+| T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold Shift | Sneak |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
@@ -34,6 +35,12 @@ python3 -m http.server 8000   # then open http://localhost:8000
 Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view, build up suspicion (`?`) before attacking (`!`), search where they last saw you, then give up. They use cover too.
 
 Ponds are for drinking from the bank: you can't attack in water, and standing in it chills, slows and then hurts you.
+
+## Allies
+
+You can have one ally at a time, from anyone outside the Career pack. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
+
+Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in the HUD) drains faster as the field shrinks, and rises when you share supplies or make kills together. A disloyal ally strikes when you're weak or slips off in the night with your weapon, so part ways first. Alliances end when only the two of you are left.
 
 ## Weapons
 
@@ -51,7 +58,7 @@ Hunters rush the Cornucopia, then patrol water and supplies; hiders go to ground
 
 ## Playtests
 
-`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, brawler) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, diplomat, brawler) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 ## Debug URL options
 
@@ -70,6 +77,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
+- `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects

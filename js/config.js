@@ -46,6 +46,30 @@ const CFG = {
   CHILL_DPS: 3,
   CHILL_SLOW: 0.4, // slowdown at full chill, until you warm up
 
+  // alliances (loyalty runs 0 to 100)
+  TALK_RANGE: 110,
+  TALK_SECONDS: 1.5, // hold T this long
+  PARLEY_RANGE: 200, // sneak this close and a tribute hears you out...
+  PARLEY_MS: 8000, // ...for this long, before they run or attack
+  PARLEY_REST_MS: 30000,
+  PACT_MIN_FIELD: 4, // nobody makes a pact with this few left
+  SHARE_COST: 20, // hunger and thirst you give up to share supplies
+  LOYALTY_START: { hider: 65, hunter: 50 },
+  LOYALTY_RESCUE: 25, // extra if you saved them from an attacker
+  LOYALTY_SHARE: 20,
+  LOYALTY_KILL: 12, // for each kill either of you makes
+  LOYALTY_DRAIN: 3, // per minute
+  LOYALTY_DRAIN_FIELD: 3, // more per minute for every tribute below LOYALTY_FIELD
+  LOYALTY_FIELD: 9,
+  LOYALTY_DRAIN_STARVING: 12,
+  LOYALTY_CAP: 10, // most loyalty possible, per tribute still alive: late on, trust can't be bought
+  LOYALTY_UNEASY: 50,
+  LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
+  BETRAY_HP: 45,
+  PART_TRUCE_MS: 25000, // a parted ally keeps away from you this long
+  LAST_TWO_TRUCE_MS: 8000,
+  ALLY_SIGHT: 1.5, // allies keep watch
+
   DUSK: 0.75, // share of the day
   NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
   NIGHT_SHELTER_HEAL: 30,

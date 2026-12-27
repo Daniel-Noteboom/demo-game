@@ -43,6 +43,7 @@ class GameScene extends Phaser.Scene {
     this.spawnTributes();
     this.setupAnimals(this.saved && this.saved.animals);
     if (this.saved) this.restore(this.saved);
+    this.setupAllies(this.saved && this.saved.pact);
     this.snapshot = this.saved || null; // day 1 retries from the very start
 
     this.cameras.main.setBounds(0, 0, W, W);
@@ -50,7 +51,7 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.setZoom(CFG.ZOOM);
     this.cameras.main.fadeIn(600, 0, 0, 0);
 
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,SHIFT,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,T,SHIFT,UP,DOWN,LEFT,RIGHT');
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
     this.input.keyboard.on('keydown-B', () => this.buildShelter());
@@ -237,7 +238,7 @@ class GameScene extends Phaser.Scene {
   }
   moveScale(t) { return (this.inPond(t.x, t.y) ? 0.5 : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
-  inShelter(t) { return !!this.shelter && t.isPlayer && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
+  inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
   addItem(kind, x, y) {
     const sprite = this.add.image(x, y, kind).setDepth(3).setRotation(this.rnd.realInRange(-0.8, 0.8));
@@ -277,6 +278,7 @@ class GameScene extends Phaser.Scene {
         stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
         hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0,
+        grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
       });
       if (info.pack) this.packs[info.pack] = this.packs[info.pack] || { name: info.pack, target: null, until: 0, restUntil: 0, broken: false };
       if (!s.isPlayer) {
@@ -327,7 +329,9 @@ class GameScene extends Phaser.Scene {
   }
 
   // ----- the Career pack -----
+  // on the same side: Careers together, or you and your ally
   packmates(a, b) {
+    if ((a.isPlayer && this.isAlly(b)) || (b.isPlayer && this.isAlly(a))) return true;
     const p = a.info && b.info && a.info.pack;
     return !!p && p === b.info.pack && !this.packs[p].broken;
   }
@@ -461,6 +465,7 @@ class GameScene extends Phaser.Scene {
   }
 
   damage(t, amount, src, knock = 200) {
+    this.noteBlow(t, src);
     if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
     if (!t.alive) return;
     if (src && !t.isPlayer && !src.isPlayer) amount *= src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : CFG.AI_VS_AI_DAMAGE;
@@ -512,6 +517,7 @@ class GameScene extends Phaser.Scene {
       if (src.info.pack && this.packs[src.info.pack]) Object.assign(this.packs[src.info.pack], { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
     }
     if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : 'BOOM. A cannon sounds.');
+    this.noteDeath(t, src);
     this.updatePacks();
   }
 
@@ -554,13 +560,16 @@ class GameScene extends Phaser.Scene {
     const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36);
     const nearWater = this.inPond(p.x, p.y, 1.35);
     const nearTree = this.nearest(this.trees.filter((t) => t.canopy && t.wood > 0), p, 34);
+    const talk = this.updateTalk(dt);
     let hint = '';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) hint = 'The water is freezing. Get out!';
+    else if (talk && talk.pressing) hint = talk.text;
     else if (nearItem) hint = this.itemHint(p, nearItem);
     else if (nearBush) hint = 'E  Eat berries';
     else if (nearWater && p.thirst < 99) hint = 'Hold E  Drink (you can reach from the bank)';
     else if (nearTree) hint = p.gather > 0 ? `Gathering wood… ${Math.round((p.gather / this.gatherTime(p)) * 100)}%` : `Hold E  Gather wood (${nearTree.wood} left on this tree)`;
     else if (p.wood >= CFG.WOOD_FOR_SHELTER) hint = this.shelter ? `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)` : `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
+    else if (talk) hint = talk.text;
     else if (p.sheltered) hint = 'In your shelter: hidden, healing faster, safe tonight';
     else if (p.concealed) hint = 'Hidden. Stay still, or hold Shift to sneak.';
     else if (p.hidden) hint = 'Hold still or sneak (Shift) to hide here';
@@ -678,6 +687,7 @@ class GameScene extends Phaser.Scene {
         : other.hidden ? CFG.SIGHT_COVER_MOVING
           : other.sneaking ? CFG.SIGHT_SNEAKING : CFG.SIGHT;
     if (this.isDusk()) range *= CFG.SIGHT_DUSK;
+    if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
     if (Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
     return range;
@@ -749,6 +759,7 @@ class GameScene extends Phaser.Scene {
   isFinale() { return this.day > 1 && !this.isDusk() && this.aliveTributes().length <= CFG.FINALE_AT; }
 
   think(t) {
+    if (this.isAlly(t)) return this.thinkAlly(t);
     const now = this.time.now;
     const pack = t.info.pack && !this.packs[t.info.pack].broken ? this.packs[t.info.pack] : null;
     const hunter = t.info.type === 'hunter' || this.isFinale();
@@ -773,6 +784,10 @@ class GameScene extends Phaser.Scene {
     const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, 130);
     if (t.aggro && t.aggro.isAnimal) return this.rank(t) > 0 && t.hp > 45 ? this.setMode(t, 'fight', t.aggro) : this.flee(t, t.aggro);
     if (beast && !t.aggro && !pack) return this.flee(t, beast);
+
+    // you, coming slowly: hear you out. A former ally keeps their distance for a while.
+    if (this.hearsOut(t, near)) return this.setMode(t, 'parley', this.player, { x: t.x, y: t.y });
+    if (near === this.player && now < t.truceUntil && !t.aggro) return this.flee(t, near);
 
     // hurt: break off and recover
     if (t.hp < (hunter ? 30 : 50) && (t.aggro || (near && nd < 320))) return this.flee(t, t.aggro || near);
@@ -901,6 +916,7 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'follow') speed *= dist(t, t.dest) > 120 ? 1.1 : 0.72;
       if (t.mode === 'hide') speed *= dist(t, t.dest) < 90 ? 0.6 : 0.85;
       if (t.mode === 'search') speed *= 0.8;
+      if (t.mode === 'parley') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, this.player.x, this.player.y), 0.15));
       if (arrived && (t.mode === 'search' || t.mode === 'hide')) t.rotation += Math.sin(now / 700 + t.index) * 0.03; // look around
     }
 
@@ -998,14 +1014,17 @@ class GameScene extends Phaser.Scene {
 
   // Name, health and alert mark. Someone hiding gives nothing away until you're close.
   drawTag(t) {
-    const unseen = t.concealed && dist(t, this.player) > 100;
+    const ally = this.isAlly(t);
+    const unseen = !ally && t.concealed && dist(t, this.player) > 100;
     t.alpha += ((unseen ? 0 : 1) - t.alpha) * 0.15;
     t.shadow.setAlpha(t.alpha);
-    t.label.setPosition(t.x, t.y - 30).setAlpha(t.alpha);
+    t.label.setPosition(t.x, t.y - 30).setAlpha(t.alpha).setColor(ally ? '#9fd68a' : t.info.pack ? '#ffb3a8' : '#ffffff');
     const p = this.player, notice = t.notice[p.index] || 0;
     const hunting = t.target === p && (t.mode === 'fight' || t.mode === 'search');
     t.mark.setPosition(t.x, t.y - 48).setAlpha(t.alpha);
-    if (hunting && t.mode === 'fight') t.mark.setText('!').setColor('#ff5a4f');
+    if (ally) t.mark.setText('');
+    else if (t.mode === 'parley') t.mark.setText('…').setColor('#9fd68a');
+    else if (hunting && t.mode === 'fight') t.mark.setText('!').setColor('#ff5a4f');
     else if (hunting || (notice > 0.35 && notice < 1)) t.mark.setText('?').setColor('#ffd166');
     else t.mark.setText('');
     t.hpBar.clear().setAlpha(t.alpha);
@@ -1031,6 +1050,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    this.updatePact(dt);
     for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
@@ -1101,6 +1121,7 @@ class GameScene extends Phaser.Scene {
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
       if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
+    this.allyNight(night.sheltered);
     this.day += 1;
     this.elapsed = 0;
     this.result = null;
@@ -1128,13 +1149,14 @@ class GameScene extends Phaser.Scene {
   takeSnapshot() {
     return JSON.parse(JSON.stringify({
       day: this.day,
-      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, wood: t.wood })),
+      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, wood: t.wood, grudge: t.grudge, owes: t.owes })),
       items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count || null })),
       bushes: this.bushes.map((b) => b.berries),
       trees: this.trees.map((t) => t.wood ?? null),
       animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
       shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
       fallen: this.fallen.map((f) => ({ index: ALL_TRIBUTES.indexOf(f.info), cause: f.cause, day: f.day, time: f.time })),
+      pact: this.pact && { ally: this.pact.ally.index, loyalty: this.pact.loyalty, warned: this.pact.warned },
       packs: Object.fromEntries(Object.entries(this.packs).map(([k, v]) => [k, v.broken])),
     }));
   }
@@ -1147,7 +1169,7 @@ class GameScene extends Phaser.Scene {
     this.trees.forEach((t, i) => { if (s.trees[i] !== null) t.wood = s.trees[i]; });
     s.tributes.forEach((st, i) => {
       const t = this.tributes[i];
-      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, wood: st.wood, mode: 'wander', dest: null });
+      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, wood: st.wood, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
       t.setTexture(`${t.info.key}_${t.weapon || 'fists'}`, 'w0');
@@ -1159,4 +1181,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin);
