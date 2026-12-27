@@ -38,14 +38,15 @@ The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reaso
 
 ## Training
 
-Before each Games you share nine points between strength, speed and stealth (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, listed in `AI_ROSTER`, but you only hear their scores.
+Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, listed in `AI_ROSTER`, but you only hear their scores.
 
 | Ability | Effect |
 | --- | --- |
 | Strength | 10% more or less melee damage per point |
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
-| Climbing | Takes a moment of standing still. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
+| Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
+| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
@@ -67,6 +68,14 @@ You carry six slots. Food takes a slot each, a spare weapon takes one, and you n
 By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Standing still is part of the price: moving, attacking or being hit stops the work, at no cost.
 
 A campfire smokes after 5 seconds, and one party of hunters comes to look. Snares catch rabbits by berry bushes and hold a rival for a moment, unless they saw you set it.
+
+## Hearing
+
+Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
+
+## Tracker jackers
+
+Three trees, different ones every Games, hold a tracker jacker nest. You hear a hum when you're near. Climbing the tree brings the nest down; chopping it or running beneath it might, and so does an arrow, on whoever happens to be there. The swarm chases the nearest tribute for ten seconds, faster than you walk but slower than you run, and stays away from water and fires. Venom slows you and makes the ground sway until it wears off or you use a bandage or salve. Most rivals have spotted each nest and avoid it. The rest haven't.
 
 ## The land
 
@@ -159,7 +168,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
-- **Camps:** hiders build a shelter from about a third of the way into the day, rest there, and keep it for as long as they live; loners build one for the night. Some light a fire whose smoke you can follow. After dusk they sleep, taking turns if there's company, and the stealthiest rob other sleepers. A sleeper hears footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
+- **Camps:** hiders build a shelter from about a third of the way into the day, rest there, and keep it for as long as they live; loners build one for the night. Some light a fire whose smoke you can follow. After dusk they sleep, taking turns if there's company, and the stealthiest rob other sleepers. A sleeper may hear footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
@@ -202,7 +211,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/run.js`: the saved run and past victories, in the browser's storage
 - `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
 - `js/night.js`: sleeping, staying up in the dark, the cold, and what lights the night
-- `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
+- `js/abilities.js`: strength, speed, stealth, skills and climbing, for you and every rival
+- `js/hearing.js`: what everyone hears, and the ripples that show what you hear
+- `js/jackers.js`: tracker jacker nests, swarms and venom
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map

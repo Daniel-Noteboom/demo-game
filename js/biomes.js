@@ -130,6 +130,7 @@ const BiomeMixin = {
     const kind = source.gives;
     p.pack.add(kind);
     this.setSourceLeft(source, source.left - 1);
+    this.stirNest(source.nest, p, CFG.NEST_CHOP_CHANCE);
     this.explain(kind, `${ITEMS[kind].label}: ${ITEMS[kind].about}`);
     if (kind === 'wood') this.tweens.add({ targets: source.sprite, scale: source.sprite.scale * 1.05, duration: 90, yoyo: true });
     if (kind === 'wood' && p.pack.count('wood') === CFG.WOOD_FOR_SHELTER && !this.shelter) this.log(`You have ${CFG.WOOD_FOR_SHELTER} wood: enough for a shelter. Press B.`);

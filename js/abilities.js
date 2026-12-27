@@ -1,4 +1,4 @@
-// What each contender is good at: strength, speed and stealth from 1 to 5 (3 is ordinary), one skill, and a training score.
+// What each contender is good at: strength, speed, stealth and hearing (js/hearing.js) from 1 to 5 (3 is ordinary), one skill, and a training score.
 // You choose yours in training (js/training.js); everyone else's are in the roster. The same rules bind you and every rival.
 // Mixed into GameScene.
 const AbilityMixin = {
@@ -37,16 +37,36 @@ const AbilityMixin = {
 
   // ----- up a tree -----
   // Out of reach of blades, teeth and most eyes, but not of arrows or fire. Up there you can only wait.
-  treeInReach(t) { return this.nearest(this.trees.filter((tr) => tr.canopy), t, CFG.CLIMB_REACH); },
+  treeInReach(t) { return this.nearest(this.trees.filter((tr) => tr.canopy && !this.shuns(t, tr)), t, CFG.CLIMB_REACH); },
   climb(t, tree) {
     if (t.up === tree) return;
     t.up = tree;
     t.setDepth(tree ? 21 : 10);
     t.setVelocity(0, 0);
+    t.climbing = null;
+    if (tree) this.stirNest(tree.nest, t);
     if (!t.isPlayer) return;
     this.dustFx.explode(4, t.x, t.y);
     SFX.chop();
     this.log(tree ? 'You climb into the branches. Only arrows and fire can reach you here.' : 'You climb down.');
+  },
+  // Halfway up is halfway safe. The climb under way, for you or a rival: { tree, time, seconds }, or null.
+  climbOf(t) { return t.isPlayer ? t.action && t.action.tree && t.action : t.climbing; },
+  // A blow from below lands, or they get their legs up in time. The higher they are, the likelier. True if they got away.
+  pullsUp(t) {
+    const climb = this.climbOf(t);
+    if (!climb) return false;
+    const [low, high] = CFG.CLIMB_ESCAPE;
+    if (this.rnd.frac() >= low + (high - low) * clamp(climb.time / climb.seconds, 0, 1)) return false;
+    t.action = null;
+    this.climb(t, climb.tree);
+    if (t.isPlayer) this.log('You pull your legs up just in time.');
+    return true;
+  },
+  loseGrip(t) {
+    if (!this.climbOf(t)) return;
+    if (t.isPlayer) this.log('You lose your grip and drop back down.');
+    Object.assign(t, { climbing: null, action: null });
   },
   // Both hands are on the branch. Says so, and returns true, if you're up a tree.
   handsFull() {
@@ -63,12 +83,19 @@ const AbilityMixin = {
     if (!this.knows(p, 'climbing')) this.log("You never learned to climb. That was a choice you made in training.");
     else if (!tree) this.log('Stand by a trunk to climb it.');
     else if (this.isLame(p)) this.log("You can't climb on a hurt leg.");
-    else this.startAction('Climbing', CFG.CLIMB_SECONDS, () => this.climb(p, tree));
+    else {
+      this.startAction('Climbing', CFG.CLIMB_SECONDS, () => this.climb(p, tree));
+      if (p.action) p.action.tree = tree;
+    }
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
-  updatePerch(t) {
+  updatePerch(t, dt) {
     if (!this.knows(t, 'climbing')) return;
-    const waiting = (t.mode === 'hide' && t.dest && dist(t, t.dest) < 16) || (t.mode === 'flee' && (t.up || (t.refuge && dist(t, t.refuge) < 20)));
-    this.climb(t, waiting && !this.isLame(t) && !this.doomedAt(t) ? this.treeInReach(t) : null);
+    const waiting = (t.mode === 'hide' && t.dest && dist(t, t.dest) < 16) || (t.mode === 'flee' && (t.up || t.climbing || (t.refuge && dist(t, t.refuge) < 20)));
+    const tree = waiting && !this.isLame(t) && !this.doomedAt(t) && !this.isHeld(t) && !this.swarmNear(t) ? t.up || this.treeInReach(t) : null;
+    if (t.up || !tree) { t.climbing = null; this.climb(t, tree); return; }
+    if (!t.climbing || t.climbing.tree !== tree) t.climbing = { tree, time: 0, seconds: CFG.CLIMB_SECONDS };
+    t.climbing.time += dt;
+    if (t.climbing.time >= t.climbing.seconds) this.climb(t, tree);
   },
 };

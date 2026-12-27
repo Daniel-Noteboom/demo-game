@@ -8,15 +8,17 @@ const WoundMixin = {
     bleed: null, // { severity (0 to 1), by, bound (seconds until it closes, once bound), rested (seconds in shelter), drop (last one left) }
     legUntil: 0, legSafeUntil: 0,
     staggerUntil: 0, steadyUntil: 0,
+    venomUntil: 0, // from tracker jackers
     binding: 0, // seconds spent binding so far
   }),
 
   isBleeding(t) { return !!t.wounds.bleed && !t.wounds.bleed.bound; },
-  isWounded(t) { return !!t.wounds.bleed || this.isLame(t); },
+  isWounded(t) { return !!t.wounds.bleed || this.isLame(t) || this.isEnvenomed(t); },
+  isEnvenomed(t) { return this.time.now < t.wounds.venomUntil; },
   isLame(t) { return this.time.now < t.wounds.legUntil; },
   isStaggered(t) { return this.time.now < t.wounds.staggerUntil; },
   // share of full speed; part of moveScale
-  woundPace(t) { return (this.isLame(t) ? CFG.LEG_PACE : 1) * (this.isStaggered(t) ? CFG.STAGGER_PACE : 1); },
+  woundPace(t) { return (this.isLame(t) ? CFG.LEG_PACE : 1) * (this.isStaggered(t) ? CFG.STAGGER_PACE : 1) * (this.isEnvenomed(t) ? CFG.VENOM_PACE : 1); },
 
   // share of normal healing left
   healPace(t) { return t.wounds.bleed ? 1 - t.wounds.bleed.severity : 1; },
@@ -80,7 +82,7 @@ const WoundMixin = {
     return true;
   },
   healWounds(t) { // closes everything at once
-    if (!t.wounds.bleed && !this.isLame(t)) return false;
+    if (!this.isWounded(t)) return false;
     t.wounds = this.freshWounds();
     return true;
   },
@@ -150,6 +152,7 @@ const WoundMixin = {
     const parts = [];
     if (t.wounds.bleed) parts.push(t.wounds.bleed.bound ? 'Wound bound' : 'Bleeding: hold F to bind');
     if (this.isLame(t)) parts.push('Leg hurt');
+    if (this.isEnvenomed(t)) parts.push('Venom');
     return parts.join('  ·  ');
   },
 };

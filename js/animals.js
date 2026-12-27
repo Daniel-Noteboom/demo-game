@@ -134,7 +134,7 @@ const AnimalMixin = {
         a.lastAttack = now;
         a.attackingUntil = now + 260;
         a.anims.play(`an_${a.kind}_attack`);
-        this.damage(a.target, def.damage, a, a.kind === 'boar' ? 320 : 150, { def, reach: d, angle: Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y) });
+        if (!this.pullsUp(a.target)) this.damage(a.target, def.damage, a, a.kind === 'boar' ? 320 : 150, { def, reach: d, angle: Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y) });
         if (a.kind === 'boar') { a.knockUntil = now + 500; a.setVelocity(-Math.cos(a.rotation) * 120, -Math.sin(a.rotation) * 120); }
       }
     } else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {

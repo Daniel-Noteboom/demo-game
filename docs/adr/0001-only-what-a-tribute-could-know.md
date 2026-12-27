@@ -4,4 +4,4 @@ There are no arrows to rivals, health bars, alert marks, zone countdowns or zone
 
 ## Consequences
 
-Anything new that threatens the player needs a sign they can learn to read, not a message. The exceptions are what you would know anyway: your own body, your shelter's direction, and what your ally tells you.
+Anything new that threatens the player needs a sign they can learn to read, not a message. The exceptions are what you would know anyway: your own body, your shelter's direction, what your ally tells you, and roughly where a sound came from (never who made it).

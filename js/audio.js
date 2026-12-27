@@ -21,7 +21,7 @@ function tone({ type = 'sine', from, to, dur, vol }) {
   osc.stop(t + dur * 1.2);
 }
 
-function noiseBurst(dur, freq, vol) {
+function noiseBurst(dur, freq, vol, pan = 0) {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const len = Math.floor(audioCtx.sampleRate * dur);
@@ -35,7 +35,9 @@ function noiseBurst(dur, freq, vol) {
   lp.frequency.value = freq;
   const g = audioCtx.createGain();
   g.gain.value = vol;
-  src.connect(lp).connect(g).connect(audioCtx.destination);
+  const side = audioCtx.createStereoPanner();
+  side.pan.value = pan;
+  src.connect(lp).connect(g).connect(side).connect(audioCtx.destination);
   src.start(t);
 }
 
@@ -50,6 +52,8 @@ const SFX = {
   chop() { noiseBurst(0.07, 1400, 0.25); tone({ type: 'square', from: 220, to: 120, dur: 0.06, vol: 0.05 }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
+  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.3 * loud, pan * 0.8), wait)); },
+  buzz(vol) { [[175, 205], [231, 212]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 0.5, vol })); },
   chime() { tone({ from: 1320, to: 1310, dur: 0.7, vol: 0.05 }); tone({ from: 1980, to: 1970, dur: 0.5, vol: 0.025 }); },
   fanfare() { [262, 330, 392, 523].forEach((f, i) => setTimeout(() => tone({ type: 'triangle', from: f, to: f * 0.995, dur: i === 3 ? 1.4 : 0.35, vol: 0.14 }), i * 190)); },
   gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },

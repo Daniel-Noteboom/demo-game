@@ -22,6 +22,8 @@ The code still has older names for some of these: `contender` (tribute), `region
 | **Signs** | What you can notice in the ten seconds before a zone closes. Never a message. |
 | **Favor** | How much the crowd likes a tribute. Bold play earns it, and it pays for gifts. |
 | **Lull** | In code, how long since a tribute did anything worth watching. |
+| **Ears** | In code, how well someone hears, from 1 to 5. **Hearing** to the player. |
+| **Tracker jackers** | They nest in three trees. A nest that comes down is a **swarm**. |
 | **Gift** | What a sponsor sends by parachute. |
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |

@@ -18,7 +18,7 @@ const Run = {
   markUnderway() { const run = this.load(); if (run && !params.has('autoplay')) this.write(this.KEYS.run, { ...run, underway: true }); },
   // What the game scene needs to go on with a saved run.
   resume({ seed, snapshot, retries, underway, trained }) {
-    Object.assign(PLAYER_INFO, trained);
+    Object.assign(PLAYER_INFO, trained, { stats: { ...PLAYER_INFO.stats, ...trained.stats } }); // older saves know nothing of hearing
     return { seed, snapshot, retries: retries + (underway ? 1 : 0) };
   },
 
