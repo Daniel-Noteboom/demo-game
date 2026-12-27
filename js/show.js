@@ -153,7 +153,7 @@ const ShowMixin = {
       this.setMode(t, 'wander', null, { x: CENTER + Math.cos(a) * CFG.FEAST_WAIT, y: CENTER + Math.sin(a) * CFG.FEAST_WAIT });
       return true;
     }
-    const wants = (i) => dist(i, middle) < 200 && (WEAPONS[i.kind] ? WEAPONS[i.kind].rank > this.rank(t) : BAGGABLE.includes(i.kind) && t.bag.length < CFG.BAG_MAX);
+    const wants = (i) => dist(i, middle) < 200 && (WEAPONS[i.kind] ? this.rankFor(t, i) > this.rank(t) : BAGGABLE.includes(i.kind) && t.bag.length < CFG.BAG_MAX);
     const pick = t.grabbed === 2 ? null : this.nearest(this.items.filter(wants), t);
     if (!pick) { t.feasting = false; return false; }
     if (dist(pick, t) < 34) t.grabbed = (t.grabbed || 0) + 1;

@@ -84,7 +84,7 @@ The best ground is mostly in the far zones, where each stretch of closing starts
 
 ## The show
 
-- **Wardens:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day.
+- **Wardens:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Sponsors:** fights, kills, robbing a sleeper, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **The feast:** once, when eight are left, weapons and supplies are laid out at the Stockpile with 45 seconds' notice. Fighters and the desperate will come.
 
