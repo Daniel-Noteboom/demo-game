@@ -34,7 +34,7 @@ const CFG = {
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // after the opening, rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
-  HUNT_RANGE: 260,
+  HUNT_RANGE: 220,
 
   // the opening: everyone who runs for the Stockpile fights for what's there, and about a third of the field dies
   OPENING_SECONDS: 60,
@@ -45,7 +45,7 @@ const CFG = {
 
   KILL_REST_MS: 40000, // a hunter rests after a kill
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
-  CHASE_REST_MS: 20000, // and catch their breath before starting another
+  CHASE_REST_MS: 27000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   STOCKPILE_AREA: 320, // lone hunters leave this ground to the pack
 
@@ -161,7 +161,7 @@ const CFG = {
   SHOW_QUIET: 50, // seconds without a death before the Wardens step in
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
-  CLOSE_BY: 0.62, // something closes each day, quiet or not
+  CLOSE_BY: 0.62, // something closes each day, quiet or not, while there is ground to close
   CLOSE_PER_DAY: [1, 2], // at most, on day 1, day 2 and after
   WOLVES_CHANCE: 0.35, // they release wolves instead
   WOLVES_MAX: 9,
@@ -304,12 +304,12 @@ const AI_ROSTER = [
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  vanguard: { cooldown: 1.6, miss: 0.15, speed: 1, runSeconds: 11 },
+  vanguard: { cooldown: 1.9, miss: 0.22, speed: 1, runSeconds: 11 },
   loner: { cooldown: 1.3, miss: 0.1, speed: 1.08, runSeconds: 9.5 },
   hider: { cooldown: 1.5, miss: 0.2, speed: 1, runSeconds: 5 },
 };
 const ALL_CONTENDERS = [PLAYER_INFO, ...AI_ROSTER];
-ALL_CONTENDERS.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
+ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
 
 // The one skill each contender brings to the arena.
 const TALENTS = {

@@ -43,6 +43,14 @@ const RULES = {
     const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock;
     run(12); equal(t.weapon, 'stoneknife', 'their weapon'); ok(rock.left < left, 'the rock is used up');
   },
+  'a good player can still win a fight with what they made'() {
+    let won = 0; const pointer = s.input.activePointer, foes = ['Pia', 'Mira', 'Juno', 'Thorne', 'Sable'].map(rival);
+    foes.forEach((t) => { away(); s.quiet = -1e6; p.up = null; Object.assign(p, { hp: 100, stamina: 100, weapon: 'stoneknife', wounds: s.freshWounds(), knockUntil: 0 }); Object.assign(t, { weapon: 'knife', bag: [], restUntil: 0 }); place(t, 100, 0); t.setRotation(Math.PI); s.provoke(t, p);
+      for (let i = 0; i < 60 * 40 && p.hp > 0 && p.alive && t.alive; i++) { const d = Math.hypot(t.x - p.x, t.y - p.y), dodge = t.windupUntil && s.time.now > t.windupUntil - s.stats(t).windup + 220, ready = s.time.now - p.lastAttack > s.cooldown(p), way = dodge || (!ready && d < 90) ? -1 : d > 38 ? 1 : 0;
+        const dx = (t.x - p.x) * way, dy = (t.y - p.y) * way; keys.A.isDown = dx < -8; keys.D.isDown = dx > 8; keys.W.isDown = dy < -8; keys.S.isDown = dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; p.setRotation(Math.atan2(t.y - p.y, t.x - p.x)); if (d < 48 && !dodge) s.attack(p, t); if (p.hp < 15) break; run(0.016); }
+      if (!t.alive || t.hp < p.hp) won += 1; if (t.alive) s.kill(t, 'x', null, true); });
+    ok(won >= 3, `won ${won} of 5`);
+  },
   // ----- "All the players have the same abilities" -----
   'everyone is built differently, and it matters'() {
     ok(new Set(AI_ROSTER.map(({ stats, talent }) => JSON.stringify([stats, talent]))).size >= 18, 'different people'); equal(new Set(AI_ROSTER.map((r) => r.talent)).size, 4, 'skills among them');
@@ -82,7 +90,20 @@ const RULES = {
     while (s.aliveContenders().length > CFG.VANGUARD_UNTIL) s.kill(s.aliveContenders().find((t) => !keep.includes(t)), 'x'); ok(!s.packmates(...two), 'the Vanguard split at 8'); equal(two[0].aggro, two[1], 'the first to strike');
     while (s.aliveContenders().length > CFG.BANDS_UNTIL - 1) s.kill(s.aliveContenders().find((t) => !keep.includes(t)) || two[1], 'x'); ok(!s.packmates(a, b), 'and so do the others');
   },
+  'your partner never strikes first, but late on they can turn'() {
+    away(); s.quiet = -1e6; const t = s.partner; place(t, 60, 0); Object.assign(t, { weapon: 'knife', restUntil: 0 }); t.notice[p.index] = 1; run(3); ok(t.target !== p || t.mode !== 'fight', 'not early'); s.offerPact(t); ok(s.isAlly(t), 'joins');
+    s.aliveContenders().filter((o) => o !== p && o !== t).slice(3).forEach((o) => s.kill(o, 'x', null, true)); s.feast = { at: 0, laid: true, over: true }; place(t, 60, 0); p.hp = 30; s.pact.loyalty = 5; run(1); ok(!s.pact && t.aggro === p, 'then they turn');
+  },
   // ----- "rivals are too simple" -----
+  'hunters do not dither over a bow with no arrows'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'); let swaps = 0; const { pickUp } = s; s.pickUp = (who, i) => { if (who === t && WEAPONS[i.kind]) swaps += 1; pickUp.call(s, who, i); };
+    place(t, 600, 0); Object.assign(t, { weapon: 'bow', arrows: 0, restUntil: 0 }); const it = s.addItem('knife', t.x + 60, t.y); it.count = 1; run(12); ok(swaps >= 1 && swaps <= 2, `picked up ${swaps} weapons`);
+    s.elapsed = 15; s.openingOver = false; swaps = 0; place(t, 600, 0); Object.assign(t, { weapon: 'bow', arrows: 0, rushes: true }); s.addItem('bow', t.x + 40, t.y).count = 0; run(5); ok(swaps <= 1, `picked up ${swaps} weapons in the opening`);
+  },
+  'rivals do not circle a pond after something that fell in it'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), pond = s.ponds[1]; s.items.slice().forEach((i) => s.removeItem(i)); const it = s.addItem('food', pond.x - 5, pond.y);
+    ok(!s.inPond(it.x, it.y), 'it washes ashore'); t.body.reset(pond.x - pond.rx - 110, pond.y); Object.assign(t, { weapon: 'axe', hunger: 70, thirst: 90, bag: [], restUntil: 1e9 }); run(20); ok(!s.items.includes(it), 'and they get it');
+  },
   'rivals carry supplies, make camp and sleep, and can be robbed'() {
     away(); const t = s.contenders.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: ['food', 'bandage'], weapon: 'axe', arrows: 0, thinkAt: 0 }); run(12);
@@ -114,7 +135,10 @@ const RULES = {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
     ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Vanguard');
     away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(t.label.alpha > 0.5, 'a name up close');
-    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.contenders.find((o) => s.approachable(o)); place(quiet, 250, 0); equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), `unless firelight shows them ${[quiet.info.name, quiet.concealed, s.isLit(quiet), s.approachable(quiet), s.fires().length, s.talkHeld]}`);
+    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.contenders.find((o) => s.approachable(o)); place(quiet, 250, 0); quiet.concealed = false; equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), 'unless firelight shows them');
+  },
+  'the map shows only your own snares'() {
+    away(); const { map } = game.scene.getScene('hud'), spots = () => { map.refresh(); return map.areas.commandBuffer.length; }; s.snares = []; const none = spots(); s.snares = [{ x: 300, y: 300, owner: rival('Lio') }]; equal(spots(), none, 'nothing of theirs'); s.snares[0].owner = p; ok(spots() > none, 'yours'); s.snares = [];
   },
   'a closing zone is never announced, but you can notice it'() {
     const z = s.zones[0]; s.day = 2; s.elapsed = 60; z.at = s.clock() + 60; const middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);

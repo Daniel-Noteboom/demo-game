@@ -523,7 +523,7 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.aliveContenders ? arena.aliveContenders().length : '?'} contenders left  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.openingOver ? `${arena.aliveContenders().length} contenders left` : 'The opening'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });

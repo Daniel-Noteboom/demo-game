@@ -83,10 +83,10 @@ class ArenaMap extends Phaser.GameObjects.Container {
 
   // Yours: snares, fire. And what you've found: the cave and the unopened cache.
   drawSpots() {
-    const { cave, cache, snares, fire } = this.arena, spot = (o, color, r) => this.areas.fillStyle(0x10140f, 1).fillCircle(o.x, o.y, r + 7).fillStyle(color, 1).fillCircle(o.x, o.y, r);
+    const { cave, cache, snares, fire, player } = this.arena, spot = (o, color, r) => this.areas.fillStyle(0x10140f, 1).fillCircle(o.x, o.y, r + 7).fillStyle(color, 1).fillCircle(o.x, o.y, r);
     if (this.open && this.arena.hasSeen(cave)) spot(cave, 0xb9b2a0, 20);
     if (this.open && !cache.open && this.arena.hasSeen(cache)) spot(cache, 0xffd166, 20);
-    snares.forEach((s) => spot(s, 0xe0cf98, 14));
+    snares.filter((s) => s.owner === player).forEach((s) => spot(s, 0xe0cf98, 14));
     if (fire) spot(fire, 0xff8a3c, 20);
   }
 
@@ -100,6 +100,6 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
   }
 }
