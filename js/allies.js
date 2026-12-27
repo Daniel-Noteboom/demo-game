@@ -216,10 +216,10 @@ const AllyMixin = {
     }
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
-      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
+      const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);
       if (food) return this.setMode(t, 'goto', null, food);
       const mine = this.rank(t);
-      const better = this.nearest(this.items.filter((i) => WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine), t, 220);
+      const better = this.nearest(this.items.filter((i) => !this.doomedAt(i) && WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine), t, 220);
       if (better) return this.setMode(t, 'goto', null, better);
     }
     // walk at your shoulder, or tuck in beside you when you're hiding

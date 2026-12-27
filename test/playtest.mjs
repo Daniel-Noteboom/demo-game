@@ -29,7 +29,8 @@ function play({ botName, days }) {
   Object.defineProperty(s.input, 'activePointer', { value: pointer, configurable: true });
   const k = s.keys;
   const move = (to, stop = 12) => {
-    const dx = to ? to.x - p.x : 0, dy = to ? to.y - p.y : 0, far = Math.hypot(dx, dy) > stop;
+    const far = !!to && dist(p, to) > stop, ang = far ? s.skirtHazard(p, Math.atan2(to.y - p.y, to.x - p.x)) : 0;
+    const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
   };
@@ -45,6 +46,12 @@ function play({ botName, days }) {
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
     if (d < (w.ranged ? 430 : w.range + 8)) s.attack(p, t);
   };
+  // step out of any zone that is closing
+  const evacuate = () => {
+    const z = s.doomedAt(p); if (!z) return false;
+    const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
+    k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
+  };
   const needs = () => {
     k.E.isDown = false;
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
@@ -52,7 +59,7 @@ function play({ botName, days }) {
     }
     p.drinking = false;
     if (p.hunger < 50) {
-      const b = s.nearest(s.bushes.filter((x) => x.berries > 0), p);
+      const b = s.nearest(s.bushes.filter((x) => x.berries > 0 && !s.doomedAt(x)), p);
       if (b) { move(b); if (dist(p, b) < 30) s.eatBush(p, b); return true; }
     }
     return false;
@@ -80,10 +87,11 @@ function play({ botName, days }) {
       k.E.isDown = p.thirst < 90; move(s.nearestPondPoint(p), 14);
       const t = s.nearest(rivals(), p, 430); if (t) strike(t);
     },
-    // can't die and stays in a corner: shows how the Games play out without you
-    ghost() { p.hp = p.hunger = p.thirst = 100; move({ x: 40, y: 40 }); },
+    // can't die and stays in a corner while it's open: shows how the Games play out without you
+    ghost() { p.hp = p.hunger = p.thirst = 100; if (!evacuate()) move(s.day === 1 && !s.doomedAt({ x: 40, y: 40 }) ? { x: 40, y: 40 } : null); },
     // survival play: gather, build, stay in cover, keep away from people
     hider() {
+      if (evacuate()) return;
       const near = s.nearest([...rivals().filter((t) => !p.concealed || dist(t, p) < 110), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit' && dist(a, p) < 190)], p, 240);
       if (near) {
         k.E.isDown = false;
@@ -97,7 +105,7 @@ function play({ botName, days }) {
         return move(best);
       }
       if (needs()) return;
-      if (!s.shelter && p.wood < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.wood > 0 && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
+      if (!s.shelter && p.wood < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.wood > 0 && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
@@ -118,6 +126,7 @@ function play({ botName, days }) {
     },
     // charges everyone with perfect aim
     brawler() {
+      if (evacuate()) return;
       if (!p.weapon && grab(['axe', 'spear', 'knife', 'bow'])) return;
       if (p.hp < 45) return BOTS.hider();
       if (needs()) return;

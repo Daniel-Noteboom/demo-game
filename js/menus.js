@@ -54,12 +54,14 @@ const HOWTO_PAGES = [
       add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
-      add(...keyCap(s, 300, 348, 'Shift', { w: 54 }));
-      add(s.add.text(340, 348, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 400, 'B'));
-      add(s.add.text(340, 400, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 452, 'Esc', { w: 54 }));
-      add(s.add.text(340, 452, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 336, 'Shift', { w: 54 }));
+      add(s.add.text(340, 336, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 384, 'B'));
+      add(s.add.text(340, 384, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 432, 'M'));
+      add(s.add.text(340, 432, 'Open or close the full map: you, your shelter, water and cover', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 480, 'Esc', { w: 54 }));
+      add(s.add.text(340, 480, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
@@ -150,6 +152,41 @@ const HOWTO_PAGES = [
         '',
         'Be inside it at nightfall: +30 health.',
         'Sleep in the open and the cold costs 20.',
+      ].join('\n'), textStyle(15)));
+    },
+  },
+  {
+    title: 'The closing arena',
+    draw(s, add) {
+      const g = s.add.graphics();
+      const cx = 270, cy = 300, wedge = (i, from, to, color, alpha) => {
+        const mid = i * WEDGE_ANGLE, half = WEDGE_ANGLE / 2;
+        g.fillStyle(color, alpha).beginPath().arc(cx, cy, to, mid - half, mid + half).arc(cx, cy, from, mid + half, mid - half, true).closePath().fillPath();
+      };
+      g.fillStyle(0x4b6b33, 1).fillCircle(cx, cy, 130);
+      wedge(4, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(2, 78, 130, HAZARDS.poison.edge, 0.8);
+      wedge(1, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(1, 40, 78, HAZARDS.poison.edge, 0.8);
+      g.lineStyle(2, 0xf2e6c9, 0.5).strokeCircle(cx, cy, 130).strokeCircle(cx, cy, 78).strokeCircle(cx, cy, 40);
+      for (let i = 0; i < WEDGES.length; i++) {
+        const a = (i + 0.5) * WEDGE_ANGLE;
+        g.lineBetween(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, cx + Math.cos(a) * 130, cy + Math.sin(a) * 130);
+      }
+      add(g);
+      add(s.add.text(cx, 450, 'Far zones close first, then the near ones.\nThe centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
+      add(s.add.text(470, 170, 'Fire and poison close the arena, day by day.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 210, [
+        'The next zone is named on screen and on the map.',
+        'It smokes for a while, then the danger sweeps',
+        'in from the edge. It never opens again.',
+        '',
+        'Fire kills in seconds. Never run through it.',
+        'Poison builds up: a short dash is survivable,',
+        'and rivals won\'t follow you in.',
+        '',
+        'A shelter in a closed zone is lost. Ponds too,',
+        'until only one is left. Plan where you sleep.',
       ].join('\n'), textStyle(15)));
     },
   },
