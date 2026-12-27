@@ -2,12 +2,17 @@
 // Everything here takes places in the arena's pixels, and turns them into the stage's units (see UNIT in js/models.js).
 
 // The dark and the mist hide the same things here as they do in 2D. This is worked out for each dot on screen from where it stands.
-const MAX_LAMPS = 12, MAX_CUTS = 10;
+const MAX_LAMPS = 12, MAX_CUTS = 10, MAX_FIRES = 3;
+// How well lamps light each spot, worked out once a frame on a coarse grid round the camera. Asking every lamp again for each dot on screen halved the speed at night.
+const LAMP_MAP = { dots: 128, span: 64 }; // the grid, and how many units across it covers
+const FIRELIGHT = { color: '#ff9340', reach: 9, decay: 1.6 };
 const VEIL = {
   uniforms: () => ({
     time: { value: 0 },
-    lamps: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3()) }, // x, z and how far each reaches
-    lampCount: { value: 0 },
+    lampMap: { value: null },
+    lampFrom: { value: new THREE.Vector2() }, // the grid's near corner
+    fires: { value: Array.from({ length: MAX_FIRES }, () => new THREE.Vector4()) }, // where the camera sees each, and how strong
+    fireCount: { value: 0 },
     dark: { value: 0 },
     mist: { value: 0 },
     you: { value: new THREE.Vector2() },
@@ -30,15 +35,8 @@ const VEIL = {
       return at;
     }`,
   fragment: `
-    uniform float time, dark, mist; uniform vec2 you, size; uniform vec3 lamps[${MAX_LAMPS}]; uniform int lampCount; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
-    float lampAt(vec2 at) {
-      float lit = 0.0;
-      for (int i = 0; i < lampCount; i++) {
-        float d = distance(at, lamps[i].xy) / lamps[i].z;
-        lit = max(lit, d < 0.45 ? mix(1.0, 0.85, d / 0.45) : 0.85 * (1.0 - min(1.0, (d - 0.45) / 0.55)));
-      }
-      return lit;
-    }
+    uniform float time, dark, mist; uniform vec2 you, size; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+    float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
     vec3 veiled(vec3 color) {
       float d = distance(vPlace.xz, you) / MIST;
       color = mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
@@ -50,7 +48,52 @@ const VEIL = {
         if (gl_FragCoord.z < cuts[i].w && d < 0.75 + grain * 0.25) discard;
       }
     }`,
+  // Light from the nearest fires, added to the sun's. three.js's own lamps cost as much with no fire lit as with three.
+  firelight: () => `
+    uniform vec4 fires[${MAX_FIRES}]; uniform int fireCount;
+    vec3 firelight(vec3 at, vec3 normal) {
+      float lit = 0.0;
+      for (int i = 0; i < fireCount; i++) {
+        vec3 to = fires[i].xyz - at; float d = length(to), edge = clamp(1.0 - pow(d / ${FIRELIGHT.reach.toFixed(1)}, 4.0), 0.0, 1.0);
+        lit += fires[i].w * max(0.0, dot(normal, to / d)) * edge * edge / max(pow(d, ${FIRELIGHT.decay.toFixed(1)}), 0.01);
+      }
+      return lit * vec3(${new THREE.Color(FIRELIGHT.color).toArray().map((v) => v.toFixed(4)).join()});
+    }`,
 };
+
+// How finely to draw, from 1 (every dot of the screen) down to half as many each way, so that play stays smooth on any graphics card.
+// It drops a step as soon as frames come slowly, and tries the next one up again after a while, waiting longer each time that fails.
+class Fineness {
+  static STEPS = [1, 0.875, 0.75, 0.625, 0.5];
+  static SLOW = 19.5; // ms a frame, on average: below about 51 a second
+  static SMOOTH = 17.6;
+  // `rest` and `wait` are in ms: how long to leave it alone, and how long to run smoothly before trying finer
+  constructor() { Object.assign(this, { step: 0, frames: 0, spent: 0, rest: 0, smooth: 0, wait: 8000, first: null }); }
+  get share() { return Fineness.STEPS[this.step]; }
+  // Call with the time since the last frame. A long gap is a pause or another tab, not the graphics card.
+  frame(ms) {
+    if (ms > 250) return;
+    this.frames += 1; this.spent += ms;
+    if (this.spent < 700) return;
+    const pace = this.spent / this.frames, over = this.spent;
+    this.frames = this.spent = 0;
+    if (this.rest > 0) this.rest -= over;
+    else if (pace > Fineness.SLOW) this.coarser(pace);
+    else {
+      this.first = null;
+      this.smooth = pace < Fineness.SMOOTH ? this.smooth + over : 0;
+      if (this.step && this.smooth > this.wait) { this.step -= 1; this.smooth = 0; this.tried = true; }
+    }
+  }
+  coarser(pace) {
+    this.first = this.first || { step: this.step, pace };
+    if (this.tried && this.smooth < 5000) this.wait = Math.min(this.wait * 2, 120000); // finer was too much
+    this.tried = false;
+    this.smooth = 0;
+    if (this.step < Fineness.STEPS.length - 1) this.step += 1;
+    else if (pace > this.first.pace * 0.9) Object.assign(this, { step: this.first.step, first: null, rest: 60000 }); // no help, so it isn't the card: a slow processor, or a browser saving power
+  }
+}
 
 class Stage {
   // One for the whole visit: browsers allow only a few 3D canvases, and are slow to make them.
@@ -63,6 +106,13 @@ class Stage {
     this.canvas = this.renderer.domElement;
     Object.assign(this.canvas.style, { position: 'absolute', pointerEvents: 'none', display: 'none' });
     this.uniforms = VEIL.uniforms();
+    this.lamps = []; // { x, z, r }, in units
+    this.lampMap = new THREE.DataTexture(new Uint8Array(LAMP_MAP.dots ** 2), LAMP_MAP.dots, LAMP_MAP.dots, THREE.RedFormat);
+    Object.assign(this.lampMap, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1 });
+    this.uniforms.lampMap.value = this.lampMap;
+    this.fireSpot = new THREE.Vector3();
+    this.fineness = new Fineness();
+    this.fires = []; // { at, power }: at most MAX_FIRES
     this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT, 4, 80);
     this.materials = {
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
@@ -81,8 +131,7 @@ class Stage {
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow, { bias: -0.0006, normalBias: 0.03 });
     Object.assign(this.sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 });
-    this.fireLights = [0, 1, 2].map(() => new THREE.PointLight('#ff9340', 0, 9, 1.6));
-    this.scene.add(this.sky, this.sun, this.sun.target, ...this.fireLights);
+    this.scene.add(this.sky, this.sun, this.sun.target);
     game.canvas.parentNode.prepend(this.canvas);
     this.canvas.style.display = '';
     this.onRender = (renderer) => { if (renderer) this.render(); }; // none when a test steps the game without drawing
@@ -97,7 +146,10 @@ class Stage {
 
   // Draws only if something changed, so a paused game leaves the graphics card alone.
   render() {
-    const { offsetWidth: w, offsetHeight: h, offsetLeft: left, offsetTop: top } = this.game.canvas, ratio = Math.min(devicePixelRatio, 2);
+    const { offsetWidth: w, offsetHeight: h, offsetLeft: left, offsetTop: top } = this.game.canvas, now = performance.now();
+    this.fineness.frame(now - (this.drawnAt || now));
+    this.drawnAt = now;
+    const ratio = Math.min(devicePixelRatio, 2) * this.fineness.share;
     const place = [w, h, left, top, ratio].join();
     if (place !== this.place) {
       this.place = place;
@@ -109,7 +161,34 @@ class Stage {
     }
     if (!this.changed) return;
     this.changed = false;
+    this.lightFires();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Lamps in the dark, at most MAX_LAMPS of { x, z, r }: full light close by, fading to none at r. `middle` is where the camera looks.
+  setLamps(lamps, middle) {
+    this.lamps = lamps;
+    if (!lamps.length) return;
+    const { dots, span } = LAMP_MAP, step = span / dots, { data } = this.lampMap.image, from = this.uniforms.lampFrom.value;
+    from.set(Math.round((middle.x - span / 2) / step) * step, Math.round((middle.z - span / 2) / step) * step); // whole steps, or the edges would shimmer
+    data.fill(0);
+    lamps.forEach((lamp) => {
+      const column = (v) => clamp(Math.floor((v - from.x) / step), 0, dots - 1), row = (v) => clamp(Math.floor((v - from.y) / step), 0, dots - 1);
+      for (let j = row(lamp.z - lamp.r); j <= row(lamp.z + lamp.r); j++) {
+        for (let i = column(lamp.x - lamp.r); i <= column(lamp.x + lamp.r); i++) {
+          const lit = Stage.lampLight(Math.hypot(from.x + (i + 0.5) * step - lamp.x, from.y + (j + 0.5) * step - lamp.z) / lamp.r) * 255;
+          if (lit > data[j * dots + i]) data[j * dots + i] = lit;
+        }
+      }
+    });
+    this.lampMap.needsUpdate = true;
+  }
+  // How brightly a lamp lights a spot d of the way to the edge of its reach.
+  static lampLight(d) { return d < 0.45 ? 1 - d / 3 : Math.max(0, 0.85 * (1 - (d - 0.45) / 0.55)); }
+  lightFires() {
+    const { fires, fireCount } = this.uniforms;
+    fireCount.value = this.fires.length;
+    this.fires.forEach(({ at, power }, i) => { const { x, y, z } = this.fireSpot.copy(at).applyMatrix4(this.camera.matrixWorldInverse); fires.value[i].set(x, y, z, power); });
   }
 
   // A lit surface that the dark and the mist cover. SWAY moves in the wind, BLADES also parts around you, CUT opens where it would hide someone.
@@ -126,6 +205,8 @@ class Stage {
         place = modelMatrix * place; place.xyz = swayed(place.xyz, max(0.0, place.y)); vPlace = place.xyz;
         vec4 mvPosition = viewMatrix * place; gl_Position = projectionMatrix * mvPosition;`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}`)
+        .replace('void main() {', `${VEIL.firelight()}\nvoid main() {`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fireCount > 0) reflectedLight.directDiffuse += firelight(geometryPosition, geometryNormal) * BRDF_Lambert(diffuseColor.rgb);')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef CUT\ncutAway();\n#endif')
         .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = veiled(gl_FragColor.rgb);');
       if (defines.RIPPLES) shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
@@ -153,12 +234,8 @@ class Stage {
 
   // How well a spot can be made out through the dark and the mist, from 0 to 1: for words, which Phaser draws.
   clearness({ x, y }) {
-    const { lamps, lampCount, dark, mist, you } = this.uniforms, at = [x / UNIT, y / UNIT], near = (d) => Math.min(1, (d - 0.45) / 0.55);
-    let lit = 0;
-    for (let i = 0; i < lampCount.value; i++) {
-      const lamp = lamps.value[i], d = Math.hypot(at[0] - lamp.x, at[1] - lamp.y) / lamp.z;
-      lit = Math.max(lit, d < 0.45 ? 1 - d / 3 : 0.85 * (1 - near(d)));
-    }
+    const { dark, mist, you } = this.uniforms, at = [x / UNIT, y / UNIT], near = (d) => Math.min(1, (d - 0.45) / 0.55);
+    const lit = Math.max(0, ...this.lamps.map((lamp) => Stage.lampLight(Math.hypot(at[0] - lamp.x, at[1] - lamp.z) / lamp.r)));
     const far = Math.hypot(at[0] - you.value.x, at[1] - you.value.y) / ((CFG.MIST_SEE * 1.3) / UNIT);
     return (1 - dark.value * (1 - lit)) * (1 - 0.9 * mist.value * (far < 0.45 ? far * 0.27 : 0.12 + 0.88 * near(far)));
   }
