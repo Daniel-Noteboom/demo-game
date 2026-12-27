@@ -21,6 +21,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | B | Build a shelter (6 wood) |
 | Hold E by water | Drink |
 | Hold Shift | Sneak |
+| M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 ## Survival
@@ -28,6 +29,10 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleep in it at nightfall for +30 health; sleeping in the open costs 20.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in packs of three and see farther at dusk.
 - **Dawn:** berry bushes refill, rabbits return, and a few supplies are dropped around the arena.
+
+## Map
+
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. Rivals are never shown.
 
 ## Hiding
 
@@ -70,6 +75,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
+- `js/map.js`: the arena map (corner and full size); draw danger zones or other areas on `areas` in `refresh`, in world coordinates
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
