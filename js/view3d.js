@@ -91,7 +91,7 @@ class View3D extends View {
 
   // ----- light -----
   drawLight() {
-    const { arena, stage } = this, { uniforms, sky, sun, fireLights } = stage, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
+    const { arena, stage } = this, { uniforms, sky, sun } = stage, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
     const i = LIGHT.findIndex(([until]) => hour <= until), [until, to] = LIGHT[i], [since, from] = LIGHT[Math.max(0, i - 1)], k = i ? (hour - since) / (until - since) : 0;
     const mix = (key) => from[key] + (to[key] - from[key]) * k, tint = (color, key) => color.set(from[key]).lerp(new THREE.Color(to[key]), k);
     const rain = arena.weather('rain');
@@ -109,13 +109,11 @@ class View3D extends View {
     uniforms.mist.value = arena.weather('mist');
     uniforms.you.value.set(p.x / UNIT, p.y / UNIT);
     const lamps = night ? arena.lightSources().sort((a, b) => dist(a, p) - dist(b, p)).slice(0, MAX_LAMPS) : [];
-    uniforms.lampCount.value = lamps.length;
-    lamps.forEach((lamp, n) => uniforms.lamps.value[n].set(lamp.x / UNIT, lamp.y / UNIT, (lamp.r / UNIT) * flicker));
+    stage.setLamps(lamps.map((lamp) => ({ x: lamp.x / UNIT, z: lamp.y / UNIT, r: (lamp.r / UNIT) * flicker })), this.focus);
     const fires = arena.fires().filter((f) => this.isNear(f)).sort((a, b) => dist(a, p) - dist(b, p));
-    fireLights.forEach((light, n) => {
-      light.intensity = fires[n] ? (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)) : 0;
-      if (fires[n]) light.position.set(fires[n].x / UNIT, 1.5, fires[n].y / UNIT);
-    });
+    stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
+      at: new THREE.Vector3(f.x / UNIT, 1.5, f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
+    }));
     this.rain.visible = rain > 0;
     this.rain.material.uniforms.strength.value = rain;
     this.rain.position.set(this.focus.x, 0, this.focus.z);
