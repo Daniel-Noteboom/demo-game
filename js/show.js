@@ -102,6 +102,7 @@ const ShowMixin = {
       this.landGift(g);
     }
   },
+  landGifts() { this.gifts.slice().forEach((g) => this.landGift(g)); },
   landGift(g) {
     this.gifts = this.gifts.filter((o) => o !== g);
     g.sprite.destroy(); g.shadow.destroy();

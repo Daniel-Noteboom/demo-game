@@ -7,6 +7,7 @@ const AllyMixin = {
     this.talkHeld = 0; // seconds T has been held; -1 once that hold has done its job
     this.spotAt = 0;
   },
+  pactSnapshot() { return this.pact && { ally: this.pact.ally.index, loyalty: this.pact.loyalty, warned: this.pact.warned }; },
   isAlly(t) { return !!this.pact && this.pact.ally === t; },
 
   // ----- making a pact -----

@@ -41,7 +41,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
-    const W = CFG.WORLD;
+    const W = CFG.WORLD, saved = this.saved || {};
     this.physics.world.setBounds(0, 0, W, W);
 
     this.layoutPonds();
@@ -55,22 +55,22 @@ class GameScene extends Phaser.Scene {
     this.setupTracks();
     this.setupWeather();
     this.spawnContenders();
-    this.setupClosing(this.saved && this.saved.zones);
-    this.setupExploring(this.saved && this.saved.explored);
-    this.setupAnimals(this.saved && this.saved.animals);
+    this.setupClosing(saved.zones);
+    this.setupExploring(saved.explored);
+    this.setupAnimals(saved.animals);
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
-    this.setupJackers(this.saved && this.saved.nests);
-    this.setupMinds(this.saved && this.saved.minds);
-    this.setupMockingjays(this.saved && this.saved.jays);
+    this.setupJackers(saved.nests);
+    this.setupMinds(saved.minds);
+    this.setupMockingjays(saved.jays);
     this.setupNightlock();
-    this.setupCamps(this.saved && this.saved.camps);
-    this.setupCrafting(this.saved && this.saved.crafting);
+    this.setupCamps(saved.camps);
+    this.setupCrafting(saved.crafting);
     if (this.saved) this.restore(this.saved);
-    this.setupAllies(this.saved && this.saved.pact);
-    this.setupShow(this.saved && this.saved.show);
-    this.player.tired = !!(this.saved && this.saved.tired);
-    this.setupStory(this.saved && this.saved.story);
+    this.setupAllies(saved.pact);
+    this.setupShow(saved.show);
+    this.player.tired = !!saved.tired;
+    this.setupStory(saved.story);
     Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 

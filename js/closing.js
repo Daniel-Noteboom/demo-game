@@ -38,6 +38,8 @@ const ClosingMixin = {
     };
   },
 
+  closingSnapshot() { return this.zones.map((z) => z.at); },
+
   // ----- where and when -----
   // Seconds of daylight since the Games began. It stands still at night.
   clock() { return (this.day - 1) * CFG.DAY_SECONDS + Math.min(this.elapsed, CFG.DAY_SECONDS); },

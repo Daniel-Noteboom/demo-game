@@ -12,6 +12,8 @@ const ExploreMixin = {
     if (!saved) this.lookAround({ x: CENTER, y: CENTER }, CFG.START_RADIUS + 100); // the clearing, from the plates
   },
 
+  exploringSnapshot() { return [...this.explored]; },
+
   updateExploring() {
     const { player: p, exploredAt } = this;
     const closing = this.zones.some((z) => z.stage === 'sweeping');
