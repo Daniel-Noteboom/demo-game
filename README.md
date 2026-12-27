@@ -216,7 +216,7 @@ Danger comes first: fire, poison, an attacker, an open wound. Otherwise every op
 
 ## What you can tell
 
-The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names show only up close.
+The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names, districts and training scores show only up close.
 
 ## Playtests
 

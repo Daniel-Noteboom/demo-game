@@ -45,7 +45,7 @@ function radial(ctx, x, y, r0, r1, stops, ox = 0, oy = 0) {
 }
 
 // ---------- characters ----------
-// Seen from above, facing +x. pose.leg: -1..1 stride, pose.attack: 0..1, pose.weapon: a WEAPONS key
+// Seen from above, facing +x. pose.leg: -1..1 stride, pose.attack: 0..1, pose.weapon: a WEAPONS key, pose.climb: -1..1 which hand is higher up a trunk
 function drawTribute(ctx, cx, cy, look, pose) {
   const { leg, attack } = pose;
   const weapon = pose.weapon || 'fists';
@@ -74,6 +74,7 @@ function drawTribute(ctx, cx, cy, look, pose) {
   if (weapon === 'spear') { handR = [9 + reach * 16, 8]; handL = [-3 + reach * 16, 7.5]; }
   if (weapon === 'axe') handR = [5 + reach * 10, 13 - reach * 8];
   if (weapon === 'bow') { handL = [14, -2]; handR = [10.5 - reach * 11, -1.5]; }
+  if (pose.climb !== undefined) { handL = [10 + pose.climb * 4, -5]; handR = [10 - pose.climb * 4, 5]; }
   const arm = (s, h) => {
     ctx.strokeStyle = css(look.shirt, 1, -0.18);
     ctx.lineWidth = 6;
@@ -182,14 +183,14 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
   }
 }
 
-const WALK_FRAMES = 8, ATTACK_FRAMES = 4;
+const WALK_FRAMES = 8, ATTACK_FRAMES = 4, CLIMB_FRAMES = 4; // climbers have their hands empty
 const ATTACK_CURVE = [0.25, 0.75, 1, 0.45];
 const BOW_CURVE = [0.5, 1, 1, 0];
 
 function makeTributeSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
-    const cols = WALK_FRAMES + ATTACK_FRAMES;
+    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + climbs;
     const fw = FRAME.W, fh = FRAME.H;
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
       for (let i = 0; i < WALK_FRAMES; i++) {
@@ -200,6 +201,11 @@ function makeTributeSheets(scene, info) {
         const x = (WALK_FRAMES + i) * FRAME.W;
         drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
         tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
+      }
+      for (let i = 0; i < climbs; i++) {
+        const x = (WALK_FRAMES + ATTACK_FRAMES + i) * FRAME.W, reach = Math.sin((i / CLIMB_FRAMES) * Math.PI * 2);
+        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: -reach * 0.7, attack: 0, climb: reach });
+        tex.add(`c${i}`, 0, x, 0, fw, fh);
       }
     });
     const frames = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${prefix}${i}` }));

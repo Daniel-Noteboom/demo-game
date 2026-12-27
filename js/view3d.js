@@ -261,11 +261,11 @@ class View3D extends View {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
     const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
-    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t));
-    const show = [p, ...inTheOpen(people), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
+    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && this.perches.has(t) && this.shows(t));
+    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
-      const spot = new THREE.Vector3(o.x / UNIT, (o.up ? PERCH : 0) + 0.8, o.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
+      const at = this.perchOf(o), spot = new THREE.Vector3(at.x / UNIT, at.height * PERCH + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
       spot.project(camera);
       uniforms.cuts.value[i].set(((spot.x + 1) / 2) * size.x, ((spot.y + 1) / 2) * size.y, (reach * camera.projectionMatrix.elements[5] * size.y) / 2 / away, (spot.z + 1) / 2);
     });
@@ -353,11 +353,13 @@ class View3D extends View {
   }
   makePerson(t) {
     const parts = { figure: this.add(new Person(this.stage, t.info).root, t) };
-    if (!t.isPlayer) parts.label = this.arena.add.text(0, 0, t.info.name, { fontFamily: UI.sans, fontSize: '17px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setAlpha(0);
+    if (!t.isPlayer) parts.label = this.makeLabel(t, 16).setAlpha(0);
     return parts;
   }
   drawPerson({ figure: root, label }, t, dt) {
     const { arena, floor, signs } = this, now = arena.time.now, figure = root.userData.figure, unseen = arena.isUnseen(t), speed = t.body.velocity.length();
+    this.moveOnTree(t, dt);
+    const perch = this.perchOf(t);
     figure.shown += ((unseen ? 0 : 1) - figure.shown) * 0.15;
     root.visible = this.isNear(t) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
@@ -368,13 +370,13 @@ class View3D extends View {
       this.drawStamina(t);
     } else {
       if (t.windupUntil) this.drawWindup(t, t.move ? 0xffa02e : 0xff5a4f);
-      const at = this.toScreen(t, (t.up ? PERCH : 0) + 1.75);
+      const at = this.toScreen(perch, perch.height * PERCH + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
       recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     }
     if (!root.visible) return;
     figure.pose({
-      x: t.x, y: t.y, rotation: t.rotation, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
+      ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: (arena.blowOf(t).arc || 0) < 0.5,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
@@ -383,6 +385,7 @@ class View3D extends View {
     });
 
     if (unseen) return;
+    if (perch.climbing && Math.random() < dt * 9) this.motes.burst('leaf', perch, 1, 1.9, 0.6);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
       figure.dustAt = now + 280;
       if (arena.inPond(t.x, t.y, 1.05)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
@@ -427,25 +430,25 @@ class View3D extends View {
 
   // ----- fire and poison closing in -----
   drawHazards(dt) {
-    const { arena, stage } = this, taken = arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'), fronts = taken.map((z) => arena.zoneFront(z)).join();
-    if (fronts !== this.fronts) {
-      this.fronts = fronts;
-      (this.taken || []).forEach(({ mesh }) => this.remove(mesh));
-      this.taken = taken.map((z) => {
-        const hazard = HAZARDS[z.kind], outline = arena.zoneOutline(z, arena.zoneFront(z));
-        const geometry = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x / UNIT, y / UNIT)))).rotateX(Math.PI / 2);
-        const material = stage.veil(new THREE.MeshBasicMaterial({ color: hazard.ground, transparent: true, opacity: hazard.groundAlpha, side: THREE.DoubleSide, depthWrite: false }));
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.y = 0.02;
-        mesh.userData.own = [geometry, material];
-        stage.scene.add(mesh);
-        return { mesh, outline, edge: hazard.edge };
+    const { arena, stage } = this;
+    this.draw('hazards', arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'), ({ kind }) => {
+      const { ground, groundAlpha } = HAZARDS[kind];
+      const material = stage.veil(new THREE.MeshBasicMaterial({ color: ground, transparent: true, opacity: groundAlpha, side: THREE.DoubleSide, depthWrite: false }));
+      return { mesh: this.add(new THREE.Mesh(new THREE.BufferGeometry(), material), { x: 0, y: 0 }, 0.02) };
+    }, ({ mesh }, z) => {
+      const front = arena.zoneFront(z), { edge } = HAZARDS[z.kind];
+      if (front !== mesh.userData.front) {
+        // Only the shape changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
+        const outline = arena.zoneOutline(z, front);
+        mesh.geometry.dispose();
+        mesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x / UNIT, y / UNIT)))).rotateX(Math.PI / 2);
+        mesh.userData = { front, outline, own: [mesh.geometry, mesh.material] };
+      }
+      mesh.userData.outline.forEach((at, i, outline) => {
+        const next = outline[(i + 1) % outline.length];
+        if (this.isNear(at) || this.isNear(next)) this.floor.line(at, next, 6, edge, 0.55);
       });
-    }
-    this.taken.forEach(({ outline, edge }) => outline.forEach((at, i) => {
-      const next = outline[(i + 1) % outline.length];
-      if (this.isNear(at) || this.isNear(next)) this.floor.line(at, next, 6, edge, 0.55);
-    }));
+    });
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);

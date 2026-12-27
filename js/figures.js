@@ -42,20 +42,22 @@ class Person extends Figure {
     this.fold = { crouch: 0, stoop: 0, tip: 0 };
   }
 
-  hold(weapon) {
-    if (weapon === this.weapon) return;
-    this.weapon = weapon;
+  // In the hand, or slung on the back when they need both hands.
+  hold(weapon, slung) {
+    if (weapon === this.weapon && slung === this.slung) return;
+    Object.assign(this, { weapon, slung });
     if (this.held) this.held.removeFromParent();
-    this.held = weapon && this.part(this.arms[weapon === 'bow' ? 1 : 0].grip, gear(weapon));
+    this.held = weapon && this.part(slung ? this.hips : this.arms[weapon === 'bow' ? 1 : 0].grip, gear(weapon));
+    if (this.held && slung) { this.held.position.set(0, 0.3, -0.38); this.held.rotation.set(-1.2, 0, 0.5, 'ZXY'); }
   }
 
   pose(now) {
     const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down;
-    this.hold(now.weapon || null);
-    this.place(now, now.up ? PERCH : now.wading ? -0.22 : 0);
+    this.hold(now.weapon || null, now.climbing);
+    this.place(now, now.height ? now.height * PERCH : now.wading ? -0.22 : 0);
 
     this.stride += now.speed * dt * 3.2;
-    const amount = lying || now.up ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
+    const amount = lying || now.height ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
     fold.crouch = ease(fold.crouch, now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
     fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.sneaking ? 0.45 : 0) + amount * 0.13, k);
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
@@ -69,8 +71,17 @@ class Person extends Figure {
       joint.rotation.x = now.up ? -1.35 : side * swing * 0.75 - bent - fold.stoop * 0.5;
       bend.rotation.x = now.up ? 1.3 : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
     });
-    this.poseArms(now, swing, amount);
+    if (now.climbing) this.poseClimb(now.height); else this.poseArms(now, swing, amount);
     this.struck = Math.min(1, this.struck + dt / 0.3);
+  }
+
+  // Hand over hand: one side reaches up while the other pushes.
+  poseClimb(height) {
+    const reach = Math.sin(height * PERCH * 9);
+    this.hips.rotation.set(-0.12, 0, reach * 0.12);
+    this.head.rotation.set(-0.45, 0, 0);
+    this.arms.forEach(({ joint, bend }, i) => { const up = i ? reach : -reach; joint.rotation.set(-2.15 - up * 0.6, 0, i ? 0.12 : -0.12); bend.rotation.x = -0.6 + up * 0.5; });
+    this.legs.forEach(({ joint, bend }, i) => { const up = i ? -reach : reach; joint.rotation.x = -0.95 - up * 0.55; bend.rotation.x = 1.35 + up * 0.5; });
   }
 
   // The arms, and the turn of the body behind a blow. `blow` runs from -1, drawn right back, through 0, at rest, to 1, at full stretch.

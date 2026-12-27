@@ -34,7 +34,7 @@ const PlayerMixin = {
   },
 
   // ----- what you can make out of others -----
-  // You judge a rival by how they move, bleed and what they hold. Names show only up close, and someone hiding gives nothing away.
+  // You judge a rival by how they move, bleed and what they hold. Names, districts and scores show only up close, and someone hiding gives nothing away.
   isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
   knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
 

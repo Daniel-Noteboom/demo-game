@@ -139,6 +139,12 @@ const RULES = {
     const other = s.nests.find((n) => n.hanging), t = rival('Pia'); t.body.reset(other.x + 30, other.y); t.setPosition(other.x + 30, other.y); s.arrowStuck(Object.assign(s.arrowGroup.create(other.tree.x + 10, other.tree.y, 'arrow'), { owner: p })); run(0.5); equal(s.swarms[0].target, t, 'an arrow brings it down on them'); equal(t.mode, 'flee', 'they run'); t.hp = 3; run(6); ok(!t.alive || t.hp === 3, 'or die');
     if (!t.alive) ok(s.story.kills.includes('Pia'), 'which is your doing'); equal(s.takeSnapshot().nests.filter(Boolean).length, 1, 'gone nests stay gone'); s.scene.restart({ seed: 'another' }); run(0.1); ok(JSON.stringify(s.nests.map((n) => [n.x, n.y])) !== places, 'somewhere else next time');
   },
+  // ----- "more interesting tree climbs (showing user climbing up tree)" -----
+  'a climber is seen going up the trunk, and leaping down'() {
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), up = () => s.view.perchOf(p).height; away(); p.info.talent = 'climbing'; put(p, tree.x + 22, tree.y); run(0.05);
+    equal(up(), 0, 'on the ground'); keys.R._justDown = true; run(CFG.CLIMB_SECONDS / 2); const half = up(); ok(half > 0.4 && half < 0.6 && s.view.perchOf(p).climbing, `halfway up at half time, not ${half}`);
+    run(CFG.CLIMB_SECONDS / 2 + 0.1); ok(p.up === tree && up() === 1, 'in the branches'); s.climb(p, null); run(0.1); ok(up() > 0 && up() < 1, 'on the way down'); run(0.5); equal(up(), 0, 'back on the ground');
+  },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {
     const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); place(t, 35, 0);
@@ -276,7 +282,7 @@ const RULES = {
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
     ok(s.view.drawingOf('people', t).label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Careers');
-    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(s.view.drawingOf('people', t).label.alpha > 0.5, 'a name up close');
+    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } const { label } = s.view.drawingOf('people', t); ok(label.alpha > 0.5, 'a name up close'); equal(label.text, `${t.info.name}\nDistrict ${t.info.district} · Score ${t.info.score}`, 'and what everyone was told of them');
     away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.tributes.find((o) => s.approachable(o)); place(quiet, 250, 0); quiet.concealed = false; equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), 'unless firelight shows them');
   },
   'the map shows only your own snares'() {
