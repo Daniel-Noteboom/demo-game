@@ -133,14 +133,14 @@ const WoundMixin = {
     return this.blood.findLast((d) => (!who || d.who === who) && Math.hypot(d.x - x, d.y - y) < r);
   },
 
-  // A hunter who has reached the last place they saw you picks up your trail, and this returns true. Blood never starts a hunt.
+  // A hunter who has reached the last place they saw you picks up your trail. Blood never starts a hunt.
+  // Returns true if it gave them a new place to look (js/stamina.js runs the search).
   followTrail(t, foe) {
     const seen = t.lastSeen[foe.index];
     if (dist(t, seen) > 60) return false;
     const drop = this.freshBlood(seen.x, seen.y, CFG.TRAIL_RANGE, foe);
     if (!drop || drop.at <= (seen.at || 0)) return false;
     t.lastSeen[foe.index] = { x: drop.x, y: drop.y, at: drop.at };
-    t.notice[foe.index] = 1;
     return true;
   },
 

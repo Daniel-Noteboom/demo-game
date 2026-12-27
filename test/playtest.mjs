@@ -2,6 +2,7 @@
 //   node test/playtest.mjs --drill [--seeds 30]   chases only: how often each way of escaping works
 //   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,crafter,diplomat,brawler,tactician,ghost] [--json]
 // Needs Playwright with Chromium. Add a bot to BOTS to try a new play style.
+import os from 'node:os';
 import { openArena, close } from './arena-page.mjs';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
@@ -218,7 +219,7 @@ function play({ botName, days }) {
 }
 
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.
-function chase({ policy, foes, gap, stamina, seed }) {
+function chase({ policy, foes, gap, stamina, bleeding, seed }) {
   const s = window.__arena, game = window.game;
   game.loop.stop();
   let t = game.loop.now || performance.now();
@@ -240,6 +241,7 @@ function chase({ policy, foes, gap, stamina, seed }) {
   } while (!clear(start) || !clear(from) || dist(start, { x: CENTER, y: CENTER }) < 300);
   p.body.reset(start.x, start.y);
   Object.assign(p, { stamina, hp: 100 });
+  if (bleeding) s.wound(p, { kind: 'bleed' });
   hunters.forEach((h, i) => {
     h.body.reset(from.x + i * 30, from.y + i * 30);
     if (!beasts) { h.setRotation(heading); h.weapon = 'knife'; s.provoke(h, p); }
@@ -283,17 +285,22 @@ function chase({ policy, foes, gap, stamina, seed }) {
 const CHASES = [
   ['Career 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
   ['Career 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
+  ['Career 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, bleeding: true }],
   ['Career pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
   ['Loner 120px, full', { foes: ['Thorne'], gap: 120, stamina: 100 }],
   ['Wolves 170px, full', { foes: 'wolf', gap: 170, stamina: 100 }],
 ];
 
-let errors = 0;
+// One arena per CPU core at a time: more only costs memory.
+const waiting = [];
+let errors = 0, free = os.availableParallelism();
 async function inArena(seed, use) {
+  if (free > 0) free -= 1; else await new Promise((go) => waiting.push(go));
   const { page, errors: thrown } = await openArena(seed);
   const result = await use(page);
   await page.close();
   errors += thrown.length;
+  if (waiting.length) waiting.shift()(); else free += 1;
   return result;
 }
 

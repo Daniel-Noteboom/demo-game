@@ -68,6 +68,8 @@ const StaminaMixin = {
   },
   // the place to look now: move on once this one has been looked over
   searchSpot(t) {
+    // blood leads them on before anything else
+    if (this.followTrail(t, t.lost)) { t.lookedAt = 0; t.searchSpots = [{ ...t.lastSeen[t.lost.index] }, ...t.searchSpots.slice(1)]; }
     const [spot, next] = t.searchSpots;
     if (next && dist(t, spot) < 24) {
       t.lookedAt = t.lookedAt || this.time.now;

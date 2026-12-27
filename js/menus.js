@@ -168,7 +168,7 @@ const HOWTO_PAGES = [
         ['Get a lead', 'A full bar is 5 seconds of running. Rivals tire too, but most last longer than you.'],
         ['Stop before you\'re empty', 'Run out and you\'re winded: slow, and unable to run until you\'ve caught your breath.'],
         ['Then get into cover', 'Stop running first, because runners are seen even in cover. Tall grass hides you best.'],
-        ['Move off the spot', 'They search where you vanished, then the next cover along. Sneak away and keep still.'],
+        ['Move off the spot', 'They search where you vanished, follow any blood, then try the next cover. Sneak off, keep still.'],
       ];
       steps.forEach(([name, text], i) => {
         const y = 222 + i * 60;
