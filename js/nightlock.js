@@ -24,9 +24,6 @@ const NightlockMixin = {
     if (t.isPlayer) this.log('The berries are bitter, and your throat burns. Nightlock!');
   },
   updatePoison(t, dt) {
-    if (!this.isPoisoned(t)) return;
-    t.hp -= CFG.NIGHTLOCK_DPS * dt;
-    t.hurtBy = 'nightlock';
-    if (t.hp <= 0) this.kill(t, 'poisoned by nightlock');
+    if (this.isPoisoned(t)) this.harm(t, CFG.NIGHTLOCK_DPS * dt, 'nightlock', 'poisoned by nightlock');
   },
 };
