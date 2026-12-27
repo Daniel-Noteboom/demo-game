@@ -2,7 +2,7 @@
 
 A top-down survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io).
 
-Twenty-four contenders, two from each of twelve regions (you and your partner, a six-strong Vanguard, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
+Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
 Win and you're interviewed about it: who you killed, who you trusted, how close it came. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
 
@@ -25,7 +25,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | C | Open crafting, then a number to make something |
 | B | Build a shelter (6 wood) |
 | Z | Sleep, once night has fallen |
-| T | Hold near a contender to offer an alliance; near your ally, tap to share supplies or hold to part ways |
+| T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold F | Stand still and bind a bleeding wound |
 | Hold Space | Run, until you tire |
@@ -50,12 +50,12 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
 
-The Vanguard go for high scorers first and look farther for them. A high score is also a head start with sponsors.
+Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
 
 ## Survival
 
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
-- **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Vanguard hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
+- **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
 - **Dawn:** each bush regrows one handful, and rabbits return.
@@ -84,21 +84,21 @@ The best ground is mostly in the far zones, where each stretch of closing starts
 
 ## The show
 
-- **Wardens:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
+- **Gamemakers:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Sponsors:** fights, kills, robbing a sleeper, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
-- **The feast:** once, when eight are left, weapons and supplies are laid out at the Stockpile with 45 seconds' notice. Fighters and the desperate will come.
+- **The feast:** once, when eight are left, weapons and supplies are laid out at the Cornucopia with 45 seconds' notice. Fighters and the desperate will come.
 
 The code is in `js/show.js`; tuning is under `the show` in `js/config.js`.
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Wardens choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
 
 Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
 
 ## Map
 
-The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Stockpile. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals are never shown. While your shelter is out of view, an arrow at the edge of the screen points to it.
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals are never shown. While your shelter is out of view, an arrow at the edge of the screen points to it.
 
 ## Hiding
 
@@ -108,7 +108,7 @@ Ponds are for drinking from the bank: you can't attack in water, and standing in
 
 ## Allies
 
-You can have one ally at a time, from anyone outside the Vanguard who isn't already in a band. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
+You can have one ally at a time, from anyone outside the Career pack who isn't already in a band. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
 
 Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in the HUD) drains faster as the field shrinks, and rises when you share supplies or make kills together. A disloyal ally strikes when you're weak or slips off in the night with your weapon, so part ways first. Alliances end when only the two of you are left.
 
@@ -122,7 +122,7 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 | Axe | Slow, heavy, wide swing, big knockback |
 | Bow | Ranged; comes with 6 arrows, more in arrow bundles |
 
-Every real weapon starts at the Stockpile. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
+Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
 Rivals wind up before they strike, showing the area they will hit in red: step out of it, then hit back. A blade does double damage to anyone who hasn't noticed you.
 
@@ -154,17 +154,17 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **The opening:** for the first minute the Vanguard, the loners and the bold fight for what lies at the Stockpile, and about a third of the field dies. Nobody is off limits, you included. The cannons sound once it's over.
-- **Your partner:** from your region, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
-- **Vanguard:** rushes the Stockpile, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight contenders left, they turn on each other.
-- **Bands:** four of the other region pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
+- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. The cannons sound once it's over.
+- **Your partner:** from your district, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
+- **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Camps:** rivals carry up to four supplies. Late in the day they build a shelter, some light a fire whose smoke you can follow, and they sleep, taking turns if there's company. A sleeper hears footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon finds a rock and makes a stone knife.
 
 ## What you can tell
 
-The game doesn't tell you what a contender couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names show only up close.
+The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names show only up close.
 
 ## Playtests
 
@@ -187,18 +187,18 @@ The game doesn't tell you what a contender couldn't know. A cannon says someone 
 All art is drawn in code on HTML canvas at startup, so there are no image files. Characters have 8-frame walk cycles and 4-frame attack swings, rendered at 2x for sharpness.
 
 - `index.html`: page shell
-- `js/config.js`: tuning values and the contender roster
+- `js/config.js`: tuning values and the tribute roster
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
-- `js/arena.js`: the arena scene (world, contender AI and the Vanguard, combat, shelter, days and Retry Day snapshots)
+- `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
-- `js/packs.js`: the Vanguard and the smaller bands, and how they fall apart
+- `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
 - `js/camps.js`: what rivals carry, their camps, sleep, and robbing them
 - `js/story.js`, `js/interview.js`: what you did, remembered, and the interview at the end
 - `js/run.js`: the saved run and past victories, in the browser's storage
-- `js/show.js`: the Wardens, sponsors and their gifts, the feast
+- `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
 - `js/night.js`: sleeping, staying up in the dark, the cold, and what lights the night
 - `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
 - `js/training.js`: the training screen and the scores

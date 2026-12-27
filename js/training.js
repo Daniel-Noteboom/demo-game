@@ -56,7 +56,7 @@ class TrainingScene extends Phaser.Scene {
       this.painters.push(() => { pips.clear(); for (let n = 0; n < 5; n++) pips.fillStyle(n < me.stats[stat] ? 0xffd166 : 0x3a3f33, 1).fillRoundedRect(450 + n * 28, y - 9, 22, 18, 4); });
     });
     this.put(this.add.image(755, 192, `${me.key}_portrait`));
-    this.text(755, 250, 'Region 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
+    this.text(755, 250, 'District 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
 
     this.text(110, 296, 'One skill you bring with you', textStyle(16, false, UI.gold));
     Object.entries(TALENTS).forEach(([id, { label, icon, about }], i) => {
@@ -88,7 +88,7 @@ class TrainingScene extends Phaser.Scene {
     ALL_CONTENDERS.toSorted((a, b) => a.region - b.region).forEach((info, i) => {
       const x = 130 + (i % 8) * 100, y = 160 + Math.floor(i / 8) * 128, mine = info === PLAYER_INFO;
       const face = this.put(this.add.image(x - 14, y, `${info.key}_portrait`).setScale(0.52));
-      const name = this.text(x, y + 30, `${info.name}\nRegion ${info.region}`, { ...textStyle(12, true, mine ? UI.gold : UI.cream), lineSpacing: 1 }).setOrigin(0.5, 0);
+      const name = this.text(x, y + 30, `${info.name}\nDistrict ${info.region}`, { ...textStyle(12, true, mine ? UI.gold : UI.cream), lineSpacing: 1 }).setOrigin(0.5, 0);
       const score = this.text(x + 16, y, String(info.score), { fontFamily: UI.font, fontSize: '26px', color: info.score >= 8 ? '#ff8a6b' : mine ? UI.gold : UI.cream }).setOrigin(0, 0.5);
       this.tweens.add({ targets: [face, name, score], alpha: { from: 0, to: 1 }, duration: 260, delay: 60 * i });
     });

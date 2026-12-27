@@ -1,25 +1,27 @@
 # Glossary
 
-The words the game, its code and its docs use. All names are original: nothing from the books or films.
+The words the game, its code and its docs use. The world uses Hunger Games terms, because they are the ones people remember. The tributes themselves are original: no names or characters from the books or films.
+
+The code still has older names for some of these: `contender` (tribute), `region` (district), `stockpile` (Cornucopia), `vanguard` (Careers), and Wardens (Gamemakers) and the opening (the bloodbath) in comments.
 
 | Term | Meaning |
 | --- | --- |
-| **The Games** | One playthrough, from the gong to the last contender standing. |
-| **Contender** | Anyone competing, you included. A **rival** is any contender but you. |
-| **Region** | Where a contender is from. There are twelve, with two contenders each. |
-| **Partner** | The rival from your own region. Never strikes first until few are left. |
-| **Stockpile** | The container of weapons and supplies at the centre, where everyone starts. |
-| **The opening** | The first minute, when about a third of the field dies. |
-| **Vanguard** | The six trained volunteers who hunt together until eight are left. |
-| **Loner** | A hunter outside the Vanguard. |
-| **Band** | Two or three rivals who stay together, usually from one region. |
-| **Pack** | In code, any group that moves as one: the Vanguard or a band. To the player, what you carry. |
+| **The Games** | One playthrough, from the gong to the last tribute standing. |
+| **Tribute** | Anyone competing, you included. A **rival** is any tribute but you. |
+| **District** | Where a tribute is from. There are twelve, with two tributes each. |
+| **Partner** | The rival from your own district. Never strikes first until few are left. |
+| **Cornucopia** | The horn of weapons and supplies at the centre, where everyone starts. |
+| **The bloodbath** | The first minute, when about a third of the field dies. |
+| **Careers, the Career pack** | The six trained volunteers who hunt together until eight are left. |
+| **Loner** | A hunter outside the Career pack. |
+| **Band** | Two or three rivals who stay together, usually from one district. |
+| **Pack** | In code, any group that moves as one: the Careers or a band. To the player, what you carry. |
 | **Ally, pact** | The one rival who has agreed to stay with you, and that agreement. Its strength is **loyalty**. |
-| **Wardens** | The people running the Games. They close ground and release wolves when it gets quiet. |
+| **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
 | **Zone** | One of ten pieces of ground, far or near, that fire or poison can close for good. |
 | **Signs** | What you can notice in the ten seconds before a zone closes. Never a message. |
-| **Favor** | How much the crowd likes a contender. Bold play earns it, and it pays for gifts. |
-| **Lull** | In code, how long since a contender did anything worth watching. |
+| **Favor** | How much the crowd likes a tribute. Bold play earns it, and it pays for gifts. |
+| **Lull** | In code, how long since a tribute did anything worth watching. |
 | **Gift** | What a sponsor sends by parachute. |
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |

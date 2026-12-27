@@ -65,7 +65,7 @@ const PackMixin = {
   shakePack(pack, killer) {
     const now = this.time.now;
     Object.assign(pack, { target: null, killer: killer && !killer.isAnimal ? killer : null, shakenUntil: now + CFG.PACK_SHAKEN_MS, restUntil: now + CFG.PACK_SHAKEN_MS + CFG.CHASE_REST_MS });
-    if (killer && killer.isPlayer) this.log(pack.vanguard ? 'The Vanguard is shaken and falls back.' : 'Whoever was with them runs.');
+    if (killer && killer.isPlayer) this.log(pack.vanguard ? 'The Careers are shaken and fall back.' : 'Whoever was with them runs.');
   },
 
   // ----- the Vanguard's camp -----
@@ -74,7 +74,7 @@ const PackMixin = {
     if (!Object.values(this.packs).some((p) => p.vanguard && !p.broken)) return;
     const { x, y } = PACK_CAMP;
     this.campfire = { x, y, parts: this.makeFire(x, y) };
-    this.log('Smoke rises from the Stockpile.');
+    this.log('Smoke rises from the Cornucopia.');
   },
   douseCampfire() {
     if (!this.campfire) return;

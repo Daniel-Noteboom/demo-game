@@ -10,7 +10,7 @@ class InterviewScene extends Phaser.Scene {
     this.drawStage(cx);
     this.stage = [
       this.host = this.seat(cx - 235, 'host_portrait', HOST.name, 'Your host'),
-      this.you = this.seat(cx + 235, `${PLAYER_INFO.key}_portrait`, 'You', `Victor, Region ${PLAYER_INFO.region}`),
+      this.you = this.seat(cx + 235, `${PLAYER_INFO.key}_portrait`, 'You', `Victor, District ${PLAYER_INFO.region}`),
     ];
     this.box = panel(this, 110, 410, W - 220, 128, { alpha: 0.94 });
     this.speaker = this.add.text(138, 426, '', { ...textStyle(15, false, UI.gold), fontStyle: 'bold' });
