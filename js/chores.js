@@ -72,7 +72,7 @@ const ChoreMixin = {
     if (dist(t, at) > 5) t.setRotation(Phaser.Math.Angle.Between(t.x, t.y, at.x, at.y));
     if (this.time.now < (t.knockAt || 0)) return;
     t.knockAt = this.time.now + 700;
-    if (dist(t, this.player) < 350) { SFX.chop(); this.chipFx.explode(2, (t.x + at.x) / 2, (t.y + at.y) / 2); }
+    if (dist(t, this.player) < 350) { SFX.chop(); this.view.chipped(t, at, 2); }
   },
 
   // ----- gathering -----
@@ -82,7 +82,7 @@ const ChoreMixin = {
     return this.startJob(t, source, source, this.gatherTime(t, source), () => {
       if (source.left <= 0) return; // someone else had the last of it
       if (!t.bag.room(source.gives)) this.dropMaterial(t, cost);
-      if (t.bag.add(source.gives) === 0) this.setSourceLeft(source, source.left - 1);
+      if (t.bag.add(source.gives) === 0) source.left -= 1;
       this.stirNest(source.nest, t, CFG.NEST_CHOP_CHANCE);
     });
   },

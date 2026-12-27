@@ -7,7 +7,6 @@ const PlayerMixin = {
     this.drawGuard(p, p.guardG.clear());
     if (p.move) this.drawWindup(p, p.guardG, 0xffe9b0);
     this.drawStamina(p);
-    this.fadeCover(p);
 
     const near = this.surroundings(p);
     const talk = p.up || p.down ? null : this.updateTalk(dt);
@@ -16,10 +15,10 @@ const PlayerMixin = {
     if (!p.up && !p.down) this.useSurroundings(p, near, dt);
   },
 
+  faceAim(p) { const aim = this.view.aim(); p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y)); },
   movePlayer(p) {
-    const k = this.keys, pointer = this.input.activePointer;
-    pointer.updateWorldPoint(this.cameras.main);
-    p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, pointer.worldX, pointer.worldY));
+    const k = this.keys;
+    this.faceAim(p);
     this.playerRing.setPosition(p.x, p.y);
     if (p.knockUntil && this.time.now < p.knockUntil) return;
 
@@ -38,16 +37,6 @@ const PlayerMixin = {
     else p.setVelocity((vx / len) * speed, (vy / len) * speed);
   },
 
-  // Canopies, grass and your shelter fade when you're under them, so you can still see yourself.
-  fadeCover(p) {
-    const fade = (sprite, target) => { sprite.alpha += (target - sprite.alpha) * 0.15; };
-    for (const tr of this.trees) if (tr.canopy) fade(tr.sprite, dist(tr, p) < tr.r ? 0.45 : 1);
-    for (const g of this.grass) {
-      if (g.left) fade(g.sprite, dist(g, p) < g.r ? 0.55 : 1);
-      else g.sprite.alpha = 1;
-    }
-    if (this.shelter) fade(this.shelter.sprite, p.sheltered ? 0.5 : 1);
-  },
   // an arc around you while you're anything but fresh
   drawStamina(p) {
     const g = this.staminaArc.clear();
@@ -143,7 +132,7 @@ const PlayerMixin = {
     else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
     p.pack.remove('wood', CFG.WOOD_FOR_SHELTER);
     this.placeShelter(x, y);
-    this.puffFx.explode(10, x, y);
+    this.view.shelterBuilt({ x, y });
     SFX.pickup();
   },
 };

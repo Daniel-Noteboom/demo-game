@@ -115,21 +115,11 @@ const WoundMixin = {
 
   // ----- blood trails -----
   dropBlood(who) {
-    const { x, y } = who;
-    const sprite = this.add.image(x, y, 'blood').setDepth(2).setRotation(Math.random() * 6).setScale(0.7 + Math.random() * 0.5);
-    this.tweens.add({ targets: sprite, alpha: 0, duration: CFG.BLOOD_MS, ease: 'Cubic.in' });
-    const drop = { x, y, who, at: this.time.now, until: this.time.now + CFG.BLOOD_MS, sprite };
+    const drop = { x: who.x, y: who.y, who, at: this.time.now, until: this.time.now + CFG.BLOOD_MS };
     this.blood.push(drop);
     return drop;
   },
-  clearBlood(expired = () => true) {
-    while (this.blood.length && expired(this.blood[0])) {
-      const { sprite } = this.blood.shift();
-      this.tweens.killTweensOf(sprite);
-      sprite.destroy();
-    }
-  },
-  updateBlood() { this.clearBlood((d) => this.time.now > d.until || this.blood.length > CFG.BLOOD_MAX); },
+  updateBlood() { this.blood = this.blood.filter((d) => this.time.now <= d.until).slice(-CFG.BLOOD_MAX); },
   // the newest drop within r, from anyone or from one contender
   freshBlood(x, y, r, who = null) {
     return this.blood.findLast((d) => (!who || d.who === who) && Math.hypot(d.x - x, d.y - y) < r);

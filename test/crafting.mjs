@@ -74,7 +74,7 @@ const CHECKS = {
     s.disturbances = []; p.body.reset(s.cave.x, s.cave.y); s.lightFire({ x: s.cave.x, y: s.cave.y }); run(8); equal(s.disturbances.length, 0, 'disturbances from the cave');
   },
   'walls block sight and arrows'() {
-    const wall = s.walls[1], t = rival('Sable'), a = wall.sprite.rotation + Math.PI / 2;
+    const wall = s.walls[1], t = rival('Sable'), a = wall.turn + Math.PI / 2;
     const side = (who, d) => who.body.reset(wall.x + Math.cos(a) * d, wall.y + Math.sin(a) * d);
     away(); side(p, 60); side(t, -60); run(0.02); t.rotation = Math.atan2(p.y - t.y, p.x - t.x);
     equal(s.spotRange(t, p), 0, 'sight through a wall');
@@ -96,7 +96,7 @@ const CHECKS = {
   },
   'Retry Day restores the dawn exactly'() {
     away(); give({ wood: 4, herbs: 2, meat: 1 }); s.pickUp(p, s.addItem('water', p.x, p.y)); s.pickUp(p, s.addItem('bow', p.x, p.y)); p.cloak = true;
-    s.dropItem('bow'); s.placeSnare(p.x + 60, p.y, [3]); s.setSourceLeft(s.grass[0], 0); s.setSourceLeft(s.herbs[0], 0); s.setSourceLeft(s.trees.find((t) => t.gives === 'stone'), 1); s.openCache(); s.explain('wood', 'x');
+    s.dropItem('bow'); s.placeSnare(p.x + 60, p.y, [3]); s.grass[0].left = 0; s.herbs[0].left = 0; s.trees.find((t) => t.gives === 'stone').left = 1; s.openCache(); s.explain('wood', 'x');
     s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); s.nextDay();
     equal(p.pack.count('meat'), 0, 'raw meat at dawn');
     const before = JSON.stringify(s.snapshot); game.scene.start('game', { seed: s.seed, snapshot: s.snapshot }); run(0.1);

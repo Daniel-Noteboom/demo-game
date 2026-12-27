@@ -87,25 +87,21 @@ const ShowMixin = {
     const { x, y } = this.landingSpot(to);
     to.favor -= this.giftPrice();
     to.giftDay = this.day;
-    this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0, sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) });
+    this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0 });
     if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
     else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');
   },
   // It chimes all the way down, so whoever is near comes to look. First there gets it.
   updateGifts() {
     for (const g of this.gifts.slice()) {
-      const left = clamp((g.lands - this.elapsed) / CFG.GIFT_FALL, 0, 1), swing = Math.sin(left * 14) * left;
-      g.sprite.setPosition(g.x + swing * 16, g.y - left * 210).setRotation(swing * 0.25).setScale(1 + left * 0.5);
-      g.shadow.setScale(1.2 - left * 0.7);
       if (this.elapsed >= g.chimeAt && dist(g, this.player) < CFG.GIFT_CHIME) { g.chimeAt = this.elapsed + 0.9; SFX.chime(); }
-      if (left > 0) continue;
-      this.landGift(g);
+      if (this.giftHeight(g) <= 0) this.landGift(g);
     }
   },
+  giftHeight(g) { return clamp((g.lands - this.elapsed) / CFG.GIFT_FALL, 0, 1); }, // 1 when it's sent, 0 on the ground
   landGifts() { this.gifts.slice().forEach((g) => this.landGift(g)); },
   landGift(g) {
     this.gifts = this.gifts.filter((o) => o !== g);
-    g.sprite.destroy(); g.shadow.destroy();
     const item = this.addItem(g.kind, g.x, g.y);
     if (g.to.isPlayer) this.log(`The parachute lands beside you: ${labelOf(g.kind).toLowerCase()}.`); else g.to.gift = item;
     this.disturb(g, CFG.GIFT_HEARD, [g.to]);

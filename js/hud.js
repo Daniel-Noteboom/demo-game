@@ -179,10 +179,10 @@ class HudScene extends Phaser.Scene {
   drawDark(a, night) {
     this.dark.setVisible(night);
     if (!night) return;
-    const cam = a.cameras.main, view = cam.worldView, flicker = 1 + 0.03 * Math.sin(this.time.now / 90);
+    const flicker = 1 + 0.03 * Math.sin(this.time.now / 90);
     this.dark.clear().fill(0x04071a, 0.93 * Math.min(1, (a.elapsed - CFG.DAY_SECONDS) / 2 + 0.5));
     a.lightSources().forEach(({ x, y, r }) => {
-      const at = { x: (x - view.x) * cam.zoom, y: (y - view.y) * cam.zoom }, reach = r * cam.zoom * flicker;
+      const at = a.view.toScreen({ x, y }), reach = r * a.view.scale * flicker;
       if (at.x < -reach || at.y < -reach || at.x > CFG.WIDTH + reach || at.y > CFG.HEIGHT + reach) return;
       this.dark.erase(this.lamp.setScale((reach * 2) / this.lamp.width), at.x, at.y);
     });
@@ -190,22 +190,22 @@ class HudScene extends Phaser.Scene {
 
   // Mist closes in around you. Rain falls in front of everything.
   drawWeather(a) {
-    const mist = a.weather('mist'), rain = a.weather('rain'), cam = a.cameras.main, view = cam.worldView, { player: p } = a;
-    this.mist.setVisible(mist > 0).setAlpha(0.9 * mist).setScale(4 * cam.zoom).setPosition((p.x - view.x) * cam.zoom, (p.y - view.y) * cam.zoom);
+    const mist = a.weather('mist'), rain = a.weather('rain'), you = a.view.toScreen(a.player);
+    this.mist.setVisible(mist > 0).setAlpha(0.9 * mist).setScale(4 * a.view.scale).setPosition(you.x, you.y);
     this.rainShade.setFillStyle(0x1c2a3a, 0.2 * rain);
     this.rain.setVisible(rain > 0).setAlpha(rain * 0.8);
     this.rain.tilePositionY = -this.time.now * 0.7;
-    this.rain.tilePositionX = this.time.now * 0.17 + view.x * cam.zoom;
+    this.rain.tilePositionX = this.time.now * 0.17 - a.view.toScreen({ x: 0, y: 0 }).x;
   }
 
   // Which way home is, while it's out of view.
   drawShelterSign(a) {
-    const { shelter } = a, view = a.cameras.main.worldView;
-    const show = !!shelter && !a.over && !this.map.open && !view.contains(shelter.x, shelter.y);
+    const { shelter } = a;
+    const show = !!shelter && !a.over && !this.map.open && !a.view.shows(shelter);
     this.shelterArrow.setVisible(show);
     this.shelterLabel.setVisible(show);
     if (!show) return;
-    const angle = Phaser.Math.Angle.Between(view.centerX, view.centerY, shelter.x, shelter.y);
+    const at = a.view.toScreen(shelter), angle = Phaser.Math.Angle.Between(CFG.WIDTH / 2, CFG.HEIGHT / 2, at.x, at.y);
     const x = CFG.WIDTH / 2 + Math.cos(angle) * 300, y = CFG.HEIGHT / 2 + Math.sin(angle) * 150;
     this.shelterArrow.setPosition(x, y).setRotation(angle);
     this.shelterLabel.setPosition(x - Math.cos(angle) * 40, y - Math.sin(angle) * 20);

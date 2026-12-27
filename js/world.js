@@ -10,27 +10,11 @@ const WorldMixin = {
     }
   },
 
-  buildWater() {
-    // Slowly drifting ripples, clipped to each pond
-    this.ponds.forEach((p) => {
-      const shape = this.make.graphics({ add: false });
-      shape.fillStyle(0xffffff).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6);
-      const mask = shape.createGeometryMask();
-      const a = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.32).setMask(mask);
-      const b = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.2).setMask(mask).setTileScale(1.4);
-      this.waveSprites.push(a, b);
-      const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
-      this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    });
-  },
-
   buildArena() {
     const rnd = this.rnd;
     this.obstacles = this.physics.add.staticGroup();
 
-    this.add.image(CENTER + 14, CENTER + 22, 'stockShadow').setDepth(2);
-    const stock = this.obstacles.create(CENTER, CENTER, 'stockpile').setDepth(6);
-    stock.body.setCircle(48, 50, 22);
+    this.addObstacle(CENTER, CENTER, 48);
 
     const free = (x, y, minCenter, gap) => {
       if (Math.hypot(x - CENTER, y - CENTER) < minCenter) return false;
@@ -39,7 +23,6 @@ const WorldMixin = {
       return !this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < gap);
     };
 
-    this.buildLandmarks();
     this.buildWalls(free);
     this.grow('rocks', (at) => (free(at.x, at.y, 420, 72) ? this.plantRock(at) : false));
     this.grow('trees', (at, biome) => (free(at.x, at.y, 420, 66) ? this.plantTree(at, biome) : false));
@@ -69,44 +52,40 @@ const WorldMixin = {
     ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
   },
 
+  // Something solid that people and arrows run into.
+  addObstacle(x, y, r) {
+    const zone = this.add.zone(x, y, r * 2, r * 2);
+    this.physics.add.existing(zone, true);
+    zone.body.setCircle(r);
+    this.obstacles.add(zone);
+  },
+
+  // Each plant and rock keeps how it looks (art, turn, scale), so it's the same every time this seed is played.
   plantRock({ x, y }) {
     const rnd = this.rnd;
-    this.add.image(x + 5, y + 7, 'shadow').setDepth(2).setScale(1.3);
-    const s = this.obstacles.create(x, y, `rock${rnd.between(0, 2)}`).setDepth(5).setRotation(rnd.realInRange(-0.5, 0.5));
-    s.body.setCircle(17, 11, 11);
-    this.trees.push({ x, y, canopy: false, sprite: s, gives: 'stone', left: CFG.SOURCE_YIELD.stone });
+    this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), gives: 'stone', left: CFG.SOURCE_YIELD.stone });
+    this.addObstacle(x, y, 17);
   },
 
   plantTree({ x, y }, biome) {
     const rnd = this.rnd;
     const pines = { forest: 0.5, hills: 0.9, marsh: 0, meadow: 0 }[biome] ?? 0.3;
-    const key = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
-    const scale = rnd.realInRange(0.85, 1.2);
-    this.add.image(x + 14, y + 16, 'treeShadow').setDepth(2).setScale(scale);
-    const s = this.add.image(x, y, key).setDepth(20).setScale(scale).setRotation(rnd.realInRange(0, Math.PI * 2));
-    // only the trunk blocks movement; the canopy is overhead
-    const trunk = this.add.zone(x, y, 20, 20);
-    this.physics.add.existing(trunk, true);
-    trunk.body.setCircle(10);
-    this.obstacles.add(trunk);
-    this.tweens.add({ targets: s, angle: s.angle + rnd.realInRange(1.5, 3), scaleX: scale * 1.025, scaleY: scale * 1.025, duration: rnd.between(1800, 3400), yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: rnd.between(0, 2000) });
-    this.trees.push({ x, y, canopy: true, sprite: s, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood });
+    const art = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
+    const scale = rnd.realInRange(0.85, 1.2), turn = rnd.realInRange(0, Math.PI * 2);
+    const sway = { by: rnd.realInRange(1.5, 3), ms: rnd.between(1800, 3400), delay: rnd.between(0, 2000) };
+    this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood });
+    this.addObstacle(x, y, 10); // only the trunk blocks movement; the canopy is overhead
   },
 
-  plantBush({ x, y }) {
-    this.add.image(x + 3, y + 5, 'shadow').setDepth(2).setScale(0.9);
-    const s = this.add.image(x, y, 'bush').setDepth(4).setRotation(this.rnd.realInRange(0, 6));
-    this.bushes.push({ x, y, sprite: s, berries: CFG.BERRIES_PER_BUSH, regen: 0 });
-  },
+  plantBush({ x, y }) { this.bushes.push({ x, y, turn: this.rnd.realInRange(0, 6), berries: CFG.BERRIES_PER_BUSH, regen: 0 }); },
 
   // Patches of tall grass: cover to hide in, for you and for them.
   buildGrass(free) {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-grass`]);
     this.grow('grass', ({ x, y }) => {
       if (!free(x, y, 400, 46) || this.grass.some((g) => Math.hypot(g.x - x, g.y - y) < 120)) return false;
-      const scale = rnd.realInRange(0.9, 1.25), texture = `grass${rnd.between(0, 2)}`;
-      const sprite = this.add.image(x, y, texture).setDepth(12).setScale(scale).setFlipX(rnd.frac() < 0.5);
-      this.grass.push({ x, y, sprite, texture, r: 48 * scale, gives: 'fibre', left: CFG.SOURCE_YIELD.fibre });
+      const scale = rnd.realInRange(0.9, 1.25), art = `grass${rnd.between(0, 2)}`, flip = rnd.frac() < 0.5;
+      this.grass.push({ x, y, art, scale, flip, r: 48 * scale, gives: 'fibre', left: CFG.SOURCE_YIELD.fibre });
     }, rnd);
   },
 
@@ -134,32 +113,14 @@ const WorldMixin = {
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; },
 
   addItem(kind, atX, atY) {
-    const { x, y } = this.ashore(atX, atY);
-    const sprite = this.add.image(x, y, kind).setDepth(3).setRotation(this.rnd.realInRange(-0.8, 0.8));
-    this.tweens.add({ targets: sprite, scale: 1.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: this.rnd.between(0, 900) });
-    const item = { kind, x, y, sprite };
+    const item = { kind, ...this.ashore(atX, atY), turn: this.rnd.realInRange(-0.8, 0.8), bob: this.rnd.between(0, 900) };
     this.items.push(item);
     return item;
   },
-  removeItem(item) {
-    this.tweens.killTweensOf(item.sprite);
-    item.sprite.destroy();
-    this.items = this.items.filter((i) => i !== item);
-  },
+  removeItem(item) { this.items = this.items.filter((i) => i !== item); },
 
-  removeShelter() {
-    this.shelter.sprite.destroy();
-    this.shelter.shadow.destroy();
-    this.shelter = null;
-  },
-
-  placeShelter(x, y) {
-    const shadow = this.add.image(x + 6, y + 8, 'treeShadow').setDepth(2).setScale(0.9);
-    const sprite = this.add.image(x, y, 'shelter').setDepth(21);
-    sprite.setScale(0.2);
-    this.tweens.add({ targets: sprite, scale: 1, duration: 450, ease: 'Back.out' });
-    this.shelter = { x, y, sprite, shadow };
-  },
+  removeShelter() { this.shelter = null; },
+  placeShelter(x, y) { this.shelter = { x, y }; },
 
   nearestPondPoint(from) {
     const banks = this.ponds.flatMap((p) => {
@@ -181,8 +142,8 @@ const WorldMixin = {
   restoreWorld({ items, bushes, shelter }) {
     this.items.slice().forEach((i) => this.removeItem(i));
     items.forEach((i) => { const item = this.addItem(i.kind, i.x, i.y); if (i.count !== null) item.count = i.count; });
-    this.bushes.forEach((b, i) => { b.berries = bushes[i]; this.showBush(b); });
+    this.bushes.forEach((b, i) => { b.berries = bushes[i]; });
     if (shelter) this.placeShelter(shelter.x, shelter.y);
   },
-  regrowBushes() { this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); this.showBush(b); }); },
+  regrowBushes() { this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); }); },
 };

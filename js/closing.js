@@ -27,15 +27,6 @@ const ClosingMixin = {
       const zone = this.zoneAt(o);
       if (zone) zone.scenery.push(o);
     }
-
-    this.groundG = this.add.graphics().setDepth(2.5); // scorched earth, under everyone's feet
-    this.fogG = this.add.graphics().setDepth(23); // poison hangs over the treetops
-    const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
-    this.hazardFx = {
-      fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
-      poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.4, end: 0 }, tint: 0xc98bf0 }).setDepth(24),
-      smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.6, end: 0 }, tint: 0x8a837c }).setDepth(24),
-    };
   },
 
   closingSnapshot() { return this.zones.map((z) => z.at); },
@@ -98,21 +89,15 @@ const ClosingMixin = {
 
   // ----- each frame -----
   updateClosing() {
-    let moved = false;
     for (const z of this.zones) {
-      const age = this.zoneAge(z), hazard = HAZARDS[z.kind];
-      const stage = age < -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
-      if (stage !== z.stage) {
-        moved = true;
-        z.stage = stage;
-      }
-      if (stage === 'sweeping') moved = true;
-      if (stage === 'signs' || stage === 'sweeping') this.showSigns(z);
+      const age = this.zoneAge(z);
+      z.stage = age < -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
+      if (z.stage === 'signs' || z.stage === 'sweeping') this.showSigns(z);
       if (age >= 0 && z.scenery.length) {
         const front = this.zoneFront(z);
         z.scenery = z.scenery.filter((o) => {
           if (Math.hypot(o.x - CENTER, o.y - CENTER) < front) return true;
-          o.sprite.setTint(hazard.scenery);
+          o.ruinedBy = z.kind;
           return false;
         });
       }
@@ -121,19 +106,6 @@ const ClosingMixin = {
       const inView = dist(this.shelter, this.player) < CFG.EXPLORE_RANGE; // from afar, only the arrow home goes out
       if (inView) this.log(this.hazardAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
       this.removeShelter();
-    }
-    if (moved) this.drawZones();
-    this.driftHazards();
-  },
-
-  drawZones() {
-    this.groundG.clear(); this.fogG.clear();
-    for (const z of this.zones) {
-      const hazard = HAZARDS[z.kind];
-      if (z.stage !== 'sweeping' && z.stage !== 'closed') continue;
-      const outline = this.zoneOutline(z, this.zoneFront(z));
-      (z.kind === 'fire' ? this.groundG : this.fogG).fillStyle(hazard.ground, hazard.groundAlpha).fillPoints(outline, true, true);
-      this.groundG.lineStyle(6, hazard.edge, 0.55).strokePoints(outline, true, true);
     }
   },
 
@@ -145,30 +117,7 @@ const ClosingMixin = {
     z.signAt = now + 1700;
     const here = this.zoneAt(p) === z;
     SFX.rumble(here ? 0.5 : 0.25);
-    if (z.stage === 'signs') this.scatterBirds(near);
-  },
-  scatterBirds(near) {
-    const inward = Math.atan2(CENTER - near.y, CENTER - near.x);
-    for (let i = 0; i < 4; i++) {
-      const side = (Math.random() - 0.5) * 420, back = 380 + Math.random() * 120;
-      const from = { x: near.x - Math.cos(inward) * back - Math.sin(inward) * side, y: near.y - Math.sin(inward) * back + Math.cos(inward) * side };
-      const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(inward).setScale(0.8 + Math.random() * 0.4);
-      this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
-      this.tweens.add({ targets: bird, x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000, duration: 2600 + Math.random() * 700, delay: i * 90, onComplete: () => { this.tweens.killTweensOf(bird); bird.destroy(); } });
-    }
-  },
-
-  // Flames, fog and the first smoke, only where the camera is looking.
-  driftHazards() {
-    const view = this.cameras.main.worldView;
-    for (let i = 0; i < 5; i++) {
-      const spot = { x: view.x + Math.random() * view.width, y: view.y + Math.random() * view.height };
-      const z = this.doomedAt(spot);
-      if (!z) continue;
-      const burning = this.hazardAt(spot);
-      if (z.kind === 'fire' && burning) this.hazardFx.fire.emitParticleAt(spot.x, spot.y);
-      else if (i < 2) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
-    }
+    if (z.stage === 'signs') this.view.birdsScattered(near);
   },
 
   // Fire hurts at once. Poison builds up the longer you breathe it, so a short dash is survivable.
