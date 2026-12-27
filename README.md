@@ -22,6 +22,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold Space | Run, until you tire |
+| Hold F | Stand still and bind a bleeding wound |
 | Hold Shift | Sneak |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
@@ -75,6 +76,26 @@ You run faster than anyone, but only for five seconds, and it makes you thirsty.
 
 To lose a hunter without spending the whole bar, get a lead, stop running inside cover, and move off the spot. They search where you vanished, then the next cover along. A chaser isn't fooled by cover within 140 px, and runners are seen from 480 px even in cover.
 
+## Wounds
+
+What hits you decides the wound, and how it lands decides how bad it is. There are no dice.
+
+| Hit by | Solid hit | Caught running away |
+| --- | --- | --- |
+| Fists | Stagger | Stagger |
+| Knife, arrow | Bleeding | Leg |
+| Spear | Leg | Leg, for longer |
+| Axe | Bleeding and stagger | Leg and stagger |
+| Wolf | Bleeding | Bleeding |
+| Boar | Stagger | Bleeding and stagger |
+
+- **Graze:** the last few pixels of a swing, a spear thrust from too close, or an arrow from far off does 60% damage and leaves no wound.
+- **Bleeding:** drains health, stops healing, leaves a trail and can kill. Hold F to bind it, or rest in your shelter.
+- **Leg:** slower for a while. **Stagger:** slow and unable to strike for a moment; it breaks a wind-up.
+- Rivals follow the same rules. They retreat sooner when bleeding, stop to bind once it's quiet, and can follow your blood if they're already hunting you.
+
+Each weapon's wounds are its `solid`, `running` and `stagger` fields in `js/config.js`. Bandages and the like can call `healWounds` or `bindWound`.
+
 ## Rivals
 
 - **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. An arrow at the edge of the screen shows which way they are when they're near. Kill one and the rest fall back for a while.
@@ -102,6 +123,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
+- `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it

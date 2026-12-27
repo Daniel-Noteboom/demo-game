@@ -43,6 +43,7 @@ const SFX = {
   cannon() { tone({ from: 90, to: 28, dur: 1.4, vol: 0.9 }); noiseBurst(0.6, 380, 0.8); },
   swish() { tone({ type: 'triangle', from: 700, to: 200, dur: 0.12, vol: 0.07 }); },
   hit() { noiseBurst(0.12, 900, 0.35); tone({ from: 160, to: 70, dur: 0.12, vol: 0.25 }); },
+  graze() { noiseBurst(0.06, 2600, 0.14); },
   pickup() { tone({ type: 'square', from: 520, to: 880, dur: 0.09, vol: 0.05 }); },
   click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
   bow() { tone({ type: 'triangle', from: 260, to: 90, dur: 0.18, vol: 0.12 }); noiseBurst(0.08, 2400, 0.12); },

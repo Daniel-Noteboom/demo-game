@@ -214,6 +214,7 @@ const AllyMixin = {
       if (this.rank(t) > 0 && t.hp > 30) return this.setMode(t, 'fight', threat);
       if (dist(t, threat) < 200) return this.flee(t, threat);
     }
+    if (!threat && this.canBind(t)) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
       const food = t.hunger < 45 && this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)].filter((o) => !this.doomedAt(o)), t, 350);

@@ -732,6 +732,7 @@ function generateArt(scene) {
     ctx.fillStyle = radial(ctx, 12, 25, 0, 24, [[0, 'rgba(255,240,170,1)'], [0.35, 'rgba(255,160,50,0.9)'], [1, 'rgba(210,50,20,0)']]); ctx.fill();
   });
   canvasTex(scene, 'fog', 96, 96, (ctx) => { circle(ctx, 48, 48, 48); ctx.fillStyle = radial(ctx, 48, 48, 0, 48, [[0, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]); ctx.fill(); });
+  canvasTex(scene, 'blood', 12, 12, (ctx) => { ctx.fillStyle = 'rgba(140,16,16,0.85)'; circle(ctx, 5, 6, 3.6); ctx.fill(); circle(ctx, 9, 3, 1.5); ctx.fill(); });
   canvasTex(scene, 'spark', 10, 10, (ctx) => { circle(ctx, 5, 5, 5); ctx.fillStyle = radial(ctx, 5, 5, 0, 5, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,230,180,0)']]); ctx.fill(); });
   canvasTex(scene, 'splash', 12, 12, (ctx) => { circle(ctx, 6, 6, 6); ctx.fillStyle = radial(ctx, 6, 6, 0, 6, [[0, 'rgba(200,235,255,0.9)'], [1, 'rgba(200,235,255,0)']]); ctx.fill(); });
   canvasTex(scene, 'waves', 128, 128, (ctx) => {

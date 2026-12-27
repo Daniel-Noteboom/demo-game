@@ -45,7 +45,7 @@ function play({ botName, days }) {
     const w = s.stats(p), d = dist(p, t), lead = w.ranged ? d / w.speed : 0;
     pointer.worldX = t.x + t.body.velocity.x * lead; pointer.worldY = t.y + t.body.velocity.y * lead;
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
-    if (d < (w.ranged ? 430 : w.range + 8)) s.attack(p, t);
+    if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.attack(p, t); // close enough for a solid hit
   };
   // step out of any zone that is closing
   const evacuate = () => {
@@ -53,8 +53,15 @@ function play({ botName, days }) {
     const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
   };
+  // stand still and bind a wound once nobody is close
+  const bind = () => {
+    k.F.isDown = s.canBind(p) && !s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 200);
+    if (k.F.isDown) { k.E.isDown = false; move(null); }
+    return k.F.isDown;
+  };
   const needs = () => {
     k.E.isDown = false;
+    if (bind()) return true;
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
       p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.inPond(p.x, p.y, 1.35); if (k.E.isDown) move(null); return true;
     }
@@ -170,6 +177,12 @@ function play({ botName, days }) {
   s.betray = () => { pacts.push(`${Math.round(s.elapsed)}s ${s.pact.ally.info.name} betrays you`); betray.call(s); };
   s.endPact = (ms) => { pacts.push(`${Math.round(s.elapsed)}s pact with ${s.pact.ally.info.name} ends`); endPact.call(s, ms); };
   s.noteDeath = (t, src) => { if (s.isAlly(t)) pacts.push(`${Math.round(s.elapsed)}s ally ${t.info.name} dies`); noteDeath.call(s, t, src); };
+  // how hits landed, in fights with you / without you
+  const hits = [{}, {}], count = (key, who) => { const h = hits[who.some((x) => x === p) ? 0 : 1]; h[key] = (h[key] || 0) + 1; };
+  const { judgeHit, bindWound, wound } = s;
+  s.judgeHit = (t, src, blow) => { const h = judgeHit.call(s, t, src, blow); count(h.graze ? 'graze' : 'solid', [t, src]); return h; };
+  s.wound = (t, w, by, severity) => { const landed = wound.call(s, t, w, by, severity); if (landed) count(w.kind, [t, by]); return landed; };
+  s.bindWound = (t) => { const done = bindWound.call(s, t); if (done) count('bound', [t]); return done; };
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
   while (out.length < days) {
@@ -183,11 +196,11 @@ function play({ botName, days }) {
     game.scene.stop('dayEnd'); s.nextDay();
     for (let i = 0; i < 3; i++) { t += DT; game.headlessStep(t, DT); }
   }
-  return out;
+  return { days: out, hits };
 }
 
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.
-function chase({ policy, foes, gap, stamina, seed }) {
+function chase({ policy, foes, gap, stamina, bleeding, seed }) {
   const s = window.__arena, game = window.game;
   game.loop.stop();
   let t = game.loop.now || performance.now();
@@ -209,6 +222,7 @@ function chase({ policy, foes, gap, stamina, seed }) {
   } while (!clear(start) || !clear(from) || dist(start, { x: CENTER, y: CENTER }) < 300);
   p.body.reset(start.x, start.y);
   Object.assign(p, { stamina, hp: 100 });
+  if (bleeding) s.wound(p, { kind: 'bleed' });
   hunters.forEach((h, i) => {
     h.body.reset(from.x + i * 30, from.y + i * 30);
     if (!beasts) { h.setRotation(heading); h.weapon = 'knife'; s.provoke(h, p); }
@@ -252,6 +266,7 @@ function chase({ policy, foes, gap, stamina, seed }) {
 const CHASES = [
   ['Career 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
   ['Career 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
+  ['Career 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, bleeding: true }],
   ['Career pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
   ['Loner 120px, full', { foes: ['Thorne'], gap: 120, stamina: 100 }],
   ['Wolves 170px, full', { foes: 'wolf', gap: 170, stamina: 100 }],
@@ -290,10 +305,15 @@ if (process.argv.includes('--drill')) {
 for (const botName of BOT_NAMES) {
   const runs = await Promise.all(Array.from({ length: SEEDS }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days: DAYS }))));
   console.log(`\n${botName}`);
-  runs.forEach((days, i) => days.forEach((d) => {
+  runs.forEach(({ days }, i) => days.forEach((d) => {
     console.log(`  seed ${i + 1} day ${d.day}: ${d.result.padEnd(9)} at ${String(d.at).padStart(3)}s, ${String(d.alive).padStart(2)}/12 alive, you ${d.hp} hp${d.pacts.length ? `  [${d.pacts.join(', ')}]` : ''}`);
     if (process.argv.includes('--deaths')) [...d.deaths, `left: ${d.left}`].forEach((x) => console.log(`       ${x}`));
   }));
+  ['yours', 'theirs'].forEach((whose, i) => {
+    const total = {};
+    runs.forEach(({ hits }) => Object.entries(hits[i]).forEach(([key, n]) => { total[key] = (total[key] || 0) + n; }));
+    console.log(`  hits (${whose}): ${Object.entries(total).map(([key, n]) => `${key} ${n}`).join(', ')}`);
+  });
 }
 await browser.close();
 server.close();
