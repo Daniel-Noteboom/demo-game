@@ -1,0 +1,616 @@
+// The arena: one day of the Games.
+const dist = (a, b) => Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+const clamp = Phaser.Math.Clamp;
+
+class GameScene extends Phaser.Scene {
+  constructor() { super('game'); }
+
+  init(data) {
+    this.seed = (data && data.seed) || 'arena-1';
+    this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
+    this.over = false;
+    this.frozen = CFG.COUNTDOWN > 0;
+    this.elapsed = 0;
+    this.fallen = [];
+    this.items = [];
+    this.bushes = [];
+    this.ponds = [];
+    this.trees = [];
+    this.tributes = [];
+    this.logLines = [];
+    this.waveSprites = [];
+    this.result = null;
+  }
+
+  create() {
+    const W = CFG.WORLD;
+    this.physics.world.setBounds(0, 0, W, W);
+
+    this.layoutPonds();
+    generateGround(this, this.ponds, this.seed);
+    this.add.image(0, 0, 'ground').setOrigin(0).setDepth(0);
+    this.buildWater();
+    this.buildArena();
+    this.buildEffects();
+    this.spawnTributes();
+
+    this.cameras.main.setBounds(0, 0, W, W);
+    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
+    this.cameras.main.setZoom(CFG.ZOOM);
+    this.cameras.main.fadeIn(600, 0, 0, 0);
+
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT');
+    this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
+    this.input.keyboard.on('keydown-P', () => this.pauseGame());
+    this.input.on('pointerdown', (p) => {
+      initAudio();
+      if (p.leftButtonDown() && !this.over && !this.frozen) this.attack(this.player);
+    });
+    this.onBlur = () => this.pauseGame();
+    this.game.events.on('blur', this.onBlur);
+    this.events.on('resume', () => this.input.keyboard.resetKeys());
+    this.events.once('shutdown', () => this.game.events.off('blur', this.onBlur));
+
+    this.hintText = '';
+    this.centerText = '';
+    this.centerSub = '';
+    this.scene.launch('hud');
+    this.events.once('shutdown', () => this.scene.stop('hud'));
+    if (this.frozen) this.runCountdown();
+    else this.log('The Games begin. Rush the Cornucopia, or run.');
+
+    window.__arena = this; // handy for debugging in the console
+  }
+
+  pauseGame() {
+    if (this.over || !this.scene.isActive()) return;
+    this.scene.pause();
+    this.scene.launch('pause', { seed: this.seed });
+    this.scene.bringToTop('pause');
+  }
+
+  // ----- world generation -----
+  layoutPonds() {
+    const rnd = this.rnd;
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i + rnd.realInRange(-0.4, 0.4);
+      const d = rnd.between(540, 780);
+      this.ponds.push({ x: CENTER + Math.cos(a) * d, y: CENTER + Math.sin(a) * d, rx: rnd.between(95, 150), ry: rnd.between(62, 100) });
+    }
+  }
+
+  buildWater() {
+    // Slowly drifting ripples, clipped to each pond
+    this.ponds.forEach((p) => {
+      const shape = this.make.graphics({ add: false });
+      shape.fillStyle(0xffffff).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6);
+      const mask = shape.createGeometryMask();
+      const a = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.32).setMask(mask);
+      const b = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.2).setMask(mask).setTileScale(1.4);
+      this.waveSprites.push(a, b);
+      // a soft sun glint that breathes
+      const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
+      this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+  }
+
+  buildArena() {
+    const rnd = this.rnd;
+    this.obstacles = this.physics.add.staticGroup();
+
+    this.add.image(CENTER + 14, CENTER + 22, 'cornShadow').setDepth(2);
+    const corn = this.obstacles.create(CENTER, CENTER, 'cornucopia').setDepth(6);
+    corn.body.setCircle(48, 50, 22);
+
+    const free = (x, y, minCenter, gap) => {
+      if (Math.hypot(x - CENTER, y - CENTER) < minCenter) return false;
+      if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7)) return false;
+      if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < gap)) return false;
+      return true;
+    };
+
+    let tries = 0;
+    while (this.trees.length < 90 && tries++ < 6000) {
+      const x = rnd.between(60, CFG.WORLD - 60), y = rnd.between(60, CFG.WORLD - 60);
+      if (!free(x, y, 380, 72)) continue;
+      const isRock = rnd.frac() < 0.2;
+      if (isRock) {
+        this.add.image(x + 5, y + 7, 'shadow').setDepth(2).setScale(1.3);
+        const s = this.obstacles.create(x, y, `rock${rnd.between(0, 2)}`).setDepth(5).setRotation(rnd.realInRange(-0.5, 0.5));
+        s.body.setCircle(17, 11, 11);
+        this.trees.push({ x, y, canopy: false, sprite: s });
+      } else {
+        const key = rnd.frac() < 0.3 ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
+        const scale = rnd.realInRange(0.85, 1.2);
+        this.add.image(x + 14, y + 16, 'treeShadow').setDepth(2).setScale(scale);
+        const s = this.add.image(x, y, key).setDepth(20).setScale(scale).setRotation(rnd.realInRange(0, Math.PI * 2));
+        // only the trunk blocks movement; the canopy is overhead
+        const trunk = this.add.zone(x, y, 20, 20);
+        this.physics.add.existing(trunk, true);
+        trunk.body.setCircle(10);
+        this.obstacles.add(trunk);
+        // gentle sway in the breeze
+        this.tweens.add({ targets: s, angle: s.angle + rnd.realInRange(1.5, 3), scaleX: scale * 1.025, scaleY: scale * 1.025, duration: rnd.between(1800, 3400), yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: rnd.between(0, 2000) });
+        this.trees.push({ x, y, canopy: true, sprite: s, r: 40 * scale });
+      }
+    }
+
+    tries = 0;
+    while (this.bushes.length < 28 && tries++ < 3000) {
+      const x = rnd.between(60, CFG.WORLD - 60), y = rnd.between(60, CFG.WORLD - 60);
+      if (!free(x, y, 300, 40)) continue;
+      this.add.image(x + 3, y + 5, 'shadow').setDepth(2).setScale(0.9);
+      const s = this.add.image(x, y, 'bush').setDepth(4).setRotation(rnd.realInRange(0, 6));
+      this.bushes.push({ x, y, sprite: s, berries: 3, regen: 0 });
+    }
+
+    // Cornucopia supplies: knives near the mouth, food and water around it.
+    const ring = (n, r0, r1, kind) => {
+      for (let i = 0; i < n; i++) {
+        const a = rnd.realInRange(0, Math.PI * 2), r = rnd.between(r0, r1);
+        this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
+      }
+    };
+    ring(3, 95, 130, 'knife');
+    ring(4, 100, 190, 'food');
+    ring(3, 100, 190, 'water');
+    ring(1, 550, 850, 'knife');
+    ring(4, 450, 900, 'food');
+    ring(2, 450, 900, 'water');
+  }
+
+  buildEffects() {
+    this.dustFx = this.add.particles(0, 0, 'dust', {
+      speed: { min: 8, max: 30 }, lifespan: { min: 350, max: 600 }, scale: { start: 0.55, end: 0.1 },
+      alpha: { start: 0.45, end: 0 }, emitting: false,
+    }).setDepth(8);
+    this.splashFx = this.add.particles(0, 0, 'splash', {
+      speed: { min: 20, max: 60 }, lifespan: 400, scale: { start: 0.8, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false,
+    }).setDepth(9);
+    this.hitFx = this.add.particles(0, 0, 'spark', {
+      speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
+      tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
+    }).setDepth(26);
+    this.puffFx = this.add.particles(0, 0, 'dust', {
+      speed: { min: 20, max: 90 }, lifespan: { min: 600, max: 1100 }, scale: { start: 1.4, end: 0.2 },
+      alpha: { start: 0.7, end: 0 }, emitting: false,
+    }).setDepth(26);
+  }
+
+  pondValue(p, x, y) {
+    const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry;
+    return dx * dx + dy * dy; // < 1 means inside
+  }
+  inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin); }
+  underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
+
+  addItem(kind, x, y) {
+    const sprite = this.add.image(x, y, kind).setDepth(3).setRotation(this.rnd.realInRange(-0.8, 0.8));
+    this.tweens.add({ targets: sprite, scale: 1.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: this.rnd.between(0, 900) });
+    const item = { kind, x, y, sprite };
+    this.items.push(item);
+    return item;
+  }
+  removeItem(item) {
+    this.tweens.killTweensOf(item.sprite);
+    item.sprite.destroy();
+    this.items = this.items.filter((i) => i !== item);
+  }
+
+  // ----- tributes -----
+  spawnTributes() {
+    this.tribGroup = this.physics.add.group();
+    const offset = this.rnd.realInRange(0, Math.PI * 2);
+    ALL_TRIBUTES.forEach((info, i) => {
+      const a = offset + (Math.PI * 2 * i) / ALL_TRIBUTES.length;
+      const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
+      // a metal launch plate under each starting spot
+      const plate = this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266);
+      this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
+      plate.setAlpha(0.95);
+
+      const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9);
+      const s = this.physics.add.sprite(x, y, `${info.key}_u`, 'w0').setDepth(10);
+      this.tribGroup.add(s);
+      s.setOrigin(FRAME.CX / FRAME.W, FRAME.CY / FRAME.H).setScale(1 / RES);
+      s.body.setCircle(11 * RES, (FRAME.CX - 11) * RES, (FRAME.CY - 11) * RES);
+      s.setCollideWorldBounds(true);
+      s.setRotation(a + Math.PI); // face the Cornucopia
+      Object.assign(s, {
+        info, isPlayer: info.type === 'player', alive: true, shadow,
+        hp: 100, hunger: 100, thirst: 100, weapon: false, lastAttack: -9999, attackingUntil: 0,
+        mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
+        stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
+      });
+      if (!s.isPlayer) {
+        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
+        s.hpBar = this.add.graphics().setDepth(30);
+        // Hunters rush the Cornucopia; hiders run for the trees.
+        if (info.type === 'hunter') s.dest = { x: CENTER + this.rnd.between(-90, 90), y: CENTER + this.rnd.between(-90, 90) };
+        else s.dest = { x: CENTER + Math.cos(a) * 760, y: CENTER + Math.sin(a) * 760 };
+        s.mode = 'goto';
+      } else {
+        this.player = s;
+        this.playerRing = this.add.circle(x, y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9);
+      }
+      this.tributes.push(s);
+    });
+    this.physics.add.collider(this.tribGroup, this.obstacles);
+    this.physics.add.collider(this.tribGroup, this.tribGroup);
+  }
+
+  aliveTributes() { return this.tributes.filter((t) => t.alive); }
+
+  animKey(t, action) { return `${t.info.key}_${t.weapon ? 'a' : 'u'}_${action}`; }
+
+  animate(t) {
+    const now = this.time.now;
+    t.shadow.setPosition(t.x + 2, t.y + 4);
+    if (now < t.attackingUntil) return;
+    const speed = t.body.velocity.length();
+    if (speed > 15) {
+      t.anims.play(this.animKey(t, 'walk'), true);
+      t.anims.timeScale = clamp(speed / 140, 0.5, 1.6);
+      if (now > t.dustAt && dist(t, this.player) < 600) {
+        t.dustAt = now + 260;
+        if (this.inPond(t.x, t.y, 1.05)) this.splashFx.explode(3, t.x, t.y);
+        else this.dustFx.explode(1, t.x - Math.cos(t.rotation) * 6, t.y - Math.sin(t.rotation) * 6);
+      }
+    } else {
+      t.anims.stop();
+      t.setTexture(`${t.info.key}_${t.weapon ? 'a' : 'u'}`, 'w0');
+    }
+  }
+
+  // ----- HUD state (drawn by HudScene) -----
+  log(msg) {
+    this.logLines.push(msg);
+    if (this.logLines.length > 4) this.logLines.shift();
+  }
+  setHint(text) { this.hintText = text; }
+
+  runCountdown() {
+    let n = CFG.COUNTDOWN;
+    this.centerText = String(n);
+    this.centerSub = 'Stay on your plate until the gong. Then rush the Cornucopia, or run for the trees.';
+    this.time.addEvent({
+      delay: 1000, repeat: n, callback: () => {
+        n -= 1;
+        if (n > 0) this.centerText = String(n);
+        else if (n === 0) {
+          this.centerText = 'GO';
+          this.centerSub = '';
+          this.frozen = false;
+          SFX.cannon();
+          this.log('The gong sounds. The Games begin.');
+        } else this.centerText = '';
+      },
+    });
+  }
+
+  // ----- combat -----
+  attack(a, wantTarget = null) {
+    const w = a.weapon ? CFG.KNIFE : CFG.FISTS;
+    const now = this.time.now;
+    if (now - a.lastAttack < w.cooldown * (a.isPlayer ? 1 : CFG.AI_COOLDOWN_SCALE)) return false;
+    a.lastAttack = now;
+    a.attackingUntil = now + 230;
+    a.anims.play(this.animKey(a, 'attack'));
+
+    const g = this.add.graphics().setDepth(25);
+    g.lineStyle(a.weapon ? 3 : 2, 0xffffff, 0.55);
+    g.beginPath();
+    g.arc(a.x, a.y, w.range - 6, a.rotation - 0.6, a.rotation + 0.6);
+    g.strokePath();
+    this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
+    if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
+
+    // AI swings sometimes miss, so fights take longer
+    if (!a.isPlayer && this.rnd.frac() < CFG.AI_MISS_CHANCE) return false;
+
+    let hit = null, best = Infinity;
+    for (const t of this.aliveTributes()) {
+      if (t === a) continue;
+      const d = dist(a, t);
+      if (d > w.range + 12) continue;
+      const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
+      if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > 0.9) continue;
+      if (wantTarget && t !== wantTarget && d > best) continue;
+      if (d < best) { best = d; hit = t; }
+    }
+    if (hit) this.damage(hit, w.damage, a);
+    return !!hit;
+  }
+
+  damage(t, amount, src) {
+    if (!t.alive) return;
+    t.hp -= amount;
+    t.setTint(0xff8080);
+    this.time.delayedCall(130, () => t.active && t.clearTint());
+    if (src) {
+      const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
+      t.body.velocity.x += Math.cos(ang) * 200;
+      t.body.velocity.y += Math.sin(ang) * 200;
+      t.knockUntil = this.time.now + 120;
+      this.hitFx.explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
+      if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) SFX.hit();
+      if (!t.isPlayer) t.aggro = src;
+      if (t.isPlayer) this.cameras.main.shake(90, 0.004);
+    }
+    if (t.hp <= 0) this.kill(t, src ? `killed by ${src.isPlayer ? 'you' : src.info.name}` : 'starved', src);
+  }
+
+  kill(t, cause, src = null) {
+    t.alive = false;
+    t.hp = 0;
+    t.body.enable = false;
+    t.anims.stop();
+    this.puffFx.explode(18, t.x, t.y);
+    this.tweens.add({ targets: t, alpha: 0, scale: t.scale * 0.7, duration: 700 });
+    this.tweens.add({ targets: t.shadow, alpha: 0, duration: 700, onComplete: () => { t.setVisible(false); t.shadow.setVisible(false); } });
+    if (t.label) t.label.destroy();
+    if (t.hpBar) t.hpBar.destroy();
+    if (t.weapon) this.addItem('knife', t.x + 10, t.y + 6);
+    this.fallen.push({ info: t.info, cause, time: this.elapsed });
+    SFX.cannon();
+    this.cameras.main.shake(250, 0.006);
+    if (src && !src.isPlayer) src.restUntil = this.time.now + CFG.KILL_REST_MS;
+    if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : 'BOOM. A cannon sounds.');
+  }
+
+  // ----- player -----
+  updatePlayer(dt) {
+    const p = this.player, k = this.keys;
+    const pointer = this.input.activePointer;
+    pointer.updateWorldPoint(this.cameras.main);
+    p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, pointer.worldX, pointer.worldY));
+    this.playerRing.setPosition(p.x, p.y);
+
+    if (!(p.knockUntil && this.time.now < p.knockUntil)) {
+      let vx = 0, vy = 0;
+      if (k.A.isDown || k.LEFT.isDown) vx -= 1;
+      if (k.D.isDown || k.RIGHT.isDown) vx += 1;
+      if (k.W.isDown || k.UP.isDown) vy -= 1;
+      if (k.S.isDown || k.DOWN.isDown) vy += 1;
+      const len = Math.hypot(vx, vy) || 1;
+      const speed = CFG.PLAYER_SPEED * (this.inPond(p.x, p.y) ? 0.5 : 1);
+      p.setVelocity((vx / len) * speed, (vy / len) * speed);
+    }
+
+    // canopies fade when you walk under them, so you can still see yourself
+    for (const tr of this.trees) {
+      if (!tr.canopy) continue;
+      const near = Math.hypot(tr.x - p.x, tr.y - p.y) < tr.r;
+      const target = near ? 0.45 : 1;
+      tr.sprite.alpha += (target - tr.sprite.alpha) * 0.15;
+    }
+
+    const nearItem = this.nearest(this.items, p, 38);
+    const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36);
+    const nearWater = this.inPond(p.x, p.y, 1.35);
+    let hint = '';
+    if (nearItem) hint = `E  Pick up ${nearItem.kind === 'knife' ? 'knife' : nearItem.kind === 'food' ? 'ration pack' : 'water bottle'}`;
+    else if (nearBush) hint = 'E  Eat berries';
+    else if (nearWater && p.thirst < 99) hint = 'Hold E  Drink';
+    else if (this.underCanopy(p)) hint = 'Hidden under the trees';
+    this.setHint(hint);
+
+    if (Phaser.Input.Keyboard.JustDown(k.E)) {
+      if (nearItem) this.pickUp(p, nearItem);
+      else if (nearBush) this.eatBush(p, nearBush);
+    }
+    if (k.E.isDown && nearWater && !nearItem && !nearBush && p.thirst < 100) {
+      p.thirst = Math.min(100, p.thirst + 30 * dt);
+      if (this.time.now > (p.gulpAt || 0)) { p.gulpAt = this.time.now + 450; SFX.gulp(); this.splashFx.explode(2, p.x + Math.cos(p.rotation) * 10, p.y + Math.sin(p.rotation) * 10); }
+    }
+  }
+
+  pickUp(t, item) {
+    if (item.kind === 'knife') {
+      if (t.weapon) { if (t.isPlayer) this.log('You already have a knife.'); return; }
+      t.weapon = true;
+      if (t.isPlayer) this.log('You grab a knife.');
+    } else if (item.kind === 'food') {
+      t.hunger = Math.min(100, t.hunger + 45);
+      if (t.isPlayer) this.log('You eat a ration pack.');
+    } else {
+      t.thirst = Math.min(100, t.thirst + 50);
+      if (t.isPlayer) this.log('You drink a bottle of water.');
+    }
+    if (t.isPlayer) SFX.pickup();
+    this.removeItem(item);
+  }
+
+  eatBush(t, b) {
+    b.berries -= 1;
+    t.hunger = Math.min(100, t.hunger + 22);
+    if (b.berries <= 0) b.sprite.setTexture('bush_empty');
+    this.tweens.add({ targets: b.sprite, scale: { from: 1.15, to: 1 }, duration: 250 });
+    if (t.isPlayer) { this.log('You eat a handful of berries.'); SFX.pickup(); }
+  }
+
+  nearest(list, from, maxD = Infinity) {
+    let best = null, bd = maxD;
+    for (const o of list) {
+      const d = dist(o, from);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+
+  nearestPondPoint(from) {
+    let best = null, bd = Infinity;
+    for (const p of this.ponds) {
+      const a = Math.atan2((from.y - p.y) / p.ry, (from.x - p.x) / p.rx);
+      const pt = { x: p.x + Math.cos(a) * p.rx * 0.9, y: p.y + Math.sin(a) * p.ry * 0.9 };
+      const d = dist(pt, from);
+      if (d < bd) { bd = d; best = pt; }
+    }
+    return best;
+  }
+
+  // ----- AI -----
+  canSee(t, other) {
+    const range = this.underCanopy(other) ? CFG.SIGHT * 0.35 : CFG.SIGHT;
+    return dist(t, other) <= range;
+  }
+
+  think(t) {
+    const others = this.aliveTributes().filter((o) => o !== t && this.canSee(t, o));
+    const near = this.nearest(others, t);
+    const nd = near ? dist(near, t) : Infinity;
+
+    if (t.aggro && (!t.aggro.alive || dist(t, t.aggro) > 420)) t.aggro = null; // dead or lost them
+
+    if (t.hp < 30 && near && nd < 300) return this.setMode(t, 'flee', near);
+    if (t.aggro) return this.setMode(t, t.weapon || t.info.type === 'hunter' ? 'fight' : 'flee', t.aggro);
+    if (t.thirst < 40) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
+    if (t.hunger < 40) {
+      const food = this.nearest([...this.items.filter((i) => i.kind === 'food'), ...this.bushes.filter((b) => b.berries > 0)], t, 900);
+      if (food) return this.setMode(t, 'goto', null, food);
+    }
+    if (!t.weapon) {
+      const reach = t.info.type === 'hunter' ? 2000 : 420;
+      const knife = this.nearest(this.items.filter((i) => i.kind === 'knife'), t, reach);
+      if (knife && !(t.info.type === 'hider' && near && nd < 200)) return this.setMode(t, 'goto', null, knife);
+    }
+    const resting = this.time.now < t.restUntil;
+    if (t.info.type === 'hunter' && t.weapon && !resting && near && nd < CFG.HUNT_RANGE) return this.setMode(t, 'fight', near);
+    if (t.info.type === 'hider' && near && nd < 260) return this.setMode(t, 'flee', near);
+    if (t.hunger < 75 || t.thirst < 75) {
+      const snack = this.nearest([...this.items.filter((i) => i.kind !== 'knife'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
+      if (snack) return this.setMode(t, 'goto', null, snack);
+    }
+
+    if (t.mode !== 'wander' || !t.dest || dist(t, t.dest) < 30) {
+      const hider = t.info.type === 'hider';
+      const a = this.rnd.realInRange(0, Math.PI * 2);
+      const r = hider ? this.rnd.between(500, 920) : this.rnd.between(200, 850);
+      t.dest = { x: clamp(CENTER + Math.cos(a) * r, 60, CFG.WORLD - 60), y: clamp(CENTER + Math.sin(a) * r, 60, CFG.WORLD - 60) };
+    }
+    t.mode = 'wander';
+    t.target = null;
+  }
+
+  setMode(t, mode, target = null, dest = null) {
+    t.mode = mode;
+    t.target = target;
+    if (dest) t.dest = dest;
+  }
+
+  updateAI(t, dt) {
+    const now = this.time.now;
+    if (now >= t.thinkAt) { this.think(t); t.thinkAt = now + 300; }
+
+    if (t.mode === 'goto' && t.dest) {
+      if (dist(t, t.dest) < 30) {
+        if (this.items.includes(t.dest)) this.pickUp(t, t.dest);
+        else if (this.bushes.includes(t.dest) && t.dest.berries > 0) this.eatBush(t, t.dest);
+        t.dest = null;
+        t.mode = 'wander';
+      } else if (t.dest.kind && !this.items.includes(t.dest)) {
+        t.dest = null; t.mode = 'wander'; // someone else took it
+      }
+    }
+    if (t.mode === 'drink' && this.inPond(t.x, t.y, 1.35)) {
+      t.thirst = Math.min(100, t.thirst + 30 * dt);
+      if (t.thirst > 95) t.mode = 'wander';
+    }
+
+    let tx = t.x, ty = t.y, speed = CFG.AI_SPEED;
+    if (t.mode === 'wander') speed *= 0.7; // stroll, don't sprint
+    if (t.mode === 'fight' && t.target) {
+      const d = dist(t, t.target);
+      t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, t.target.x, t.target.y), 0.15));
+      const range = (t.weapon ? CFG.KNIFE : CFG.FISTS).range;
+      if (d < range + 4) this.attack(t, t.target);
+      if (d > range - 10) { tx = t.target.x; ty = t.target.y; speed *= 1.05; }
+    } else if (t.mode === 'flee' && t.target) {
+      const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
+      tx = t.x + Math.cos(a) * 200; ty = t.y + Math.sin(a) * 200;
+      speed *= 1.1;
+    } else if (t.dest) {
+      tx = t.dest.x; ty = t.dest.y;
+      if (t.mode === 'drink' && this.inPond(t.x, t.y, 1.35)) { tx = t.x; ty = t.y; }
+    }
+
+    if (!(t.knockUntil && now < t.knockUntil)) {
+      let ang = Phaser.Math.Angle.Between(t.x, t.y, tx, ty);
+      const want = Math.hypot(tx - t.x, ty - t.y) > 6;
+      if (now >= t.stuckCheckAt) {
+        if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
+        t.lastPos = { x: t.x, y: t.y };
+        t.stuckCheckAt = now + 600;
+      }
+      if (now < t.detourUntil) ang += t.detourAngle;
+      if (want) {
+        const s = speed * (this.inPond(t.x, t.y) ? 0.5 : 1);
+        t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
+        if (t.mode !== 'fight') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
+      } else t.setVelocity(0, 0);
+    }
+
+    t.label.setPosition(t.x, t.y - 30);
+    t.hpBar.clear();
+    if (t.hp < 100) {
+      t.hpBar.fillStyle(0x000000, 0.6).fillRoundedRect(t.x - 17, t.y - 22, 34, 6, 3);
+      t.hpBar.fillStyle(0xe5484d, 1).fillRoundedRect(t.x - 16, t.y - 21, 32 * t.hp / 100, 4, 2);
+    }
+  }
+
+  // ----- main loop -----
+  update(time, delta) {
+    const dt = Math.min(delta, 100) / 1000;
+    this.waveSprites.forEach((w, i) => { w.tilePositionX += dt * (i % 2 ? -5 : 7); w.tilePositionY += dt * (i % 2 ? 3 : -2); });
+    if (this.over) return;
+    this.tributes.forEach((t) => t.alive && this.animate(t));
+    if (this.frozen) {
+      this.tributes.forEach((t) => t.body && t.setVelocity(0, 0));
+      const pointer = this.input.activePointer;
+      pointer.updateWorldPoint(this.cameras.main);
+      this.player.setRotation(Phaser.Math.Angle.Between(this.player.x, this.player.y, pointer.worldX, pointer.worldY));
+      this.playerRing.setPosition(this.player.x, this.player.y);
+      return;
+    }
+
+    this.elapsed += dt;
+    this.updatePlayer(dt);
+
+    for (const t of this.aliveTributes()) {
+      t.hunger = Math.max(0, t.hunger - (CFG.HUNGER_PER_MIN / 60) * dt);
+      t.thirst = Math.max(0, t.thirst - (CFG.THIRST_PER_MIN / 60) * dt);
+      if (t.hunger <= 0 || t.thirst <= 0) {
+        t.hp -= CFG.STARVE_DPS * dt;
+        if (t.hp <= 0) this.kill(t, t.thirst <= 0 ? 'died of thirst' : 'starved');
+      } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100) {
+        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * dt);
+      }
+      if (t.alive && !t.isPlayer) this.updateAI(t, dt);
+    }
+
+    for (const b of this.bushes) {
+      if (b.berries >= 3) continue;
+      b.regen += dt;
+      if (b.regen > 60) { b.regen = 0; b.berries += 1; b.sprite.setTexture('bush'); }
+    }
+
+    if (!this.player.alive) return this.endDay('dead');
+    if (this.aliveTributes().length === 1) return this.endDay('victory');
+    if (this.elapsed >= CFG.DAY_SECONDS) return this.endDay('nightfall');
+  }
+
+  endDay(reason) {
+    this.over = true;
+    this.result = reason; // for automated checks
+    this.physics.pause();
+    this.setHint('');
+    this.time.delayedCall(reason === 'nightfall' ? 200 : 1200, () => {
+      this.scene.launch('dayEnd', {
+        reason, seed: this.seed,
+        fallen: this.fallen.map((f) => ({ key: f.info.key, name: f.info.name, region: f.info.region, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
+        remaining: this.aliveTributes().length,
+      });
+      this.scene.bringToTop('dayEnd');
+    });
+  }
+}

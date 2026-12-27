@@ -1,0 +1,49 @@
+// Tiny synthesized sound effects (no audio files needed).
+let audioCtx = null;
+
+function initAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+}
+
+function tone({ type = 'sine', from, to, dur, vol }) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.1);
+  osc.connect(g).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur * 1.2);
+}
+
+function noiseBurst(dur, freq, vol) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const len = Math.floor(audioCtx.sampleRate * dur);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = freq;
+  const g = audioCtx.createGain();
+  g.gain.value = vol;
+  src.connect(lp).connect(g).connect(audioCtx.destination);
+  src.start(t);
+}
+
+const SFX = {
+  cannon() { tone({ from: 90, to: 28, dur: 1.4, vol: 0.9 }); noiseBurst(0.6, 380, 0.8); },
+  swish() { tone({ type: 'triangle', from: 700, to: 200, dur: 0.12, vol: 0.07 }); },
+  hit() { noiseBurst(0.12, 900, 0.35); tone({ from: 160, to: 70, dur: 0.12, vol: 0.25 }); },
+  pickup() { tone({ type: 'square', from: 520, to: 880, dur: 0.09, vol: 0.05 }); },
+  click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
+  gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },
+};

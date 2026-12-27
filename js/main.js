@@ -1,0 +1,27 @@
+// Boot: draw all the art, then show the title (or jump straight in with ?autoplay).
+class BootScene extends Phaser.Scene {
+  constructor() { super('boot'); }
+  create() {
+    const t = this.add.text(CFG.WIDTH / 2, CFG.HEIGHT / 2, 'Preparing the arena…', { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5);
+    // let the loading text paint before the heavy drawing
+    this.time.delayedCall(30, () => {
+      generateArt(this);
+      t.destroy();
+      if (params.has('autoplay')) this.scene.start('game', { seed: params.get('seed') || 'arena-1' });
+      else if (params.has('howto')) this.scene.start('howto', { from: 'title' });
+      else this.scene.start('title');
+    });
+  }
+}
+
+window.game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: CFG.WIDTH,
+  height: CFG.HEIGHT,
+  backgroundColor: '#0b0f0c',
+  physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  disableContextMenu: true,
+  scene: [BootScene, TitleScene, GameScene, HudScene, PauseScene, HowToScene, DayEndScene],
+});

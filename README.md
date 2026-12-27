@@ -19,6 +19,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Click | Attack (fists, or knife once you have one) |
 | E | Pick up items, eat berries |
 | Hold E in water | Drink |
+| Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 Tree canopies hide you from other tributes. Hunters (Rowan, Cole) rush the Cornucopia; hiders (Mira, Ash) run for cover.
 
@@ -28,9 +29,18 @@ Tree canopies hide you from other tributes. Hunters (Rowan, Cole) rush the Cornu
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 300)
 - `?debug`: show physics bodies
+- `?howto`: open the How to Play guide directly
 
 ## Layout
 
+All art is drawn in code on HTML canvas at startup, so there are no image files. Characters have 8-frame walk cycles and 4-frame attack swings, rendered at 2x for sharpness.
+
 - `index.html`: page shell
-- `game.js`: the whole game (boot, title and arena scenes)
+- `js/config.js`: tuning values and the tribute roster
+- `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
+- `js/arena.js`: the arena scene (world, AI, combat, survival)
+- `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
+- `js/menus.js`: title, How to Play, pause and end-of-day screens
+- `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
+- `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
