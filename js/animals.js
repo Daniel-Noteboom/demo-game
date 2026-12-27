@@ -45,7 +45,7 @@ const AnimalMixin = {
     Object.assign(a, {
       isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, shadow, pack,
       mode: 'wander', dest: null, target: null, aggro: null, aggroUntil: 0, thinkAt: 0, lastAttack: -9999,
-      idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0,
+      wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0,
     });
     if (pack !== null && kind === 'wolf') {
       this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0, scaredUntil: 0 };
@@ -125,11 +125,11 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < (a.kind === 'boar' ? 30 : 26) && now - a.lastAttack > def.cooldown) {
+      if (d < (a.kind === 'boar' ? 30 : 26) && now - a.lastAttack > def.cooldown && !this.isStaggered(a)) {
         a.lastAttack = now;
         a.attackingUntil = now + 260;
         a.anims.play(`an_${a.kind}_attack`);
-        this.damage(a.target, def.damage, a, a.kind === 'boar' ? 320 : 150);
+        this.damage(a.target, def.damage, a, a.kind === 'boar' ? 320 : 150, { def, reach: d, angle: Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y) });
         if (a.kind === 'boar') { a.knockUntil = now + 500; a.setVelocity(-Math.cos(a.rotation) * 120, -Math.sin(a.rotation) * 120); }
       }
     } else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
@@ -144,7 +144,7 @@ const AnimalMixin = {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
         ang = this.skirtHazard(a, ang);
-        const s = speed * (this.inPond(a.x, a.y) ? 0.5 : 1);
+        const s = speed * (this.inPond(a.x, a.y) ? 0.5 : 1) * this.woundPace(a);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
         a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, ang, 0.18));
         if ((!a.body.blocked.none || !a.body.touching.none) && !(a.blockedUntil && now < a.blockedUntil)) { a.blockedUntil = now + 600; a.detour = this.rnd.frac() < 0.5 ? 1.4 : -1.4; }
@@ -160,7 +160,6 @@ const AnimalMixin = {
   },
 
   damageAnimal(a, amount, src, knock) {
-    if (!a.alive) return;
     a.hp -= amount;
     a.setTint(0xff8080);
     this.time.delayedCall(130, () => a.active && a.clearTint());
