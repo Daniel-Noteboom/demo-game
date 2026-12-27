@@ -54,14 +54,16 @@ const HOWTO_PAGES = [
       add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
-      add(...keyCap(s, 300, 336, 'Shift', { w: 54 }));
-      add(s.add.text(340, 336, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 384, 'B'));
-      add(s.add.text(340, 384, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 432, 'M'));
-      add(s.add.text(340, 432, 'Open or close the full map: you, your shelter, water and cover', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 480, 'Esc', { w: 54 }));
-      add(s.add.text(340, 480, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
+      add(s.add.text(340, 336, 'Hold to run: fast, but it tires you, makes you thirsty and is easy to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
+      add(s.add.text(340, 376, 'Hold to sneak: slower, much harder to spot', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 416, 'B'));
+      add(s.add.text(340, 416, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 456, 'M'));
+      add(s.add.text(340, 456, 'Open or close the full map: you, your shelter, water and cover', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
+      add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
@@ -138,6 +140,25 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'Run and hide',
+    draw(s, add) {
+      add(s.add.text(480, 160, 'You can outrun a hunter once. Then you have to lose them.', textStyle(20, true, UI.gold)).setOrigin(0.5));
+      const steps = [
+        ['Get a lead', 'A full bar is 5 seconds of running. Rivals tire too, but most last longer than you.'],
+        ['Stop before you\'re empty', 'Run out and you\'re winded: slow, and unable to run until you\'ve caught your breath.'],
+        ['Then get into cover', 'Stop running first, because runners are seen even in cover. Tall grass hides you best.'],
+        ['Move off the spot', 'They search where you vanished, then the next cover along. Sneak away and keep still.'],
+      ];
+      steps.forEach(([name, text], i) => {
+        const y = 222 + i * 60;
+        add(s.add.text(160, y, String(i + 1), textStyle(28, true, UI.gold)).setOrigin(0.5));
+        add(s.add.text(195, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(195, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+      add(s.add.text(480, 484, 'A winded hunter gives up once you\'re well ahead. Rest: standing still brings your breath back fastest.', textStyle(14, true, UI.muted)).setOrigin(0.5));
+    },
+  },
+  {
     title: 'Shelter and night',
     draw(s, add) {
       add(s.add.image(250, 250, 'shelter').setScale(1.9));
@@ -198,7 +219,7 @@ const HOWTO_PAGES = [
       const rows = [
         ['rabbit', 2.2, 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
         ['boar', 1.6, 'Boars', 'Get close or hit one and it charges, hard. Worth two meals if you win.'],
-        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. You can\'t outrun them: kill one and the rest run.'],
+        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. A good sprint loses them, or kill one and the rest run.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
         const y = 190 + i * 100;

@@ -54,7 +54,7 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.setZoom(CFG.ZOOM);
     this.cameras.main.fadeIn(600, 0, 0, 0);
 
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,T,SHIFT,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,T,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
     this.input.keyboard.on('keydown-B', () => this.buildShelter());
@@ -229,7 +229,7 @@ class GameScene extends Phaser.Scene {
   updateCover(t) {
     t.hidden = this.inCover(t);
     t.sheltered = this.inShelter(t);
-    t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < 80 && this.time.now > t.revealedUntil);
+    t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && this.time.now > t.revealedUntil);
   }
   // Standing in a pond chills you: first it slows you, then it hurts.
   updateChill(t, dt) {
@@ -239,7 +239,7 @@ class GameScene extends Phaser.Scene {
     t.hp -= CFG.CHILL_DPS * dt;
     if (t.hp <= 0) this.kill(t, 'froze in the water');
   }
-  moveScale(t) { return (this.inPond(t.x, t.y) ? 0.5 : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
+  moveScale(t) { return (this.inPond(t.x, t.y) ? 0.5 : 1) * (t.winded ? CFG.WINDED_SPEED : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
@@ -281,6 +281,7 @@ class GameScene extends Phaser.Scene {
         windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
         hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0,
+        stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
       });
       if (info.pack) this.packs[info.pack] = this.packs[info.pack] || { name: info.pack, target: null, until: 0, restUntil: 0, broken: false, killer: null, shakenUntil: 0 };
@@ -295,6 +296,7 @@ class GameScene extends Phaser.Scene {
       } else {
         this.player = s;
         this.playerRing = this.add.circle(x, y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9);
+        this.staminaArc = this.add.graphics().setDepth(9);
       }
       this.tributes.push(s);
     });
@@ -400,8 +402,9 @@ class GameScene extends Phaser.Scene {
   // how exposed the player is right now, for the HUD
   stealth() {
     const p = this.player;
-    const hunters = this.aliveTributes().filter((t) => t.target === p && (t.mode === 'fight' || t.mode === 'search'));
-    if (hunters.some((t) => t.mode === 'fight')) return 'hunted';
+    const hunters = this.aliveTributes().filter((t) => this.hunting(t));
+    if (hunters.some((t) => t.mode === 'fight')) return p.hidden ? 'tooClose' : 'hunted';
+    if (hunters.some((t) => t.lost)) return 'lost';
     if (hunters.length) return 'searched';
     return p.concealed ? 'hidden' : p.sneaking ? 'sneaking' : 'exposed';
   }
@@ -596,9 +599,12 @@ class GameScene extends Phaser.Scene {
       if (k.S.isDown || k.DOWN.isDown) vy += 1;
       const len = Math.hypot(vx, vy) || 1;
       p.sneaking = k.SHIFT.isDown;
-      const speed = CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1) * this.moveScale(p);
+      p.running = k.SPACE.isDown && (vx || vy) !== 0 && !p.sneaking && !p.winded && this.time.now > p.attackingUntil;
+      const speed = (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
       p.setVelocity((vx / len) * speed, (vy / len) * speed);
     }
+
+    this.drawStamina(p);
 
     // canopies and your shelter fade when you're under them, so you can still see yourself
     for (const tr of this.trees) {
@@ -655,6 +661,14 @@ class GameScene extends Phaser.Scene {
         this.log(p.wood >= CFG.WOOD_FOR_SHELTER && !this.shelter ? `You have ${p.wood} wood: enough for a shelter. Press B.` : `+1 wood (${p.wood})`);
       }
     } else p.gather = 0;
+  }
+
+  // an arc around you while you're anything but fresh
+  drawStamina(p) {
+    const g = this.staminaArc.clear();
+    if (p.stamina >= 100) return;
+    const color = p.winded ? 0xe5484d : p.stamina < 35 ? 0xe8943a : 0x9fd68a;
+    g.lineStyle(3.5, color, 0.95).beginPath().arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.stamina / 100)).strokePath();
   }
 
   gatherTime(p) { return CFG.GATHER_SECONDS * (p.weapon === 'axe' ? 0.5 : 1); }
@@ -745,10 +759,13 @@ class GameScene extends Phaser.Scene {
   // ----- tribute AI -----
   // Senses: each rival builds up notice of what it sees (0 to 1) and only acts once sure.
   spotRange(t, other) {
-    let range = other.sheltered ? CFG.SIGHT_SHELTER
-      : other.concealed ? CFG.SIGHT_COVER_STILL
-        : other.hidden ? CFG.SIGHT_COVER_MOVING
-          : other.sneaking ? CFG.SIGHT_SNEAKING : CFG.SIGHT;
+    const chasing = t.mode === 'fight' && t.target === other;
+    let range = other.running ? CFG.SIGHT_RUNNING
+      : chasing ? (other.hidden || other.sheltered ? CFG.SIGHT_CHASE_COVER : CFG.SIGHT_CHASE)
+        : other.sheltered ? CFG.SIGHT_SHELTER
+          : other.concealed ? CFG.SIGHT_COVER_STILL
+            : other.hidden ? CFG.SIGHT_COVER_MOVING
+              : other.sneaking ? CFG.SIGHT_SNEAKING : CFG.SIGHT;
     if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
@@ -762,7 +779,7 @@ class GameScene extends Phaser.Scene {
       if (o === t || this.packmates(t, o)) return false;
       const was = t.notice[o.index] || 0;
       const range = this.spotRange(t, o), d = dist(t, o);
-      if (d > range || this.hazardAt(o)) { t.notice[o.index] = Math.max(0, was - 0.07); return false; }
+      if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
       t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
       t.lastSeen[o.index] = { x: o.x, y: o.y };
       return t.notice[o.index] >= 1;
@@ -792,7 +809,7 @@ class GameScene extends Phaser.Scene {
 
   // The best nearby cover, away from any threat.
   findCover(t, threat = null) {
-    const spots = [...this.grass, ...this.trees.filter((tr) => tr.canopy)].filter((s) => !this.doomedAt(s));
+    const spots = this.coverSpots().filter((s) => !this.doomedAt(s));
     let best = null, score = Infinity;
     for (const s of spots) {
       const d = dist(s, t);
@@ -802,8 +819,7 @@ class GameScene extends Phaser.Scene {
       const cost = d + (taken ? 400 : 0) + (threat ? 0 : this.rnd.between(0, 350));
       if (cost < score) { score = cost; best = s; }
     }
-    // stand beside the trunk, under the canopy
-    return best && (best.wood === undefined ? { x: best.x, y: best.y } : { x: best.x + 20, y: best.y + 8 });
+    return best && this.standIn(best);
   }
 
   flee(t, threat) {
@@ -831,17 +847,12 @@ class GameScene extends Phaser.Scene {
     const near = this.nearest(seen, t);
     const nd = near ? dist(near, t) : Infinity;
 
-    // drop a quarrel once it's dead, far off, forgotten, or has dragged on
+    // drop a quarrel once it's dead, far off or forgotten, or once they're beaten: outrun, or out of places to look
     if (t.aggro) {
       const d = dist(t, t.aggro);
       const forgotten = !t.aggro.isAnimal && !t.notice[t.aggro.index];
-      if (!t.aggro.alive || this.hazardAt(t.aggro) || d > 480 || forgotten || (now > t.chaseUntil && d > 110)) {
-        if (t.aggro.alive && now > t.chaseUntil) {
-          t.restUntil = now + CFG.CHASE_REST_MS;
-          if (pack && pack.target === t.aggro) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the leader calls it off
-        }
-        t.aggro = null;
-      }
+      if (t.aggro.alive && this.beaten(t, t.aggro)) this.callOff(t, t.aggro);
+      else if (!t.aggro.alive || this.hazardAt(t.aggro) || d > CFG.SIGHT_CHASE || forgotten) Object.assign(t, { aggro: null, lost: null });
     }
 
     // nothing matters more than getting out of a closing zone
@@ -877,8 +888,10 @@ class GameScene extends Phaser.Scene {
     const call = this.isScouting() ? CFG.PACK_CALL_SCOUTING : CFG.PACK_CALL;
     if (pack && pack.target && pack.target.alive && !this.hazardAt(pack.target) && now < pack.until && dist(t, pack.target) < call) {
       if (now > t.chaseUntil && t.mode !== 'fight' && t.mode !== 'search') t.chaseUntil = now + CFG.CHASE_MS;
-      return this.pursue(t, pack.target);
+      if (!this.beaten(t, pack.target)) return this.pursue(t, pack.target);
+      this.callOff(t, pack.target);
     }
+    t.lost = null; // not after anyone
 
     if (near && nd < 280 && (!hunter || (this.rank(t) > 0 && this.outmatched(t, near)))) return this.flee(t, near);
     // supplies in a closing zone aren't worth dying for
@@ -939,8 +952,12 @@ class GameScene extends Phaser.Scene {
   // Go after someone; if they slip out of sight, search where they were last seen.
   pursue(t, foe) {
     const visible = foe.isAnimal || dist(t, foe) <= this.spotRange(t, foe) || dist(t, foe) < 60;
-    if (visible || !t.lastSeen[foe.index]) return this.setMode(t, 'fight', foe);
-    this.setMode(t, 'search', foe, t.lastSeen[foe.index]);
+    if (visible || !t.lastSeen[foe.index]) {
+      if (t.lost) Object.assign(t, { lost: null, chaseUntil: this.time.now + CFG.CHASE_MS }); // found them
+      return this.setMode(t, 'fight', foe);
+    }
+    if (t.lost !== foe) this.startSearch(t, foe);
+    this.setMode(t, 'search', foe, this.searchSpot(t));
   }
 
   // Hunters patrol the places people need: water, supplies, cover. At dusk the pack camps at the Cornucopia.
@@ -989,7 +1006,6 @@ class GameScene extends Phaser.Scene {
     if (t.mode === 'wander') speed *= 0.65; // stroll, don't sprint
     if (t.mode === 'fight' && t.target) [tx, ty, speed] = this.fightMove(t, speed);
     else if (t.mode === 'flee' && t.target) {
-      speed *= 1.14;
       const goal = t.refuge && dist(t, t.target) > 90 ? t.refuge : null;
       const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
       [tx, ty] = goal ? [goal.x, goal.y] : [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200];
@@ -1004,6 +1020,9 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'evacuate') speed *= 1.14;
       if (arrived && (t.mode === 'search' || t.mode === 'hide')) t.rotation += Math.sin(now / 700 + t.index) * 0.03; // look around
     }
+
+    t.running = this.wantsToRun(t);
+    if (t.running) speed = this.runSpeed(t);
 
     if (now < t.dodgeUntil) t.setVelocity(Math.cos(t.dodgeAngle) * 230, Math.sin(t.dodgeAngle) * 230);
     else if (!(t.knockUntil && now < t.knockUntil)) {
@@ -1030,7 +1049,7 @@ class GameScene extends Phaser.Scene {
   fightMove(t, speed) {
     const foe = t.target, w = this.stats(t), d = dist(t, foe);
     const now = this.time.now;
-    if (t.windupUntil) { // committed: the aim is locked, so stepping aside works
+    if (t.windupUntil) { // committed: the aim is locked, so stepping aside works. Someone who ran in keeps running.
       if (now >= t.windupUntil) { t.windupUntil = 0; this.attack(t, foe); }
       const lunge = w.ranged ? 0 : 60;
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
@@ -1051,7 +1070,7 @@ class GameScene extends Phaser.Scene {
         if (Math.abs(Phaser.Math.Angle.Wrap(aim - t.rotation)) < 0.08) windUp();
       }
       if (d < 170) return [...at(facing + Math.PI, 100), speed];
-      if (d > 340) return [foe.x, foe.y, speed];
+      if (d > CFG.ARCHER_RANGE) return [foe.x, foe.y, speed];
       return [...at(side, 60), speed * 0.6];
     }
 
@@ -1114,10 +1133,11 @@ class GameScene extends Phaser.Scene {
     t.shadow.setAlpha(t.alpha);
     t.label.setPosition(t.x, t.y - 30).setAlpha(t.alpha).setColor(ally ? '#9fd68a' : t.info.pack ? '#ffb3a8' : '#ffffff');
     const p = this.player, notice = t.notice[p.index] || 0;
-    const hunting = t.target === p && (t.mode === 'fight' || t.mode === 'search');
-    t.mark.setPosition(t.x, t.y - 48).setAlpha(t.alpha);
+    const hunting = this.hunting(t);
+    t.mark.setPosition(t.x, t.y - 48).setAlpha(t.alpha).setScale(hunting && t.winded ? 0.65 : 1);
     if (ally) t.mark.setText('');
     else if (t.mode === 'parley') t.mark.setText('…').setColor('#9fd68a');
+    else if (hunting && t.winded) t.mark.setText('winded').setColor('#c9d8a0');
     else if (hunting && t.mode === 'fight') t.mark.setText('!').setColor('#ff5a4f');
     else if (hunting || (notice > 0.35 && notice < 1)) t.mark.setText('?').setColor('#ffd166');
     else t.mark.setText('');
@@ -1178,6 +1198,7 @@ class GameScene extends Phaser.Scene {
       if (t.alive) this.updateChill(t, dt);
       if (t.alive) this.updateHazard(t, dt);
       if (t.alive && !t.isPlayer) this.updateAI(t, dt);
+      if (t.alive) this.updateStamina(t, dt);
     }
     this.aliveAnimals().forEach((a) => {
       this.updateAnimal(a);
@@ -1236,6 +1257,7 @@ class GameScene extends Phaser.Scene {
     this.aliveTributes().forEach((t) => {
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
+      Object.assign(t, { stamina: 100, winded: false, lost: null });
       if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
     this.allyNight(night.sheltered);
@@ -1299,4 +1321,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, StaminaMixin);

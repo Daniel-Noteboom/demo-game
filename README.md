@@ -21,6 +21,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | B | Build a shelter (6 wood) |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
+| Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
@@ -96,6 +97,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
 - `js/animals.js`: wild animal behaviour
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
+- `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/map.js`: the arena map (corner and full size)
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
