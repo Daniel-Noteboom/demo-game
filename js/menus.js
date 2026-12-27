@@ -154,6 +154,41 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'The closing arena',
+    draw(s, add) {
+      const g = s.add.graphics();
+      const cx = 270, cy = 300, wedge = (i, from, to, color, alpha) => {
+        const mid = i * WEDGE_ANGLE, half = WEDGE_ANGLE / 2;
+        g.fillStyle(color, alpha).beginPath().arc(cx, cy, to, mid - half, mid + half).arc(cx, cy, from, mid + half, mid - half, true).closePath().fillPath();
+      };
+      g.fillStyle(0x4b6b33, 1).fillCircle(cx, cy, 130);
+      wedge(4, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(2, 78, 130, HAZARDS.poison.edge, 0.8);
+      wedge(1, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(1, 40, 78, HAZARDS.poison.edge, 0.8);
+      g.lineStyle(2, 0xf2e6c9, 0.5).strokeCircle(cx, cy, 130).strokeCircle(cx, cy, 78).strokeCircle(cx, cy, 40);
+      for (let i = 0; i < WEDGES.length; i++) {
+        const a = (i + 0.5) * WEDGE_ANGLE;
+        g.lineBetween(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, cx + Math.cos(a) * 130, cy + Math.sin(a) * 130);
+      }
+      add(g);
+      add(s.add.text(cx, 450, 'Far zones close first, then the near ones.\nThe centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
+      add(s.add.text(470, 170, 'Fire and poison close the arena, day by day.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 210, [
+        'The next zone is named at the top of the screen.',
+        'It smokes for a while, then the danger sweeps',
+        'in from the edge. It never opens again.',
+        '',
+        'Fire kills in seconds. Never run through it.',
+        'Poison builds up: a short dash is survivable,',
+        'and rivals won\'t follow you in.',
+        '',
+        'A shelter in a closed zone is lost. Ponds too,',
+        'until only one is left. Plan where you sleep.',
+      ].join('\n'), textStyle(15)));
+    },
+  },
+  {
     title: 'Wild animals',
     draw(s, add) {
       const rows = [

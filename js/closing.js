@@ -1,0 +1,184 @@
+// The arena closes in, a zone at a time, with fire and poison.
+// Five wedges (one per pond), each split into an outer and an inner zone. Outer zones close first.
+// The centre and one inner zone, with the last pond, stay open.
+// Every zone's state follows from the seed and the clock, so there is nothing to save in a snapshot.
+// Mixed into GameScene.
+const WEDGES = ['east', 'south', 'south-west', 'north-west', 'north'];
+const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
+const HAZARDS = {
+  fire: { label: 'Fire', cause: 'burned in the fire', ground: 0x1c0d07, groundAlpha: 0.62, edge: 0xff7a2f, scenery: 0x40342d, text: '#ff8a4a' },
+  poison: { label: 'Poison', cause: 'choked by poison', ground: 0x5f8a2a, groundAlpha: 0.4, edge: 0xa6e04a, scenery: 0xa3b56a, text: '#b4e25a' },
+};
+
+const ClosingMixin = {
+  setupClosing() {
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-closing`]);
+    const ring = (outer) => rnd.shuffle(WEDGES.map((name, wedge) => ({
+      wedge, outer, name: `${outer ? 'far ' : ''}${name}`,
+      inner: outer ? CFG.CLOSE_MID : CFG.CLOSE_CORE,
+      rim: outer ? CFG.WORLD * Math.SQRT1_2 : CFG.CLOSE_MID,
+    })));
+    const order = [...ring(true), ...ring(false).slice(1)];
+    const slots = CFG.CLOSINGS.flatMap((times, i) => times.map((share) => ({ day: i + 1, at: share * CFG.DAY_SECONDS })));
+    const first = rnd.between(0, 1);
+    this.zones = slots.map((slot, i) => ({ ...order[i], ...slot, kind: (i + first) % 2 ? 'fire' : 'poison', stage: 'open', scenery: [] }));
+
+    for (const o of [...this.trees, ...this.grass, ...this.bushes]) {
+      const zone = this.zoneAt(o);
+      if (zone) zone.scenery.push(o);
+    }
+
+    this.groundG = this.add.graphics().setDepth(2.5); // scorched earth, under everyone's feet
+    this.fogG = this.add.graphics().setDepth(23); // poison hangs over the treetops
+    this.warnG = this.add.graphics().setDepth(2.6);
+    const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
+    this.hazardFx = {
+      fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
+      poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.3, end: 0 }, tint: 0xb4e25a }).setDepth(24),
+      smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.35, end: 0 }, tint: 0x6b6560 }).setDepth(24),
+    };
+  },
+
+  // ----- where and when -----
+  // Seconds since the zone started closing; negative means still to come.
+  zoneAge(z) { return (this.day - z.day) * CFG.DAY_SECONDS + this.elapsed - z.at; },
+  // Fire and poison sweep in from the rim. Beyond this distance from the centre, the zone is deadly.
+  zoneFront(z) {
+    const swept = clamp(this.zoneAge(z) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 0, 1);
+    return z.rim - (z.rim - z.inner) * swept;
+  },
+  // The zone this point belongs to, whatever state it's in. The centre belongs to none.
+  zoneAt({ x, y }) {
+    const r = Math.hypot(x - CENTER, y - CENTER);
+    if (r < CFG.CLOSE_CORE) return null;
+    const wedge = (Math.round(Math.atan2(y - CENTER, x - CENTER) / WEDGE_ANGLE) + WEDGES.length) % WEDGES.length;
+    return this.zones.find((z) => z.wedge === wedge && z.outer === r >= CFG.CLOSE_MID) || null;
+  },
+  // The fire or poison at this point right now.
+  hazardAt(point) {
+    const z = this.zoneAt(point);
+    return z && this.zoneAge(z) >= 0 && Math.hypot(point.x - CENTER, point.y - CENTER) >= this.zoneFront(z) ? z : null;
+  },
+  // The zone at this point if it's closed, closing or about to: no place to be heading.
+  doomedAt(point) {
+    const z = this.zoneAt(point);
+    return z && this.zoneAge(z) >= -CFG.CLOSE_WARNING * CFG.DAY_SECONDS ? z : null;
+  },
+  nextClosing() { return this.zones.find((z) => this.zoneAge(z) < 0); },
+  // Outline in arena coordinates, from the given distance out to the rim, clipped to the arena's edge.
+  zoneOutline(z, from = z.inner) {
+    const points = [], steps = 48, start = (z.wedge - 0.5) * WEDGE_ANGLE;
+    const arc = (r, i) => {
+      const cos = Math.cos(start + (i / steps) * WEDGE_ANGLE), sin = Math.sin(start + (i / steps) * WEDGE_ANGLE);
+      const d = Math.min(r, CENTER / Math.max(Math.abs(cos), Math.abs(sin)));
+      points.push({ x: CENTER + cos * d, y: CENTER + sin * d });
+    };
+    for (let i = 0; i <= steps; i++) arc(from, i);
+    for (let i = steps; i >= 0; i--) arc(z.rim, i);
+    return points;
+  },
+
+  // ----- each frame -----
+  updateClosing() {
+    let moved = false;
+    for (const z of this.zones) {
+      const age = this.zoneAge(z), hazard = HAZARDS[z.kind];
+      const stage = age < -CFG.CLOSE_WARNING * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'warning' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
+      if (stage !== z.stage) {
+        moved = true;
+        z.stage = stage;
+        if (stage === 'warning') { this.log(`${hazard.label} is coming to the ${z.name}. Clear out.`); SFX.alarm(); }
+        if (stage === 'sweeping') { this.log(`${hazard.label} sweeps in across the ${z.name}.`); SFX.alarm(); }
+      }
+      if (stage === 'sweeping') moved = true;
+      if (age >= 0 && z.scenery.length) {
+        const front = this.zoneFront(z);
+        z.scenery = z.scenery.filter((o) => {
+          if (Math.hypot(o.x - CENTER, o.y - CENTER) < front) return true;
+          o.sprite.setTint(hazard.scenery);
+          return false;
+        });
+      }
+    }
+    if (this.shelter && this.hazardAt(this.shelter)) {
+      this.log(this.hazardAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
+      this.removeShelter();
+    }
+    if (moved) this.drawZones();
+    this.warnG.setAlpha(0.55 + 0.35 * Math.sin(this.time.now / 260));
+    this.driftHazards();
+  },
+
+  drawZones() {
+    this.groundG.clear(); this.fogG.clear(); this.warnG.clear();
+    for (const z of this.zones) {
+      const hazard = HAZARDS[z.kind];
+      if (z.stage === 'warning') this.warnG.lineStyle(5, hazard.edge, 0.8).strokePoints(this.zoneOutline(z), true, true);
+      if (z.stage !== 'sweeping' && z.stage !== 'closed') continue;
+      const outline = this.zoneOutline(z, this.zoneFront(z));
+      (z.kind === 'fire' ? this.groundG : this.fogG).fillStyle(hazard.ground, hazard.groundAlpha).fillPoints(outline, true, true);
+      this.groundG.lineStyle(6, hazard.edge, 0.55).strokePoints(outline, true, true);
+    }
+  },
+
+  // Flames, fog and warning smoke, only where the camera is looking.
+  driftHazards() {
+    const view = this.cameras.main.worldView;
+    for (let i = 0; i < 5; i++) {
+      const spot = { x: view.x + Math.random() * view.width, y: view.y + Math.random() * view.height };
+      const z = this.doomedAt(spot);
+      if (!z) continue;
+      const burning = this.hazardAt(spot);
+      if (z.kind === 'fire' && burning) this.hazardFx.fire.emitParticleAt(spot.x, spot.y);
+      else if (i === 0) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
+    }
+  },
+
+  // Fire hurts at once. Poison builds up the longer you breathe it, so a short dash is survivable.
+  updateHazard(t, dt) {
+    const z = this.hazardAt(t);
+    t.fumes = Math.max(0, t.fumes + (z && z.kind === 'poison' ? dt : -dt));
+    if (!z) return;
+    t.hp -= (z.kind === 'fire' ? CFG.FIRE_DPS : CFG.POISON_DPS + CFG.POISON_RAMP * t.fumes) * dt;
+    if (t.hp <= 0) this.kill(t, HAZARDS[z.kind].cause);
+  },
+
+  hurtAnimal(a, dt) {
+    const z = this.hazardAt(a);
+    if (!z) return;
+    a.hp -= (z.kind === 'fire' ? CFG.FIRE_DPS : CFG.POISON_DPS) * dt;
+    if (a.hp <= 0) this.killAnimal(a);
+  },
+
+  // ----- keeping rivals and animals out of it -----
+  // Where to run if this ground is deadly or soon will be. Some leave early, some cut it fine.
+  escapeFrom(who) {
+    const z = this.doomedAt(who);
+    if (!z) return null;
+    const nerve = who.isAnimal ? 0.5 : 0.35 + ((who.index * 0.37) % 0.6);
+    if (this.zoneAge(z) < -nerve * CFG.CLOSE_WARNING * CFG.DAY_SECONDS) return null;
+    const a = Math.atan2(who.y - CENTER, who.x - CENTER), r = z.inner - 70;
+    return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r };
+  },
+  // Turn aside rather than walk into fire or poison.
+  skirtHazard(who, ang) {
+    const clear = (a) => !this.hazardAt({ x: who.x + Math.cos(a) * 50, y: who.y + Math.sin(a) * 50 });
+    if (clear(ang) || this.hazardAt(who)) return ang;
+    const turn = [0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, Math.PI].find((off) => clear(ang + off));
+    return ang + (turn || 0);
+  },
+
+  // ----- for the HUD -----
+  closingNotice() {
+    const here = this.hazardAt(this.player);
+    if (here) return { text: here.kind === 'fire' ? 'You are in the fire. Get out!' : 'You are breathing poison. Get out!', color: HAZARDS[here.kind].text, hazard: here.kind };
+    const z = this.zones.find((o) => o.stage === 'sweeping') || this.nextClosing();
+    if (!z || z.day > this.day) return null;
+    const { label, text: color } = HAZARDS[z.kind];
+    const threatened = this.zoneAt(this.player) === z;
+    if (z.stage === 'sweeping') return { text: threatened ? `${label} is sweeping in. Run for the centre!` : `${label} is closing the ${z.name}`, color };
+    const left = Math.ceil(-this.zoneAge(z)), clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (z.stage === 'open') return { text: `${label} closes the ${z.name} in ${clock}`, color: UI.muted };
+    return { text: threatened ? `${label} closes this area in ${clock}. Leave!` : `${label} closes the ${z.name} in ${clock}`, color };
+  },
+};

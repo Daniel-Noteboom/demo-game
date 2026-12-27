@@ -42,6 +42,8 @@ class HudScene extends Phaser.Scene {
     this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 30 + (i % 6) * 38, 86 + Math.floor(i / 6) * 34, `${info.key}_portrait`).setScale(0.3), crossed: false }));
     this.crossG = this.add.graphics();
 
+    this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
+    this.closingText = this.add.text(W / 2, 24, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 370 } }).setOrigin(0.5, 0);
     this.hintBg = this.add.graphics();
     this.hint = this.add.text(W / 2, H - 96, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
     this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3 }).setOrigin(0, 1);
@@ -108,6 +110,12 @@ class HudScene extends Phaser.Scene {
     const sunset = progress < 0.55 ? 0 : progress < 0.8 ? (progress - 0.55) / 0.25 : 1 - (progress - 0.8) / 0.2;
     this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
     this.nightShade.setFillStyle(0x0a1238, progress > 0.72 ? ((progress - 0.72) / 0.28) * 0.55 : 0);
+
+    const notice = a.closingNotice();
+    this.closingText.setText(notice ? notice.text : '');
+    if (notice) this.closingText.setColor(notice.color);
+    const hazard = notice && notice.hazard;
+    this.hazardShade.setFillStyle(hazard ? HAZARDS[hazard].edge : 0, hazard ? 0.16 + 0.06 * Math.sin(now / 120) : 0);
 
     if (a.hintText !== this.shown.hint) {
       this.shown.hint = a.hintText;

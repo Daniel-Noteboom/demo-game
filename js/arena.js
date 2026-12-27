@@ -41,6 +41,7 @@ class GameScene extends Phaser.Scene {
     this.buildArena();
     this.buildEffects();
     this.spawnTributes();
+    this.setupClosing();
     this.setupAnimals(this.saved && this.saved.animals);
     if (this.saved) this.restore(this.saved);
     this.snapshot = this.saved || null; // day 1 retries from the very start
@@ -275,7 +276,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, wood: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0, gather: 0,
         stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0,
+        hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0,
       });
       if (info.pack) this.packs[info.pack] = this.packs[info.pack] || { name: info.pack, target: null, until: 0, restUntil: 0, broken: false };
@@ -596,13 +597,19 @@ class GameScene extends Phaser.Scene {
     if (this.over || this.frozen || !p.alive) return;
     if (p.wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${p.wood}. Hold E at a tree.`); return; }
     const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
-    if (this.inPond(x, y, 1.3) || Math.hypot(x - CENTER, y - CENTER) < 140) { this.log("You can't build here."); return; }
-    if (this.shelter) { this.shelter.sprite.destroy(); this.shelter.shadow.destroy(); this.log('You take down your old shelter and build a new one here.'); }
+    if (this.hazardAt({ x, y }) || this.inPond(x, y, 1.3) || Math.hypot(x - CENTER, y - CENTER) < 140) { this.log("You can't build here."); return; }
+    if (this.shelter) { this.removeShelter(); this.log('You take down your old shelter and build a new one here.'); }
     else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
     p.wood -= CFG.WOOD_FOR_SHELTER;
     this.placeShelter(x, y);
     this.puffFx.explode(10, x, y);
     SFX.pickup();
+  }
+
+  removeShelter() {
+    this.shelter.sprite.destroy();
+    this.shelter.shadow.destroy();
+    this.shelter = null;
   }
 
   placeShelter(x, y) {
@@ -660,14 +667,12 @@ class GameScene extends Phaser.Scene {
   }
 
   nearestPondPoint(from) {
-    let best = null, bd = Infinity;
-    for (const p of this.ponds) {
-      const a = Math.atan2((from.y - p.y) / p.ry, (from.x - p.x) / p.rx);
-      const pt = { x: p.x + Math.cos(a) * p.rx * 1.08, y: p.y + Math.sin(a) * p.ry * 1.08 };
-      const d = dist(pt, from);
-      if (d < bd) { bd = d; best = pt; }
-    }
-    return best;
+    const banks = this.ponds.flatMap((p) => {
+      const facing = Math.atan2((from.y - p.y) / p.ry, (from.x - p.x) / p.rx);
+      // the near bank, or another side if fire or poison has reached it
+      return [0, 1, -1, 2, -2, 3].map((turn) => ({ x: p.x + Math.cos(facing + turn) * p.rx * 1.08, y: p.y + Math.sin(facing + turn) * p.ry * 1.08 }));
+    });
+    return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   }
 
   // ----- tribute AI -----
@@ -689,7 +694,7 @@ class GameScene extends Phaser.Scene {
       if (o === t || this.packmates(t, o)) return false;
       const was = t.notice[o.index] || 0;
       const range = this.spotRange(t, o), d = dist(t, o);
-      if (d > range) { t.notice[o.index] = Math.max(0, was - 0.07); return false; }
+      if (d > range || this.hazardAt(o)) { t.notice[o.index] = Math.max(0, was - 0.07); return false; }
       t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
       t.lastSeen[o.index] = { x: o.x, y: o.y };
       return t.notice[o.index] >= 1;
@@ -719,7 +724,7 @@ class GameScene extends Phaser.Scene {
 
   // The best nearby cover, away from any threat.
   findCover(t, threat = null) {
-    const spots = [...this.grass, ...this.trees.filter((tr) => tr.canopy)];
+    const spots = [...this.grass, ...this.trees.filter((tr) => tr.canopy)].filter((s) => !this.doomedAt(s));
     let best = null, score = Infinity;
     for (const s of spots) {
       const d = dist(s, t);
@@ -760,7 +765,7 @@ class GameScene extends Phaser.Scene {
     if (t.aggro) {
       const d = dist(t, t.aggro);
       const forgotten = !t.aggro.isAnimal && !t.notice[t.aggro.index];
-      if (!t.aggro.alive || d > 480 || forgotten || (now > t.chaseUntil && d > 110)) {
+      if (!t.aggro.alive || this.hazardAt(t.aggro) || d > 480 || forgotten || (now > t.chaseUntil && d > 110)) {
         if (t.aggro.alive && now > t.chaseUntil) {
           t.restUntil = now + CFG.CHASE_REST_MS;
           if (pack && pack.target === t.aggro) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the leader calls it off
@@ -768,6 +773,10 @@ class GameScene extends Phaser.Scene {
         t.aggro = null;
       }
     }
+
+    // nothing matters more than getting out of a closing zone
+    const exit = this.escapeFrom(t);
+    if (exit) return this.setMode(t, 'evacuate', null, exit);
 
     // animals: keep clear of them, and fight only when armed and healthy
     const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, 130);
@@ -783,23 +792,26 @@ class GameScene extends Phaser.Scene {
       if (hunter || (this.rank(t) > 0 && t.hp > t.aggro.hp - 20)) return this.pursue(t, t.aggro);
       return this.flee(t, t.aggro);
     }
-    if (pack && pack.target && pack.target.alive && now < pack.until && dist(t, pack.target) < 500) {
+    if (pack && pack.target && pack.target.alive && !this.hazardAt(pack.target) && now < pack.until && dist(t, pack.target) < 500) {
       if (now > t.chaseUntil && t.mode !== 'fight' && t.mode !== 'search') t.chaseUntil = now + CFG.CHASE_MS;
       return this.pursue(t, pack.target);
     }
 
     if (near && nd < 280 && (!hunter || (this.rank(t) > 0 && this.outmatched(t, near)))) return this.flee(t, near);
+    // supplies in a closing zone aren't worth dying for
+    const items = this.items.filter((i) => !this.doomedAt(i));
+    const bushes = this.bushes.filter((b) => b.berries > 0 && !this.doomedAt(b));
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (t.hunger < 45) {
-      const food = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)], t, 900);
+      const food = this.nearest([...items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...bushes], t, 900);
       if (food) return this.setMode(t, 'goto', null, food);
-      const rabbit = this.rank(t) > 0 && this.nearest(this.aliveAnimals().filter((a) => a.kind === 'rabbit'), t, 300);
+      const rabbit = this.rank(t) > 0 && this.nearest(this.aliveAnimals().filter((a) => a.kind === 'rabbit' && !this.doomedAt(a)), t, 300);
       if (rabbit) return this.setMode(t, 'fight', rabbit);
     }
     // look for a better weapon (hunters search the whole arena, hiders only nearby and only if unarmed)
     if (hunter || !t.weapon) {
       const mine = this.rank(t);
-      const better = this.items.filter((i) => (WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine) || (i.kind === 'arrows' && t.weapon === 'bow' && t.arrows < 4));
+      const better = items.filter((i) => (WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine) || (i.kind === 'arrows' && t.weapon === 'bow' && t.arrows < 4));
       const pick = this.nearest(better, t, hunter ? (mine === 0 ? 2600 : 700) : 420);
       if (pick) return this.setMode(t, 'goto', null, pick);
     }
@@ -818,7 +830,7 @@ class GameScene extends Phaser.Scene {
     }
 
     if (t.hunger < 75 || t.thirst < 75) {
-      const snack = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'water' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
+      const snack = this.nearest([...items.filter((i) => i.kind === 'food' || i.kind === 'water' || i.kind === 'meat'), ...bushes], t, 350);
       if (snack) return this.setMode(t, 'goto', null, snack);
     }
 
@@ -858,6 +870,7 @@ class GameScene extends Phaser.Scene {
     else if (roll < 0.4) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
     else if (roll < 0.7) spot = this.rnd.pick(this.grass);
     else spot = { x: this.rnd.between(300, CFG.WORLD - 300), y: this.rnd.between(300, CFG.WORLD - 300) };
+    if (this.doomedAt(spot)) spot = this.nearestPondPoint(t);
     this.setMode(t, 'wander', null, { x: spot.x, y: spot.y });
   }
 
@@ -901,6 +914,7 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'follow') speed *= dist(t, t.dest) > 120 ? 1.1 : 0.72;
       if (t.mode === 'hide') speed *= dist(t, t.dest) < 90 ? 0.6 : 0.85;
       if (t.mode === 'search') speed *= 0.8;
+      if (t.mode === 'evacuate') speed *= 1.14;
       if (arrived && (t.mode === 'search' || t.mode === 'hide')) t.rotation += Math.sin(now / 700 + t.index) * 0.03; // look around
     }
 
@@ -915,6 +929,7 @@ class GameScene extends Phaser.Scene {
       }
       if (now < t.detourUntil) ang += t.detourAngle;
       else ang = this.steerClear(t, ang);
+      ang = this.skirtHazard(t, ang);
       if (want) {
         const s = speed * this.moveScale(t);
         t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
@@ -1031,6 +1046,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    this.updateClosing();
     for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
@@ -1045,9 +1061,13 @@ class GameScene extends Phaser.Scene {
         t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * dt);
       }
       if (t.alive) this.updateChill(t, dt);
+      if (t.alive) this.updateHazard(t, dt);
       if (t.alive && !t.isPlayer) this.updateAI(t, dt);
     }
-    this.aliveAnimals().forEach((a) => this.updateAnimal(a));
+    this.aliveAnimals().forEach((a) => {
+      this.updateAnimal(a);
+      this.hurtAnimal(a, dt);
+    });
 
     for (const b of this.bushes) {
       if (b.berries >= 3) continue;
@@ -1068,8 +1088,9 @@ class GameScene extends Phaser.Scene {
   // ----- days and nights -----
   nightOutcome() {
     const p = this.player;
+    if (this.hazardAt(p)) return { sheltered: false, fatal: true, cause: HAZARDS[this.hazardAt(p).kind].cause, text: `Night falls with you still in the ${this.hazardAt(p).kind}.` };
     if (p.sheltered) return { sheltered: true, text: `You sleep in your shelter. +${CFG.NIGHT_SHELTER_HEAL} health.` };
-    if (p.hp <= CFG.NIGHT_COLD_DAMAGE) return { sheltered: false, fatal: true, text: 'You sleep in the open, too weak to last the cold.' };
+    if (p.hp <= CFG.NIGHT_COLD_DAMAGE) return { sheltered: false, fatal: true, cause: 'froze in the night', text: 'You sleep in the open, too weak to last the cold.' };
     return { sheltered: false, text: `You sleep in the open. The cold costs you ${CFG.NIGHT_COLD_DAMAGE} health.` };
   }
 
@@ -1095,7 +1116,7 @@ class GameScene extends Phaser.Scene {
   nextDay() {
     const p = this.player;
     const night = this.nightOutcome();
-    p.hp = night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - CFG.NIGHT_COLD_DAMAGE;
+    p.hp = night.fatal ? 0 : night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - CFG.NIGHT_COLD_DAMAGE;
     this.aliveTributes().forEach((t) => {
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
@@ -1113,7 +1134,7 @@ class GameScene extends Phaser.Scene {
     if (p.hp <= 0) {
       this.over = false;
       this.scene.resume();
-      this.kill(p, 'froze in the night');
+      this.kill(p, night.cause);
       return;
     }
     this.snapshot = this.takeSnapshot();
@@ -1159,4 +1180,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin);
+Object.assign(GameScene.prototype, AnimalMixin, ClosingMixin);
