@@ -62,6 +62,12 @@ function play({ botName, days }) {
     }
     return false;
   };
+  // you can't outwalk a wolf or a boar: with a weapon, stand and fight it
+  const fightBeast = () => {
+    const beast = p.weapon && s.nearest(s.aliveAnimals().filter((a) => a.aggro === p || a.target === p), p, 90);
+    if (beast) { k.E.isDown = k.F.isDown = false; move(beast, s.stats(p).range - 12); strike(beast); }
+    return beast;
+  };
   // skip the scramble for the bow, so the camping itself is what's tested
   const armAtPond = () => {
     if (p.armed) return;
@@ -108,8 +114,9 @@ function play({ botName, days }) {
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
-    // the hider, but uses the day: forages, sets snares by berry bushes, cooks the catch and treats wounds
+    // the hider, but uses the day: makes a knife against wolves, forages, sets snares by berry bushes, cooks the catch and treats wounds
     crafter() {
+      if (!s.doomedAt(p) && fightBeast()) return;
       const { pack } = p, threat = s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 240);
       if (threat || s.doomedAt(p)) return BOTS.hider();
       if (p.action) { k.E.isDown = false; return move(null); }
@@ -132,6 +139,7 @@ function play({ botName, days }) {
         const bush = near(s.bushes.filter((b) => !s.snares.some((x) => dist(x, b) < 60)), 900);
         if (bush) { move(bush, 24); if (dist(p, bush) < 26) { p.setRotation(Math.atan2(bush.y - p.y, bush.x - p.x)); s.useItem(pack.find('snare')); } return; }
       }
+      if (!p.weapon) { const lacks = ['stone', 'fibre'].find((kind) => !pack.count(kind)); if (!lacks) return make('stoneknife'); if (gather(lacks, lacks === 'stone' ? 36 : 20)) return; }
       if (pack.count('fibre') < 2) { if (gather('fibre', 20)) return; }
       else if (!pack.count('bandage')) return make('bandage');
       else if (s.snares.length + pack.count('snare') < CFG.SNARE_MAX) { if (pack.count('wood')) return make('snare'); if (gather('wood', 28)) return; }
@@ -169,8 +177,7 @@ function play({ botName, days }) {
       // a human-like 220 ms to react to a wind-up
       const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.stats(t).windup + 220);
       if (blow && !s.stats(blow).ranged) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
-      const beast = p.weapon && s.nearest(s.aliveAnimals().filter((a) => a.aggro === p || a.target === p), p, 90);
-      if (beast) { move(beast, range - 12); return strike(beast); }
+      if (fightBeast()) return;
       const crowd = foes.filter((t) => dist(t, p) < 330).length;
       if (crowd > 1 || p.hp < 50) return BOTS.hider();
       const alone = foes.filter((t) => !s.doomedAt(t) && !foes.some((o) => o !== t && dist(o, t) < 260));
