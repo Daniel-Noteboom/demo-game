@@ -185,6 +185,16 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
+### How they think
+
+Danger comes first: fire, poison, an attacker, an open wound. Otherwise every option gets a score from how much it's needed, how far it is and who might be there, and the best one wins.
+
+- **Personality:** bold, patient, greedy and loyal, each from 0 to 1, and the same in every Games. Cole charges in; Sable waits. Learn who you're facing.
+- **Memory:** they steer clear of where they saw someone dangerous, and hold a grudge against whoever hurt them or a friend. They judge you by what shows: a limp, blood, the weapon in your hand. Holding a bow keeps the timid away.
+- **Looking ahead:** before a fight they play it forward 30 times in a small model, guessing at what they can't see, and compare fighting, fleeing and lying in wait. The bold go by how it usually ends, the careful by how badly it might.
+- **Plans:** the patient make a weapon and lie in wait by a pond, where the grass stirs now and then. Hunters trail someone hurt from a distance and strike when they're nearly done for, busy, or asleep.
+- **Together:** a pack comes at you from several sides and cuts you off if you run. A band may leave one of its own in the open as bait. Trusting loners team up, and the disloyal turn on a weak or sleeping partner.
+
 ## What you can tell
 
 The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names show only up close.
@@ -194,6 +204,10 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 `node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, crafter, diplomat, brawler, tactician) and prints how long each lasts and who is left. `--drill` runs chases only and shows how often walking, running and hiding each escape. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 `node test/complaints.mjs` checks that nothing Daniel has complained about has come back: scripted scenes for the rules, then full games for difficulty and pace. Add `rules` or `games` to run half of it.
+
+`node test/minds.mjs` checks how rivals think: memory, personality, looking ahead, plans and working together.
+
+`node test/tune.mjs` finds the weights rivals score their options with, by letting them play against each other. `--fights` checks that looking ahead picks better fights than comparing strength.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
@@ -220,6 +234,11 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
 - `js/camps.js`: what rivals carry, their shelters and fires, sleep, and robbing them
+- `js/choices.js`: a rival's options, how each is scored, and the weights
+- `js/mind.js`: personalities, memory and grudges, and weighing someone up
+- `js/foresight.js`: playing a fight forward before starting it
+- `js/plans.js`: goals that take several steps, such as an ambush
+- `js/tactics.js`: flanking, bait, new alliances and betrayals
 - `js/chores.js`: what rivals gather, make, trap and steal
 - `js/story.js`, `js/interview.js`: what you did, remembered, and the interview at the end
 - `js/run.js`: the saved run and past victories, in the browser's storage
