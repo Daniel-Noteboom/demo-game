@@ -25,7 +25,7 @@ const RULES = {
   'you stay mid-screen at the edge of the arena, clear of the panels'() {
     const cam = s.cameras.main, far = CFG.WORLD - 20;
     [CFG.ZOOM, CFG.HILLS_ZOOM].forEach((zoom) => [[20, 20], [far, 20], [20, far], [far, far], [20, CENTER], [far, CENTER], [CENTER, 20], [CENTER, far]].forEach(([x, y]) => {
-      put(p, x, y); cam.setZoom(zoom); cam.centerOn(x, y); cam.preRender(); const view = cam.worldView;
+      put(p, x, y); cam.setZoom(zoom * DOTS); cam.centerOn(x, y); cam.preRender(); const view = cam.worldView;
       ok(Math.abs(view.centerX - x) < 3 && Math.abs(view.centerY - y) < 3, `off centre at ${x}, ${y}, zoom ${zoom}`);
     }));
     put(p, 20, CENTER); keys.A.isDown = true; run(1); keys.A.isDown = false; ok(p.x > 0, 'the walkable area ends where it did');

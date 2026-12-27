@@ -243,10 +243,11 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 ## Layout
 
-All art is drawn in code on HTML canvas at startup, so there are no image files. In 2D, characters have 8-frame walk cycles and 4-frame attack swings, rendered at 2x for sharpness. In 3D, models are built from simple shapes and posed by their joints.
+All art is drawn in code on HTML canvas at startup, so there are no image files. In 2D, characters have 8-frame walk cycles and 4-frame attack swings, drawn at twice their size on screen so they stay sharp, and the sun casts shadows that turn through the day. In 3D, models are built from simple shapes and posed by their joints.
 
 - `index.html`: page shell
 - `js/config.js`: tuning values and the tribute roster
+- `js/screen.js`: how finely the picture is drawn, to suit the window and display
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene: setting up, the tributes, blows and deaths, and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you

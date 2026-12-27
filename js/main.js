@@ -2,6 +2,7 @@
 class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
   create() {
+    layOut(this);
     const t = this.add.text(CFG.WIDTH / 2, CFG.HEIGHT / 2, 'Preparing the arena…', { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5);
     // let the loading text paint before the heavy drawing
     this.time.delayedCall(30, () => {
@@ -17,8 +18,8 @@ class BootScene extends Phaser.Scene {
 window.game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: CFG.WIDTH,
-  height: CFG.HEIGHT,
+  width: CFG.WIDTH * DOTS,
+  height: CFG.HEIGHT * DOTS,
   transparent: true, // the 3D view is drawn on a canvas beneath this one
   physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
