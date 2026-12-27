@@ -5,6 +5,7 @@ class InterviewScene extends Phaser.Scene {
   constructor() { super('interview'); }
   init(data) { Object.assign(this, { info: data, turn: -1, typing: null, done: false }); }
   create() {
+    layOut(this);
     const W = CFG.WIDTH, H = CFG.HEIGHT, cx = W / 2;
     this.add.rectangle(0, 0, W, H, 0x07080f).setOrigin(0);
     this.drawStage(cx);

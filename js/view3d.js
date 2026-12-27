@@ -28,6 +28,7 @@ class View3D extends View {
     this.drawLandmarks();
     this.plantBackdrop();
     this.makeRain();
+    layOut(arena); // for the names and words
     this.camera.fadeIn(600, 0, 0, 0);
     this.update(0);
   }
@@ -70,7 +71,7 @@ class View3D extends View {
   // Where in the arena the pointer is: on the level of a tribute's chest, so pointing at someone aims at them.
   aim() {
     const { x, y } = this.arena.input.activePointer, ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
-    ray.setFromCamera({ x: (x / CFG.WIDTH) * 2 - 1, y: 1 - (y / CFG.HEIGHT) * 2 }, this.stage.camera);
+    ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, this.stage.camera);
     ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -CAMERA.aimHeight), spot);
     return { x: spot.x * UNIT, y: spot.z * UNIT };
   }

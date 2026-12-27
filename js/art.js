@@ -3,7 +3,7 @@
 // one sheet per weapon held.
 
 const FRAME = { W: 96, H: 64, CX: 30, CY: 32 }; // character frame (logical px); CX/CY = body centre
-const RES = 1.5; // sheets are drawn above 1x so they stay sharp when the camera zooms in
+const ART_DOTS = 2; // art is drawn at twice its size in the game, so it stays sharp when the camera zooms in
 
 // ---------- colour helpers ----------
 function rgbOf(hex) { return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]; }
@@ -14,10 +14,15 @@ function css(hex, a = 1, shade = 0) {
   return `rgba(${Math.round(f(r))},${Math.round(f(g))},${Math.round(f(b))},${a})`;
 }
 
-function canvasTex(scene, key, w, h, draw) {
+// Draws a texture w by h. It has `dots` times as many dots each way, but to the game it's still w by h.
+function canvasTex(scene, key, w, h, draw, dots = ART_DOTS) {
   if (scene.textures.exists(key)) scene.textures.remove(key);
-  const tex = scene.textures.createCanvas(key, w, h);
-  draw(tex.getContext(), tex);
+  if (scene.sys.renderer.type !== Phaser.WEBGL) dots = 1; // drawing without WebGL can't tell the two sizes apart
+  const tex = scene.textures.createCanvas(key, w * dots, h * dots), ctx = tex.getContext();
+  Object.assign(tex.source[0], { width: w, height: h });
+  tex.get().setSize(w, h);
+  ctx.scale(dots, dots);
+  draw(ctx, tex);
   tex.refresh();
   return tex;
 }
@@ -87,9 +92,12 @@ function drawContender(ctx, cx, cy, look, pose) {
 
   // Torso (shoulders seen from above), lit from the top-left
   ellipse(ctx, -1.5, 0, 8.5, 13);
-  ctx.fillStyle = radial(ctx, -1.5, 0, 1, 14, [[0, css(look.shirt, 1, 0.25)], [0.6, css(look.shirt)], [1, css(look.shirt, 1, -0.35)]], -3, -5);
+  ctx.fillStyle = radial(ctx, -1.5, 0, 1, 14, [[0, css(look.shirt, 1, 0.4)], [0.55, css(look.shirt, 1, 0.08)], [1, css(look.shirt, 1, -0.3)]], -3, -5);
   ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.1; ctx.stroke();
+  // a pack and bedroll on their back
+  roundRect(ctx, -12.5, -6.5, 7.5, 13, 2.5); ctx.fillStyle = radial(ctx, -9, 0, 1, 9, [[0, '#a5834f'], [1, '#6b5230']], -2, -3); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 0.9; ctx.stroke();
+  roundRect(ctx, -14.6, -7.5, 4, 15, 2); ctx.fillStyle = '#93a06e'; ctx.fill(); ctx.stroke();
   // Head from above: face toward +x, hair over the crown and back
   const hx = 1.5;
   ellipse(ctx, hx - 0.5, -6.6, 1.7, 1.3); ctx.fillStyle = css(look.skin, 1, -0.15); ctx.fill();
@@ -182,9 +190,8 @@ function makeContenderSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
     const cols = WALK_FRAMES + ATTACK_FRAMES;
-    const fw = FRAME.W * RES, fh = FRAME.H * RES;
+    const fw = FRAME.W, fh = FRAME.H;
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
-      ctx.scale(RES, RES);
       for (let i = 0; i < WALK_FRAMES; i++) {
         drawContender(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
         tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
@@ -333,9 +340,8 @@ function drawAnimal(ctx, cx, cy, kind, pose) {
 
 function makeAnimalSheets(scene, kind) {
   const key = `an_${kind}`;
-  const fw = ANIM_FRAME.W * RES, fh = ANIM_FRAME.H * RES;
+  const fw = ANIM_FRAME.W, fh = ANIM_FRAME.H;
   canvasTex(scene, key, fw * 10, fh, (ctx, tex) => {
-    ctx.scale(RES, RES);
     for (let i = 0; i < 6; i++) {
       drawAnimal(ctx, i * ANIM_FRAME.W + ANIM_FRAME.CX, ANIM_FRAME.CY, kind, { leg: Math.sin((i / 6) * Math.PI * 2), attack: 0 });
       tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
@@ -375,48 +381,43 @@ function drawShelter(ctx, w, h) {
 }
 
 // ---------- nature ----------
+// A dome of small clumps of leaves, the highest drawn last, lit from the top left like everything else.
 function drawCanopy(ctx, cx, cy, r, base, rnd) {
-  const lobes = [];
-  const n = 7 + Math.floor(rnd.frac() * 3);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rnd.realInRange(-0.3, 0.3);
-    const d = r * rnd.realInRange(0.42, 0.58);
-    lobes.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * rnd.realInRange(0.42, 0.55)]);
-  }
-  lobes.push([cx - r * 0.1, cy - r * 0.1, r * 0.6]);
-  lobes.forEach(([x, y, lr]) => { circle(ctx, x, y, lr + 2.5); ctx.fillStyle = css(base, 1, -0.5); ctx.fill(); });
-  lobes.forEach(([x, y, lr]) => {
-    circle(ctx, x, y, lr);
-    ctx.fillStyle = radial(ctx, x, y, 1, lr * 1.1, [[0, css(base, 1, 0.28)], [0.55, css(base)], [1, css(base, 1, -0.32)]], -lr * 0.4, -lr * 0.45);
-    ctx.fill();
+  const clumps = Array.from({ length: 95 }, () => {
+    const a = rnd.frac() * Math.PI * 2, out = Math.sqrt(rnd.frac()) * 0.84;
+    return { x: Math.cos(a) * out, y: Math.sin(a) * out, height: 1 - out * out + rnd.realInRange(-0.3, 0.3), size: r * rnd.realInRange(0.13, 0.23) };
+  }).sort((a, b) => a.height - b.height);
+  clumps.forEach(({ x, y, size }) => { circle(ctx, cx + x * r, cy + y * r, size + 1.6); ctx.fillStyle = css(base, 1, -0.62); ctx.fill(); });
+  clumps.forEach(({ x, y, height, size }) => {
+    const px = cx + x * r, py = cy + y * r, sun = Phaser.Math.Clamp(-0.26 * (x + y) + height * 0.2 - 0.2 + rnd.realInRange(-0.07, 0.07), -0.5, 0.35);
+    circle(ctx, px + 1, py + 1.4, size); ctx.fillStyle = css(base, 0.45, -0.7); ctx.fill();
+    circle(ctx, px, py, size);
+    ctx.fillStyle = radial(ctx, px, py, 0, size, [[0, css(base, 1, sun + 0.13)], [1, css(base, 1, sun - 0.09)]], -size * 0.4, -size * 0.4); ctx.fill();
+    for (let i = 0; i < 6; i++) { // leaves
+      const a = rnd.frac() * Math.PI * 2, d = Math.sqrt(rnd.frac()) * size;
+      ellipse(ctx, px + Math.cos(a) * d, py + Math.sin(a) * d, rnd.realInRange(1, 2.1), rnd.realInRange(0.6, 1.1), rnd.frac() * 3);
+      ctx.fillStyle = css(base, 0.7, Phaser.Math.Clamp(sun + rnd.pick([0.3, 0.2, -0.25]), -0.7, 0.7)); ctx.fill();
+    }
   });
-  for (let i = 0; i < 160; i++) {
-    const a = rnd.frac() * Math.PI * 2, d = Math.sqrt(rnd.frac()) * r * 0.95;
-    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
-    const light = (x - cx) + (y - cy) < 0;
-    ctx.fillStyle = css(base, 0.55, light ? 0.35 : -0.4);
-    ellipse(ctx, x, y, rnd.realInRange(1.2, 2.6), rnd.realInRange(0.8, 1.6), rnd.frac() * 3);
-    ctx.fill();
-  }
 }
 
 function drawPine(ctx, cx, cy, r, base, rnd) {
-  const layers = [1, 0.78, 0.55, 0.32];
+  const layers = [1, 0.84, 0.68, 0.52, 0.36, 0.2];
   layers.forEach((s, li) => {
-    const pts = 11 + li;
+    const pts = 13 - li;
     const rot = rnd.frac();
     ctx.beginPath();
     for (let i = 0; i <= pts * 2; i++) {
       const a = (i / (pts * 2)) * Math.PI * 2 + rot;
-      const rr = (i % 2 === 0 ? r : r * 0.62) * s;
-      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      const rr = (i % 2 === 0 ? r : r * 0.66) * s;
+      ctx.lineTo(cx - li * 0.9 + Math.cos(a) * rr, cy - li * 0.9 + Math.sin(a) * rr);
     }
     ctx.closePath();
-    ctx.fillStyle = radial(ctx, cx, cy, 1, r * s, [[0, css(base, 1, 0.15 + li * 0.08)], [1, css(base, 1, -0.4 + li * 0.1)]], -r * s * 0.3, -r * s * 0.3);
+    ctx.fillStyle = radial(ctx, cx, cy, 1, r * s, [[0, css(base, 1, 0.08 + li * 0.07)], [1, css(base, 1, -0.38 + li * 0.08)]], -r * s * 0.3, -r * s * 0.3);
     ctx.fill();
     ctx.strokeStyle = css(base, 0.6, -0.55); ctx.lineWidth = 1; ctx.stroke();
   });
-  circle(ctx, cx, cy, 2.5); ctx.fillStyle = css(base, 1, 0.35); ctx.fill();
+  circle(ctx, cx - 5, cy - 5, 2); ctx.fillStyle = css(base, 1, 0.5); ctx.fill();
 }
 
 function drawRock(ctx, cx, cy, r, rnd) {
@@ -479,44 +480,27 @@ function drawTallGrass(ctx, w, h, rnd) {
   }
 }
 
-function drawStockpile(ctx) {
-  // Steel crates heaped around an open container, its doors facing left
-  const crate = (x, y, w, h, base) => {
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; roundRect(ctx, x + 3, y + 4, w, h, 4); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, css(base, 1, 0.3)); g.addColorStop(0.35, css(base)); g.addColorStop(1, css(base, 1, -0.4));
-    ctx.fillStyle = g; roundRect(ctx, x, y, w, h, 3); ctx.fill();
-    ctx.strokeStyle = 'rgba(10,14,18,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(12,16,20,0.55)'; [[x + 4, y + 4], [x + w - 7, y + 4], [x + 4, y + h - 7], [x + w - 7, y + h - 7]].forEach(([a, b]) => ctx.fillRect(a, b, 3, 3));
-  };
-  crate(126, 10, 42, 36, 0x6d7a4a);
-  crate(152, 40, 34, 46, 0x5b6a75);
-  // the container
-  const g = ctx.createLinearGradient(0, 28, 0, 112);
-  g.addColorStop(0, '#dfe6ea'); g.addColorStop(0.3, '#aab6be'); g.addColorStop(0.75, '#74828c'); g.addColorStop(1, '#4a565f');
-  ctx.fillStyle = g; roundRect(ctx, 38, 28, 116, 84, 5); ctx.fill();
-  ctx.strokeStyle = '#2b343b'; ctx.lineWidth = 2; ctx.stroke();
-  for (let x = 66; x < 150; x += 11) { // ribbed roof
-    ctx.strokeStyle = 'rgba(20,28,34,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, 31); ctx.lineTo(x, 109); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 2.5, 31); ctx.lineTo(x - 2.5, 109); ctx.stroke();
+// The Cornucopia: a great golden horn on its side, its mouth to the left and supplies spilling out.
+function drawCornucopia(ctx) {
+  const ribs = 34, along = (k) => ({ x: 52 + k * 116, y: 76 - Math.sin(k * 2.2) * 26 + k * k * 34, r: 46 * (1 - k) ** 0.85 + 3 });
+  for (let i = ribs; i >= 0; i--) { // from the tail to the mouth
+    const { x, y, r } = along(i / ribs), band = i % 6 === 0, tilt = 0.32 - (i / ribs) * 0.5;
+    ellipse(ctx, x, y, r * 0.42, r, tilt);
+    const g = ctx.createLinearGradient(x, y - r, x, y + r);
+    (band ? ['#fff0b0', '#d9a93c', '#7a5312'] : ['#ffe58f', '#c9942c', '#6b4710']).forEach((c, n) => g.addColorStop([0.05, 0.45, 1][n], c));
+    ctx.fillStyle = g; ctx.fill();
+    if (band) { ctx.strokeStyle = 'rgba(70,42,6,0.75)'; ctx.lineWidth = 1.6; ctx.stroke(); }
   }
-  ctx.fillStyle = '#c9a54a'; ctx.fillRect(98, 60, 40, 20); // the Games' seal
-  ctx.fillStyle = '#5a3d0c'; ctx.beginPath(); ctx.moveTo(118, 63); ctx.lineTo(127, 77); ctx.lineTo(109, 77); ctx.closePath(); ctx.fill();
-  // the open end, and its doors
-  ctx.fillStyle = radial(ctx, 52, 70, 2, 42, [[0, '#07090b'], [1, '#1d252b']]); roundRect(ctx, 36, 33, 24, 74, 3); ctx.fill();
-  ctx.strokeStyle = '#c3ccd2'; ctx.lineWidth = 2; ctx.stroke();
-  [[36, 33, 14, 14], [36, 107, 14, 126]].forEach(([x0, y0, x1, y1]) => {
-    ctx.strokeStyle = '#2b343b'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.strokeStyle = '#9aa7b0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  });
-  crate(74, 100, 46, 32, 0x7a5a34);
-  crate(122, 92, 34, 38, 0x6d7a4a);
-  // supplies spilling out
-  [['#7a5530', 30, 52], ['#2e6fb5', 26, 82], ['#8a6a3a', 38, 96], ['#5d3b1c', 22, 66], ['#c9a54a', 40, 62]].forEach(([c, x, y]) => {
-    ctx.fillStyle = c; roundRect(ctx, x - 6, y - 5, 12, 10, 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.stroke();
-  });
+  const mouth = along(0);
+  ellipse(ctx, mouth.x, mouth.y, mouth.r * 0.42, mouth.r, 0.32); ctx.strokeStyle = '#5c3c0a'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.stroke();
+  ellipse(ctx, mouth.x, mouth.y, mouth.r * 0.36, mouth.r * 0.9, 0.32); ctx.fillStyle = radial(ctx, mouth.x + 6, mouth.y, 2, 44, [[0, '#0e0904'], [1, '#4a3210']]); ctx.fill();
+  const crate = (x, y, w, base) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; roundRect(ctx, x + 3, y + 4, w, w * 0.85, 3); ctx.fill();
+    ctx.fillStyle = radial(ctx, x + w / 2, y + w / 2, 1, w, [[0, css(base, 1, 0.25)], [1, css(base, 1, -0.3)]], -w * 0.3, -w * 0.3); roundRect(ctx, x, y, w, w * 0.85, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,14,8,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = css(base, 0.9, -0.45); ctx.beginPath(); ctx.moveTo(x + 2, y + w * 0.42); ctx.lineTo(x + w - 2, y + w * 0.42); ctx.stroke();
+  };
+  crate(42, 88, 24, 0x8a6a40); crate(20, 96, 21, 0x5f7350); crate(26, 70, 20, 0x9a7444); crate(8, 78, 15, 0x5b7a94); crate(36, 52, 16, 0x5f7350);
 }
 
 // ---------- the ground (built per arena, with ponds) ----------
@@ -526,9 +510,9 @@ function generateGround(arena) {
   const { from, to, size } = LAND, spread = (size / CFG.WORLD) ** 2; // counts below are for the arena alone
   canvasTex(arena, 'ground', size, size, (ctx) => {
     ctx.translate(-from, -from); // paint in world coordinates
-    ctx.fillStyle = '#4b6b33';
+    ctx.fillStyle = '#587f38';
     ctx.fillRect(from, from, size, size);
-    const greens = ['#3f5f2b', '#56763a', '#5f7f3e', '#6a8644', '#47672f', '#73894a'];
+    const greens = ['#4b7331', '#648c40', '#6f9745', '#7ca04c', '#537b36', '#88a552'];
     for (let i = 0; i < 1100 * spread; i++) {
       const x = rnd.between(from, to), y = rnd.between(from, to), r = rnd.between(30, 170);
       const c = rnd.pick(greens);
@@ -556,12 +540,12 @@ function generateGround(arena) {
       ctx.fill();
       circle(ctx, 0, 0, p.rx + 7); ctx.fillStyle = '#a8946a'; ctx.fill();
       circle(ctx, 0, 0, p.rx);
-      ctx.fillStyle = radial(ctx, 0, 0, 0, p.rx, [[0, '#17425e'], [0.65, '#215a7c'], [0.92, '#3a7f9e'], [1, '#6aa6b5']]);
+      ctx.fillStyle = radial(ctx, 0, 0, 0, p.rx, [[0, '#155577'], [0.6, '#1f7396'], [0.88, '#3f9db4'], [0.97, '#7cc6c8'], [1, '#cfeadf']]);
       ctx.fill();
       ctx.restore();
     });
     // grass tufts, batched by colour for speed
-    const tuftColors = ['#2f4a20', '#5b7d3a', '#6f9146', '#3d5c29'];
+    const tuftColors = ['#3a5c26', '#75a045', '#8cb452', '#4a7230'];
     tuftColors.forEach((c) => {
       ctx.strokeStyle = c;
       ctx.lineWidth = 1.2;
@@ -602,7 +586,7 @@ function generateGround(arena) {
       }
     });
     paintBorder(ctx, arena, rnd);
-  });
+  }, 1);
 }
 
 // ---------- everything else, generated once at boot ----------
@@ -624,24 +608,22 @@ function generateArt(scene) {
     ctx.fill(); ctx.restore();
   });
 
-  const leafColors = [0x2f5d2a, 0x3b6b2c, 0x2a5530];
+  const leafColors = [0x4a8a35, 0x6b9a38, 0x35803f];
   leafColors.forEach((c, i) => canvasTex(scene, `tree${i}`, 104, 104, (ctx) => drawCanopy(ctx, 52, 52, 44, c, rnd)));
-  canvasTex(scene, 'pine0', 104, 104, (ctx) => drawPine(ctx, 52, 52, 46, 0x24482a, rnd));
-  canvasTex(scene, 'pine1', 104, 104, (ctx) => drawPine(ctx, 52, 52, 42, 0x2c5232, rnd));
+  canvasTex(scene, 'pine0', 104, 104, (ctx) => drawPine(ctx, 52, 52, 48, 0x2c6a48, rnd));
+  canvasTex(scene, 'pine1', 104, 104, (ctx) => drawPine(ctx, 52, 52, 42, 0x357a50, rnd));
   for (let i = 0; i < 3; i++) canvasTex(scene, `rock${i}`, 56, 56, (ctx) => drawRock(ctx, 28, 28, 21, rnd));
 
   canvasTex(scene, 'bush', 44, 44, (ctx) => drawBush(ctx, 22, 22, 'red', new Phaser.Math.RandomDataGenerator(['bush'])));
   canvasTex(scene, 'nightlock', 44, 44, (ctx) => drawBush(ctx, 22, 22, 'black', new Phaser.Math.RandomDataGenerator(['bush'])));
   canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, null, new Phaser.Math.RandomDataGenerator(['bush'])));
   for (let i = 0; i < 3; i++) canvasTex(scene, `grass${i}`, 128, 116, (ctx) => drawTallGrass(ctx, 128, 116, new Phaser.Math.RandomDataGenerator([`grass${i}`])));
-  canvasTex(scene, 'stockpile', 196, 140, drawStockpile);
-  canvasTex(scene, 'stockShadow', 200, 120, (ctx) => {
-    ctx.save(); ctx.translate(100, 60); ctx.scale(1, 0.55);
-    circle(ctx, 0, 0, 96);
-    ctx.fillStyle = radial(ctx, 0, 0, 30, 96, [[0, 'rgba(0,0,0,0.4)'], [1, 'rgba(0,0,0,0)']]);
-    ctx.fill(); ctx.restore();
+  canvasTex(scene, 'stockpile', 196, 140, drawCornucopia);
+  canvasTex(scene, 'trunk', 32, 32, (ctx) => {
+    ctx.strokeStyle = '#5a3f28'; ctx.lineCap = 'round'; ctx.lineWidth = 5;
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11); ctx.stroke(); } // roots
+    circle(ctx, 16, 16, 9); ctx.fillStyle = radial(ctx, 16, 16, 0, 9, [[0, '#8a6644'], [1, '#5f4229']], -3, -3); ctx.fill();
   });
-
   // items
   canvasTex(scene, 'knife', 36, 16, (ctx) => {
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, 19, 11, 15, 3); ctx.fill();
@@ -757,10 +739,25 @@ function generateArt(scene) {
       for (let k = 0; k <= len; k++) ctx.lineTo(x + k, y + Math.sin(k / 3) * 1.6);
       ctx.stroke();
     }
-  });
+  }, 1); // tiled, and only a texture of plain size can be
+  canvasTex(scene, 'grain', 256, 256, (ctx) => { // the fine texture of the ground, laid over the painted land
+    const gr = new Phaser.Math.RandomDataGenerator(['grain']);
+    for (let i = 0; i < 1500; i++) {
+      const x = gr.between(4, 252), y = gr.between(8, 252);
+      ctx.strokeStyle = gr.frac() < 0.5 ? 'rgba(255,255,210,0.2)' : 'rgba(10,20,5,0.2)'; ctx.lineWidth = gr.realInRange(0.8, 1.6);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + gr.realInRange(-2.5, 2.5), y - gr.realInRange(2, 6)); ctx.stroke();
+    }
+  }, 1);
+  canvasTex(scene, 'clouds', 512, 512, (ctx) => { // their shadows. Wraps round at the edges.
+    const cr = new Phaser.Math.RandomDataGenerator(['clouds']);
+    for (let i = 0; i < 26; i++) {
+      const cx = cr.pick([120, 370]) + cr.between(-90, 90), cy = cr.pick([130, 390]) + cr.between(-50, 50), r = cr.between(35, 80);
+      [-512, 0, 512].forEach((dx) => [-512, 0, 512].forEach((dy) => { ctx.fillStyle = radial(ctx, cx + dx, cy + dy, 0, r, [[0, 'rgba(8,16,30,0.5)'], [1, 'rgba(8,16,30,0)']]); ctx.fillRect(cx + dx - r, cy + dy - r, r * 2, r * 2); }));
+    }
+  }, 1);
   canvasTex(scene, 'vignette', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
     const g = ctx.createRadialGradient(CFG.WIDTH / 2, CFG.HEIGHT / 2, CFG.HEIGHT * 0.35, CFG.WIDTH / 2, CFG.HEIGHT / 2, CFG.WIDTH * 0.62);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
   });
 
@@ -813,7 +810,7 @@ function generateArt(scene) {
     }
     for (let i = 0; i < 26; i++) {
       const x = mr.between(-30, CFG.WIDTH + 30), y = mr.pick([mr.between(-30, 130), mr.between(520, 680)]);
-      if (mr.frac() < 0.4) drawPine(ctx, x, y, mr.between(38, 52), 0x24482a, mr);
+      if (mr.frac() < 0.4) drawPine(ctx, x, y, mr.between(38, 52), 0x2c6a48, mr);
       else drawCanopy(ctx, x, y, mr.between(38, 54), mr.pick(leafColors), mr);
     }
     const g = ctx.createLinearGradient(0, 0, 0, CFG.HEIGHT);

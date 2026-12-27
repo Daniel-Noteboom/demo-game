@@ -3,13 +3,14 @@
 class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
   create() {
+    layOut(this);
     const cx = CFG.WIDTH / 2;
     this.add.image(0, 0, 'menuBg').setOrigin(0);
 
     // Contenders strolling across the meadow
     ALL_CONTENDERS.filter((_, i) => i % 2 === 0).forEach((info, i) => {
       const y = 470 + (i % 2) * 34;
-      const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3 / RES).setAlpha(0.85);
+      const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3).setAlpha(0.85);
       s.anims.play(`${info.key}_u_walk`);
       s.anims.timeScale = 0.7;
       this.tweens.add({ targets: s, x: CFG.WIDTH + 120, duration: 16000, delay: i * 1200, repeat: -1, onRepeat: () => { s.x = -60; } });
@@ -187,7 +188,7 @@ const HOWTO_PAGES = [
     title: 'Hide',
     draw(s, add) {
       add(s.add.image(270, 300, 'treeShadow').setScale(1.8));
-      add(s.add.sprite(262, 296, `${PLAYER_INFO.key}_fists`, 'w0').setScale(1.8 / RES));
+      add(s.add.sprite(262, 296, `${PLAYER_INFO.key}_fists`, 'w0').setScale(1.8));
       add(s.add.image(262, 290, 'tree0').setScale(1.8).setAlpha(0.5));
       add(s.add.image(262, 440, 'grass0').setScale(1.5));
       add(s.add.text(480, 160, 'Trees and tall grass hide you.', textStyle(20, false, UI.gold)));
@@ -408,7 +409,7 @@ const HOWTO_PAGES = [
       ];
       rows.forEach(([k, sc, name, text], i) => {
         const y = 170 + i * 76;
-        add(s.add.sprite(190, y, `an_${k}`, 'w1').setScale(sc / RES));
+        add(s.add.sprite(190, y, `an_${k}`, 'w1').setScale(sc));
         add(s.add.text(260, y - 13, name, textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(260, y + 14, text, textStyle(15)).setOrigin(0, 0.5));
       });
@@ -507,6 +508,7 @@ class HowToScene extends Phaser.Scene {
   constructor() { super('howto'); }
   init(data) { this.from = (data && data.from) || 'title'; this.page = 0; }
   create() {
+    layOut(this);
     const cx = CFG.WIDTH / 2;
     if (this.from === 'title') this.add.image(0, 0, 'menuBg').setOrigin(0);
     else this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x05070a, 0.7).setOrigin(0);
@@ -560,6 +562,7 @@ class PauseScene extends Phaser.Scene {
   constructor() { super('pause'); }
   init(data) { this.seed = data && data.seed; }
   create() {
+    layOut(this);
     const cx = CFG.WIDTH / 2;
     const shade = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x05070a, 0.62).setOrigin(0);
     shade.setInteractive(); // swallow clicks
@@ -589,6 +592,7 @@ class DayEndScene extends Phaser.Scene {
   constructor() { super('dayEnd'); }
   init(data) { this.info = data; }
   create() {
+    layOut(this);
     const { reason, fallen, remaining, seed, day, night, trouble, snapshot, retries, story } = this.info;
     const cx = CFG.WIDTH / 2;
     const bg = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x050818, 0).setOrigin(0);

@@ -10,6 +10,7 @@ const TRAINED_STATS = [
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
   create() {
+    layOut(this);
     const cx = CFG.WIDTH / 2, me = PLAYER_INFO;
     me.talent = me.talent || 'climbing';
     this.seed = String(Date.now());

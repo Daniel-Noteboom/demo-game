@@ -7,12 +7,14 @@ class View2D extends View {
     this.add = arena.add;
     this.tweens = arena.tweens;
     this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
+    this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'grain').setOrigin(0).setDepth(0).setTileScale(0.5).setAlpha(0.8);
+    this.clouds = this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'clouds').setOrigin(0).setDepth(25).setTileScale(2.6);
     this.drawPonds();
     this.drawLandmarks();
     this.setupHazards();
     this.setupEffects();
     this.camera.setBounds(LAND.from, LAND.from, LAND.size, LAND.size).startFollow(arena.player, true, 0.1, 0.1);
-    this.camera.setZoom(CFG.ZOOM).fadeIn(600, 0, 0, 0);
+    this.camera.setZoom(CFG.ZOOM * DOTS).fadeIn(600, 0, 0, 0);
     this.update(0);
   }
 
@@ -20,6 +22,7 @@ class View2D extends View {
     this.driftWater(dt);
     if (this.arena.over) return;
     this.moveCamera();
+    this.moveSun();
     this.drawLand();
     this.drawThings();
     this.drawFigures();
@@ -35,10 +38,10 @@ class View2D extends View {
   }
   shows({ x, y }) { return this.camera.worldView.contains(x, y); }
   // For the HUD: where a spot in the arena is on screen, and how many screen pixels to one of the arena's.
-  toScreen({ x, y }) { const { worldView, zoom } = this.camera; return { x: (x - worldView.x) * zoom, y: (y - worldView.y) * zoom }; }
-  get scale() { return this.camera.zoom; }
+  toScreen({ x, y }) { const { worldView } = this.camera, zoom = this.scale; return { x: (x - worldView.x) * zoom, y: (y - worldView.y) * zoom }; }
+  get scale() { return this.camera.zoom / DOTS; }
   moveCamera() {
-    const { arena, camera } = this, zoom = arena.isIn(arena.player, 'hills') ? CFG.HILLS_ZOOM : CFG.ZOOM; // high ground: you see farther
+    const { arena, camera } = this, zoom = (arena.isIn(arena.player, 'hills') ? CFG.HILLS_ZOOM : CFG.ZOOM) * DOTS; // high ground: you see farther
     if (Math.abs(camera.zoom - zoom) > 0.001) camera.setZoom(camera.zoom + (zoom - camera.zoom) * 0.03);
     camera.setRotation(arena.isEnvenomed(arena.player) ? Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY : 0); // your head swims
   }
@@ -46,7 +49,21 @@ class View2D extends View {
   // ----- drawings -----
   remove(part) { this.tweens.killTweensOf(part); part.destroy(); }
   fade(sprite, alpha) { sprite.alpha += (alpha - sprite.alpha) * 0.15; }
-  shadow(x, y, depth, scale, texture = 'shadow') { return this.add.image(x, y, texture).setDepth(depth).setScale(scale); }
+
+  // ----- sun and shadows -----
+  // Shadows are the thing's own outline, thrown away from the sun: longer and fainter towards evening. `height` is in px.
+  moveSun() {
+    const { arena } = this, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1), low = clamp((hour - 0.5) / 0.4, 0, 1), dull = Math.max(arena.weather('rain'), arena.weather('mist'));
+    this.sun = { x: 0.62 + low * 0.75, y: 0.72 + low * 0.2, alpha: (0.36 - low * 0.12) * (1 - 0.6 * dull) };
+    this.clouds.setAlpha(0.28 * (1 - low) * (1 - dull));
+    this.clouds.tilePositionX = -arena.time.now * 0.004;
+    this.clouds.tilePositionY = -arena.time.now * 0.0015;
+  }
+  shadowOf(sprite, depth) { return this.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name).setOrigin(sprite.originX, sprite.originY).setTintFill(0x0a1408).setDepth(depth); }
+  castShadow(shadow, sprite, { x, y }, height, alpha = 1) {
+    shadow.setPosition(x + this.sun.x * height, y + this.sun.y * height).setRotation(sprite.rotation).setScale(sprite.scaleX, sprite.scaleY).setFlipX(sprite.flipX).setAlpha(this.sun.alpha * alpha);
+    if (shadow.frame !== sprite.frame) shadow.setTexture(sprite.texture.key, sprite.frame.name);
+  }
 
   // ----- the land -----
   // Slowly drifting ripples, clipped to each pond
@@ -55,6 +72,7 @@ class View2D extends View {
       const shape = this.arena.make.graphics({ add: false });
       shape.fillStyle(0xffffff).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6);
       const mask = shape.createGeometryMask();
+      this.add.ellipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6, 0x2a82a2, 0.4).setDepth(0.5); // smooths the grain of the ground away
       const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
       this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       const ripples = (alpha, scale) => this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale);
@@ -67,12 +85,10 @@ class View2D extends View {
 
   drawLandmarks() {
     const { cave, cache, plates } = this.arena;
-    this.shadow(CENTER + 14, CENTER + 22, 2, 1, 'stockShadow');
-    this.add.image(CENTER, CENTER, 'stockpile').setDepth(6);
-    this.shadow(cave.x + 8, cave.y + 12, 2, 1.1, 'treeShadow');
     this.cave = this.add.image(cave.x, cave.y, 'cave').setDepth(21);
-    this.shadow(cache.x + 4, cache.y + 6, 2, 1.3);
     this.cache = this.add.image(cache.x, cache.y, 'cache').setDepth(4);
+    const horn = this.add.image(CENTER, CENTER, 'stockpile').setDepth(6);
+    this.landmarks = [[horn, 34], [this.cave, 22], [this.cache, 9]].map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
       this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
@@ -82,23 +98,31 @@ class View2D extends View {
   // What grows and stands on it. Canopies, grass and roofs fade when you're under them, so you can still see yourself.
   drawLand() {
     const { arena } = this, { player: p, cave, cache } = arena;
-    this.draw('trees', arena.trees, (tr) => (tr.canopy ? this.makeTree(tr) : {
-      shadow: this.shadow(tr.x + 5, tr.y + 7, 2, tr.wall ? 1.2 : 1.3),
-      sprite: this.add.image(tr.x, tr.y, tr.art).setDepth(5).setRotation(tr.turn),
-    }), ({ sprite }, tr) => {
-      if (tr.canopy) this.fade(sprite, dist(tr, p) < tr.r ? 0.45 : 1);
+    this.landmarks.forEach(({ shadow, sprite, height }) => this.castShadow(shadow, sprite, sprite, height));
+    this.draw('trees', arena.trees, (tr) => {
+      if (tr.canopy) return this.makeTree(tr);
+      const sprite = this.add.image(tr.x, tr.y, tr.art).setDepth(5).setRotation(tr.turn);
+      return { sprite, shadow: this.shadowOf(sprite, 2) };
+    }, ({ sprite, shadow }, tr) => {
+      if (tr.canopy) {
+        this.fade(sprite, dist(tr, p) < tr.r ? 0.45 : 1);
+        this.raise(sprite, tr);
+      }
+      this.castShadow(shadow, sprite, tr, tr.canopy ? 30 : tr.wall ? 16 : 9);
       this.scorch(sprite, tr);
     });
     this.draw('grass', arena.grass, (g) => ({ sprite: this.add.image(g.x, g.y, g.art).setDepth(12).setScale(g.scale).setFlipX(g.flip) }), ({ sprite }, g) => {
+      sprite.rotation = g.left > 0 ? Math.sin(arena.time.now / 800 + g.x / 90) * 0.035 : 0; // the wind
       sprite.setTexture(g.left > 0 ? g.art : 'grass_cut');
       if (g.left > 0) this.fade(sprite, dist(g, p) < g.r ? 0.55 : 1); else sprite.alpha = 1;
       this.scorch(sprite, g);
     });
-    this.draw('bushes', arena.bushes, (b) => ({
-      shadow: this.shadow(b.x + 3, b.y + 5, 2, 0.9),
-      sprite: this.add.image(b.x, b.y, 'bush').setDepth(4).setRotation(b.turn),
-    }), ({ sprite }, b) => {
+    this.draw('bushes', arena.bushes, (b) => {
+      const sprite = this.add.image(b.x, b.y, 'bush').setDepth(4).setRotation(b.turn);
+      return { sprite, shadow: this.shadowOf(sprite, 2) };
+    }, ({ sprite, shadow }, b) => {
       sprite.setTexture(b.berries <= 0 ? 'bush_empty' : b.nightlock ? 'nightlock' : 'bush');
+      this.castShadow(shadow, sprite, b, 8);
       this.scorch(sprite, b);
     });
     this.draw('herbs', arena.herbs, (h) => ({ sprite: this.add.image(h.x, h.y, 'herbplant').setDepth(4) }), ({ sprite }, h) => {
@@ -111,9 +135,14 @@ class View2D extends View {
     this.scorch(this.cache, cache);
   }
   makeTree({ x, y, art, scale, turn, sway }) {
-    const sprite = this.add.image(x, y, art).setDepth(20).setScale(scale).setRotation(turn);
+    const sprite = this.add.image(x, y, art).setDepth(20).setScale(scale).setRotation((turn / Math.PI - 1) * 0.5); // turned only a little, so they're all lit from the same side
     this.tweens.add({ targets: sprite, angle: sprite.angle + sway.by, scaleX: scale * 1.025, scaleY: scale * 1.025, duration: sway.ms, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: sway.delay });
-    return { shadow: this.shadow(x + 14, y + 16, 2, scale, 'treeShadow'), sprite };
+    return { shadow: this.shadowOf(sprite, 2), trunk: this.add.image(x, y, 'trunk').setDepth(4).setScale(scale), sprite };
+  }
+  // What stands tall leans away from the middle of the view, as it would seen from above.
+  raise(sprite, { x, y }) {
+    const { worldView } = this.camera;
+    sprite.setPosition(x + (x - worldView.centerX) * 0.05, y + (y - worldView.centerY) * 0.05);
   }
   // The colour things turn once fire or poison has passed over them.
   scorch(sprite, { ruinedBy }) { if (ruinedBy) sprite.setTint(HAZARDS[ruinedBy].scenery); }
@@ -130,16 +159,20 @@ class View2D extends View {
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const sprite = this.add.image(s.x, s.y, 'shelter').setDepth(21);
       if (s === arena.shelter) this.tweens.add({ targets: sprite.setScale(0.2), scale: 1, duration: 450, ease: 'Back.out' });
-      return { shadow: this.shadow(s.x + 6, s.y + 8, 2, 0.9, 'treeShadow'), sprite };
-    }, ({ sprite }, s) => {
+      return { shadow: this.shadowOf(sprite, 2), sprite };
+    }, ({ sprite, shadow }, s) => {
+      this.castShadow(shadow, sprite, s, 14);
       const yours = s === arena.shelter;
       sprite.setTint(yours ? 0xffffff : 0xd8cfae);
       this.fade(sprite, (yours ? p.sheltered : dist(s, p) < 40) ? 0.5 : 1);
     });
-    this.draw('fires', arena.fires(), (f) => this.makeFire(f), (parts, f) => { if (f.smoking && !parts.smoke) parts.smoke = this.makeSmoke(f); });
+    this.draw('fires', arena.fires(), (f) => this.makeFire(f), (parts, f) => {
+      parts.light.setAlpha((0.05 + 0.15 * clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1)) * (1 + 0.1 * Math.sin(now / 90) + 0.06 * Math.sin(now / 57)));
+      if (f.smoking && !parts.smoke) parts.smoke = this.makeSmoke(f);
+    });
     // a rival's snare is hard to make out in the grass
     this.draw('snares', arena.snares, ({ x, y, owner }) => ({ sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(owner.isPlayer ? 0.85 : 0.45) }));
-    this.draw('gifts', arena.gifts, ({ x, y }) => ({ sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.shadow(x, y, 3, 1).setAlpha(0.3) }), ({ sprite, shadow }, g) => {
+    this.draw('gifts', arena.gifts, ({ x, y }) => ({ sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) }), ({ sprite, shadow }, g) => {
       const left = arena.giftHeight(g), swing = Math.sin(left * 14) * left;
       sprite.setPosition(g.x + swing * 16, g.y - left * 210).setRotation(swing * 0.25).setScale(1 + left * 0.5);
       shadow.setScale(1.2 - left * 0.7);
@@ -163,10 +196,12 @@ class View2D extends View {
   makeFire({ x, y }) {
     const glow = this.add.image(x, y, 'spark').setDepth(3).setScale(16).setTint(0xff9a3c).setAlpha(0.4);
     this.tweens.add({ targets: glow, scale: 19, alpha: 0.28, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // the light it throws, stronger as the day goes
+    const light = this.add.image(x, y, 'lamp').setDepth(24).setBlendMode('ADD').setTint(0xff7a2c).setScale((CFG.FIRE_LIGHT * 2) / 256);
     const flames = this.add.particles(x, y, 'spark', {
       speedY: { min: -46, max: -18 }, speedX: { min: -9, max: 9 }, lifespan: { min: 300, max: 650 }, scale: { start: 1.8, end: 0.2 }, tint: [0xffd166, 0xff8a3c, 0xe5484d], frequency: 45,
     }).setDepth(7);
-    return { glow, flames };
+    return { light, glow, flames };
   }
   makeSmoke({ x, y }) {
     return this.add.particles(x, y - 14, 'dust', {
@@ -184,12 +219,12 @@ class View2D extends View {
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
   }
   makeFigure(who, { CX, CY, W, H }) {
-    return this.add.sprite(who.x, who.y, this.sheet(who), 'w0').setDepth(10).setOrigin(CX / W, CY / H).setScale(1 / RES);
+    return this.add.sprite(who.x, who.y, this.sheet(who), 'w0').setDepth(10).setOrigin(CX / W, CY / H);
   }
 
   makePerson(t) {
-    const parts = {
-      shadow: this.shadow(t.x, t.y, 9, 1), sprite: this.makeFigure(t, FRAME),
+    const sprite = this.makeFigure(t, FRAME), parts = {
+      sprite, shadow: this.shadowOf(sprite, 9),
       signs: this.add.graphics().setDepth(30), // their guard, and the reach of a blow they're winding up
     };
     if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
@@ -199,10 +234,10 @@ class View2D extends View {
     const { arena } = this, now = arena.time.now, { sprite, shadow, signs } = parts, unseen = arena.isUnseen(t);
     // flat on the ground, or breathing in their sleep
     const breath = t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1;
-    sprite.setPosition(t.x, t.y).setRotation(t.rotation).setDepth(t.up ? 21 : 10).setScale((t.down ? 1.25 : breath) / RES, (t.down ? 0.8 : breath) / RES);
+    sprite.setPosition(t.x, t.y).setRotation(t.rotation).setDepth(t.up ? 21 : 10).setScale(t.down ? 1.25 : breath, t.down ? 0.8 : breath);
     this.fade(sprite, unseen ? 0 : 1);
-    shadow.setPosition(t.x + 2, t.y + 4).setAlpha(sprite.alpha);
     if (now >= t.attackingUntil) this.walk(parts, t);
+    this.castShadow(shadow, sprite, t, t.down || t.asleep ? 3 : 10, sprite.alpha);
     signs.clear();
     if (t.guarding) this.drawGuard(t, signs);
     if (t.isPlayer) {
@@ -256,16 +291,17 @@ class View2D extends View {
   }
 
   makeAnimal(a) {
-    return { shadow: this.shadow(a.x, a.y, 9, { rabbit: 0.5, boar: 1.1, wolf: 0.95 }[a.kind]), sprite: this.makeFigure(a, ANIM_FRAME), path: this.add.graphics().setDepth(8) };
+    const sprite = this.makeFigure(a, ANIM_FRAME);
+    return { sprite, shadow: this.shadowOf(sprite, 9), path: this.add.graphics().setDepth(8) };
   }
   drawAnimal({ sprite, shadow, path }, a) {
     const now = this.arena.time.now, v = a.body.velocity.length(), { pounce, speed } = a.def;
     sprite.setPosition(a.x, a.y).setRotation(a.rotation);
-    shadow.setPosition(a.x + 2, a.y + 3);
     if (now >= a.attackingUntil) {
       if (v > 12) { sprite.anims.play(`${this.sheet(a)}_walk`, true); sprite.anims.timeScale = clamp(v / (speed * 1.3), 0.6, 2); }
       else { sprite.anims.stop(); sprite.setFrame('w0'); }
     }
+    this.castShadow(shadow, sprite, a, a.kind === 'rabbit' ? 3 : 7);
     path.clear();
     if (a.crouchUntil <= now) return;
     // the ground they're about to cross

@@ -64,9 +64,9 @@ function paintBorder(ctx, scene, rnd) {
     }
   }
   const stamp = (key, x, y, scale, angle = 0) => {
-    const image = scene.textures.get(key).getSourceImage();
+    const { source: { image }, width, height } = scene.textures.getFrame(key);
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
-    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
     ctx.restore();
   };
   trees.forEach(({ x, y }) => stamp('treeShadow', x + 14, y + 16, 1.1));
@@ -181,7 +181,7 @@ function generateLandArt(scene) {
     const rnd = new Phaser.Math.RandomDataGenerator(['rain']);
     ctx.strokeStyle = 'rgba(205,220,235,0.55)'; ctx.lineWidth = 1;
     for (let i = 0; i < 26; i++) { const x = rnd.between(6, 122), y = rnd.between(2, 106), l = rnd.between(10, 18); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l * 0.25, y + l); ctx.stroke(); }
-  });
+  }, 1); // tiled
   canvasTex(scene, 'jacker', 8, 6, (ctx) => {
     ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, 4, 1.6, 2.6, 1.2); ctx.fill();
     ctx.fillStyle = '#f2b620'; ellipse(ctx, 4, 3.6, 3.4, 1.8); ctx.fill();

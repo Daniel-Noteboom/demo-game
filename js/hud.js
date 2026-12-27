@@ -6,6 +6,7 @@ class HudScene extends Phaser.Scene {
   constructor() { super('hud'); }
 
   create() {
+    layOut(this);
     this.arena = this.scene.get('game');
     const W = CFG.WIDTH, H = CFG.HEIGHT;
 
