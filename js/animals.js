@@ -3,7 +3,6 @@
 const AnimalMixin = {
   setupAnimals(saved) {
     this.animals = [];
-    this.pounceG = this.add.graphics().setDepth(8);
     this.animalGroup = this.physics.add.group();
     this.physics.add.collider(this.animalGroup, this.obstacles);
     this.physics.add.collider(this.animalGroup, this.contenderGroup);
@@ -39,15 +38,10 @@ const AnimalMixin = {
   spawnAnimal(kind, x, y, pack = null, hp = null) {
     const def = ANIMALS[kind];
     const radius = { rabbit: 6, boar: 11, wolf: 9 }[kind];
-    const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9).setScale(kind === 'rabbit' ? 0.5 : kind === 'boar' ? 1.1 : 0.95);
-    const a = this.physics.add.sprite(x, y, `an_${kind}`, 'w0').setDepth(10);
-    this.animalGroup.add(a);
-    a.setOrigin(ANIM_FRAME.CX / ANIM_FRAME.W, ANIM_FRAME.CY / ANIM_FRAME.H).setScale(1 / RES);
-    a.body.setCircle(radius * RES, (ANIM_FRAME.CX - radius) * RES, (ANIM_FRAME.CY - radius) * RES);
-    a.setCollideWorldBounds(true);
-    a.setRotation(this.rnd.realInRange(0, Math.PI * 2));
+    const a = this.addBody(this.animalGroup, x, y, radius);
+    a.setCollideWorldBounds(true).setRotation(this.rnd.realInRange(0, Math.PI * 2));
     Object.assign(a, {
-      isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, shadow, pack,
+      isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, pack,
       mode: 'wander', dest: null, target: null, aggro: null, aggroUntil: 0, thinkAt: 0, lastAttack: -9999,
       wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0, crouchUntil: 0,
     });
@@ -158,12 +152,6 @@ const AnimalMixin = {
     }
 
     if (this.isHeld(a)) a.setVelocity(0, 0);
-    a.shadow.setPosition(a.x + 2, a.y + 3);
-    if (now >= a.attackingUntil) {
-      const v = a.body.velocity.length();
-      if (v > 12) { a.anims.play(`an_${a.kind}_walk`, true); a.anims.timeScale = clamp(v / (def.speed * 1.3), 0.6, 2); }
-      else { a.anims.stop(); a.setFrame('w0'); }
-    }
   },
 
   // Boars and wolves crouch, then go in a straight line for whoever is on it.
@@ -176,31 +164,18 @@ const AnimalMixin = {
     const t = this.nearest(this.aliveContenders().filter((o) => !o.up), a, pounce.reach);
     if (!t) return;
     Object.assign(a, { crouchUntil: 0, lastAttack: now, attackingUntil: now + 260 });
-    a.anims.play(`an_${a.kind}_attack`);
+    this.view.pounced(a);
     if (!this.pullsUp(t)) this.damage(t, a.def.damage, a, pounce.knock, { def: a.def, reach: dist(a, t), angle: a.rotation });
     if (pounce.recoil) { a.knockUntil = now + 500; a.setVelocity(-Math.cos(a.rotation) * 120, -Math.sin(a.rotation) * 120); }
   },
-  // the ground they're about to cross
-  drawPounces() {
-    const g = this.pounceG.clear(), now = this.time.now;
-    this.aliveAnimals().filter((a) => a.crouchUntil > now).forEach((a) => {
-      const { pounce } = a.def, length = (pounce.speed * pounce.ms) / 1000, part = 1 - (a.crouchUntil - now) / pounce.crouch;
-      const line = (to, alpha) => g.lineStyle(pounce.reach, 0xff5a4f, alpha).lineBetween(a.x, a.y, a.x + Math.cos(a.rotation) * to, a.y + Math.sin(a.rotation) * to);
-      line(length, 0.12);
-      line(length * part, 0.2);
-    });
-  },
-
   damageAnimal(a, amount, src, knock) {
     a.hp -= amount;
     this.freeFromSnare(a);
-    a.setTint(0xff8080);
-    this.time.delayedCall(130, () => a.active && a.clearTint());
+    this.view.struck(a, src);
     if (src) {
       const ang = Phaser.Math.Angle.Between(src.x, src.y, a.x, a.y);
       a.setVelocity(Math.cos(ang) * knock, Math.sin(ang) * knock);
       a.knockUntil = this.time.now + 140;
-      this.hitFx.explode(6, (a.x + src.x) / 2, (a.y + src.y) / 2);
       if (dist(a, this.player) < 450) SFX.hit();
       a.aggro = src;
       a.aggroUntil = this.time.now + 10000;
@@ -212,9 +187,7 @@ const AnimalMixin = {
   killAnimal(a, src) {
     a.alive = false;
     a.body.enable = false;
-    a.anims.stop();
-    this.puffFx.explode(10, a.x, a.y);
-    this.tweens.add({ targets: [a, a.shadow], alpha: 0, duration: 600, onComplete: () => { a.setVisible(false); a.shadow.setVisible(false); } });
+    this.view.died(a);
     const pack = a.kind === 'wolf' && this.wolfPacks[a.pack];
     if (pack) { // killing one drives the others off
       const now = this.time.now;

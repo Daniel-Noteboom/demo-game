@@ -41,12 +41,11 @@ const AbilityMixin = {
   climb(t, tree) {
     if (t.up === tree) return;
     t.up = tree;
-    t.setDepth(tree ? 21 : 10);
     t.setVelocity(0, 0);
     t.climbing = null;
     if (tree) this.stirNest(tree.nest, t);
     if (!t.isPlayer) return;
-    this.dustFx.explode(4, t.x, t.y);
+    this.view.climbed(t);
     SFX.chop();
     this.log(tree ? 'You climb into the branches. Only arrows and fire can reach you here.' : 'You climb down.');
   },

@@ -78,8 +78,7 @@ const JackerMixin = {
     w.venomUntil = Math.min(Math.max(now, w.venomUntil) + CFG.VENOM_MS, now + CFG.VENOM_MAX_MS);
     w.binding = 0;
     Object.assign(t, { action: null, lull: 0 });
-    t.setTint(0xffe08a);
-    this.time.delayedCall(130, () => t.active && t.clearTint());
+    this.view.stung(t);
     if (dist(t, this.player) < 450) SFX.graze();
     this.harm(t, CFG.STING_DAMAGE, 'jackers', 'stung to death by tracker jackers', by === t ? null : by);
   },

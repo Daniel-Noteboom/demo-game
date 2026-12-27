@@ -39,16 +39,10 @@ const DownedMixin = {
     const away = threat ? Phaser.Math.Angle.Between(threat.x, threat.y, t.x, t.y) : t.rotation;
     t.setVelocity(threat ? Math.cos(away) * CFG.CRAWL_SPEED : 0, threat ? Math.sin(away) * CFG.CRAWL_SPEED : 0);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, away, 0.06));
-    this.drawTag(t);
     if (now > t.down.begAt && dist(t, this.player) < CFG.NAME_RANGE && !t.info.pack) {
       t.down.begAt = now + 2600;
-      this.floatWord(t, BEGGING[(t.index + Math.floor(now / 2600)) % BEGGING.length], UI.cream);
+      this.view.word(t, BEGGING[(t.index + Math.floor(now / 2600)) % BEGGING.length], UI.cream);
     }
-  },
-  // Flat on the ground, or breathing in their sleep.
-  drawPose(t) {
-    const breath = t.asleep ? 1 + 0.035 * Math.sin(this.time.now / 520) : 1;
-    t.setScale((t.down ? 1.25 : breath) / RES, (t.down ? 0.8 : breath) / RES);
   },
 };
 const BEGGING = ['"Please."', '"Don\'t."', '"I have a sister."', '"Take it. Take all of it."', '"Not like this."'];

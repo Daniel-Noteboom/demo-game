@@ -311,6 +311,7 @@ const CFG = {
   EXPLORE_RANGE: 320, // you map what is this close
   NAME_RANGE: 110, // close enough to know a face
   HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
+  STRIDE: 15, // px per second: slower than this and they are standing still
 
   DUSK: 0.75, // share of the day
   // the night (js/night.js)

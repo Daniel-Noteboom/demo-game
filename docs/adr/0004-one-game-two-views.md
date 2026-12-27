@@ -11,4 +11,4 @@ Phaser keeps running the rules, physics, sound, menus and HUD in both. In 3D, th
 - The two cameras show different ground, so the view turns the pointer into a point in the arena, and only the rules decide what is within reach.
 - Drawing never uses the arena's seeded random numbers, so a seed plays out the same in both.
 - A feature isn't finished until both versions show it. That is the price of keeping two.
-- Today `js/arena.js` and several others mix rules and drawing. They have to be separated before the 3D view is built.
+- `js/view2d.js` is the 2D view, and its public methods are what a 3D view has to offer too. People, animals and arrows are invisible circles as far as the rules go, so how they are drawn can't change what they bump into.

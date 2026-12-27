@@ -145,11 +145,6 @@ const CampMixin = {
   wake(t) {
     this.contenders.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },
-  drawSleep(t) {
-    if (!t.asleep || this.time.now < (t.puffAt || 0) || dist(t, this.player) > 300) return;
-    t.puffAt = this.time.now + 1700;
-    this.breathFx.explode(1, t.x + Math.cos(t.rotation) * 12, t.y + Math.sin(t.rotation) * 12);
-  },
 
   // ----- you, at someone else's camp -----
   helplessInReach(p) { return this.nearest(this.contenders.filter((t) => t.alive && (t.asleep || t.down) && (t.weapon || t.bag.slots.some(Boolean)) && t !== p), p, 40); },

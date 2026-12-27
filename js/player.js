@@ -4,9 +4,6 @@ const PlayerMixin = {
   updatePlayer(dt) {
     const p = this.player;
     this.movePlayer(p);
-    this.drawGuard(p, p.guardG.clear());
-    if (p.move) this.drawWindup(p, p.guardG, 0xffe9b0);
-    this.drawStamina(p);
 
     const near = this.surroundings(p);
     const talk = p.up || p.down ? null : this.updateTalk(dt);
@@ -19,7 +16,6 @@ const PlayerMixin = {
   movePlayer(p) {
     const k = this.keys;
     this.faceAim(p);
-    this.playerRing.setPosition(p.x, p.y);
     if (p.knockUntil && this.time.now < p.knockUntil) return;
 
     let vx = 0, vy = 0;
@@ -37,13 +33,10 @@ const PlayerMixin = {
     else p.setVelocity((vx / len) * speed, (vy / len) * speed);
   },
 
-  // an arc around you while you're anything but fresh
-  drawStamina(p) {
-    const g = this.staminaArc.clear();
-    if (p.stamina >= 100) return;
-    const color = p.winded ? 0xe5484d : p.stamina < 35 ? 0xe8943a : 0x9fd68a;
-    g.lineStyle(3.5, color, 0.95).beginPath().arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.stamina / 100)).strokePath();
-  },
+  // ----- what you can make out of others -----
+  // You judge a rival by how they move, bleed and what they hold. Names show only up close, and someone hiding gives nothing away.
+  isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
+  knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
 
   // ----- what is around you -----
   // Everything E could do something with, most pressing first: { hint, act }. No act means it's only worth a warning.
@@ -118,7 +111,7 @@ const PlayerMixin = {
     if (now <= (p.gulpAt || 0)) return;
     p.gulpAt = now + 450;
     SFX.gulp();
-    this.splashFx.explode(2, p.x + Math.cos(p.rotation) * 10, p.y + Math.sin(p.rotation) * 10);
+    this.view.drank(p);
   },
 
   buildShelter() {

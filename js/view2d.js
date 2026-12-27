@@ -1,5 +1,5 @@
 // Draws the arena in 2D (docs/adr/0004-one-game-two-views.md). The rules never draw: each frame this reads the arena's state,
-// and for what is over in a moment they call it by what happened (picked, chipped, nestFell...).
+// and for what is over in a moment they call it by what happened (picked, struck, died...).
 // It is also where the rules ask what is on screen and where the pointer aims, since both depend on the camera.
 class View2D {
   constructor(arena) {
@@ -12,6 +12,7 @@ class View2D {
     this.drawPonds();
     this.drawLandmarks();
     this.setupHazards();
+    this.setupEffects();
     this.camera.setBounds(0, 0, CFG.WORLD, CFG.WORLD).startFollow(arena.player, true, 0.1, 0.1);
     this.camera.setZoom(CFG.ZOOM).fadeIn(600, 0, 0, 0);
     this.update(0);
@@ -23,6 +24,7 @@ class View2D {
     this.moveCamera();
     this.drawLand();
     this.drawThings();
+    this.drawFigures();
     this.drawHazards();
   }
 
@@ -188,6 +190,107 @@ class View2D {
     }).setDepth(27);
   }
 
+  // ----- tributes, animals and arrows -----
+  // crafted weapons share the character art of the real thing
+  sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${(who.weapon && WEAPONS[who.weapon].art) || who.weapon || 'fists'}`; }
+  drawFigures() {
+    const { arena } = this;
+    this.draw('people', arena.aliveContenders(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t));
+    this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
+    this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
+  }
+  makeFigure(who, { CX, CY, W, H }) {
+    return this.add.sprite(who.x, who.y, this.sheet(who), 'w0').setDepth(10).setOrigin(CX / W, CY / H).setScale(1 / RES);
+  }
+
+  makePerson(t) {
+    const parts = {
+      shadow: this.shadow(t.x, t.y, 9, 1), sprite: this.makeFigure(t, FRAME),
+      signs: this.add.graphics().setDepth(30), // their guard, and the reach of a blow they're winding up
+    };
+    if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
+    return { ...parts, label: this.add.text(t.x, t.y - 30, t.info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30) };
+  }
+  drawPerson(parts, t) {
+    const { arena } = this, now = arena.time.now, { sprite, shadow, signs } = parts, unseen = arena.isUnseen(t);
+    // flat on the ground, or breathing in their sleep
+    const breath = t.asleep ? 1 + 0.035 * Math.sin(now / 520) : 1;
+    sprite.setPosition(t.x, t.y).setRotation(t.rotation).setDepth(t.up ? 21 : 10).setScale((t.down ? 1.25 : breath) / RES, (t.down ? 0.8 : breath) / RES);
+    this.fade(sprite, unseen ? 0 : 1);
+    shadow.setPosition(t.x + 2, t.y + 4).setAlpha(sprite.alpha);
+    if (now >= t.attackingUntil) this.walk(parts, t);
+    signs.clear();
+    if (t.guarding) this.drawGuard(t, signs);
+    if (t.isPlayer) {
+      if (t.move) this.drawWindup(t, signs, 0xffe9b0);
+      parts.ring.setPosition(t.x, t.y);
+      this.drawStamina(t, parts.stamina.clear());
+      return;
+    }
+    if (t.windupUntil) this.drawWindup(t, signs, t.move ? 0xffa02e : 0xff5a4f);
+    recolor(parts.label.setPosition(t.x, t.y - 30), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
+    this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
+    if (now <= (parts.shadow.getData('breathAt') || 0)) return;
+    if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }
+    else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
+  }
+  // Their stride, and the dust or water it kicks up.
+  walk({ sprite, shadow }, t) {
+    const { arena } = this, now = arena.time.now, speed = t.body.velocity.length();
+    if (speed <= CFG.STRIDE) { sprite.anims.stop(); sprite.setTexture(this.sheet(t), 'w0'); return; }
+    sprite.anims.play(`${this.sheet(t)}_walk`, true);
+    const limp = arena.isLame(t) || t.hp < CFG.HURT_LOOK ? 0.7 + 0.5 * Math.sin(now / 90) : 1; // an uneven stride
+    sprite.anims.timeScale = clamp(speed / 120, 0.5, 1.6) * limp;
+    if (now <= (shadow.getData('dustAt') || 0) || dist(t, arena.player) >= 600) return;
+    shadow.setData('dustAt', now + 280);
+    if (arena.inPond(t.x, t.y, 1.05)) this.fx.splash.explode(3, t.x, t.y);
+    else this.before(t, -6, this.fx.dust, 1);
+  }
+  // an arc around you while you're anything but fresh
+  drawStamina(p, g) {
+    if (p.stamina >= 100) return;
+    const color = p.winded ? 0xe5484d : p.stamina < 35 ? 0xe8943a : 0x9fd68a;
+    g.lineStyle(3.5, color, 0.95).beginPath().arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.stamina / 100)).strokePath();
+  }
+  // a raised guard is a pale arc on the side it covers, bright while it would parry
+  drawGuard(t, g) {
+    const parrying = t.isPlayer && this.arena.time.now < t.parryUntil;
+    g.lineStyle(parrying ? 5 : 3.5, parrying ? 0xffd166 : 0xdfe8ee, 0.85).beginPath().arc(t.x, t.y, 22, t.rotation - CFG.GUARD_ARC, t.rotation + CFG.GUARD_ARC).strokePath();
+  }
+  // The warning before a blow: the area it will hit fills in, red for a quick one and orange for a heavy one. The faint part only grazes.
+  drawWindup(t, g, color) {
+    const { arena } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
+    if (w.ranged) {
+      g.lineStyle(1 + progress * 2, color, 0.2 + progress * 0.5);
+      g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * Math.min(w.range, 420), t.y + Math.sin(t.rotation) * Math.min(w.range, 420));
+      return;
+    }
+    const from = t.rotation - w.arc, to = t.rotation + w.arc, near = w.tooClose || 0;
+    const band = (r0, r1, alpha) => g.fillStyle(color, alpha).beginPath().arc(t.x, t.y, r1, from, to).arc(t.x, t.y, r0, to, from, true).closePath().fillPath();
+    band(0, w.range + SWING_RIM, 0.14);
+    band(near, near + (w.range - near) * progress, 0.28);
+  }
+
+  makeAnimal(a) {
+    return { shadow: this.shadow(a.x, a.y, 9, { rabbit: 0.5, boar: 1.1, wolf: 0.95 }[a.kind]), sprite: this.makeFigure(a, ANIM_FRAME), path: this.add.graphics().setDepth(8) };
+  }
+  drawAnimal({ sprite, shadow, path }, a) {
+    const now = this.arena.time.now, v = a.body.velocity.length(), { pounce, speed } = a.def;
+    sprite.setPosition(a.x, a.y).setRotation(a.rotation);
+    shadow.setPosition(a.x + 2, a.y + 3);
+    if (now >= a.attackingUntil) {
+      if (v > 12) { sprite.anims.play(`${this.sheet(a)}_walk`, true); sprite.anims.timeScale = clamp(v / (speed * 1.3), 0.6, 2); }
+      else { sprite.anims.stop(); sprite.setFrame('w0'); }
+    }
+    path.clear();
+    if (a.crouchUntil <= now) return;
+    // the ground they're about to cross
+    const length = (pounce.speed * pounce.ms) / 1000, part = 1 - (a.crouchUntil - now) / pounce.crouch;
+    const line = (to, alpha) => path.lineStyle(pounce.reach, 0xff5a4f, alpha).lineBetween(a.x, a.y, a.x + Math.cos(a.rotation) * to, a.y + Math.sin(a.rotation) * to);
+    line(length, 0.12);
+    line(length * part, 0.2);
+  }
+
   // ----- fire and poison closing in -----
   setupHazards() {
     this.groundG = this.add.graphics().setDepth(2.5); // scorched earth, under everyone's feet
@@ -223,6 +326,36 @@ class View2D {
   }
 
   // ----- moments -----
+  // Bursts of particles, by what they look like.
+  setupEffects() {
+    this.fx = {};
+    this.fx.dust = this.add.particles(0, 0, 'dust', {
+      speed: { min: 8, max: 30 }, lifespan: { min: 350, max: 600 }, scale: { start: 0.55, end: 0.1 },
+      alpha: { start: 0.45, end: 0 }, emitting: false,
+    }).setDepth(8);
+    this.fx.breath = this.add.particles(0, 0, 'splash', {
+      speed: { min: 6, max: 20 }, lifespan: { min: 400, max: 700 }, scale: { start: 0.5, end: 1.1 }, alpha: { start: 0.55, end: 0 }, tint: 0xffffff, emitting: false,
+    }).setDepth(26);
+    this.fx.splash = this.add.particles(0, 0, 'splash', {
+      speed: { min: 20, max: 60 }, lifespan: 400, scale: { start: 0.8, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false,
+    }).setDepth(9);
+    this.fx.hit = this.add.particles(0, 0, 'spark', {
+      speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
+      tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
+    }).setDepth(26);
+    this.fx.graze = this.add.particles(0, 0, 'spark', {
+      speed: { min: 40, max: 110 }, lifespan: { min: 100, max: 220 }, scale: { start: 0.6, end: 0 }, tint: 0xb8b8b8, emitting: false,
+    }).setDepth(26);
+    this.fx.puff = this.add.particles(0, 0, 'dust', {
+      speed: { min: 20, max: 90 }, lifespan: { min: 600, max: 1100 }, scale: { start: 1.4, end: 0.2 },
+      alpha: { start: 0.7, end: 0 }, emitting: false,
+    }).setDepth(26);
+    this.fx.chip = this.add.particles(0, 0, 'chip', {
+      speed: { min: 40, max: 110 }, lifespan: { min: 300, max: 600 }, rotate: { min: 0, max: 360 }, gravityY: 0,
+      scale: { start: 1, end: 0.4 }, alpha: { start: 1, end: 0 }, emitting: false,
+    }).setDepth(22);
+  }
+
   // Birds break from the rim, away from the zone about to close, over this spot.
   birdsScattered(near) {
     const inward = Math.atan2(CENTER - near.y, CENTER - near.x);
@@ -243,14 +376,76 @@ class View2D {
   jayCalled(jay) { this.tweens.add({ targets: this.drawingOf('jays', jay).sprite, scale: 1.3, duration: 160, yoyo: true, repeat: 2 }); }
   picked(bush) { this.tweens.add({ targets: this.drawingOf('bushes', bush).sprite, scale: { from: 1.15, to: 1 }, duration: 250 }); }
   // Someone working at something: chips fly between them.
-  chipped(who, at, n) { this.arena.chipFx.explode(n, (who.x + at.x) / 2, (who.y + at.y) / 2); }
+  chipped(who, at, n = 2) { this.fx.chip.explode(n, (who.x + at.x) / 2, (who.y + at.y) / 2); }
+  worked(who, at) { this.act(who, 'attack'); this.chipped(who, at, 3); }
   gathered(source) {
     if (source.gives !== 'wood') return;
     const { sprite } = this.drawingOf('trees', source);
     this.tweens.add({ targets: sprite, scale: sprite.scale * 1.05, duration: 90, yoyo: true });
   }
-  snareSprung({ x, y }) { this.arena.dustFx.explode(5, x, y); }
-  nestFell({ x, y }) { this.arena.puffFx.explode(6, x, y); }
-  shelterBuilt({ x, y }) { this.arena.puffFx.explode(10, x, y); }
+  snareSprung({ x, y }) { this.fx.dust.explode(5, x, y); }
+  nestFell({ x, y }) { this.fx.puff.explode(6, x, y); }
+  shelterBuilt({ x, y }) { this.fx.puff.explode(10, x, y); }
+  rustled({ x, y }) { this.fx.chip.explode(2, x, y); }
+  climbed({ x, y }) { this.fx.dust.explode(4, x, y); }
+  dodged({ x, y }) { this.fx.dust.explode(5, x, y); }
+  arrowLanded({ x, y }) { this.fx.dust.explode(3, x, y); }
+  drank(p) { this.before(p, 10, this.fx.splash, 2); }
+
+  // ----- blows -----
+  swung(a, w) {
+    this.act(a, 'attack');
+    if (w.ranged) return;
+    const g = this.add.graphics().setDepth(25), { x, y, rotation } = a;
+    if (w.arc < 0.5) { // a thrust, not a swing
+      g.lineStyle(3, 0xffffff, 0.5);
+      g.lineBetween(x + Math.cos(rotation) * 30, y + Math.sin(rotation) * 30, x + Math.cos(rotation) * (w.range + 4), y + Math.sin(rotation) * (w.range + 4));
+    } else {
+      g.lineStyle(a.weapon === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, a.weapon === 'axe' ? 0.6 : 0.5);
+      g.beginPath().arc(x, y, w.range - 6, rotation - w.arc * 0.75, rotation + w.arc * 0.75).strokePath();
+    }
+    this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
+  }
+  pounced(animal) { this.act(animal, 'attack'); }
+  // A blow lands. `hit` is how (see judgeHit and defend).
+  struck(t, src, hit = {}) {
+    const stopped = hit.parried || hit.blocked || hit.broken;
+    if (!stopped) this.flash(t, 0xff8080);
+    if (!src) return;
+    if (!stopped) (hit.graze ? this.fx.graze : this.fx.hit).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
+    if (t.isPlayer && !hit.parried) this.camera.shake(90, 0.004);
+  }
+  defended(t, hit) { this.before(t, 18, this.fx.graze, hit.parried ? 14 : 6); }
+  stung(t) { this.flash(t, 0xffe08a); }
+  // Words that rise from someone and fade.
+  word(t, text, color) {
+    const word = this.add.text(t.x, t.y - 34, text, { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(32);
+    this.tweens.add({ targets: word, y: t.y - 66, alpha: 0, duration: 900, ease: 'Quad.in', onComplete: () => word.destroy() });
+  }
+  died(who) {
+    this.fx.puff.explode(who.isAnimal ? 10 : 18, who.x, who.y);
+    const layer = this.layerOf(who), parts = this.drawingOf(layer, who);
+    if (!parts) return;
+    this.drawings[layer].delete(who); // it fades away on its own
+    const { sprite, shadow, ...rest } = parts;
+    Object.values(rest).forEach((part) => this.remove(part));
+    sprite.anims.stop();
+    this.tweens.add({ targets: sprite, scale: sprite.scale * 0.7, duration: 700 });
+    this.tweens.add({ targets: [sprite, shadow], alpha: 0, duration: 700, onComplete: () => { sprite.destroy(); shadow.destroy(); } });
+  }
+  cannonFired() { this.camera.shake(250, 0.006); }
+
+  layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
+  spriteOf(who) { const parts = this.drawingOf(this.layerOf(who), who); return parts && parts.sprite; }
+  act(who, action) { const sprite = this.spriteOf(who); if (sprite) sprite.anims.play(`${this.sheet(who)}_${action}`); }
+  flash(who, color) {
+    const sprite = this.spriteOf(who);
+    if (!sprite) return;
+    sprite.setTint(color);
+    this.arena.time.delayedCall(130, () => sprite.active && sprite.clearTint());
+  }
+  // A few particles just in front of someone.
+  before(who, px, fx, n) { fx.explode(n, who.x + Math.cos(who.rotation) * px, who.y + Math.sin(who.rotation) * px); }
+
   dawned() { this.camera.fadeIn(900, 5, 8, 24); }
 }

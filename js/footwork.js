@@ -55,8 +55,6 @@ const FootworkMixin = {
     else if (!(t.knockUntil && now < t.knockUntil)) this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
     if (now < t.listenUntil && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
     if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
-    this.drawTag(t);
-    this.drawSleep(t);
   },
 
   // Where they're making for right now, and how fast: [x, y, speed].
@@ -196,23 +194,5 @@ const FootworkMixin = {
       if (Math.abs(off) > 0.3 || !(t.notice[arrow.owner.index] >= 1) || this.rnd.frac() > 0.5) continue;
       this.dodge(t, flight + (off >= 0 ? 1 : -1) * Math.PI / 2);
     }
-  },
-
-  // You judge a rival by how they move, bleed and what they hold. Names show only up close, and someone hiding gives nothing away.
-  drawTag(t) {
-    const ally = this.isAlly(t), d = dist(t, this.player), now = this.time.now;
-    const unseen = !ally && t.concealed && d > (t.up ? CFG.CLIMB_REACH : 100);
-    t.alpha += ((unseen ? 0 : 1) - t.alpha) * 0.15;
-    t.shadow.setAlpha(t.alpha);
-    t.label.setPosition(t.x, t.y - 30);
-    recolor(t.label, ally ? '#9fd68a' : '#ffffff');
-    t.label.alpha += ((ally || (d < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE) && !unseen) ? 1 : 0) - t.label.alpha) * 0.15;
-    if (t.winded && !unseen && now > (t.puffAt || 0)) { // out of breath
-      t.puffAt = now + 420;
-      this.breathFx.explode(3, t.x + Math.cos(t.rotation) * 14, t.y + Math.sin(t.rotation) * 14);
-    }
-    t.blowG.clear();
-    this.drawGuard(t, t.blowG);
-    if (t.windupUntil) this.drawWindup(t, t.blowG, t.move ? 0xffa02e : 0xff5a4f);
   },
 };

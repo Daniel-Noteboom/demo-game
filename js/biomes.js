@@ -106,8 +106,7 @@ const BiomeMixin = {
     p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, source.x, source.y));
     if (this.time.now > p.attackingUntil) {
       p.attackingUntil = this.time.now + 400;
-      p.anims.play(this.animKey(p, 'attack'));
-      this.view.chipped(p, source, 3);
+      this.view.worked(p, source);
       SFX.chop();
     }
     p.gather += dt;

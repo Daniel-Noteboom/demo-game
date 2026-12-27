@@ -104,7 +104,7 @@ const PlanMixin = {
     const now = this.time.now;
     if (dist(t, plan.spot) < 24 && now > (t.rustleAt || 0) && dist(t, this.player) < 320) {
       t.rustleAt = now + 4000;
-      this.chipFx.explode(2, t.x + this.whim.between(-14, 14), t.y + this.whim.between(-14, 14));
+      this.view.rustled({ x: t.x + this.whim.between(-14, 14), y: t.y + this.whim.between(-14, 14) });
     }
     return 1;
   },
