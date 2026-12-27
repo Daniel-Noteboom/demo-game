@@ -23,5 +23,8 @@ function castGames(seed) {
     info.score = info.pack ? clamp(strength + rnd.between(4, 6), 8, 10) : holdsBack ? rnd.between(3, 5) : strength + (hunter ? rnd.between(3, 4) : rnd.between(1, 3));
   });
   const natures = rnd.shuffle(Object.values(NATURES));
-  AI_ROSTER.forEach((info, i) => { info.nature = natures[i]; });
+  AI_ROSTER.forEach((info, i) => {
+    const { bold } = natures[i];
+    info.nature = { ...natures[i], bold: info.type === 'hunter' || info.bold ? 0.5 + bold / 2 : bold }; // nobody timid hunts
+  });
 }
