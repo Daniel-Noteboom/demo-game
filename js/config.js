@@ -16,9 +16,15 @@ const CFG = {
   HUNGER_PER_MIN: 12,
   THIRST_PER_MIN: 18,
   STARVE_DPS: 1.5,
+  AI_APPETITE: 0.5, // rivals need less food and water than you, so scarcity doesn't empty the arena
+  // food is scarce: a day costs about 75 hunger with the night, a handful of berries gives back 18
+  BUSHES: 18,
+  BERRIES_PER_BUSH: 2,
+  BERRY_REGROW_SECONDS: 240, // per handful; one more grows back overnight
+  FOOD_VALUE: { berries: 18, food: 45, meat: 35 },
   // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
-  AI_COOLDOWN_SCALE: 1.7, // AI swings slower than you
-  AI_MISS_CHANCE: 0.25,
+  AMBUSH_DAMAGE: 2, // your melee hits on someone who hasn't noticed you
+  WINDUP_LUNGE: 0.5, // share of full speed while winding up a swing
   AI_VS_AI_DAMAGE: 0.55,
   ANIMAL_VS_AI_DAMAGE: 0.4,
   AI_KILLS_PER_DAY: 3, // rivals only pick fights with each other up to this many kills, spread over the day
@@ -28,6 +34,14 @@ const CFG = {
   CHASE_MS: 8000, // give up a chase this long after the last hit
   CHASE_REST_MS: 20000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
+  CORNUCOPIA_AREA: 320, // lone hunters leave this ground to the pack
+
+  // the Career pack: scouts in pairs by day, regroups around a campfire at dusk
+  SCOUT_FROM: 0.2, // share of the day
+  PACK_CALL: 500, // how far off packmates join a fight
+  PACK_CALL_SCOUTING: 300,
+  PACK_HEARD: 900, // you can tell which way they are within this distance
+  PACK_SHAKEN_MS: 10000, // they fall back from whoever killed one of them
 
   // how far away a tribute can be noticed
   SIGHT: 360,
@@ -111,16 +125,22 @@ const AI_ROSTER = [
   { name: 'Lio', region: 3, type: 'hider', look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
   { name: 'Juno', region: 7, type: 'hider', look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
 ];
+// How each kind of rival fights. cooldown = how much slower than you they swing.
+const SKILLS = {
+  career: { cooldown: 1.6, miss: 0.15, speed: 1 },
+  loner: { cooldown: 1.3, miss: 0.1, speed: 1.08 },
+  hider: { cooldown: 1.5, miss: 0.2, speed: 1 },
+};
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
 
-// Weapons. rank = how much the AI wants it. arc = half-width of a melee swing (radians).
+// Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, arc: 0.9, knock: 160, rank: 0 },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, arc: 0.8, knock: 200, rank: 1 },
-  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, arc: 0.32, knock: 240, rank: 2 },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, arc: 1.0, knock: 380, rank: 2 },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, ranged: true, speed: 540, rank: 3 },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 6, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0 },
+  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 16, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1 },
+  spear: { label: 'Spear', blurb: 'long reach, narrow thrust', range: 88, damage: 20, cooldown: 950, windup: 480, arc: 0.32, knock: 240, rank: 2 },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 30, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2 },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 22, cooldown: 1100, windup: 550, ranged: true, speed: 540, rank: 3 },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow'];
 const ARROWS_WITH_BOW = 6;
@@ -128,7 +148,7 @@ const ARROWS_PER_BUNDLE = 5;
 
 // Wild animals
 const ANIMALS = {
-  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, count: 14 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 10, cooldown: 1500, sight: 75, meat: 2, count: 6 },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 8, cooldown: 1100, sight: 150, duskSight: 300, meat: 1, packs: 2, packSize: 3 },
+  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, count: 8 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, count: 7 },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, packs: 2, packSize: 3 },
 };

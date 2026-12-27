@@ -69,7 +69,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const rows = [
         ['ic_heart', 'Health', 'Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
-        ['ic_food', 'Hunger', 'Drains all day. Eat ration packs, or berries from red-dotted bushes.'],
+        ['ic_food', 'Hunger', 'Drains all day, and food is scarce. Berry bushes regrow slowly, so hunt and plan ahead.'],
         ['ic_water', 'Thirst', 'Drains faster than hunger. Drink from the bank: wading in will freeze you.'],
       ];
       rows.forEach(([icon, name, text], i) => {
@@ -109,6 +109,7 @@ const HOWTO_PAGES = [
         add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
+      add(s.add.text(480, 484, 'Rivals wind up before they strike. Get out of the red area, then hit back.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'Press E on a weapon to swap; you drop the one you were holding. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
@@ -132,6 +133,7 @@ const HOWTO_PAGES = [
         'Break their line, get into cover, and wait.',
         '',
         'They hide too. Check the grass.',
+        'Strike before they notice you for double damage.',
       ].join('\n'), textStyle(15)));
     },
   },
@@ -194,9 +196,9 @@ const HOWTO_PAGES = [
     title: 'Wild animals',
     draw(s, add) {
       const rows = [
-        ['rabbit', 2.2, 'Rabbits', 'Skittish and fast. Catch one for meat, a good meal.'],
-        ['boar', 1.6, 'Boars', 'Leave them alone. Get close or hit one and it charges, hard.'],
-        ['wolf', 1.6, 'Wolves', 'Hunt in packs of three and grow bolder at dusk. Trees and shelter hide you.'],
+        ['rabbit', 2.2, 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
+        ['boar', 1.6, 'Boars', 'Get close or hit one and it charges, hard. Worth two meals if you win.'],
+        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. You can\'t outrun them: kill one and the rest run.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
         const y = 190 + i * 100;
@@ -212,9 +214,9 @@ const HOWTO_PAGES = [
     title: 'Your rivals',
     draw(s, add) {
       const groups = [
-        ['The Career pack', 'Trained volunteers. They rush the Cornucopia, then hunt as a pack of four, sharing targets. Once only they remain, they turn on each other.', AI_ROSTER.filter((r) => r.pack)],
-        ['Lone hunters', 'Armed and dangerous, but alone. They patrol water and supplies, and pick fights they can win.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
-        ['Hiders', 'Run for the trees and avoid fights unless cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
+        ['The Career pack', 'Trained volunteers. They scout in pairs by day and camp together at the Cornucopia at dusk. An arrow shows which way they are. Kill one and the rest fall back for a while.', AI_ROSTER.filter((r) => r.pack)],
+        ['Lone hunters', 'The best fighters here, and slightly faster on their feet. They patrol water and supplies. Lose them in cover.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
+        ['Hiders', 'Run for the trees and avoid fights, but an armed one fights back when cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
       ];
       groups.forEach(([name, text, list], gi) => {
         const y = 165 + gi * 118;

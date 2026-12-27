@@ -54,6 +54,9 @@ class HudScene extends Phaser.Scene {
     this.add.text(W - 16, H - 14, 'M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
     this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    // points off-screen toward the Career pack
+    this.packArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xff8a6a).setVisible(false);
+    this.packLabel = this.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: '#ffb3a8', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setVisible(false);
     this.shown = { hint: null, center: null, log: null };
   }
 
@@ -114,6 +117,8 @@ class HudScene extends Phaser.Scene {
       }
     });
 
+    this.drawPackSign(a);
+
     // evening and night lighting
     const sunset = progress < 0.55 ? 0 : progress < 0.8 ? (progress - 0.55) / 0.25 : 1 - (progress - 0.8) / 0.2;
     this.sunsetShade.setFillStyle(0xff7a2f, sunset * 0.16);
@@ -143,5 +148,19 @@ class HudScene extends Phaser.Scene {
     this.centerSub.setText(a.centerSub);
     const log = a.logLines.join('\n');
     if (log !== this.shown.log) { this.shown.log = log; this.logText.setText(log); }
+  }
+
+  // Brighter means closer. Hidden once they are on screen.
+  drawPackSign(a) {
+    const sign = a.packSign(), view = a.cameras.main.worldView;
+    const show = !!sign && !a.over && !view.contains(sign.x, sign.y);
+    this.packArrow.setVisible(show);
+    this.packLabel.setVisible(show);
+    if (!show) return;
+    const angle = Phaser.Math.Angle.Between(view.centerX, view.centerY, sign.x, sign.y);
+    const x = CFG.WIDTH / 2 + Math.cos(angle) * 400, y = CFG.HEIGHT / 2 + Math.sin(angle) * 170;
+    const alpha = 0.45 + 0.55 * sign.near;
+    this.packArrow.setPosition(x, y).setRotation(angle).setAlpha(alpha);
+    this.packLabel.setPosition(x - Math.cos(angle) * 52, y - Math.sin(angle) * 20).setText(sign.label).setAlpha(alpha);
   }
 }

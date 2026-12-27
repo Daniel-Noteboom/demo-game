@@ -234,9 +234,6 @@ const AllyMixin = {
     const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
     if (!hunter) return;
     this.spotAt = now + 20000;
-    const points = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
-    const bearing = Phaser.Math.Angle.Between(this.player.x, this.player.y, hunter.x, hunter.y);
-    const way = points[(Math.round(bearing / (Math.PI / 4)) + 8) % 8];
-    this.log(`${t.info.name} whispers: "${hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${way}."`);
+    this.log(`${t.info.name} whispers: "${hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
   },
 };
