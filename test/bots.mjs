@@ -22,11 +22,11 @@ export function play({ botName, days }) {
     if (it) { move(it); if (dist(p, it) < 34) s.pickUp(p, it); }
     return it;
   };
-  const strike = (t) => {
+  const strike = (t, swing = true) => {
     const w = s.stats(p), d = dist(p, t), lead = w.ranged ? d / w.speed : 0;
     pointer.worldX = t.x + t.body.velocity.x * lead; pointer.worldY = t.y + t.body.velocity.y * lead;
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
-    if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.startSwing(p); // close enough for a solid hit
+    if (swing && d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.startSwing(p); // close enough for a solid hit
   };
   // step out of any zone that is closing, and away from tracker jackers
   const evacuate = () => {
@@ -97,7 +97,7 @@ export function play({ botName, days }) {
     percher() {
       p.info.talent = 'climbing'; k.E.isDown = false;
       const near = s.nearest(rivals(), p, 200), fed = p.hunger > 35 && p.thirst > 35;
-      if (p.up && !s.doomedAt(p) && (fed || (near && Math.min(p.hunger, p.thirst) > 5))) { move(null); k.Q.isDown = false; return; }
+      if (p.up && !s.doomedAt(p) && (fed || (near && Math.min(p.hunger, p.thirst) > 5))) { move(null); return; }
       if (p.up) s.climb(p, null);
       if (evacuate() || (!near && needs())) return;
       const tree = s.nearest(s.trees.filter((x) => x.canopy && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 600), p);
@@ -188,9 +188,10 @@ export function play({ botName, days }) {
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up
       const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.stats(t).windup + 220);
-      pointer.buttons = 0;
+      pointer.buttons = 0; k.Q.isDown = false;
       if (blow && !s.stats(blow).ranged) {
-        if (p.stamina < 40) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
+        if (blow.move && !s.isDodging(p)) k.SPACE.isDown = true; // no guard holds against a heavy one: dodge it
+        if (blow.move || p.stamina < 40) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
         pointer.worldX = blow.x; pointer.worldY = blow.y; pointer.buttons = 2; // guard it
         return move(null);
       }
@@ -210,6 +211,7 @@ export function play({ botName, days }) {
       k.E.isDown = false;
       const d = dist(p, t), ready = s.time.now - p.lastAttack > s.cooldown(p) - 150;
       k.SHIFT.isDown = d < 220 && d > range && !(t.notice[p.index] >= 1);
+      if (t.guarding && s.stats(p).move.breaks && d < s.stats(p).move.range - 10 && s.canMove(p) && p.arrows === 0) { strike(t, false); k.Q.isDown = true; return move(null); } // break it
       if (d < range + 50 && (!ready || t.guarding)) return move({ x: p.x * 2 - t.x, y: p.y * 2 - t.y }, 0); // back off between swings, and from a raised guard
       move(t, range - 12); strike(t);
     },

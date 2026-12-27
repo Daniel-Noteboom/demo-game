@@ -74,9 +74,9 @@ const AbilityMixin = {
     this.log('You need both hands to hold on. Climb down first.');
     return true;
   },
-  // Q goes up, and Q or any step comes down. `moving` is whether you're pressing a direction.
+  // R goes up, and R or any step comes down. `moving` is whether you're pressing a direction.
   updateClimbing(p, moving) {
-    const pressed = Phaser.Input.Keyboard.JustDown(this.keys.Q);
+    const pressed = Phaser.Input.Keyboard.JustDown(this.keys.R);
     if (p.up) { if (pressed || moving) this.climb(p, null); return; }
     if (!pressed || p.action || this.isHeld(p)) return;
     const tree = this.treeInReach(p);

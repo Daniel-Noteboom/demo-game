@@ -29,7 +29,7 @@ const WoundMixin = {
     const solid = { scale: 1, wound: def.solid, stagger: def.stagger };
     // catching a rival unaware with a blade hurts twice as much
     if (src.isPlayer && !t.isAnimal && !def.ranged && !(t.notice[src.index] >= 1)) return { ...solid, ambush: true, scale: CFG.AMBUSH_DAMAGE };
-    const edge = !src.isAnimal && (def.ranged ? reach > CFG.ARROW_SPENT : reach > def.range || reach < (def.tooClose || 0));
+    const edge = !src.isAnimal && (def.ranged ? reach > (def.spent || CFG.ARROW_SPENT) : reach > def.range || reach < (def.tooClose || 0));
     if (edge) return { graze: true, scale: CFG.GRAZE_DAMAGE };
     // travel, not facing: you face the mouse, whichever way you run
     const v = t.body.velocity;
@@ -56,7 +56,7 @@ const WoundMixin = {
     if (now < w.steadyUntil) return false;
     w.staggerUntil = now + CFG.STAGGER_MS;
     w.steadyUntil = w.staggerUntil + CFG.STEADY_MS;
-    t.windupUntil = 0;
+    this.dropWindup(t);
     return true;
   },
 
