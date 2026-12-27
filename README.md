@@ -225,7 +225,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/minds.mjs` checks how rivals think: memory, personality, looking ahead, plans and working together.
 
-`node test/tune.mjs` finds the weights rivals score their options with, by letting them play against each other. `--fights` checks that looking ahead picks better fights than comparing strength.
+`node test/tune.mjs` looks for better weights for the rivals' options, by letting them play against each other, and says whether they win on new arenas. `--fights` checks that looking ahead picks better fights than comparing strength.
 
 `node test/views.mjs` checks that 2D and 3D are one game: the same seed plays out the same in both.
 

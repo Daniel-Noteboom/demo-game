@@ -2,7 +2,7 @@
 // Scores are about 1 for something that matters now and 0 for something that can wait. Reflexes come first, in think (js/rivals.js).
 // Mixed into GameScene.
 
-// How much each thing counts. Found by self-play: see test/tune.mjs before changing any by hand.
+// How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, hunt: 1, hunch: 0.85,
   spare: 0.95, look: 1.05, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
