@@ -427,25 +427,25 @@ class View3D extends View {
 
   // ----- fire and poison closing in -----
   drawHazards(dt) {
-    const { arena, stage } = this, taken = arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'), fronts = taken.map((z) => arena.zoneFront(z)).join();
-    if (fronts !== this.fronts) {
-      this.fronts = fronts;
-      (this.taken || []).forEach(({ mesh }) => this.remove(mesh));
-      this.taken = taken.map((z) => {
-        const hazard = HAZARDS[z.kind], outline = arena.zoneOutline(z, arena.zoneFront(z));
-        const geometry = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x / UNIT, y / UNIT)))).rotateX(Math.PI / 2);
-        const material = stage.veil(new THREE.MeshBasicMaterial({ color: hazard.ground, transparent: true, opacity: hazard.groundAlpha, side: THREE.DoubleSide, depthWrite: false }));
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.y = 0.02;
-        mesh.userData.own = [geometry, material];
-        stage.scene.add(mesh);
-        return { mesh, outline, edge: hazard.edge };
+    const { arena, stage } = this;
+    this.draw('hazards', arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'), ({ kind }) => {
+      const { ground, groundAlpha } = HAZARDS[kind];
+      const material = stage.veil(new THREE.MeshBasicMaterial({ color: ground, transparent: true, opacity: groundAlpha, side: THREE.DoubleSide, depthWrite: false }));
+      return { mesh: this.add(new THREE.Mesh(new THREE.BufferGeometry(), material), { x: 0, y: 0 }, 0.02) };
+    }, ({ mesh }, z) => {
+      const front = arena.zoneFront(z), { edge } = HAZARDS[z.kind];
+      if (front !== mesh.userData.front) {
+        // Only the shape changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
+        const outline = arena.zoneOutline(z, front);
+        mesh.geometry.dispose();
+        mesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x / UNIT, y / UNIT)))).rotateX(Math.PI / 2);
+        mesh.userData = { front, outline, own: [mesh.geometry, mesh.material] };
+      }
+      mesh.userData.outline.forEach((at, i, outline) => {
+        const next = outline[(i + 1) % outline.length];
+        if (this.isNear(at) || this.isNear(next)) this.floor.line(at, next, 6, edge, 0.55);
       });
-    }
-    this.taken.forEach(({ outline, edge }) => outline.forEach((at, i) => {
-      const next = outline[(i + 1) % outline.length];
-      if (this.isNear(at) || this.isNear(next)) this.floor.line(at, next, 6, edge, 0.55);
-    }));
+    });
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);
