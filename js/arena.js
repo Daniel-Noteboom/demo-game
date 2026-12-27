@@ -91,7 +91,7 @@ class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scene.stop('hud'));
     if (this.frozen) this.runCountdown();
     else if (this.saved) this.announceDawn();
-    else this.log('The Games begin. Rush the Stockpile, or run.');
+    else this.log('The Games begin. Rush the Cornucopia, or run.');
 
     window.__arena = this; // handy for debugging in the console
   }
@@ -414,7 +414,7 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = `Every weapon is at the Stockpile. Rush it, or run.\n${this.partner.info.name}, from your own region, is out here too.`;
+    this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\n${this.partner.info.name}, from your own district, is out here too.`;
     this.time.addEvent({
       delay: 1000, repeat: n, callback: () => {
         n -= 1;
@@ -431,7 +431,7 @@ class GameScene extends Phaser.Scene {
   }
 
   announceDawn() {
-    this.announce(`Day ${this.day}`, `${this.aliveContenders().length} contenders remain`);
+    this.announce(`Day ${this.day}`, `${this.aliveContenders().length} tributes remain`);
     this.log(`Dawn breaks on day ${this.day}.`);
   }
   // Big words across the middle of the screen, for a moment.
@@ -607,7 +607,7 @@ class GameScene extends Phaser.Scene {
     this.story.armed = !!this.player.weapon && !WEAPONS[this.player.weapon].art; // a real one, not one they made
     const shots = this.fallen.length;
     if (!shots) return;
-    this.log(`The fighting at the Stockpile is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
+    this.log(`The fighting at the Cornucopia is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
     this.time.addEvent({ delay: CFG.CANNON_GAP_MS, repeat: shots - 1, callback: () => this.fireCannon() });
   }
 
@@ -1424,7 +1424,7 @@ class GameScene extends Phaser.Scene {
     this.physics.resume();
     this.scene.resume();
     this.announceDawn();
-    if (this.isFinale()) this.log('So few left. The survivors are closing in on the Stockpile.');
+    if (this.isFinale()) this.log('So few left. The survivors are closing in on the Cornucopia.');
   }
 
   // Everything needed to restart the current day from dawn.

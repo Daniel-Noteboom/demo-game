@@ -55,7 +55,7 @@ const ShowMixin = {
     this.packsReleased += 1;
     if (dist(from, this.player) > CFG.GIFT_CHIME) return;
     SFX.howl();
-    this.log('Howls, all at once. The Wardens have let something loose.');
+    this.log('Howls, all at once. The Gamemakers have let something loose.');
   },
 
   // ----- the crowd -----
@@ -126,8 +126,8 @@ const ShowMixin = {
       this.quiet = 0;
       left.forEach((t) => { t.feasting = !t.isPlayer && this.willFeast(t); });
       SFX.fanfare();
-      this.announce('A feast', `At the Stockpile, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
-      this.log(`A voice fills the sky: a feast, at the Stockpile, in ${CFG.FEAST_NOTICE} seconds.`);
+      this.announce('A feast', `At the Cornucopia, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
+      this.log(`A voice fills the sky: a feast, at the Cornucopia, in ${CFG.FEAST_NOTICE} seconds.`);
     } else if (!f.laid && now >= f.at) this.layFeast();
     else if (f.laid && !f.over && now >= f.at + CFG.FEAST_LASTS) { f.over = true; left.forEach((t) => { t.feasting = false; }); }
   },
@@ -144,7 +144,7 @@ const ShowMixin = {
     });
     this.feast.laid = true;
     this.quiet = 0;
-    if (dist(this.player, { x: CENTER, y: CENTER }) < CFG.GIFT_CHIME) this.log('The feast is laid out around the Stockpile.');
+    if (dist(this.player, { x: CENTER, y: CENTER }) < CFG.GIFT_CHIME) this.log('The feast is laid out around the Cornucopia.');
   },
   // They wait out of sight of each other until it's laid, run in for something, and get out. False once they've had their fill.
   thinkFeast(t) {

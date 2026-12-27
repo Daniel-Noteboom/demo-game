@@ -87,7 +87,7 @@ const AllyMixin = {
       const far = !ally && this.nearest(this.contenders.filter((t) => this.approachable(t) && !t.concealed && this.isLit(t)), p, 300);
       const band = !ally && !far && this.nearest(this.contenders.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t) && this.isLit(t)), p, 200);
       if (band) return { text: 'They have each other, and want no one else' };
-      return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your region. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
+      return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your district. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }
     const name = who.info.name;
     const done = down && held + dt >= CFG.TALK_SECONDS;
@@ -263,6 +263,6 @@ const AllyMixin = {
     const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
     if (!hunter) return;
     this.spotAt = now + 20000;
-    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'The Vanguard' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
+    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
   },
 };

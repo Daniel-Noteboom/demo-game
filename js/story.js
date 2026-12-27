@@ -22,11 +22,11 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The interview, as [host's words, your words] pairs. `day` and `retries` are how long it took and how many second chances.
 function interview({ kills, allies, low, armed, gifts, robbed, nights }, { day, retries, score, region }) {
-  const said = [[`Region ${region}, your victor! ${day === 1 ? 'One day' : `${day} days`}. Twenty-three others. And here you sit.`, 'Here I sit.']];
-  said.push(score >= 9 ? [`A ${score} in training. The Vanguard had marked you before the gong.`, 'I noticed. Every time I stopped to drink.']
+  const said = [[`District ${region}, your victor! ${day === 1 ? 'One day' : `${day} days`}. Twenty-three others. And here you sit.`, 'Here I sit.']];
+  said.push(score >= 9 ? [`A ${score} in training. The Careers had marked you before the gong.`, 'I noticed. Every time I stopped to drink.']
     : score <= 5 ? [`A ${score} in training. We all looked straight past you.`, 'That was the idea.']
       : [`A ${score} in training. Nobody lost any sleep over you.`, 'They should have.']);
-  said.push(armed ? ['You went for the Stockpile. A third of the field never left it.', 'I saw what was lying there, and I saw who else was looking at it. I was quicker.']
+  said.push(armed ? ['You went for the Cornucopia. A third of the field never left it.', 'I saw what was lying there, and I saw who else was looking at it. I was quicker.']
     : ['All those weapons, and you turned your back on them.', "A spear is no use if you die holding it. I counted the cannons from cover."]);
 
   if (!kills.length) said.push(['Twenty-three fell, and not one of them by your hand.', 'I outlasted them. The arena did the rest.']);

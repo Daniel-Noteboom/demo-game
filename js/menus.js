@@ -17,7 +17,7 @@ class TitleScene extends Phaser.Scene {
 
     const title = this.add.text(cx, 128, 'THE ARENA', { fontFamily: UI.font, fontSize: '78px', color: UI.cream, stroke: '#2a1d06', strokeThickness: 8 }).setOrigin(0.5);
     title.setShadow(0, 4, '#000000', 12, true, true);
-    this.add.text(cx, 190, 'A Demo Game  ·  twenty-four contenders, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
+    this.add.text(cx, 190, 'A Demo Game  ·  twenty-four tributes, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
     const g = this.add.graphics();
     g.lineStyle(1.5, 0xc9a54a, 0.6).lineBetween(cx - 200, 215, cx + 200, 215);
 
@@ -90,7 +90,7 @@ const HOWTO_PAGES = [
         add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score gives you a head start with sponsors, and brings the Vanguard to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score gives you a head start with sponsors, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -124,7 +124,7 @@ const HOWTO_PAGES = [
   {
     title: 'Weapons',
     draw(s, add) {
-      add(s.add.text(480, 140, 'Every real one starts at the Stockpile. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 17 hits to win.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 7 hits.'],
@@ -234,7 +234,7 @@ const HOWTO_PAGES = [
         ['ic_moon', 1.6, 'Or stay awake', 'A minute in the dark. You see little, and so do they. Press Z when you want to sleep.'],
         ['ic_heart', 1.4, 'Mind the cold', 'Out in the open it wears you down. Shelter, a cave or a fire keeps it off.'],
         ['ic_wood', 1.6, 'A fire is a risk', 'It warms you, and shows you to every hunter for miles.'],
-        ['ic_fist', 1.2, 'Others sleep', 'A good time to move, or to rob them. Half the Vanguard sleep too. The rest hunt with torches.'],
+        ['ic_fist', 1.2, 'Others sleep', 'A good time to move, or to rob them. Half the Careers sleep too. The rest hunt with torches.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
         const y = 188 + i * 60;
@@ -342,11 +342,11 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'All of it is watched. Be worth watching.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Wardens send fire, poison or wolves to whoever hid longest.'],
+        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or wolves to whoever hid longest.'],
         ['ic_fist', 1.2, 'Boldness wins sponsors', 'Fights, kills, robbing a sleeper and shaking off a hunter all count. So does your training score.'],
         ['parachute', 0.85, 'Gifts', 'Once they like you, sponsors send what you need when you are hurt, parched, starving or unarmed.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
-        ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Stockpile. You get 45 seconds\' notice.'],
+        ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 45 seconds\' notice.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
         const y = 196 + i * 62;
@@ -378,9 +378,9 @@ const HOWTO_PAGES = [
     title: 'Your rivals',
     draw(s, add) {
       const groups = [
-        ['The Vanguard', 'Trained volunteers. Two parties by day, one smoky camp at the Stockpile by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
+        ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
         ['Lone hunters', 'The best fighters here, and slightly faster on their feet. They patrol water and supplies. Lose them in cover.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
-        ['Your partner', 'From your region. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
+        ['Your partner', 'From your district. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
         ['Everyone else', 'They avoid fights, but the cornered fight back. Some travel in twos and threes until few are left.', AI_ROSTER.filter((r) => r.type === 'hider' && r.region !== PLAYER_INFO.region)],
       ];
       groups.forEach(([name, text, list], gi) => {
@@ -417,7 +417,7 @@ const HOWTO_PAGES = [
   {
     title: 'Allies',
     draw(s, add) {
-      add(s.add.text(480, 140, 'You can have one ally at a time. The Vanguard, and those already in a band, take no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'You can have one ally at a time. The Careers, and those already in a band, take no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
         ['Make an offer', 'Hold T close by. It costs 20 food and water, except with your partner. Lone hunters want to see you armed.'],
@@ -439,7 +439,7 @@ const HOWTO_PAGES = [
       const items = [
         ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
         ['Each day ends at nightfall.', 'Sleep, or see the night through. Then it starts again, with less ground and fewer people.'],
-        ['Every death fires a cannon.', 'In the opening they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
+        ['Every death fires a cannon.', 'In the bloodbath they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
         ['If you fall, retry the day.', 'From dawn, as often as you like. Leaving mid-day is a retry too. Win without any: a true victory.'],
       ];
       items.forEach(([h, t], i) => {
@@ -523,7 +523,7 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.openingOver ? `${arena.aliveContenders().length} contenders left` : 'The opening'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.openingOver ? `${arena.aliveContenders().length} tributes left` : 'The bloodbath'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
@@ -561,7 +561,7 @@ class DayEndScene extends Phaser.Scene {
     const titles = {
       dead: ['You have fallen', `You ${/^(killed|mauled|choked)/.test(cause) ? 'were ' : ''}${cause}${cause.endsWith('night') ? '' : ` on day ${day}`}.`],
       victory: ['Last one standing', `You survived ${day} day${day > 1 ? 's' : ''}. You are the victor.`],
-      nightfall: [`Night ${day}`, `${remaining} contenders remain.`],
+      nightfall: [`Night ${day}`, `${remaining} tributes remain.`],
     };
     const [title, sub] = titles[reason];
     const t = this.add.text(cx, 74, title, { fontFamily: UI.font, fontSize: '52px', color: UI.cream }).setOrigin(0.5).setAlpha(0);
@@ -586,7 +586,7 @@ class DayEndScene extends Phaser.Scene {
       const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = top + row * rowH;
       const glow = this.add.circle(x, y, 62 * scale, 0x9fb3ff, 0.12).setAlpha(0);
       const img = this.add.image(x, y, `${f.key}_portrait`).setScale(scale).setAlpha(0);
-      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nRegion ${f.region}`, { fontFamily: UI.sans, fontSize: many ? '11px' : small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
+      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nDistrict ${f.region}`, { fontFamily: UI.sans, fontSize: many ? '11px' : small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
       this.tweens.add({ targets: [glow, img, lab], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + beat * i, ease: 'Sine.out' });
       this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + beat * i });
     });

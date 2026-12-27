@@ -325,9 +325,9 @@ const TALENTS = {
 };
 // How much you let the judges see.
 const SESSIONS = [
-  { label: 'Hold back', score: 4, about: 'The Vanguard will leave you for later.' },
+  { label: 'Hold back', score: 4, about: 'The Careers will leave you for later.' },
   { label: 'Do your best', score: 7, about: 'Neither feared nor forgotten.' },
-  { label: 'Show off', score: 10, about: 'Sponsors watch. So do the Vanguard.' },
+  { label: 'Show off', score: 10, about: 'Sponsors watch. So do the Careers.' },
 ];
 
 // Wounds a hit can leave
