@@ -16,7 +16,7 @@ export function play({ botName, days }) {
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
   };
-  const rivals = () => s.aliveContenders().filter((t) => t !== p && !t.concealed && !s.isAlly(t));
+  const rivals = () => s.aliveTributes().filter((t) => t !== p && !t.concealed && !s.isAlly(t));
   const grab = (kinds, max = Infinity) => {
     const it = s.nearest(s.items.filter((i) => kinds.includes(i.kind)), p, max);
     if (it) { move(it); if (dist(p, it) < 34) s.pickUp(p, it); }
@@ -165,7 +165,7 @@ export function play({ botName, days }) {
         return BOTS.hider();
       }
       const danger = rivals().some((t) => !s.approachable(t) && dist(t, p) < 260);
-      const t = !danger && s.canShare() && s.nearest(s.contenders.filter((x) => s.approachable(x) && (x.info.type === 'hider' || s.rank(p) > 0)), p, 900);
+      const t = !danger && s.canShare() && s.nearest(s.tributes.filter((x) => s.approachable(x) && (x.info.type === 'hider' || s.rank(p) > 0)), p, 900);
       if (!t) return BOTS.hider();
       k.E.isDown = false;
       k.SHIFT.isDown = dist(p, t) < 280;
@@ -234,12 +234,12 @@ export function play({ botName, days }) {
     const name = typeof key === 'string' ? key : key.gives ? null : key.by ? 'take over a shelter' : 'rob a sleeper';
     return startJob.call(s, t, key, at, seconds, () => { if (name) deeds[name] = (deeds[name] || 0) + 1; done(); }, reach);
   };
-  const housed = () => { const settled = s.aliveContenders().filter((t) => t !== p && !t.info.pack && !s.isAlly(t)); return settled.filter((t) => s.campOf(t)).length / (settled.length || 1); };
+  const housed = () => { const settled = s.aliveTributes().filter((t) => t !== p && !t.info.pack && !s.isAlly(t)); return settled.filter((t) => s.campOf(t)).length / (settled.length || 1); };
   // who hurt you, by group
   const hurtBy = {}, { damage } = s;
   s.damage = (t, amount, src, ...rest) => {
     const before = t.hp; damage.call(s, t, amount, src, ...rest);
-    if (t === p && src) { const who = src.isAnimal ? 'animals' : src.info.pack ? 'vanguard' : 'others'; hurtBy[who] = (hurtBy[who] || 0) + before - Math.max(0, t.hp); }
+    if (t === p && src) { const who = src.isAnimal ? 'animals' : src.info.pack ? 'careers' : 'others'; hurtBy[who] = (hurtBy[who] || 0) + before - Math.max(0, t.hp); }
   };
   const out = []; let t = game.loop.now || performance.now();
   const DT = 1000 / 60;
@@ -253,8 +253,8 @@ export function play({ botName, days }) {
       if (s.result === 'nightfall' && s.sleepTrouble()) { for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } game.scene.stop('dayEnd'); s.stayAwake(); awake = true; }
     }
     const home = housed(), past = s.day !== day, result = past ? 'nightfall' : s.result, today = s.fallen.filter((f) => f.day === day);
-    out.push({ day, result, awake, housed: home, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveContenders().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
-      pacts: pacts.splice(0), left: s.aliveContenders().map((x) => x.info.name).join(' '),
+    out.push({ day, result, awake, housed: home, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveTributes().length, opening: today.filter((f) => f.time <= CFG.BLOODBATH_SECONDS).length, hp: Math.round(p.hp),
+      pacts: pacts.splice(0), left: s.aliveTributes().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
     if (result !== 'nightfall') break;
     if (!past) {
@@ -275,10 +275,10 @@ export function raid({ grabs }) {
   const { damage, pickUp } = s, out = () => Math.hypot(p.x - CENTER, p.y - CENTER);
   s.pickUp = (who, i) => { pickUp.call(s, who, i); if (who === p) got += 1; };
   s.damage = (who, ...rest) => { const { hp } = who; damage.call(s, who, ...rest); if (who === p && p.hp < hp) blows += 1; };
-  while (p.alive && s.elapsed < CFG.OPENING_SECONDS && !(got >= grabs && out() > CFG.OPENING_GROUND + 100)) {
+  while (p.alive && s.elapsed < CFG.BLOODBATH_SECONDS && !(got >= grabs && out() > CFG.BLOODBATH_GROUND + 100)) {
     const wanted = s.nearest(s.items.filter((i) => (p.weapon ? !WEAPONS[i.kind] && i.kind !== 'arrows' : WEAPONS[i.kind])), p, 500);
     if (!wanted) got = grabs; // nothing left worth it
-    const pulling = got < grabs && dist(p, wanted) < 34, foe = s.nearest(s.aliveContenders().filter((o) => o !== p), p, 200);
+    const pulling = got < grabs && dist(p, wanted) < 34, foe = s.nearest(s.aliveTributes().filter((o) => o !== p), p, 200);
     let to = got < grabs ? { x: wanted.x - p.x, y: wanted.y - p.y } : { x: (p.x - CENTER) / out(), y: (p.y - CENTER) / out() };
     if (got >= grabs && foe) to = { x: to.x + (p.x - foe.x) / dist(p, foe), y: to.y + (p.y - foe.y) / dist(p, foe) }; // veer away from whoever is closest
     const ang = s.steerClear(p, Math.atan2(to.y, to.x) + (out() < 75 ? 0.9 : 0)), dx = pulling ? 0 : Math.cos(ang), dy = pulling ? 0 : Math.sin(ang); // round the horn, not into it
@@ -297,11 +297,11 @@ export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   delete s.damage; delete s.endDay; // from the last chase in this page
   s.scene.restart({ seed });
   for (let i = 0; i < 3; i++) { t += 16; game.headlessStep(t, 16); }
-  s.elapsed = CFG.OPENING_SECONDS;
+  s.elapsed = CFG.BLOODBATH_SECONDS;
   const p = s.player, k = s.keys, rnd = s.rnd;
   const beasts = foes === 'wolf';
-  const hunters = beasts ? s.animals.filter((a) => a.kind === 'wolf' && a.pack === 0) : foes.map((name) => s.contenders.find((t) => t.info.name === name));
-  s.contenders.forEach((o) => { if (o !== p && !hunters.includes(o)) s.kill(o, '', null, true); });
+  const hunters = beasts ? s.animals.filter((a) => a.kind === 'wolf' && a.pack === 0) : foes.map((name) => s.tributes.find((t) => t.info.name === name));
+  s.tributes.forEach((o) => { if (o !== p && !hunters.includes(o)) s.kill(o, '', null, true); });
   s.aliveAnimals().forEach((a) => { if (!hunters.includes(a)) { a.alive = false; a.body.enable = false; } });
   s.endDay = () => {}; // a lone hunter's Games would be over
   const clear = (q) => !s.inPond(q.x, q.y, 1.6) && !s.trees.some((t) => dist(t, q) < 45);
@@ -355,11 +355,11 @@ export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   return { escaped: !hits && quitAt !== null, left };
 }
 export const CHASES = [
-  ['Vanguard 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
-  ['Vanguard 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
-  ['Vanguard 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'bleed' }] }],
-  ['Vanguard 120px, leg hurt', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'leg', secs: 8 }] }],
-  ['Vanguard pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
+  ['Careers 120px, full', { foes: ['Rowan'], gap: 120, stamina: 100 }],
+  ['Careers 120px, half', { foes: ['Rowan'], gap: 120, stamina: 50 }],
+  ['Careers 120px, bleeding', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'bleed' }] }],
+  ['Careers 120px, leg hurt', { foes: ['Rowan'], gap: 120, stamina: 100, wounds: [{ kind: 'leg', secs: 8 }] }],
+  ['Careers pair 160px, full', { foes: ['Rowan', 'Brynn'], gap: 160, stamina: 100 }],
   ['Loner 120px, full', { foes: ['Thorne'], gap: 120, stamina: 100 }],
   ['Wolves 170px, full', { foes: 'wolf', gap: 170, stamina: 100 }],
 ];

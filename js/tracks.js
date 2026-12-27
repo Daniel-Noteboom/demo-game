@@ -7,7 +7,7 @@ const TrackMixin = {
   isSoft({ x, y }) { return !this.inPond(x, y) && (this.isWet() || this.isIn({ x, y }, 'marsh') || this.inPond(x, y, CFG.BANK)); },
   updateTracks() {
     const now = this.time.now;
-    this.aliveContenders().forEach((t) => {
+    this.aliveTributes().forEach((t) => {
       const v = t.body.velocity;
       if (t.up || t.sneaking || v.length() < CFG.FOOTSTEPS || (t.track && dist(t, t.track) < CFG.TRACK_GAP) || !this.isSoft(t)) return;
       t.track = { x: t.x, y: t.y, angle: v.angle(), who: t, at: now, until: now + CFG.TRACK_MS };

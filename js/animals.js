@@ -5,7 +5,7 @@ const AnimalMixin = {
     this.animals = [];
     this.animalGroup = this.physics.add.group();
     this.physics.add.collider(this.animalGroup, this.obstacles);
-    this.physics.add.collider(this.animalGroup, this.contenderGroup);
+    this.physics.add.collider(this.animalGroup, this.tributeGroup);
     this.physics.add.overlap(this.arrowGroup, this.animalGroup, (arrow, a) => this.arrowHit(arrow, a));
     this.wolfPacks = [];
     if (saved) {
@@ -22,7 +22,7 @@ const AnimalMixin = {
 
   animalSnapshot() { return this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })); },
 
-  // somewhere away from the Stockpile, not in water or a tree
+  // somewhere away from the Cornucopia, not in water or a tree
   wildSpot(minCenter = 520, biome = null) {
     for (let i = 0; i < 300; i++) {
       if (i === 200) biome = null; // it may be all closed
@@ -55,7 +55,7 @@ const AnimalMixin = {
 
   aliveAnimals() { return this.animals.filter((a) => a.alive); },
 
-  // contenders an animal can notice; shelters and canopies hide you
+  // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
     if (t.up || this.wallBetween(a, t)) return false;
     let r = range * this.clearness();
@@ -74,18 +74,18 @@ const AnimalMixin = {
     if (exit) return this.setMode(a, 'evacuate', null, exit);
 
     if (a.kind === 'rabbit') {
-      const threat = this.nearest(this.aliveContenders().filter((t) => this.animalSees(a, t, def.sight)), a);
+      const threat = this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
       if (threat || a.aggro) return this.setMode(a, 'flee', threat || a.aggro);
     } else if (a.kind === 'boar') {
       if (a.aggro) return this.setMode(a, 'charge', a.aggro);
-      const close = now > a.calmUntil && this.nearest(this.aliveContenders().filter((t) => this.animalSees(a, t, def.sight)), a);
+      const close = now > a.calmUntil && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
       if (close) { a.aggro = close; a.aggroUntil = now + 4000; a.calmUntil = now + 14000; return this.setMode(a, 'charge', close); }
     } else if (a.kind === 'wolf') {
       const pack = this.wolfPacks[a.pack];
-      if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveContenders(), a));
+      if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
       if (pack && pack.target && pack.target.alive && !pack.target.up && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
-      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveContenders().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
+      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
       if (prey) {
         if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
         if (prey.isPlayer && now > (this.wolfWarnAt || 0)) { this.wolfWarnAt = now + 20000; this.log('A howl, close by.'); SFX.howl(); }
@@ -161,7 +161,7 @@ const AnimalMixin = {
     if (held || away > pounce.ms) { Object.assign(a, { crouchUntil: 0, lastAttack: now }); return; }
     if (away < 0) return a.setVelocity(0, 0);
     a.setVelocity(Math.cos(a.rotation) * pounce.speed, Math.sin(a.rotation) * pounce.speed);
-    const t = this.nearest(this.aliveContenders().filter((o) => !o.up), a, pounce.reach);
+    const t = this.nearest(this.aliveTributes().filter((o) => !o.up), a, pounce.reach);
     if (!t) return;
     Object.assign(a, { crouchUntil: 0, lastAttack: now, attackingUntil: now + 260 });
     this.view.pounced(a);

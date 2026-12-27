@@ -89,10 +89,10 @@ class TrainingScene extends Phaser.Scene {
     this.page = [];
     this.title.setText('The scores are in');
     this.text(CFG.WIDTH / 2, 98, 'Out of 12. It is all anyone will tell you about them.', textStyle(15, true, UI.muted)).setOrigin(0.5);
-    ALL_CONTENDERS.toSorted((a, b) => a.region - b.region).forEach((info, i) => {
+    ALL_TRIBUTES.toSorted((a, b) => a.district - b.district).forEach((info, i) => {
       const x = 130 + (i % 8) * 100, y = 160 + Math.floor(i / 8) * 128, mine = info === PLAYER_INFO;
       const face = this.put(this.add.image(x - 14, y, `${info.key}_portrait`).setScale(0.52));
-      const name = this.text(x, y + 30, `${info.name}\nDistrict ${info.region}`, { ...textStyle(12, true, mine ? UI.gold : UI.cream), lineSpacing: 1 }).setOrigin(0.5, 0);
+      const name = this.text(x, y + 30, `${info.name}\nDistrict ${info.district}`, { ...textStyle(12, true, mine ? UI.gold : UI.cream), lineSpacing: 1 }).setOrigin(0.5, 0);
       const score = this.text(x + 16, y, String(info.score), { fontFamily: UI.font, fontSize: '26px', color: info.score >= 8 ? '#ff8a6b' : mine ? UI.gold : UI.cream }).setOrigin(0, 0.5);
       this.tweens.add({ targets: [face, name, score], alpha: { from: 0, to: 1 }, duration: 260, delay: 60 * i });
     });

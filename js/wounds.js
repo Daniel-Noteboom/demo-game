@@ -116,7 +116,7 @@ const WoundMixin = {
     return drop;
   },
   updateBlood() { this.blood = this.blood.filter((d) => this.time.now <= d.until).slice(-CFG.BLOOD_MAX); },
-  // the newest drop within r, from anyone or from one contender
+  // the newest drop within r, from anyone or from one tribute
   freshBlood(x, y, r, who = null) {
     return this.blood.findLast((d) => (!who || d.who === who) && Math.hypot(d.x - x, d.y - y) < r);
   },

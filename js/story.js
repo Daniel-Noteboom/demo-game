@@ -6,7 +6,7 @@ const StoryMixin = {
       kills: [], // names
       allies: [], // { name, end: died, killed, betrayed, left, parted or last }
       low: { hp: 100, day: 1, by: null }, // the closest call
-      armed: false, // came out of the opening with a real weapon
+      armed: false, // came out of the bloodbath with a real weapon
       gifts: 0, robbed: 0, nights: 0, // nights: spent awake
     };
   },
@@ -21,8 +21,8 @@ const listNames = (names) => (names.length < 2 ? names.join('') : `${names.slice
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The interview, as [host's words, your words] pairs. `day` and `retries` are how long it took and how many second chances.
-function interview({ kills, allies, low, armed, gifts, robbed, nights }, { day, retries, score, region }) {
-  const said = [[`District ${region}, your victor! ${day === 1 ? 'One day' : `${day} days`}. Twenty-three others. And here you sit.`, 'Here I sit.']];
+function interview({ kills, allies, low, armed, gifts, robbed, nights }, { day, retries, score, district }) {
+  const said = [[`District ${district}, your victor! ${day === 1 ? 'One day' : `${day} days`}. Twenty-three others. And here you sit.`, 'Here I sit.']];
   said.push(score >= 9 ? [`A ${score} in training. The Careers had marked you before the gong.`, 'I noticed. Every time I stopped to drink.']
     : score <= 5 ? [`A ${score} in training. We all looked straight past you.`, 'That was the idea.']
       : [`A ${score} in training. Nobody lost any sleep over you.`, 'They should have.']);

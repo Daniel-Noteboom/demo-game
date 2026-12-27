@@ -1,13 +1,13 @@
 // The bloodbath: the first minute, when everyone who runs for the Cornucopia fights over what's there.
 // Mixed into GameScene.
 const BloodbathMixin = {
-  isOpening() { return this.day === 1 && this.elapsed < CFG.OPENING_SECONDS; },
-  isRush() { return this.day === 1 && this.elapsed < CFG.OPENING_RUSH; }, // the sprint off the plates
+  isBloodbath() { return this.day === 1 && this.elapsed < CFG.BLOODBATH_SECONDS; },
+  isRush() { return this.day === 1 && this.elapsed < CFG.BLOODBATH_RUSH; }, // the sprint off the plates
 
   // ----- the pile -----
   // Every weapon is wedged in the pile, and pulling one free takes a moment with your back turned. Those who came to fight know how, and strength helps.
   pullSeconds(t, item) {
-    if (!this.isOpening() || !WEAPONS[item.kind] || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
+    if (!this.isBloodbath() || !WEAPONS[item.kind] || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
     return CFG.PULL_SECONDS[t.info.type === 'hunter' ? 'fighter' : 'other'] / this.ability(t, 'strength', CFG.STRENGTH_PULL);
   },
   // yours: E takes it, or starts pulling
@@ -36,27 +36,27 @@ const BloodbathMixin = {
 
   // ----- the killing -----
   // Whoever gets clear of the Cornucopia is let go: what lies there is worth more than one more kill.
-  gotClear(foe) { return !foe.isAnimal && Math.hypot(foe.x - CENTER, foe.y - CENTER) > CFG.OPENING_GROUND; },
+  gotClear(foe) { return !foe.isAnimal && Math.hypot(foe.x - CENTER, foe.y - CENTER) > CFG.BLOODBATH_GROUND; },
   // Whoever is nearest, but someone with their back turned looks nearer.
   easiestPrey(t, seen) {
     const ease = (o) => dist(t, o) * (this.isPulling(o) ? CFG.BACK_TURNED : 1);
-    return seen.filter((o) => dist(t, o) < CFG.OPENING_SIGHT).sort((a, b) => ease(a) - ease(b))[0] || null;
+    return seen.filter((o) => dist(t, o) < CFG.BLOODBATH_SIGHT).sort((a, b) => ease(a) - ease(b))[0] || null;
   },
 
   // The first minute. Fighters arm themselves and turn on whoever is near; the bold snatch something and get out; the rest are already running.
-  thinkOpening(t, seen, pack) {
+  thinkBloodbath(t, seen, pack) {
     const now = this.time.now, armed = this.rank(t) > 0, out = Math.hypot(t.x - CENTER, t.y - CENTER);
     const fighter = t.info.type === 'hunter', prey = this.easiestPrey(t, seen);
     if (t.hp < 30 && prey) return this.flee(t, prey);
     if (t.rushes && !armed) {
-      const weapon = this.nearest(this.items.filter((i) => this.rankFor(t, i) > 0 && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.OPENING_GROUND), t);
+      const weapon = this.nearest(this.items.filter((i) => this.rankFor(t, i) > 0 && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.BLOODBATH_GROUND), t);
       if (weapon) return this.setMode(t, 'goto', null, weapon);
     }
-    if (fighter && armed && prey && out < CFG.OPENING_GROUND) {
+    if (fighter && armed && prey && out < CFG.BLOODBATH_GROUND) {
       this.provoke(t, prey);
       return this.setMode(t, 'fight', prey);
     }
-    if (pack && pack.vanguard) return this.setMode(t, 'wander', null, PACK_CAMP);
+    if (pack && pack.careers) return this.setMode(t, 'wander', null, PACK_CAMP);
     const grab = t.rushes && t.bag.slots.filter(Boolean).length < 2 && !(prey && dist(prey, t) < 110) && this.spareSupply(t, this.items, 200);
     if (grab) return this.setMode(t, 'goto', null, grab);
     if (prey && dist(prey, t) < 160) return this.flee(t, prey);
@@ -68,8 +68,8 @@ const BloodbathMixin = {
   },
 
   // Nobody can count the dead while the fighting lasts. Once it's over, a shot for each.
-  endOpening() {
-    this.openingOver = true;
+  endBloodbath() {
+    this.bloodbathOver = true;
     this.story.armed = !!this.player.weapon && !WEAPONS[this.player.weapon].art; // a real one, not one they made
     const shots = this.fallen.length;
     if (!shots) return;

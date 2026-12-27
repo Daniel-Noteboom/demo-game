@@ -34,7 +34,7 @@ function play({ seed, seconds }) {
     if (i === 1500) { a.placeShelter(p.x + 60, p.y); a.lightFire({ x: p.x - 60, y: p.y }); }
     if (i === 2400) a.elapsed = CFG.DAY_SECONDS * 0.8; // on to dusk
     run();
-    if (i % 300 === 0) story.push(JSON.stringify([i, a.fallen.map((f) => f.info.name), a.contenders.map((o) => [o.x, o.y, o.rotation, o.hp, o.stamina, o.weapon, o.mode]), a.aliveAnimals().map((o) => [o.x, o.y])]));
+    if (i % 300 === 0) story.push(JSON.stringify([i, a.fallen.map((f) => f.info.name), a.tributes.map((o) => [o.x, o.y, o.rotation, o.hp, o.stamina, o.weapon, o.mode]), a.aliveAnimals().map((o) => [o.x, o.y])]));
   }
   return { story, is3D: a.view instanceof View3D };
 }

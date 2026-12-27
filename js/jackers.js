@@ -9,7 +9,7 @@ const JackerMixin = {
       if (this.nests.length === CFG.NESTS) break;
       if (this.nests.some((n) => dist(n, tree) < CFG.NESTS_APART)) continue;
       const nest = { x: tree.x + 14, y: tree.y + 12, tree, hanging: true };
-      nest.spottedBy = this.contenders.filter((t) => !t.isPlayer && rnd.frac() < CFG.NEST_SPOTTED).map((t) => t.index); // the rest find out the hard way
+      nest.spottedBy = this.tributes.filter((t) => !t.isPlayer && rnd.frac() < CFG.NEST_SPOTTED).map((t) => t.index); // the rest find out the hard way
       tree.nest = nest;
       this.nests.push(nest);
     }
@@ -44,7 +44,7 @@ const JackerMixin = {
     for (const nest of this.nests) {
       if (!nest.hanging) continue;
       if (this.hazardAt(nest)) { this.dropNest(nest); continue; }
-      const runner = this.aliveContenders().find((t) => t.running && dist(t, nest.tree) < nest.tree.r);
+      const runner = this.aliveTributes().find((t) => t.running && dist(t, nest.tree) < nest.tree.r);
       if (runner) this.stirNest(nest, runner, CFG.NEST_RUN_CHANCE * dt);
     }
     const close = now > this.buzzAt && this.nearest(this.nests.filter((n) => n.hanging), p, CFG.NEST_HUM);
@@ -59,7 +59,7 @@ const JackerMixin = {
   // They go for whoever is nearest, faster than anyone walks but slower than you run.
   moveSwarm(w, dt) {
     const now = this.time.now;
-    w.target = this.nearest(this.aliveContenders().filter((t) => !this.safeFromSwarm(t)), w, CFG.SWARM_RANGE);
+    w.target = this.nearest(this.aliveTributes().filter((t) => !this.safeFromSwarm(t)), w, CFG.SWARM_RANGE);
     if (now > w.buzzAt && dist(w, this.player) < CFG.SWARM_RANGE * 1.5) { w.buzzAt = now + 350; SFX.buzz(0.07); }
     if (!w.target) return;
     const d = dist(w, w.target), a = Phaser.Math.Angle.Between(w.x, w.y, w.target.x, w.target.y), step = Math.min(d, CFG.SWARM_SPEED * dt);

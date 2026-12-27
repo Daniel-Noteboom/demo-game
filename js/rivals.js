@@ -25,7 +25,7 @@ const RivalMixin = {
 
   // Returns the rivals t can see right now and has noticed.
   look(t) {
-    return this.aliveContenders().filter((o) => {
+    return this.aliveTributes().filter((o) => {
       if (o === t || this.packmates(t, o)) return false;
       if (t.asleep) {
         if (!this.hears(t, o)) return false;
@@ -34,9 +34,9 @@ const RivalMixin = {
       }
       const was = t.notice[o.index] || 0;
       const range = this.spotRange(t, o), d = dist(t, o);
-      if (d > range && !this.isOpening() && !this.hazardAt(o) && this.hears(t, o)) { this.notices(t, o); return false; }
+      if (d > range && !this.isBloodbath() && !this.hazardAt(o) && this.hears(t, o)) { this.notices(t, o); return false; }
       if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
-      t.notice[o.index] = this.isOpening() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
+      t.notice[o.index] = this.isBloodbath() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
       if (t.notice[o.index] >= 1) this.remember(t, o);
       return t.notice[o.index] >= 1;
@@ -53,7 +53,7 @@ const RivalMixin = {
 
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
   wantsFight(t, foe) {
-    if (this.isOpening()) return true;
+    if (this.isBloodbath()) return true;
     if (!foe.isPlayer && this.aiKills >= this.killsDue()) return false;
     if (!t.weights.foresight) return !this.outmatched(t, foe);
     const odds = this.foresee(t, foe), fight = this.worth(t, odds.fight) + 0.25 * this.grudge(t, foe);
@@ -79,7 +79,7 @@ const RivalMixin = {
       const d = dist(s, t);
       if (d > 700 || (!threat && d < 60) || this.shuns(t, s)) continue;
       if (threat && dist(s, threat) < d + 60) continue; // they'd get there first
-      const taken = this.contenders.some((o) => o !== t && o.alive && !o.isPlayer && dist(o, s) < 50);
+      const taken = this.tributes.some((o) => o !== t && o.alive && !o.isPlayer && dist(o, s) < 50);
       const cost = d + (taken ? 400 : 0) + (threat ? 0 : this.rnd.between(0, 350));
       if (cost < score) { score = cost; best = s; }
     }
@@ -105,7 +105,7 @@ const RivalMixin = {
     if (swarm) return this.flee(t, swarm);
     if (this.isAlly(t)) return exit ? this.setMode(t, 'evacuate', null, exit) : this.thinkAlly(t);
     const now = this.time.now;
-    const pack = this.packOf(t), vanguard = !!pack && pack.vanguard;
+    const pack = this.packOf(t), careers = !!pack && pack.careers;
     const hunter = t.info.type === 'hunter' || this.isFinale();
     const seen = this.look(t).filter((o) => !this.isPartner(t, o));
     const near = this.prey(t, seen);
@@ -123,8 +123,8 @@ const RivalMixin = {
     // nothing matters more than getting out of a closing zone
     if (exit) return this.setMode(t, 'evacuate', null, exit);
 
-    if (this.isOpening() && t.aggro && this.gotClear(t.aggro)) Object.assign(t, { aggro: null, lost: null });
-    if (this.isOpening() && !t.aggro) return this.thinkOpening(t, seen, pack);
+    if (this.isBloodbath() && t.aggro && this.gotClear(t.aggro)) Object.assign(t, { aggro: null, lost: null });
+    if (this.isBloodbath() && !t.aggro) return this.thinkBloodbath(t, seen, pack);
 
     // one of their own just fell: the pack backs away from the killer
     if (pack && now < pack.shakenUntil && pack.killer && pack.killer.alive && dist(t, pack.killer) < 420) {
@@ -135,7 +135,7 @@ const RivalMixin = {
     // animals: keep clear of them, and fight only when armed and healthy
     const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, 130);
     if (t.aggro && t.aggro.isAnimal) return this.rank(t) > 0 && t.hp > 45 ? this.setMode(t, 'fight', t.aggro) : this.flee(t, t.aggro);
-    if (beast && !t.aggro && !vanguard) return this.flee(t, beast);
+    if (beast && !t.aggro && !careers) return this.flee(t, beast);
 
     // bleeding, with nobody close: stop and bind it
     if (this.canBind(t) && Math.min(nd, t.aggro ? dist(t, t.aggro) : Infinity) > CFG.BIND_CLEARANCE) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
@@ -165,12 +165,12 @@ const RivalMixin = {
     }
     t.lost = null; // not after anyone
 
-    if (!near && this.vanguardSleep(t)) return;
+    if (!near && this.careersSleep(t)) return;
     this.useBag(t, near);
     const resting = now < t.restUntil || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
     const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
     this.choose(t, {
-      seen, near, nd, hunter, daring, pack, vanguard, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale(), range: leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
+      seen, near, nd, hunter, daring, pack, careers, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale(), range: leads && !careers ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
       items: this.items.filter((i) => !this.doomedAt(i)), bushes: this.ripeFor(t), // supplies in a closing zone aren't worth dying for
     });
   },
@@ -186,11 +186,11 @@ const RivalMixin = {
     this.setMode(t, 'search', foe, this.searchSpot(t));
   },
 
-  // Hunters patrol the places people need: water, supplies, cover. At dusk the pack camps at the Stockpile.
+  // Hunters patrol the places people need: water, supplies, cover. At dusk the pack camps at the Cornucopia.
   prowl(t) {
     if (t.mode === 'wander' && t.dest && dist(t, t.dest) >= 40 && this.time.now < t.prowlUntil) return;
     t.prowlUntil = this.time.now + 25000;
-    const pack = this.packOf(t), camp = pack && pack.vanguard && this.isDusk() && !this.isNight();
+    const pack = this.packOf(t), camp = pack && pack.careers && this.isDusk() && !this.isNight();
     const roll = this.rnd.frac();
     let spot;
     if (this.isFinale()) spot = { x: CENTER + this.rnd.between(-420, 420), y: CENTER + this.rnd.between(-420, 420) };

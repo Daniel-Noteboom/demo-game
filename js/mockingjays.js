@@ -19,11 +19,11 @@ const MockingjayMixin = {
     if (now < this.jaysAt) return;
     this.jaysAt = now + CFG.LISTEN_EVERY_MS;
     this.jays.forEach((jay) => {
-      if (this.hazardAt(jay) || this.nearest(this.aliveContenders().filter((t) => t.running), jay, CFG.JAY_STARTLE)) return this.flyOff(jay);
+      if (this.hazardAt(jay) || this.nearest(this.aliveTributes().filter((t) => t.running), jay, CFG.JAY_STARTLE)) return this.flyOff(jay);
       if (jay.echo) { if (now >= jay.echo.at) this.repeat(jay); return; }
-      if (now < jay.restUntil || this.isOpening()) return;
+      if (now < jay.restUntil || this.isBloodbath()) return;
       // only what is loud enough to be worth repeating: running, work and fighting
-      const who = this.nearest(this.aliveContenders().filter((t) => this.noise(t) > CFG.NOISE.walk && dist(t, jay) < this.noise(t)), jay);
+      const who = this.nearest(this.aliveTributes().filter((t) => this.noise(t) > CFG.NOISE.walk && dist(t, jay) < this.noise(t)), jay);
       if (who) jay.echo = { who, carries: this.noise(who), at: now + this.rnd.between(...CFG.JAY_DELAY_MS) };
     });
   },
@@ -32,7 +32,7 @@ const MockingjayMixin = {
     const now = this.time.now, { who, carries } = jay.echo;
     Object.assign(jay, { echo: null, restUntil: now + this.rnd.between(...CFG.JAY_REST_MS) });
     const reaches = (t, rnd) => dist(t, jay) < carries * this.keenness(t) && rnd.frac() < 2 * (1 - dist(t, jay) / (carries * this.keenness(t)));
-    this.aliveContenders().forEach((t) => {
+    this.aliveTributes().forEach((t) => {
       if (t.isPlayer || t === who || this.packmates(t, who) || (t.notice[who.index] >= 1 && t.lost !== who)) return;
       if (reaches(t, this.rnd)) this.notices(t, who, jay);
     });

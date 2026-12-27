@@ -9,7 +9,7 @@ const HarmMixin = {
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
-    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? 1 : CFG.AI_VS_AI_DAMAGE;
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isBloodbath() ? 1 : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);
@@ -70,18 +70,18 @@ const HarmMixin = {
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;
     if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, CFG.FAVOR.kill);
-    if (!this.isOpening()) this.fireCannon();
-    if (src && !src.isPlayer && !src.isAnimal && !this.isOpening()) {
+    if (!this.isBloodbath()) this.fireCannon();
+    if (src && !src.isPlayer && !src.isAnimal && !this.isBloodbath()) {
       if (!t.isPlayer) this.aiKills += 1;
       src.restUntil = this.time.now + CFG.KILL_REST_MS;
       const theirs = this.packOf(src);
       if (theirs) Object.assign(theirs, { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
     }
     if (src && src.isPlayer) { this.story.kills.push(t.info.name); this.log(`You killed ${t.info.name}.`); }
-    else if (!t.isPlayer && !this.isOpening()) this.log('BOOM. A cannon sounds.');
+    else if (!t.isPlayer && !this.isBloodbath()) this.log('BOOM. A cannon sounds.');
     const pack = this.packOf(t);
     this.noteLoss(t, src);
-    if (pack && !this.isOpening()) this.shakePack(pack, src);
+    if (pack && !this.isBloodbath()) this.shakePack(pack, src);
     this.noteDeath(t, src);
     this.updatePacks();
   },

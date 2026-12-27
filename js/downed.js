@@ -2,9 +2,9 @@
 // Anyone can finish you with one more blow, some would rather walk away, and if nobody does you get back up, barely.
 // The same rules bind you and every rival. Mixed into GameScene.
 const DownedMixin = {
-  // Only a tribute's blow, once the opening is over, and never the one that ends the Games.
+  // Only a tribute's blow, once the bloodbath is over, and never the one that ends the Games.
   goesDown(t, src) {
-    return !!src && !src.isAnimal && !t.down && !t.up && !this.isOpening() && !this.inPond(t.x, t.y) && this.aliveContenders().length > 2 && this.rnd.frac() < CFG.DOWN_CHANCE;
+    return !!src && !src.isAnimal && !t.down && !t.up && !this.isBloodbath() && !this.inPond(t.x, t.y) && this.aliveTributes().length > 2 && this.rnd.frac() < CFG.DOWN_CHANCE;
   },
   putDown(t, by) {
     this.lowerGuard(t);
@@ -35,7 +35,7 @@ const DownedMixin = {
     const now = this.time.now;
     if (now > t.down.until) return this.getUp(t);
     if (t.isPlayer) return;
-    const threat = this.nearest(this.aliveContenders().filter((o) => o !== t && !o.down && !this.packmates(o, t)), t, 260);
+    const threat = this.nearest(this.aliveTributes().filter((o) => o !== t && !o.down && !this.packmates(o, t)), t, 260);
     const away = threat ? Phaser.Math.Angle.Between(threat.x, threat.y, t.x, t.y) : t.rotation;
     t.setVelocity(threat ? Math.cos(away) * CFG.CRAWL_SPEED : 0, threat ? Math.sin(away) * CFG.CRAWL_SPEED : 0);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, away, 0.06));

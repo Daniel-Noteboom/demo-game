@@ -7,8 +7,8 @@ class TitleScene extends Phaser.Scene {
     const cx = CFG.WIDTH / 2;
     this.add.image(0, 0, 'menuBg').setOrigin(0);
 
-    // Contenders strolling across the meadow
-    ALL_CONTENDERS.filter((_, i) => i % 2 === 0).forEach((info, i) => {
+    // Tributes strolling across the meadow
+    ALL_TRIBUTES.filter((_, i) => i % 2 === 0).forEach((info, i) => {
       const y = 470 + (i % 2) * 34;
       const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3).setAlpha(0.85);
       s.anims.play(`${info.key}_u_walk`);
@@ -425,8 +425,8 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const groups = [
         ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
-        ['Your partner', 'From your district. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.region === PLAYER_INFO.region)],
-        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.region !== PLAYER_INFO.region)],
+        ['Your partner', 'From your district. Won\'t strike first, and joins you for nothing. Late in the Games, watch your back.', AI_ROSTER.filter((r) => r.district === PLAYER_INFO.district)],
+        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
       ];
       groups.forEach(([name, text, list], gi) => {
         const y = 162 + gi * 94;
@@ -570,7 +570,7 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.openingOver ? `${arena.aliveContenders().length} tributes left` : 'The bloodbath'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
@@ -634,7 +634,7 @@ class DayEndScene extends Phaser.Scene {
       const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = top + row * rowH;
       const glow = this.add.circle(x, y, 62 * scale, 0x9fb3ff, 0.12).setAlpha(0);
       const img = this.add.image(x, y, `${f.key}_portrait`).setScale(scale).setAlpha(0);
-      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nDistrict ${f.region}`, { fontFamily: UI.sans, fontSize: many ? '11px' : small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
+      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nDistrict ${f.district}`, { fontFamily: UI.sans, fontSize: many ? '11px' : small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
       this.tweens.add({ targets: [glow, img, lab], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + beat * i, ease: 'Sine.out' });
       this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + beat * i });
     });

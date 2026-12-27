@@ -46,7 +46,7 @@ function radial(ctx, x, y, r0, r1, stops, ox = 0, oy = 0) {
 
 // ---------- characters ----------
 // Seen from above, facing +x. pose.leg: -1..1 stride, pose.attack: 0..1, pose.weapon: a WEAPONS key
-function drawContender(ctx, cx, cy, look, pose) {
+function drawTribute(ctx, cx, cy, look, pose) {
   const { leg, attack } = pose;
   const weapon = pose.weapon || 'fists';
   ctx.save();
@@ -186,19 +186,19 @@ const WALK_FRAMES = 8, ATTACK_FRAMES = 4;
 const ATTACK_CURVE = [0.25, 0.75, 1, 0.45];
 const BOW_CURVE = [0.5, 1, 1, 0];
 
-function makeContenderSheets(scene, info) {
+function makeTributeSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
     const cols = WALK_FRAMES + ATTACK_FRAMES;
     const fw = FRAME.W, fh = FRAME.H;
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
       for (let i = 0; i < WALK_FRAMES; i++) {
-        drawContender(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
+        drawTribute(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
         tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
       }
       for (let i = 0; i < ATTACK_FRAMES; i++) {
         const x = (WALK_FRAMES + i) * FRAME.W;
-        drawContender(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
+        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
         tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
       }
     });
@@ -520,7 +520,7 @@ function generateGround(arena) {
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     paintBiomes(ctx, arena, rnd);
-    // trampled earth around the Stockpile
+    // trampled earth around the Cornucopia
     ctx.fillStyle = radial(ctx, CENTER, CENTER, 0, 380, [[0, 'rgba(146,118,76,0.95)'], [0.55, 'rgba(128,104,66,0.7)'], [1, 'rgba(110,92,58,0)']]);
     ctx.fillRect(CENTER - 380, CENTER - 380, 760, 760);
     for (let i = 0; i < 40 * spread; i++) {
@@ -593,7 +593,7 @@ function generateGround(arena) {
 function generateArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['art']);
 
-  ALL_CONTENDERS.forEach((info) => makeContenderSheets(scene, info));
+  ALL_TRIBUTES.forEach((info) => makeTributeSheets(scene, info));
 
   canvasTex(scene, 'shadow', 40, 24, (ctx) => {
     ctx.save(); ctx.translate(20, 12); ctx.scale(1, 0.6);
@@ -618,7 +618,7 @@ function generateArt(scene) {
   canvasTex(scene, 'nightlock', 44, 44, (ctx) => drawBush(ctx, 22, 22, 'black', new Phaser.Math.RandomDataGenerator(['bush'])));
   canvasTex(scene, 'bush_empty', 44, 44, (ctx) => drawBush(ctx, 22, 22, null, new Phaser.Math.RandomDataGenerator(['bush'])));
   for (let i = 0; i < 3; i++) canvasTex(scene, `grass${i}`, 128, 116, (ctx) => drawTallGrass(ctx, 128, 116, new Phaser.Math.RandomDataGenerator([`grass${i}`])));
-  canvasTex(scene, 'stockpile', 196, 140, drawCornucopia);
+  canvasTex(scene, 'cornucopia', 196, 140, drawCornucopia);
   canvasTex(scene, 'trunk', 32, 32, (ctx) => {
     ctx.strokeStyle = '#5a3f28'; ctx.lineCap = 'round'; ctx.lineWidth = 5;
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11); ctx.stroke(); } // roots

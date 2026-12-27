@@ -4,11 +4,11 @@ const CampMixin = {
   setupCamps(saved) {
     this.camps = []; // { x, y, by: [who lives there], fire: { x, y, lit, smoking } | null }
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-goods`]);
-    this.contenders.forEach((t) => {
+    this.tributes.forEach((t) => {
       t.bag = new Pack();
       if (t.info.type === 'hider') t.bag.add(rnd.pick(['bandage', 'snare', 'salve']));
     });
-    (saved || []).forEach(({ x, y, by }) => this.placeCamp({ x, y }, by.map((i) => this.contenders[i])));
+    (saved || []).forEach(({ x, y, by }) => this.placeCamp({ x, y }, by.map((i) => this.tributes[i])));
   },
   campsSnapshot() { return this.camps.map(({ x, y, by }) => ({ x, y, by: by.map((t) => t.index) })); },
 
@@ -58,7 +58,7 @@ const CampMixin = {
   atCamp(t) { return this.camps.some((c) => c.by.includes(t) && dist(c, t) < 40); },
   isCampTime(t) {
     const pack = this.packOf(t);
-    return this.elapsed > CFG.DAY_SECONDS * CFG.CAMP_FROM && !this.isFinale() && !(pack && pack.vanguard);
+    return this.elapsed > CFG.DAY_SECONDS * CFG.CAMP_FROM && !this.isFinale() && !(pack && pack.careers);
   },
   // Hiders build early and live there; loners only want a roof for the night. A band's leader builds for all of them.
   wantsShelter(t) {
@@ -137,17 +137,17 @@ const CampMixin = {
   // Shelters outlast the night if someone still lives there. Fires don't, and raw meat spoils.
   campNight() {
     this.camps.slice().forEach((c) => { if (c.by.some((t) => t.alive)) this.douseCamp(c); else this.removeCamp(c); });
-    this.contenders.forEach((t) => { t.asleep = false; t.bag.remove('meat', Infinity); });
+    this.tributes.forEach((t) => { t.asleep = false; t.bag.remove('meat', Infinity); });
   },
 
   // ----- sleep -----
   // A sleeper sees nothing, but may hear anyone who comes close without sneaking (js/hearing.js).
   wake(t) {
-    this.contenders.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
+    this.tributes.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },
 
   // ----- you, at someone else's camp -----
-  helplessInReach(p) { return this.nearest(this.contenders.filter((t) => t.alive && (t.asleep || t.down) && (t.weapon || t.bag.slots.some(Boolean)) && t !== p), p, 40); },
+  helplessInReach(p) { return this.nearest(this.tributes.filter((t) => t.alive && (t.asleep || t.down) && (t.weapon || t.bag.slots.some(Boolean)) && t !== p), p, 40); },
   startRobbing(t) {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
       const { down } = t;

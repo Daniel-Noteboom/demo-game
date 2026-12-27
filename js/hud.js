@@ -48,7 +48,7 @@ class HudScene extends Phaser.Scene {
     this.add.image(px + 22, 56, 'ic_sun');
     this.add.image(px + 228, 56, 'ic_moon');
     this.dayBar = this.add.graphics();
-    this.heads = ALL_CONTENDERS.map((info, i) => ({ img: this.add.image(px + 24 + (i % 8) * 29, 84 + Math.floor(i / 8) * 26, `${info.key}_portrait`).setScale(0.23), crossed: false }));
+    this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 24 + (i % 8) * 29, 84 + Math.floor(i / 8) * 26, `${info.key}_portrait`).setScale(0.23), crossed: false }));
     this.crossG = this.add.graphics();
 
     this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
@@ -129,7 +129,7 @@ class HudScene extends Phaser.Scene {
     d.fillStyle(0xffffff, 1).fillCircle(px + 40 + 170 * progress, 56, 4);
     // the cannon says only that someone died. You learn who at nightfall, unless you were part of it.
     a.fallen.forEach((f) => {
-      const h = this.heads[ALL_CONTENDERS.indexOf(f.info)];
+      const h = this.heads[ALL_TRIBUTES.indexOf(f.info)];
       if ((f.day < a.day || f.witnessed) && !h.crossed) {
         h.crossed = true;
         h.img.setTint(0x555555).setAlpha(0.6);

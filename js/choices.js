@@ -45,17 +45,17 @@ const OPTIONS = {
   arm(s, t, c) {
     if (!c.hunter && t.weapon) return null;
     const mine = s.rank(t), range = c.hunter ? (mine === 0 ? 2600 : 700) : 420;
-    const held = !c.vanguard && !s.isFinale() && Object.values(s.packs).some((p) => p.vanguard && !p.broken); // the Vanguard hold the Stockpile
+    const held = !c.careers && !s.isFinale() && Object.values(s.packs).some((p) => p.careers && !p.broken); // the Careers hold the Cornucopia
     const best = s.bestOf(c.items, (i) => {
       const gain = i.kind === 'arrows' ? (t.weapon === 'bow' && t.arrows < 4 ? 1 : 0) : s.rankFor(t, i) - mine;
-      if (gain <= 0 || dist(i, t) > range || (held && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.STOCKPILE_AREA)) return -Infinity;
+      if (gain <= 0 || dist(i, t) > range || (held && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.CORNUCOPIA_AREA)) return -Infinity;
       return 0.75 + 0.1 * Math.min(gain, 3) + 0.1 * t.nature.greedy - dist(i, t) / 8000 - s.riskAt(t, i);
     });
     return best && { score: best.score, act: () => s.setMode(t, 'goto', null, best.one) };
   },
   // work that won't wait, like making a knife
-  urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.vanguard ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
-  steal: (s, t, c) => !c.vanguard && !s.isFinale() && s.isDusk() && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkTheft(t, c.seen) },
+  urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.careers ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
+  steal: (s, t, c) => !c.careers && !s.isFinale() && s.isDusk() && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkTheft(t, c.seen) },
   camp: (s, t, c) => !c.near && s.isCampTime(t) && { score: 0.9, act: () => s.thinkCamp(t) },
   // pick a fight, if looking ahead says it's worth it
   hunt(s, t, c) {
@@ -79,9 +79,9 @@ const OPTIONS = {
     act() { const d = s.disturbanceFor(t); return d ? s.investigate(t, d) : false; }, // asking claims it, so only once they've decided to go
   },
   // a quiet moment: make something of it
-  cache: (s, t, c) => c.quiet && !c.vanguard && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
-  snare: (s, t, c) => c.quiet && !c.vanguard && { score: 0.8 + 0.4 * t.nature.patient, act: () => s.thinkSnare(t, c.range) },
-  chores: (s, t, c) => c.quiet && { score: 1, act: () => s.thinkChores(t, { only: (chore) => !c.vanguard || chore.quick, range: c.range }) },
+  cache: (s, t, c) => c.quiet && !c.careers && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
+  snare: (s, t, c) => c.quiet && !c.careers && { score: 0.8 + 0.4 * t.nature.patient, act: () => s.thinkSnare(t, c.range) },
+  chores: (s, t, c) => c.quiet && { score: 1, act: () => s.thinkChores(t, { only: (chore) => !c.careers || chore.quick, range: c.range }) },
   follow(s, t, c) {
     if (c.leads) return null;
     const members = s.squad(t), i = members.indexOf(t), leader = members[0];
@@ -91,8 +91,8 @@ const OPTIONS = {
     const step = s.nextStep(t, c);
     return step && { score: step.score, act: step.act };
   },
-  hide: (s, t, c) => !c.vanguard && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil) && { score: 1, act: () => s.hide(t) },
-  prowl: (s, t, c) => (c.vanguard || c.hunter) && { score: 0.9, act: () => s.prowl(t) },
+  hide: (s, t, c) => !c.careers && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil) && { score: 1, act: () => s.hide(t) },
+  prowl: (s, t, c) => (c.careers || c.hunter) && { score: 0.9, act: () => s.prowl(t) },
 };
 
 const ChoiceMixin = {

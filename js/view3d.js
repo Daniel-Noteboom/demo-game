@@ -261,7 +261,7 @@ class View3D extends View {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
     const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
-    const people = arena.aliveContenders().filter((t) => !arena.isUnseen(t));
+    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t));
     const show = [p, ...inTheOpen(people), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
@@ -344,7 +344,7 @@ class View3D extends View {
   // ----- tributes, animals and arrows -----
   drawFigures(dt) {
     const { arena } = this;
-    this.draw('people', arena.aliveContenders(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
+    this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => ({ figure: this.add(new Beast(this.stage, a.kind).root, a) }), ({ figure }, a) => this.drawAnimal(figure.userData.figure, a, dt));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ mesh: this.add(this.stage.mesh(gear(thrown ? 'spear' : 'arrow')), { x: 0, y: 0 }) }), ({ mesh }, o) => {
       mesh.position.set(o.x / UNIT, 0.95, o.y / UNIT);

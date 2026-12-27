@@ -14,11 +14,11 @@ const DAYS = 2, SWITCHES = ['foresight']; // on or off, so not tuned
 // One game without you. Each rival thinks with weights[i], or as usual if there is none. Returns each one's score:
 // the share of the field they outlived, and a quarter for each kill, so that hiding all day isn't the best answer.
 const game = (seed, weights) => inArena(seed, async (page) => {
-  await page.evaluate((all) => window.__arena.contenders.forEach((t, i) => { t.weights = { ...WEIGHTS, ...all[i] }; }), weights);
+  await page.evaluate((all) => window.__arena.tributes.forEach((t, i) => { t.weights = { ...WEIGHTS, ...all[i] }; }), weights);
   await page.evaluate(play, { botName: 'ghost', days: DAYS });
   return page.evaluate(() => {
     const s = window.__arena, order = s.fallen.map((f) => f.info.name);
-    return s.contenders.map((t) => (t.isPlayer ? null : (t.alive ? 1 : order.indexOf(t.info.name) / s.contenders.length) + 0.25 * s.fallen.filter((f) => f.cause === `killed by ${t.info.name}`).length));
+    return s.tributes.map((t) => (t.isPlayer ? null : (t.alive ? 1 : order.indexOf(t.info.name) / s.tributes.length) + 0.25 * s.fallen.filter((f) => f.cause === `killed by ${t.info.name}`).length));
   });
 });
 
@@ -61,10 +61,10 @@ function fights(n) {
   const s = window.__arena, { game } = window, rnd = new Phaser.Math.RandomDataGenerator([s.seed]), kinds = [null, 'stoneknife', 'woodspear', 'knife', 'spear', 'axe', 'bow'];
   let now = performance.now();
   game.loop.stop();
-  s.elapsed = CFG.OPENING_SECONDS + 1;
+  s.elapsed = CFG.BLOODBATH_SECONDS + 1;
   Object.assign(s, { endDay() {}, updateShow() {}, updateTrust() {}, killsDue: () => Infinity, kill(t) { t.hp = 0; } });
   s.aliveAnimals().forEach((a) => { a.alive = false; a.body.enable = false; });
-  const rivals = s.contenders.filter((t) => !t.isPlayer);
+  const rivals = s.tributes.filter((t) => !t.isPlayer);
   rivals.forEach((t) => { t.pack = null; });
   return Array.from({ length: n }, () => {
     s.elapsed = 70;

@@ -1,4 +1,4 @@
-// What a contender carries, you or a rival: a few slots, each holding a stack of one kind of thing.
+// What a tribute carries, you or a rival: a few slots, each holding a stack of one kind of thing.
 // A slot is { kind, n }; the bottle's slot also has `full`.
 class Pack {
   constructor(slots = Array(CFG.PACK_SLOTS).fill(null)) { this.slots = slots; }

@@ -6,8 +6,12 @@ const Run = {
 
   // { seed, snapshot, retries, day, underway, trained: { stats, talent, score } } or null
   load() {
-    const run = this.read(this.KEYS.run, null), whole = run && run.seed && run.day > 0 && run.trained && run.trained.stats && (!run.snapshot || run.snapshot.contenders);
+    const run = this.inTodaysWords(this.read(this.KEYS.run, null)), whole = run && run.seed && run.day > 0 && run.trained && run.trained.stats && (!run.snapshot || run.snapshot.tributes);
     return whole ? run : null;
+  },
+  // Runs saved before the code took up the glossary's words.
+  inTodaysWords(run) {
+    return JSON.parse(JSON.stringify(run).replaceAll('"contenders":', '"tributes":').replaceAll('"vanguard"', '"careers"').replace(/"region (\d+)"/g, '"district $1"'));
   },
   save({ seed, snapshot, retries, day }) {
     if (params.has('autoplay')) return;

@@ -120,7 +120,7 @@ const PlayerMixin = {
     const wood = p.pack.count('wood');
     if (wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${wood}. Hold E at a tree.`); return; }
     const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
-    if (!this.canPlace({ x, y }, CFG.STOCKPILE_CLEAR)) { this.log("You can't build here."); return; }
+    if (!this.canPlace({ x, y }, CFG.CORNUCOPIA_CLEAR)) { this.log("You can't build here."); return; }
     if (this.shelter) { this.removeShelter(); this.log('You take down your old shelter and build a new one here.'); }
     else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
     p.pack.remove('wood', CFG.WOOD_FOR_SHELTER);
