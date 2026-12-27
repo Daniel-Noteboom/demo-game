@@ -58,9 +58,8 @@ const NightMixin = {
     if (!this.isNight()) return;
     const p = this.player;
     if (this.isFreezing(p)) {
-      p.hp -= ((p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) / CFG.NIGHT_SECONDS) * dt;
-      p.hurtBy = 'cold';
-      if (p.hp <= 0) return this.kill(p, 'froze in the night');
+      this.harm(p, ((p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) / CFG.NIGHT_SECONDS) * dt, 'cold', 'froze in the night');
+      if (!p.alive) return;
     }
     if (this.nightLeft() > 0) return;
     p.tired = true;
