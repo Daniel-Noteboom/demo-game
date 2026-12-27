@@ -71,7 +71,7 @@ const HOWTO_PAGES = [
       add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
       add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 620, 376, 'Q'));
+      add(...keyCap(s, 620, 376, 'R'));
       add(s.add.text(660, 376, 'Climb a tree, if trained', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 416, 'F'));
       add(s.add.text(660, 416, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
@@ -126,11 +126,11 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 24 hits to win.'],
-        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 9 hits.'],
-        ['spear', 1, -0.3, 'Spear', 'Longest reach. Narrow thrust, so aim straight at them.'],
-        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 5 hits.'],
-        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles.'],
+        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 24 hits to win. Q shoves them away.'],
+        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. About 9 hits. Q lunges at them.'],
+        ['spear', 1, -0.3, 'Spear', 'Longest reach. Narrow thrust, so aim well. Q throws it: then go and fetch it.'],
+        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 5 hits. Q sweeps all around you.'],
+        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more in bundles. Q draws fully: farther, harder.'],
       ];
       rows.forEach(([key, sc, rot, name, text], i) => {
         const y = 192 + i * 62;
@@ -148,17 +148,18 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals fight by the same rules.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Strike', 'Click', 'Quick, but a raised guard stops it and leaves you open for a moment.'],
+        ['Heavy move', 'Q', 'Slow, but no guard stops it. Each weapon has its own, back in a few seconds.'],
         ['Guard', 'Hold right click, or X', 'Stops most of a blow from the front, and its wound. Each one costs stamina.'],
         ['Parry', 'Guard at the last moment', 'Turns the blow aside, costs nothing and staggers them. Hit back.'],
         ['Dodge', 'Space', 'A dash the way you\'re moving, for a little stamina. Keep holding to run.'],
       ];
       rows.forEach(([name, control, text], i) => {
-        const y = 186 + i * 64;
+        const y = 184 + i * 54;
         add(s.add.text(150, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
-        add(s.add.text(250, y - 11, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
+        add(s.add.text(270, y - 11, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
         add(s.add.text(150, y + 13, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 464, 'Rivals wind up before they strike, showing the area in red. Guard, dodge out of it, or be hit.\nWinded, you can do neither. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 464, 'Rivals show the area they are about to hit. Guard against red, and dodge out of orange: that one is heavy.\nWinded, you can do neither. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
