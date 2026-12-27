@@ -109,7 +109,7 @@ const ShowMixin = {
     if (g.to.isPlayer) this.log(`The parachute lands beside you: ${labelOf(g.kind).toLowerCase()}.`); else g.to.gift = item;
     this.disturb(g, CFG.GIFT_HEARD, [g.to]);
   },
-  // A rival fetches what was sent to them, unless someone else has. True if they're on their way.
+  // A rival fetches what was sent to them, or caught in their snare, unless someone else has. True if they're on their way.
   fetchGift(t) {
     if (!t.gift || !this.items.includes(t.gift) || this.doomedAt(t.gift)) t.gift = null;
     if (t.gift) this.setMode(t, 'goto', null, t.gift);
@@ -133,7 +133,7 @@ const ShowMixin = {
   },
   // Fighters go to fight, the desperate because they must, and some of the rest take the chance.
   willFeast(t) {
-    if (t.info.type === 'hunter' || t.info.bold || Math.min(t.hunger, t.thirst) < 40 || (t.hp < 50 && !t.bag.length)) return true;
+    if (t.info.type === 'hunter' || t.info.bold || Math.min(t.hunger, t.thirst) < 40 || (t.hp < 50 && !t.bag.count('bandage') && !t.bag.count('salve'))) return true;
     return t.hp > 60 && this.rnd.frac() < 0.35;
   },
   layFeast() {
@@ -153,7 +153,7 @@ const ShowMixin = {
       this.setMode(t, 'wander', null, { x: CENTER + Math.cos(a) * CFG.FEAST_WAIT, y: CENTER + Math.sin(a) * CFG.FEAST_WAIT });
       return true;
     }
-    const wants = (i) => dist(i, middle) < 200 && (WEAPONS[i.kind] ? this.rankFor(t, i) > this.rank(t) : BAGGABLE.includes(i.kind) && t.bag.length < CFG.BAG_MAX);
+    const wants = (i) => dist(i, middle) < 200 && (WEAPONS[i.kind] ? this.rankFor(t, i) > this.rank(t) : this.hasRoomFor(t, i.kind));
     const pick = t.grabbed === 2 ? null : this.nearest(this.items.filter(wants), t);
     if (!pick) { t.feasting = false; return false; }
     if (dist(pick, t) < 34) t.grabbed = (t.grabbed || 0) + 1;

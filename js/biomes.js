@@ -134,19 +134,24 @@ const BiomeMixin = {
     if (kind === 'wood') this.tweens.add({ targets: source.sprite, scale: source.sprite.scale * 1.05, duration: 90, yoyo: true });
     if (kind === 'wood' && p.pack.count('wood') === CFG.WOOD_FOR_SHELTER && !this.shelter) this.log(`You have ${CFG.WOOD_FOR_SHELTER} wood: enough for a shelter. Press B.`);
   },
-  regrowHerbs() {
+  // Overnight a few herbs come back, and grass that wasn't stripped bare thickens again.
+  regrowPlants() {
     const bare = this.herbs.filter((h) => !h.left && !this.doomedAt(h));
     this.rnd.shuffle(bare).slice(0, CFG.HERBS_REGROW).forEach((h) => this.setSourceLeft(h, 1));
+    this.standingGrass().filter((g) => !this.doomedAt(g)).forEach((g) => this.setSourceLeft(g, CFG.SOURCE_YIELD.fibre));
   },
 
   // ----- the cache: one search, and it can be heard -----
   startCache() {
     this.startAction('Forcing the cache open', CFG.CACHE_SECONDS, () => {
-      this.openCache();
-      this.disturb(this.cache, CFG.CACHE_NOISE);
-      ['food', 'salve', 'snare'].forEach((kind, i) => this.addItem(kind, this.cache.x - 24 + i * 24, this.cache.y + 26));
+      this.lootCache();
       this.log('The cache holds a ration, a salve and a snare. That was loud.');
     });
+  },
+  lootCache(by = []) {
+    this.openCache();
+    this.disturb(this.cache, CFG.CACHE_NOISE, by);
+    ['food', 'salve', 'snare'].forEach((kind, i) => this.addItem(kind, this.cache.x - 24 + i * 24, this.cache.y + 26));
   },
   openCache() { this.cache.open = true; this.cache.sprite.setTexture('cache_open'); },
 

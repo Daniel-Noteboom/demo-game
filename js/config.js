@@ -97,11 +97,18 @@ const CFG = {
   BANDS_OF_THREE: 2,
   BANDS_UNTIL: 6,
   SHOUTS_RANGE: 900,
-  BAG_MAX: 4, // things a rival carries
+  SUPPLIES_MAX: 3, // slots a rival fills with supplies; the rest are for materials
+  CHORE_RANGE: 700, // how far a rival goes to gather, trap, or take over a shelter (js/chores.js)
+  EVENING_RANGE: 300, // once they have a home to sleep in
+  BAND_RANGE: 250, // followers and your ally don't stray farther
+  SHELTER_FROM: 0.3, // share of the day: hiders have a roof well before dark
+  HOME_CHANCE: 0.5, // that a rival lying low does it at home
+  THIEF_STEALTH: 4, // who dares to rob a sleeper
+  THEFT_RANGE: 600,
   CAMP_FROM: 0.68, // share of the day
   CAMP_CLEAR: 640, // no camps this close to the centre
   CAMP_FIRE_CHANCE: 0.35,
-  AI_BUILD_SECONDS: 6,
+  AI_BUILD_SECONDS: 2, // on top of gathering the wood
   WATCH_SECONDS: 20,
   SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
   SLEEP_HEARING: 90, // a sleeper hears you this close, unless you sneak
@@ -207,6 +214,7 @@ const CFG = {
   TIRED_WIND: 0.7, // how long you can run the day after a night awake
   NIGHT_COLD_DAMAGE: 20, // a night in the open, asleep or not
   NIGHT_BLEED_DAMAGE: 15, // more, if you sleep out there with an unbound wound
+  AI_COLD_DAMAGE: 8, // rivals with neither a shelter nor a cloak
   NIGHT_SHELTER_HEAL: 30,
   NIGHT_DRAIN: 15, // hunger and thirst lost overnight
   WOOD_FOR_SHELTER: 6,
@@ -223,16 +231,13 @@ const CFG = {
   SALVE_SECONDS: 10,
   CLOAK_COLD_DAMAGE: 5, // sleeping in the open in a hide cloak
 
-  AI_CRAFT_SECONDS: 5, // for a rival to knap a stone knife
-
   SNARE_SECONDS: 1.5, // to set one
   SNARE_MAX: 4,
   SNARE_RADIUS: 18,
   SNARE_HOLD_MS: 1500, // being hit frees them sooner
   SNARE_IMMUNE_MS: 4000,
   TRAPPER_SNARE_MAX: 6, // for someone who knows snares
-  AI_SNARE_MAX: 2, // per rival who does
-  AI_SNARE_EVERY_MS: 30000,
+  AI_SNARE_MAX: 1, // per rival; twice as many for those who do
   SNARE_ALERT: 160, // someone caught notices you within this distance
 
   STOCKPILE_CLEAR: 140, // no shelter or campfire this close to it
@@ -361,7 +366,7 @@ const ITEMS = {
   snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 const FOODS = ['food', 'cooked', 'meat'];
-const BAGGABLE = [...FOODS, 'water', 'bandage', 'salve']; // what rivals bother to carry
+const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide']; // what rivals pick up and keep
 const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.

@@ -219,6 +219,13 @@ export function play({ botName, days }) {
   s.judgeHit = (t, src, blow) => { const h = judgeHit.call(s, t, src, blow); count(h.graze ? 'graze' : 'solid', [t, src]); return h; };
   s.wound = (t, w, by, severity) => { const landed = wound.call(s, t, w, by, severity); if (landed) count(w.kind, [t, by]); return landed; };
   s.bindWound = (t) => { const done = bindWound.call(s, t); if (done) count('bound', [t]); return done; };
+  // what rivals get up to, and how often: everything they make, and every other job but gathering
+  const deeds = {}, { startJob } = s;
+  s.startJob = (t, key, at, seconds, done, reach) => {
+    const name = typeof key === 'string' ? key : key.gives ? null : key.by ? 'take over a shelter' : 'rob a sleeper';
+    return startJob.call(s, t, key, at, seconds, () => { if (name) deeds[name] = (deeds[name] || 0) + 1; done(); }, reach);
+  };
+  const housed = () => { const settled = s.aliveContenders().filter((t) => t !== p && !t.info.pack && !s.isAlly(t)); return settled.filter((t) => s.campOf(t)).length / (settled.length || 1); };
   // who hurt you, by group
   const hurtBy = {}, { damage } = s;
   s.damage = (t, amount, src, ...rest) => {
@@ -236,8 +243,8 @@ export function play({ botName, days }) {
       // sleep if it's safe; otherwise see the night through
       if (s.result === 'nightfall' && s.sleepTrouble()) { for (let i = 0; i < 30; i++) { t += DT; game.headlessStep(t, DT); } game.scene.stop('dayEnd'); s.stayAwake(); awake = true; }
     }
-    const past = s.day !== day, result = past ? 'nightfall' : s.result, today = s.fallen.filter((f) => f.day === day);
-    out.push({ day, result, awake, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveContenders().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
+    const home = housed(), past = s.day !== day, result = past ? 'nightfall' : s.result, today = s.fallen.filter((f) => f.day === day);
+    out.push({ day, result, awake, housed: home, at: Math.round(s.elapsed), share: s.elapsed / CFG.DAY_SECONDS, alive: s.aliveContenders().length, opening: today.filter((f) => f.time <= CFG.OPENING_SECONDS).length, hp: Math.round(p.hp),
       pacts: pacts.splice(0), left: s.aliveContenders().map((x) => x.info.name).join(' '),
       deaths: today.map((f) => `${Math.round(f.time)}s ${f.info.name} ${f.cause}`) });
     if (result !== 'nightfall') break;
@@ -247,7 +254,7 @@ export function play({ botName, days }) {
     }
     for (let i = 0; i < 3; i++) { t += DT; game.headlessStep(t, DT); }
   }
-  return { days: out, hits, hurtBy };
+  return { days: out, hits, hurtBy, deeds };
 }
 
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.

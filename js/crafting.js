@@ -1,4 +1,4 @@
-// Carrying, crafting, medicine, snares and campfires. Only the player carries a pack; what rivals carry is in js/camps.js.
+// Carrying, crafting, medicine, snares and campfires. What rivals carry is in js/camps.js, and what they make in js/chores.js.
 // Mixed into GameScene, like the animals.
 const CraftingMixin = {
   setupCrafting(saved) {
@@ -217,7 +217,7 @@ const CraftingMixin = {
     const now = this.time.now;
     for (const snare of this.snares) {
       if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
-      const { owner } = snare, prey = owner.isPlayer ? [...this.aliveContenders(), ...this.aliveAnimals()] : this.aliveContenders();
+      const { owner } = snare, prey = [...this.aliveContenders(), ...this.aliveAnimals()];
       const caught = prey.find((t) => t !== owner && !t.up && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
       if (caught) this.springSnare(snare, caught);
     }
@@ -228,13 +228,15 @@ const CraftingMixin = {
     this.dustFx.explode(5, snare.x, snare.y);
     if (near) SFX.chop();
     if (t.kind === 'rabbit') {
-      this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
-      return this.killAnimal(t);
+      if (owner.isPlayer) this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
+      this.killAnimal(t);
+      if (!owner.isPlayer && dist(owner, snare) < CFG.CHORE_RANGE) owner.gift = this.items.at(-1); // they come back for it
+      return;
     }
     Object.assign(t, { action: null, heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
     if (!owner.isPlayer) {
       if (t.isPlayer) this.log("A snare closes on your leg! Someone set it, and they won't be far.");
-      if (owner.alive && dist(owner, t) < CFG.SNARE_ALERT) { owner.notice[t.index] = 1; owner.lastSeen[t.index] = { x: t.x, y: t.y }; }
+      if (!t.isAnimal && owner.alive && dist(owner, t) < CFG.SNARE_ALERT) { owner.notice[t.index] = 1; owner.lastSeen[t.index] = { x: t.x, y: t.y }; }
       return;
     }
     this.log(near ? `${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : 'Someone'} is caught in your snare!` : 'Somewhere, one of your snares has sprung.');

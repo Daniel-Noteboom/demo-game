@@ -90,7 +90,7 @@ const HOWTO_PAGES = [
         add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near a hiding place: some set snares.\nA high score gives you a head start with sponsors, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 486, 'Rivals have the same skills, but you only hear their scores. Mind the ground near shelters and berry bushes: they set snares.\nA high score gives you a head start with sponsors, and brings the Careers to you first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -400,8 +400,8 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'They need what you need: food, water, a weapon, and somewhere to sleep.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['food', 1.6, 'They carry supplies', 'Whatever they have saved drops when they fall.'],
-        ['shelter', 0.62, 'They make camp', 'Late in the day they build shelters, out among the trees. Some risk a fire.'],
+        ['food', 1.6, 'They gather and craft', 'By the same rules as you. Whatever they carry drops when they fall.'],
+        ['shelter', 0.62, 'They make camp', 'They gather wood and build shelters out among the trees. Some risk a fire.'],
         ['fog', 0.6, 'Follow the smoke', 'You will notice a camp\'s smoke from far off. So will the hunters.'],
         ['ic_moon', 1.6, 'Sleepers hear footsteps', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
         ['ic_fist', 1.2, 'Rob them, or strike', 'Hold still beside a sleeper and press E to take all they have. Empty shelters are yours to take.'],

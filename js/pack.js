@@ -1,7 +1,15 @@
-// What the player carries: a few slots, each holding a stack of one kind of thing.
+// What a contender carries, you or a rival: a few slots, each holding a stack of one kind of thing.
 // A slot is { kind, n }; the bottle's slot also has `full`.
 class Pack {
   constructor(slots = Array(CFG.PACK_SLOTS).fill(null)) { this.slots = slots; }
+
+  // Saves from before rivals had slots hold a plain list of kinds.
+  static load(saved) {
+    if (!saved.some((s) => typeof s === 'string')) return new Pack(saved.length ? saved : undefined);
+    const pack = new Pack();
+    saved.forEach((kind) => { pack.add(kind); if (kind === 'water') pack.bottle.full = true; });
+    return pack;
+  }
 
   static stack(kind) { return WEAPONS[kind] ? 1 : ITEMS[kind].stack; }
 

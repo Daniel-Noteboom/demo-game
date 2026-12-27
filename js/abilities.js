@@ -8,7 +8,7 @@ const AbilityMixin = {
 
   bindSeconds(t) { return CFG.BIND_SECONDS * (this.knows(t, 'healing') ? 0.5 : 1); },
   snareSeconds(t) { return CFG.SNARE_SECONDS * (this.knows(t, 'snares') ? 0.5 : 1); },
-  snareLimit(t) { return t.isPlayer ? (this.knows(t, 'snares') ? CFG.TRAPPER_SNARE_MAX : CFG.SNARE_MAX) : CFG.AI_SNARE_MAX; },
+  snareLimit(t) { return t.isPlayer ? (this.knows(t, 'snares') ? CFG.TRAPPER_SNARE_MAX : CFG.SNARE_MAX) : CFG.AI_SNARE_MAX * (this.knows(t, 'snares') ? 2 : 1); },
   snareHold(owner) { return CFG.SNARE_HOLD_MS * (this.knows(owner, 'snares') ? 2 : 1); },
   craftSeconds(t, recipe) { return recipe.seconds * (this.knows(t, 'fire') && (recipe.atFire || recipe.id === 'campfire') ? 0.5 : 1); },
   smokeAfter(t) { return this.knows(t, 'fire') ? CFG.FIRECRAFT_SMOKE_AFTER : CFG.SMOKE_AFTER; },
@@ -70,16 +70,5 @@ const AbilityMixin = {
     if (!this.knows(t, 'climbing')) return;
     const waiting = (t.mode === 'hide' && t.dest && dist(t, t.dest) < 16) || (t.mode === 'flee' && (t.up || (t.refuge && dist(t, t.refuge) < 20)));
     this.climb(t, waiting && !this.isLame(t) && !this.doomedAt(t) ? this.treeInReach(t) : null);
-  },
-
-  // ----- rivals who set snares -----
-  // They lay one on the way in to wherever they've gone to ground.
-  layTrap(t) {
-    const now = this.time.now;
-    if (!this.knows(t, 'snares') || t.mode !== 'hide' || !t.dest || dist(t, t.dest) > 16 || now < (t.trapAt || 0)) return;
-    t.trapAt = now + CFG.AI_SNARE_EVERY_MS;
-    if (this.snares.filter((s) => s.owner === t).length >= this.snareLimit(t)) return;
-    const a = Math.atan2(CENTER - t.y, CENTER - t.x) + this.rnd.realInRange(-0.8, 0.8), spot = { x: t.x + Math.cos(a) * 55, y: t.y + Math.sin(a) * 55 };
-    if (this.canPlace(spot) && !this.trees.some((tr) => dist(tr, spot) < 24)) this.placeSnare(spot.x, spot.y, [], t);
   },
 };
