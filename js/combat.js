@@ -52,6 +52,7 @@ const CombatMixin = {
   wantsMove(t, foe, d) {
     const now = this.time.now, w = this.stats(t), move = w.move;
     if (foe.isAnimal || now < t.moveThinkAt || !this.canMove(t)) return false;
+    if (this.contenders.some((o) => o !== t && o.alive && o.move && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
     const reach = move.range, crowd = this.aliveContenders().filter((o) => o !== t && !this.packmates(t, o) && dist(o, t) < reach).length;
     const chance = {
       shove: d < reach ? 0.4 : 0,
@@ -139,7 +140,13 @@ const CombatMixin = {
   // Called each frame of a fight, before they choose their footwork.
   updateRivalStance(t, foe) {
     const now = this.time.now, skill = this.skill(t), d = dist(t, foe);
-    if (foe.isAnimal) return this.setGuard(t, false);
+    if (foe.isAnimal) {
+      if (foe.crouchUntil && t.readBlow !== foe.crouchUntil && now > foe.crouchUntil - foe.def.pounce.crouch + CFG.REACT_MS) {
+        t.readBlow = foe.crouchUntil;
+        if (this.rnd.frac() < skill.guard + skill.dodge - CFG.HEAVY_MISREAD) this.dodge(t, foe.rotation + (Math.PI / 2) * t.strafe);
+      }
+      return this.setGuard(t, false);
+    }
     const w = this.blowOf(foe), threatened = d < w.range + CFG.GUARD_NEAR && !w.ranged;
     if (threatened && now - t.facedAt > CFG.SIZE_UP_MS) this.planGuard(t); // a new fight
     if (threatened) t.facedAt = now;

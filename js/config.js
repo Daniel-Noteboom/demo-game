@@ -459,6 +459,6 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, running: BLEED, stagger: true },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };

@@ -74,6 +74,10 @@ const RULES = {
     ok(s.isStaggered(heavy('axe', 45)), 'a cleave breaks a guard'); ok(!s.canMove(p) && p.moveReadyAt > s.time.now + 5000, 'then needs time'); ok(heavy('knife', 95).hp < 95, 'a lunge reaches'); ok(heavy(null, 35).hp < 100, 'a shove lands');
     ok(heavy('spear', 150).hp < 80, 'a throw hits hard'); equal(p.weapon, null, 'your hand is empty'); run(0.1); ok(s.items.some((i) => i.kind === 'spear'), 'and it lies there'); s.obstacles.clear(); const far = heavy('bow', 340); ok(far.hp < 75, `a full draw does not tire: ${far.hp}`); equal(p.arrows, 2, 'one arrow');
   },
+  'boars and wolves crouch first, and you can step aside'() {
+    away(); s.quiet = -1e6; ['boar', 'wolf'].forEach((kind) => { const a = s.aliveAnimals().find((o) => o.kind === kind), set = () => { s.aliveAnimals().forEach((o) => o.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.hp = 100; p.wounds = s.freshWounds(); a.body.reset(p.x + 45, p.y); a.setPosition(p.x + 45, p.y); Object.assign(a, { aggro: p, aggroUntil: Infinity, mode: kind === 'boar' ? 'charge' : 'chase', target: p, lastAttack: -9999, crouchUntil: 0, knockUntil: 0 }); run(0.05); };
+      set(); ok(a.crouchUntil, `the ${kind} crouches`); equal(p.hp, 100, 'no bite yet'); run(0.7); ok(p.hp < 100, `${kind}: hurt if you stay`); run(1); set(); s.dodge(p, Math.PI / 2); run(0.6); equal(p.hp, 100, `${kind}: health after a dodge`); run(1); });
+  },
   'clicking without defending no longer beats the best'() {
     let lost = 0; const pointer = s.input.activePointer; s.quiet = -1e6;
     s.contenders.filter((o) => o.info.type === 'hunter' && !o.info.pack).forEach((t) => { away(); Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
@@ -165,7 +169,7 @@ const RULES = {
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: Pack.load(['food', 'bandage']), weapon: 'axe', arrows: 0, thinkAt: 0 }); for (let i = 0; i < 50 && !t.asleep; i++) run(1);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
     s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && !t.bag.slots.some(Boolean), 'the rest too'); ok(t.asleep, 'still asleep');
-    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
+    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; t.ears = 3; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
   // ----- "other players aren't using all the mechanics, like making a shelter" -----

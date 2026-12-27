@@ -1367,6 +1367,8 @@ class GameScene extends Phaser.Scene {
       this.hurtAnimal(a, dt);
     });
 
+    this.drawPounces();
+
     for (const b of this.bushes) {
       if (b.berries >= CFG.BERRIES_PER_BUSH) continue;
       b.regen += dt;
