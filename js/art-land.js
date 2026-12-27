@@ -3,9 +3,9 @@
 // ---------- the land, painted into the ground ----------
 // Overlapping soft patches of each biome's colours, so one runs into the next without a hard edge.
 function paintBiomes(ctx, arena, rnd) {
-  const W = CFG.WORLD;
-  for (let i = 0; i < 2600; i++) {
-    const x = rnd.between(0, W), y = rnd.between(0, W), biome = arena.biomeAt({ x, y });
+  const { from, to, size } = LAND;
+  for (let i = 0; i < 2600 * (size / CFG.WORLD) ** 2; i++) {
+    const x = rnd.between(from, to), y = rnd.between(from, to), biome = arena.biomeAt({ x, y });
     if (!biome) continue;
     const r = rnd.between(40, 130), c = rnd.pick(BIOMES[biome].ground);
     ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `${c}88`], [1, `${c}00`]]);
@@ -46,10 +46,31 @@ function paintBiomeDetails(ctx, arena, rnd) {
       ctx.restore();
     },
   };
-  for (let i = 0; i < 6500; i++) {
-    const at = { x: rnd.between(0, CFG.WORLD), y: rnd.between(0, CFG.WORLD) }, biome = arena.biomeAt(at);
+  const { from, to, size } = LAND;
+  for (let i = 0; i < 6500 * (size / CFG.WORLD) ** 2; i++) {
+    const at = { x: rnd.between(from, to), y: rnd.between(from, to) }, biome = arena.biomeAt(at);
     if (biome) details[biome](at.x, at.y);
   }
+}
+
+// Dense forest round the arena. It is part of the picture, not the rules: the arena's bounds stop everyone short of it.
+function paintBorder(ctx, scene, rnd) {
+  const gap = 58, clear = 58; // the nearest canopies stop just short of the arena
+  const trees = [];
+  for (let gx = LAND.from; gx <= LAND.to; gx += gap) {
+    for (let gy = LAND.from; gy <= LAND.to; gy += gap) {
+      const x = gx + rnd.between(-16, 16), y = gy + rnd.between(-16, 16);
+      if (Math.max(Math.abs(x - CENTER), Math.abs(y - CENTER)) > CENTER + clear) trees.push({ x, y });
+    }
+  }
+  const stamp = (key, x, y, scale, angle = 0) => {
+    const image = scene.textures.get(key).getSourceImage();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+    ctx.restore();
+  };
+  trees.forEach(({ x, y }) => stamp('treeShadow', x + 14, y + 16, 1.1));
+  rnd.shuffle(trees).forEach(({ x, y }) => stamp(rnd.pick(['pine0', 'pine1', 'tree0', 'tree1', 'tree2']), x, y, rnd.realInRange(0.95, 1.2), rnd.realInRange(0, Math.PI * 2)));
 }
 
 function paintMud(ctx, mud, rnd) {

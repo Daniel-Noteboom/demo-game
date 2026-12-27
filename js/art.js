@@ -523,13 +523,14 @@ function drawStockpile(ctx) {
 function generateGround(arena) {
   const { ponds, seed } = arena;
   const rnd = new Phaser.Math.RandomDataGenerator([`ground-${seed}`]);
-  const W = CFG.WORLD;
-  canvasTex(arena, 'ground', W, W, (ctx) => {
+  const { from, to, size } = LAND, spread = (size / CFG.WORLD) ** 2; // counts below are for the arena alone
+  canvasTex(arena, 'ground', size, size, (ctx) => {
+    ctx.translate(-from, -from); // paint in world coordinates
     ctx.fillStyle = '#4b6b33';
-    ctx.fillRect(0, 0, W, W);
+    ctx.fillRect(from, from, size, size);
     const greens = ['#3f5f2b', '#56763a', '#5f7f3e', '#6a8644', '#47672f', '#73894a'];
-    for (let i = 0; i < 1100; i++) {
-      const x = rnd.between(0, W), y = rnd.between(0, W), r = rnd.between(30, 170);
+    for (let i = 0; i < 1100 * spread; i++) {
+      const x = rnd.between(from, to), y = rnd.between(from, to), r = rnd.between(30, 170);
       const c = rnd.pick(greens);
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, c.replace('#', '#') + '55'], [1, c + '00']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -538,8 +539,8 @@ function generateGround(arena) {
     // trampled earth around the Stockpile
     ctx.fillStyle = radial(ctx, CENTER, CENTER, 0, 380, [[0, 'rgba(146,118,76,0.95)'], [0.55, 'rgba(128,104,66,0.7)'], [1, 'rgba(110,92,58,0)']]);
     ctx.fillRect(CENTER - 380, CENTER - 380, 760, 760);
-    for (let i = 0; i < 40; i++) {
-      const x = rnd.between(0, W), y = rnd.between(0, W), r = rnd.between(25, 70);
+    for (let i = 0; i < 40 * spread; i++) {
+      const x = rnd.between(from, to), y = rnd.between(from, to), r = rnd.between(25, 70);
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, 'rgba(120,98,62,0.55)'], [1, 'rgba(120,98,62,0)']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
@@ -565,8 +566,8 @@ function generateGround(arena) {
       ctx.strokeStyle = c;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      for (let i = 0; i < 2600; i++) {
-        const x = rnd.between(0, W), y = rnd.between(0, W);
+      for (let i = 0; i < 2600 * spread; i++) {
+        const x = rnd.between(from, to), y = rnd.between(from, to);
         if (Math.hypot(x - CENTER, y - CENTER) < 220) continue;
         if (ponds.some((p) => ((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1)) continue;
         for (let b = -1; b <= 1; b++) { ctx.moveTo(x + b * 1.5, y); ctx.lineTo(x + b * 3, y - rnd.between(3, 6)); }
@@ -574,8 +575,8 @@ function generateGround(arena) {
       ctx.stroke();
     });
     // flowers
-    for (let i = 0; i < 450; i++) {
-      const x = rnd.between(0, W), y = rnd.between(0, W);
+    for (let i = 0; i < 450 * spread; i++) {
+      const x = rnd.between(from, to), y = rnd.between(from, to);
       if (Math.hypot(x - CENTER, y - CENTER) < 300) continue;
       if (ponds.some((p) => ((x - p.x) / (p.rx + 10)) ** 2 + ((y - p.y) / (p.ry + 10)) ** 2 < 1)) continue;
       ctx.fillStyle = rnd.pick(['#f1e9d2', '#f5d34b', '#c58fd6', '#ffffff']);
@@ -600,6 +601,7 @@ function generateGround(arena) {
         ellipse(ctx, x, y, rnd.realInRange(2, 4), rnd.realInRange(1.5, 3)); ctx.fill();
       }
     });
+    paintBorder(ctx, arena, rnd);
   });
 }
 

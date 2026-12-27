@@ -7,7 +7,7 @@ function paintMap(scene, arena) {
   canvasTex(scene, 'map', MAP_LARGE, MAP_LARGE, (ctx) => {
     ctx.scale(MAP_LARGE / CFG.WORLD, MAP_LARGE / CFG.WORLD); // paint in world coordinates
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(scene.textures.get('ground').getSourceImage(), 0, 0);
+    ctx.drawImage(scene.textures.get('ground').getSourceImage(), LAND.from, LAND.from);
     const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
     dots(arena.grass, '#9aab55', (g) => g.r);
     dots(arena.trees.filter((t) => t.canopy), '#24401f', (t) => t.r);

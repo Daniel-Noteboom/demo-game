@@ -74,16 +74,16 @@ const ClosingMixin = {
     const around = Array.from({ length: 8 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 4) * r, y: y + Math.sin((i * Math.PI) / 4) * r }));
     return [{ x, y }, ...around].find((at) => this.zoneAt(at) === z);
   },
-  // Outline in arena coordinates, from the given distance out to the rim, clipped to the arena's edge.
+  // Outline in arena coordinates, from the given distance out past the rim, clipped to the edge of the land.
   zoneOutline(z, from = z.inner) {
     const points = [], steps = 48, start = (z.wedge - 0.5) * WEDGE_ANGLE;
     const arc = (r, i) => {
       const cos = Math.cos(start + (i / steps) * WEDGE_ANGLE), sin = Math.sin(start + (i / steps) * WEDGE_ANGLE);
-      const d = Math.min(r, CENTER / Math.max(Math.abs(cos), Math.abs(sin)));
+      const d = Math.min(r, LAND.size / 2 / Math.max(Math.abs(cos), Math.abs(sin)));
       points.push({ x: CENTER + cos * d, y: CENTER + sin * d });
     };
     for (let i = 0; i <= steps; i++) arc(from, i);
-    for (let i = steps; i >= 0; i--) arc(z.rim, i);
+    for (let i = steps; i >= 0; i--) arc(z.outer ? LAND.size : z.rim, i);
     return points;
   },
 
