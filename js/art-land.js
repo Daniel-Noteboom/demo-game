@@ -139,6 +139,28 @@ function generateLandArt(scene) {
     [[11, 9], [16, 11.5], [21, 11.5], [26, 9]].forEach(([y, w]) => { ctx.beginPath(); ctx.moveTo(15 - w, y); ctx.quadraticCurveTo(15, y + 5, 15 + w, y); ctx.stroke(); });
     ellipse(ctx, 16, 27, 3.4, 2.6); ctx.fillStyle = '#20170c'; ctx.fill();
   });
+  canvasTex(scene, 'mockingjay', 26, 20, (ctx) => { // from above, facing right: black, with white on the wings
+    ctx.fillStyle = '#15171c';
+    ctx.beginPath(); ctx.moveTo(1, 7); ctx.lineTo(9, 9); ctx.lineTo(9, 11); ctx.lineTo(1, 13); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13, 10, 7, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    circle(ctx, 20, 10, 3.2); ctx.fill();
+    ctx.fillStyle = '#f1efe6';
+    [[13, 6.6], [13, 13.4]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x, y, 4, 1.4, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#d8a13a'; ctx.beginPath(); ctx.moveTo(22.8, 9); ctx.lineTo(26, 10); ctx.lineTo(22.8, 11); ctx.closePath(); ctx.fill();
+  });
+  canvasTex(scene, 'footprints', 30, 14, (ctx) => { // a left and a right foot, walking right
+    ctx.fillStyle = 'rgba(38,26,14,0.75)';
+    [[8, 3.5], [22, 10.5]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x + 1.5, y, 3.6, 2.3, 0, 0, Math.PI * 2); ctx.fill(); circle(ctx, x - 3.6, y, 1.8); ctx.fill(); });
+  });
+  canvasTex(scene, 'mist', 512, 384, (ctx) => { // a clearing around whoever is in it. Drawn at a quarter of its size in the world.
+    ctx.fillStyle = radial(ctx, 256, 192, 0, (CFG.MIST_SEE * 1.3) / 4, [[0, 'rgba(198,206,208,0)'], [0.45, 'rgba(198,206,208,0.12)'], [1, 'rgba(198,206,208,1)']]);
+    ctx.fillRect(0, 0, 512, 384);
+  });
+  canvasTex(scene, 'rain', 128, 128, (ctx) => {
+    const rnd = new Phaser.Math.RandomDataGenerator(['rain']);
+    ctx.strokeStyle = 'rgba(205,220,235,0.55)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 26; i++) { const x = rnd.between(6, 122), y = rnd.between(2, 106), l = rnd.between(10, 18); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l * 0.25, y + l); ctx.stroke(); }
+  });
   canvasTex(scene, 'jacker', 8, 6, (ctx) => {
     ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, 4, 1.6, 2.6, 1.2); ctx.fill();
     ctx.fillStyle = '#f2b620'; ellipse(ctx, 4, 3.6, 3.4, 1.8); ctx.fill();

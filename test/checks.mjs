@@ -22,7 +22,8 @@ function runCheck(source) {
     loneHider: () => s.contenders.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
     farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5)),
     // everyone else, and every animal, far from the player, with the opening over
-    away() { s.elapsed = Math.max(s.elapsed, CFG.OPENING_SECONDS); s.aliveContenders().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
+    // and a clear sky
+    away() { s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.OPENING_SECONDS); s.aliveContenders().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
   });
   away();
   run(0.05);
@@ -36,7 +37,7 @@ export async function runChecks(checks, filter = '') {
   const worker = async () => {
     while (queue.length) {
       const [name, check] = queue.shift();
-      const { page, errors } = await openArena('crafting');
+      const { page, errors } = await openArena('crafting', { cast: 'roster' });
       const problem = await page.evaluate(runCheck, check.toString()) || errors[0];
       await page.close();
       console.log(`${problem ? 'FAIL' : 'ok  '}  ${name}${problem ? `\n        ${problem}` : ''}`);
