@@ -106,7 +106,7 @@ Five biomes surround the centre, one per wedge, in an order set by the seed.
 | Biome | Rule | Good for |
 | --- | --- | --- |
 | Forest | You are spotted from less far | Wood |
-| Hills | You see farther, and are spotted from farther | Stone, and a cave that hides a fire's smoke |
+| Hills | You see farther, and are spotted from farther | Stone, and a cave: rock on three sides, one way in from the south. It hides you and a fire's smoke, keeps out the cold, and nothing can shove you out |
 | Marsh | Mud slows everyone | Herbs, tall grass |
 | Meadow | Wolves come at dusk | Berries, rabbits |
 | Ruins | Walls block sight and arrows | Loot, and a supply cache that opens once |
@@ -207,7 +207,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
+- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
 - **Your partner:** from your district, known on sight from farther off. Before the gong you agree on a pond to meet at, and they wait in cover beside it by day until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.

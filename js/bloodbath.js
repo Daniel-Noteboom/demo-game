@@ -10,6 +10,10 @@ const BloodbathMixin = {
     if (!this.isBloodbath() || !WEAPONS[item.kind] || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
     return this.gripSeconds(t);
   },
+  pullHint(p, item) {
+    const seconds = this.pullSeconds(p, item);
+    return seconds ? `Pull the ${this.weaponName(item.kind)} free: stand still for ${secondsText(seconds)}` : null;
+  },
   // yours: E takes it, or starts pulling
   reachFor(item) {
     const p = this.player, seconds = this.pullSeconds(p, item);
@@ -32,6 +36,8 @@ const BloodbathMixin = {
     t.action.time += dt;
     return t.action.time >= seconds;
   },
+  // You moved or were hit, and have to start over.
+  slipOff(p) { if (this.isPulling(p)) this.view.word(p, 'Lost your grip: stand still', '#ff7a6b'); },
   isPulling(t) { return !!t.action && !!t.action.pulling; },
 
   // ----- the killing -----

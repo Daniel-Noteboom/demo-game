@@ -92,9 +92,10 @@ const FootworkMixin = {
       t.lastPos = { x: t.x, y: t.y };
       t.stuckCheckAt = now + 600;
     }
-    let ang = Phaser.Math.Angle.Between(t.x, t.y, x, y);
+    const next = this.roundCave(t, { x, y });
+    let ang = Phaser.Math.Angle.Between(t.x, t.y, next.x, next.y);
     if (now < t.detourUntil) ang += t.detourAngle;
-    else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, left)); // drinkers go right up to the bank
+    else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next))); // drinkers go right up to the bank
     ang = this.skirtHazard(t, ang);
     if (!want) { t.setVelocity(0, 0); return; }
     if (this.vaults(t, ang)) return;
@@ -188,7 +189,7 @@ const FootworkMixin = {
     }
     const round = this.roundCrag(t, ang, { x: px, y: py });
     if (round !== null) return round;
-    const near = this.trees.filter((tr) => dist(tr, t) < 60);
+    const near = [...this.trees, ...this.cave.stones].filter((tr) => dist(tr, t) < 60);
     const clear = (a) => near.every((tr) => {
       const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);
       return along < 0 || along > reach || Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) >= 24;

@@ -158,8 +158,8 @@ class GameScene extends Phaser.Scene {
     this.arrowGroup = this.physics.add.group();
     this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
-    this.physics.add.collider(this.tributeGroup, this.obstacles, null, (t, solid) => !(t.leap && solid.low));
-    this.physics.add.collider(this.tributeGroup, this.tributeGroup);
+    this.blockTributes();
+    this.physics.add.collider(this.tributeGroup, this.tributeGroup, null, (a, b) => this.jostle(a, b));
   }
 
   get partner() { return this.tributes.find((t) => !t.isPlayer && t.info.district === this.player.info.district); }

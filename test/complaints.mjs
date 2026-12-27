@@ -88,6 +88,7 @@ const RULES = {
       set(); ok(a.crouchUntil, `the ${kind} crouches`); equal(p.hp, 100, 'no bite yet'); run(0.7); ok(p.hp < 100, `${kind}: hurt if you stay`); run(1); set(); s.dodge(p, Math.PI / 2); run(0.6); equal(p.hp, 100, `${kind}: health after a dodge`); run(1); });
   },
   'clicking without defending no longer beats the best'() {
+    s.obstacles.clear(true, true); s.trees = []; // open ground: a trunk to stand behind decides fights
     let lost = 0; const pointer = s.input.activePointer, { kill } = s; s.quiet = -1e6; s.goesDown = () => false; s.kill = (t, ...rest) => { if (t !== p) kill.call(s, t, ...rest); }; // losing one fight doesn't end the rest
     s.tributes.filter((o) => o.info.type === 'hunter' && !o.info.pack).forEach((t) => { away(); Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
       for (let i = 0; i < 60 * 30 && p.hp > 25 && t.alive && t.mode !== 'flee'; i++) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy), go = d > 45; keys.A.isDown = go && dx < -8; keys.D.isDown = go && dx > 8; keys.W.isDown = go && dy < -8; keys.S.isDown = go && dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; if (d < 60) s.startSwing(p); run(0.016); }
@@ -107,6 +108,29 @@ const RULES = {
     keys.R._justDown = true; run(0.5); ok(!p.up, 'not at once'); run(1); ok(p.up, 'up'); place(t, 35, 0); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); s.attack(t, p); equal(p.hp, 100, 'health after an axe');
     ok(!s.animalSees(s.aliveAnimals().find((a) => a.kind === 'wolf'), p, 9999), 'wolves lose you'); ok(!s.attack(p), 'you cannot fight from up there'); p.hunger = 40; give({ food: 1, wood: 6 }); press(1); s.buildShelter(); ok(p.hunger < 41 && !s.shelter, 'nor eat or build'); s.damage(p, 10, t, 0); ok(p.hp < 100, 'arrows hurt');
     keys.A.isDown = true; run(0.3); ok(!p.up, 'a step takes you down');
+  },
+  // ----- "the wolves can push people out of caves and trees", "the cave is not working well" -----
+  'wolves cannot shove anyone out of a tree or a cave'() {
+    const wolves = s.aliveAnimals().filter((a) => a.kind === 'wolf').slice(0, 3), t = rival('Mira'), tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)); away(); s.elapsed = CFG.DAY_SECONDS * 0.6; s.aliveAnimals().forEach((a) => { if (!wolves.includes(a)) a.thinkAt = Infinity; });
+    const shove = (who, seconds) => { let far = 0; const from = { x: who.x, y: who.y }; wolves.forEach((a, i) => { put(a, from.x - 40 + i * 40, from.y + 110); Object.assign(a, { aggro: null, crouchUntil: 0, thinkAt: Infinity, mode: 'follow', dest: { x: from.x, y: from.y - 60 } }); }); for (let i = 0; i < seconds * 10; i++) { run(0.1); who.hp = 100; far = Math.max(far, dist(who, from)); } return far; };
+    put(p, tree.x + 22, tree.y); s.climb(p, tree); const perched = shove(p, 4); ok(p.up && perched < 1, `you moved ${perched} in the tree`); s.climb(p, null);
+    put(p, s.cave.x, s.cave.y); const { stones } = s.cave, rock = s.obstacles.getChildren().map((o) => o.body.x).join(); run(0.05); const held = shove(p, 4); ok(held < 1, `you moved ${held} in the cave`); equal(s.obstacles.getChildren().map((o) => o.body.x).join(), rock, 'the rocks'); ok(stones.length, 'stones');
+    wolves.forEach((a, i) => { put(a, s.cave.x - 40 + i * 40, s.cave.y + 110); Object.assign(a, { aggro: p, aggroUntil: Infinity, thinkAt: 0 }); }); let bites = 0, far = 0; for (let i = 0; i < 60; i++) { run(0.1); if (p.hp < 100) bites += 1; p.hp = 100; far = Math.max(far, dist(p, s.cave)); } ok(bites && far < 1, `bitten ${bites} times, moved ${far}`);
+    away(); put(p, s.cave.x + 600, s.cave.y); put(t, s.cave.x, s.cave.y); Object.assign(t, { thinkAt: Infinity, mode: 'hide', dest: { x: t.x, y: t.y } }); run(0.05); const rivals = shove(t, 4); ok(rivals < 12 && s.inCave(t), `a rival moved ${rivals}`);
+  },
+  'the cave is solid rock with one way in, and rivals and animals find it'() {
+    away(); const t = rival('Rowan'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), { cave } = s, inside = () => dist(p, cave) < CFG.CAVE_WALL.r; [...s.aliveTributes(), ...s.aliveAnimals()].forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); // nobody else wanders in
+    put(p, cave.x, cave.y); [['W', true], ['A', true], ['D', true], ['S', false]].forEach(([key, stays]) => { put(p, cave.x, cave.y); keys[key].isDown = true; run(1.2); keys[key].isDown = false; equal(inside(), stays, `inside after ${key}`); });
+    put(p, cave.x, cave.y); [[0, -100], [100, 0], [-100, 0]].forEach(([dx, dy]) => { put(t, cave.x + dx, cave.y + dy); ok(s.wallBetween(t, p), 'no sight through rock'); }); put(t, cave.x, cave.y + 110); ok(!s.wallBetween(t, p), 'but in at the mouth');
+    put(p, cave.x + 600, cave.y);
+    [[0, -150], [150, 0], [-150, -60], [0, 150], [-120, 90]].forEach(([dx, dy]) => { const out = { x: cave.x + dx, y: cave.y + dy }, reach = (dest) => { t.dest = dest; for (let i = 0; i < 150 && dist(t, dest) > 20; i++) run(0.1); return dist(t, dest) <= 20; };
+      put(t, out.x, out.y); Object.assign(t, { mode: 'hide', thinkAt: Infinity, hideUntil: Infinity, restUntil: 0 }); ok(reach({ x: cave.x, y: cave.y }), `in from ${dx},${dy}`); ok(reach(out), `out to ${dx},${dy}`); ok(reach({ x: cave.x - dx, y: cave.y - dy }), `round it from ${dx},${dy}`); });
+    put(t, 60, 60); put(wolf, cave.x, cave.y - 150); Object.assign(wolf, { mode: 'follow', dest: { x: cave.x, y: cave.y } }); run(8); ok(s.inCave(wolf), 'a wolf gets in');
+  },
+  // ----- "why it's so hard to pick up spears in the cornucopia" -----
+  'the pull says what it takes, marks what E would take, and says when you lose your grip'() {
+    s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), said = []; s.items = [spear]; s.view.word = (who, text) => said.push(text); s.isBloodbath = () => true; put(p, spear.x + 5, spear.y + 5); run(0.05);
+    equal(p.eyeing, spear, 'marked'); ok(/stand still for \d/.test(s.hintText), s.hintText); keys.E._justDown = true; run(0.5); ok(s.isPulling(p), 'pulling'); keys.D.isDown = true; run(0.1); keys.D.isDown = false; ok(!p.action && said.some((w) => /grip/.test(w)), 'told why');
   },
   'a hunter gives up on someone up a tree'() {
     const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); s.quiet = -1e6; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
@@ -223,7 +247,7 @@ const RULES = {
     const wet = days.filter((d) => d.some((w) => w.kind === 'rain')).length; ok(wet > 60 && wet < 140, `rain on ${wet} of 200 days`); equal(JSON.stringify(spells('w-1', 3)), JSON.stringify(spells('w-1', 3)), 'the same on a retry');
   },
   'soft ground takes footprints, and a hunter who lost you follows them'() {
-    away(); s.quiet = -1e6; s.elapsed = 100; s.forecast = { day: s.day, spells: [] }; const at = s.somewhereIn('meadow', false); s.trees = []; s.ponds = []; put(p, at.x, at.y); const walk = (secs) => { run(0.1); s.tracks = []; p.track = null; keys.D.isDown = true; run(secs); keys.D.isDown = false; return s.tracks.filter((d) => d.who === p).length; };
+    away(); s.quiet = -1e6; s.elapsed = 100; s.forecast = { day: s.day, spells: [] }; const clear = (o) => s.obstacles.getChildren().every((z) => z.x < o.x - 40 || z.x > o.x + 900 || Math.abs(z.y - o.y) > 40); let at = s.somewhereIn('meadow', false); for (let i = 0; i < 3000 && !clear(at); i++) at = s.somewhereIn('meadow', false); ok(clear(at), 'open ground'); s.trees = []; s.ponds = []; put(p, at.x, at.y); const walk = (secs) => { run(0.1); s.tracks = []; p.track = null; keys.D.isDown = true; run(secs); keys.D.isDown = false; return s.tracks.filter((d) => d.who === p).length; };
     equal(walk(1), 0, 'none on dry ground'); s.forecast.spells = [{ kind: 'rain', from: 20, to: 90 }]; ok(walk(1) >= 2, 'some after rain'); keys.SHIFT.isDown = true; equal(walk(1), 0, 'none when sneaking'); keys.SHIFT.isDown = false;
     const start = { x: p.x, y: p.y }, t = rival('Rowan'); walk(1); put(t, start.x, start.y); t.lastSeen[p.index] = { ...start, at: 0 }; ok(s.followTrail(t, p), 'followed'); ok(t.lastSeen[p.index].x > start.x + 60, 'the way you went'); s.tracks.forEach((d) => { d.at -= CFG.TRACK_FRESH_MS; }); t.lastSeen[p.index] = { ...start, at: 0 }; ok(!s.followTrail(t, p), 'not once they are old');
   },

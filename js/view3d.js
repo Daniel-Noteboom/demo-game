@@ -228,6 +228,7 @@ class View3D extends View {
     };
     place('cornucopia', { x: CENTER, y: CENTER }, -0.7);
     this.cave = [place('cave', cave), place('cave:top', cave)];
+    this.cave.forEach((mesh) => this.caveStone(mesh));
     this.crags = this.arena.crags.map((crag, i) => {
       const mesh = this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening);
       mesh.position.set(crag.x / UNIT, 0, crag.y / UNIT);
@@ -235,6 +236,13 @@ class View3D extends View {
       this.stage.scene.add(mesh);
       return { mesh, crag };
     });
+  }
+
+  // The cave's own material, so that its roof can go and its colour can change.
+  caveStone(mesh, more = {}) {
+    const { side, defines } = mesh.material;
+    mesh.material = this.stage.material({ side, defines, ...more });
+    mesh.userData.own = [mesh.material];
   }
 
   // What only 3D needs to look planted: the forest round the arena, which 2D has in its picture, and tufts and flowers in the colours of the ground.
@@ -314,17 +322,16 @@ class View3D extends View {
     });
     if (arena.cave.ruinedBy && !this.caveBurnt) {
       this.caveBurnt = true;
-      this.cave.forEach((mesh) => {
-        mesh.material = this.stage.material({ side: mesh.material.side, defines: mesh.material.defines, color: HAZARDS[arena.cave.ruinedBy].scenery });
-        mesh.userData.own = [mesh.material];
-      });
+      this.cave.forEach((mesh) => { mesh.material.dispose(); this.caveStone(mesh, { color: HAZARDS[arena.cave.ruinedBy].scenery }); });
     }
   }
 
   // Leaves and roofs open up where they'd hide you, or someone who isn't beneath them: in 2D nothing stands in front of anyone.
   keepInSight() {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
-    const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
+    const inside = arena.inCave(p), roof = this.cave[1].material;
+    roof.colorWrite = roof.depthWrite = !inside; // from inside you see no roof, only its shade
+    const covered = (o) => (arena.inCave(o) && !inside) || arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
     const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && arena.treeOf(t) && this.shows(t));
     const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
@@ -434,8 +441,9 @@ class View3D extends View {
     if (t.guarding) this.drawGuard(t);
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, 0xffe9b0);
-      floor.arc(t, 17, 2, 0, Math.PI * 2, 0xffd166, 0.7);
+      if (!perch.perched) floor.arc(t, 17, 2, 0, Math.PI * 2, 0xffd166, 0.7);
       this.drawStamina(t);
+      this.drawEyeing(t);
     } else {
       if (t.windupUntil) this.drawWindup(t, t.move ? 0xffa02e : 0xff5a4f);
       const at = this.toScreen(perch, perch.lift + 1.75);
@@ -490,6 +498,13 @@ class View3D extends View {
     tweens.add({ targets: lean.rotation, x: -Math.PI / 2, duration: 380, ease: 'Quad.in' });
     tweens.add({ targets: lean.position, y: 0.17, z: 0.75, duration: 380, ease: 'Quad.in' });
     return parts;
+  }
+  // What E would take, and how far you've got with pulling it free.
+  drawEyeing(p) {
+    const { action, eyeing } = p, item = this.arena.isPulling(p) ? action.pulling : eyeing;
+    if (!item) return;
+    this.signs.arc(item, 17, 2, 0, Math.PI * 2, 0xffd166, 0.75);
+    if (item === (action && action.pulling)) this.signs.arc(p, 28, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(action.time / action.seconds, 0, 1), 0xffd166, 0.95);
   }
   // an arc around you while you're anything but fresh
   drawStamina(p) {

@@ -9,6 +9,7 @@ const PlayerMixin = {
     const talk = p.up || p.down ? null : this.updateTalk(dt);
     this.updateBinding(p, this.keys.F.isDown && !p.up, dt);
     this.setHint(this.hintFor(p, near, talk));
+    p.eyeing = p.up || p.down || !near.reach.length ? null : near.reach[0].item || null;
     if (!p.up && !p.down) this.useSurroundings(p, near, dt);
   },
 
@@ -47,7 +48,7 @@ const PlayerMixin = {
     offer(this.helplessInReach(p), (t) => ({ hint: t.down ? `E  Take what ${t.info.name} has` : `E  Rob ${t.info.name} while they sleep`, act: () => this.startRobbing(t) }));
     const body = this.bodyInReach(p), search = () => offer(body, () => ({ hint: `E  Search ${body.who.info.name}'s body`, act: () => this.startSearchingBody(body) }));
     if (p.weapon) search(); // unarmed, the weapon beside them comes first
-    offer(this.nearest(this.items.filter((i) => this.canTouch(p, i, CFG.REACH) && !this.itemAction(i).full), p), (item) => ({ hint: `E  ${this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
+    offer(this.nearest(this.items.filter((i) => this.canTouch(p, i, CFG.REACH) && !this.itemAction(i).full), p), (item) => ({ item, hint: `E  ${this.pullHint(p, item) || this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
     if (!p.weapon) search();
     offer(!this.cache.open && dist(p, this.cache) < 44, () => ({ hint: `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`, act: () => this.startCache() }));
     offer(this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), (bush) => (this.spotsNightlock(p, bush) ? { hint: 'Nightlock. One handful could kill you' } : { hint: 'E  Eat berries', act: () => this.eatBush(p, bush) }));
@@ -92,6 +93,7 @@ const PlayerMixin = {
     if (talk) return talk.text;
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
+    if (p.concealed && this.inCave(p)) return 'In the cave: hidden while you keep still, and out of the cold tonight';
     if (p.concealed) return 'Hidden. Stay still, or hold Shift to sneak.';
     if (p.hidden) return 'Hold still or sneak (Shift) to hide here';
     return '';

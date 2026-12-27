@@ -5,7 +5,7 @@ const AnimalMixin = {
     this.animals = [];
     this.animalGroup = this.physics.add.group();
     this.physics.add.collider(this.animalGroup, this.obstacles);
-    this.physics.add.collider(this.animalGroup, this.tributeGroup);
+    this.physics.add.collider(this.animalGroup, this.tributeGroup, null, (a, b) => this.jostle(a, b));
     this.physics.add.overlap(this.arrowGroup, this.animalGroup, (arrow, a) => this.arrowHit(arrow, a));
     this.wolfPacks = [];
     if (saved) {
@@ -140,6 +140,7 @@ const AnimalMixin = {
     if (this.pouncing(a)) this.updatePounce(a);
     else if (now >= a.knockUntil) {
       const want = Math.hypot(tx - a.x, ty - a.y) > 6;
+      ({ x: tx, y: ty } = this.roundCave(a, { x: tx, y: ty }));
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;

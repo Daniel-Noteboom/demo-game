@@ -252,8 +252,9 @@ class View2D extends View {
     if (t.guarding) this.drawGuard(t, signs);
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, signs, 0xffe9b0);
-      parts.ring.setPosition(t.x, t.y);
+      parts.ring.setPosition(t.x, t.y).setVisible(!perch.perched);
       this.drawStamina(t, parts.stamina.clear());
+      this.drawEyeing(t, parts.signs);
       return;
     }
     if (t.windupUntil) this.drawWindup(t, signs, t.move ? 0xffa02e : 0xff5a4f);
@@ -305,6 +306,13 @@ class View2D extends View {
     shadow.setData('dustAt', now + 280);
     if (arena.inPond(t.x, t.y, 1.05)) this.fx.splash.explode(3, t.x, t.y);
     else this.before(t, -6, this.fx.dust, 1);
+  }
+  // What E would take, and how far you've got with pulling it free.
+  drawEyeing(p, g) {
+    const { action, eyeing } = p, item = this.arena.isPulling(p) ? action.pulling : eyeing;
+    if (!item) return;
+    g.lineStyle(2, 0xffd166, 0.75).strokeCircle(item.x, item.y, 17);
+    if (item === (action && action.pulling)) g.lineStyle(5, 0xffd166, 0.95).beginPath().arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(action.time / action.seconds, 0, 1)).strokePath();
   }
   // an arc around you while you're anything but fresh
   drawStamina(p, g) {
