@@ -66,4 +66,14 @@ const BloodbathMixin = {
     if (out < 800) return this.setMode(t, 'goto', null, { x: CENTER + Math.cos(a) * 1000, y: CENTER + Math.sin(a) * 1000 });
     this.hide(t);
   },
+
+  // Nobody can count the dead while the fighting lasts. Once it's over, a shot for each.
+  endOpening() {
+    this.openingOver = true;
+    this.story.armed = !!this.player.weapon && !WEAPONS[this.player.weapon].art; // a real one, not one they made
+    const shots = this.fallen.length;
+    if (!shots) return;
+    this.log(`The fighting at the Cornucopia is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
+    this.time.addEvent({ delay: CFG.CANNON_GAP_MS, repeat: shots - 1, callback: () => this.fireCannon() });
+  },
 };

@@ -1,0 +1,98 @@
+// Getting hurt and dying: what a blow does once it lands, health lost to anything else, and what a death leaves behind.
+// Mixed into GameScene.
+const HarmMixin = {
+  // blow says how the hit landed (see judgeHit); leave it out for harm that isn't a weapon or an animal
+  damage(t, amount, src, knock = 200, blow = null) {
+    if (!t.alive) return;
+    let hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
+    if (blow && !t.isAnimal) hit = this.defend(t, hit, src, blow);
+    const stopped = hit.parried || hit.blocked || hit.broken;
+    if (stopped) knock *= CFG.BLOCKED_KNOCK;
+    this.noteBlow(t, src);
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isOpening() ? 1 : CFG.AI_VS_AI_DAMAGE;
+    amount *= hit.scale * severity;
+    if (stopped) this.showDefence(t, hit, src);
+    else if (blow) this.applyHit(t, hit, src, severity);
+    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
+    if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
+    this.noteHarm(t, src, amount);
+    t.wounds.binding = 0;
+    if (t.down && blow) amount = t.hp; // one blow is enough
+    t.hp -= amount;
+    this.loseGrip(t);
+    t.action = null;
+    if (t.asleep) this.wake(t);
+    this.freeFromSnare(t);
+    t.revealedUntil = this.time.now + CFG.REVEAL_MS;
+    this.view.struck(t, src, hit);
+    if (src) {
+      t.hurtBy = src.isAnimal ? src.kind : src.info.name;
+      const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
+      if (!t.up) { // nobody is knocked out of a tree
+        t.body.velocity.x += Math.cos(ang) * knock;
+        t.body.velocity.y += Math.sin(ang) * knock;
+        t.knockUntil = this.time.now + 120;
+      }
+      if (!stopped && (src.isPlayer || t.isPlayer || dist(t, this.player) < 450)) (hit.graze ? SFX.graze : SFX.hit)();
+      if (!t.isPlayer) {
+        this.provoke(t, src);
+        // the pack rallies around a member who is attacked
+        const pack = this.packOf(t);
+        if (pack && !src.isAnimal) Object.assign(pack, { target: src, until: this.time.now + 15000 });
+      }
+      t.lull = 0;
+      if (!src.isAnimal && !stopped) this.pleaseCrowd(src, CFG.FAVOR.hit);
+      if (!src.isPlayer && !src.isAnimal) src.chaseUntil = this.time.now + CFG.CHASE_MS; // landing a hit keeps the chase alive
+    }
+    if (t.hp <= 0 && blow && this.goesDown(t, src)) return this.putDown(t, src);
+    if (t.hp <= 0) {
+      const cause = !src ? 'starved' : src.isAnimal ? `mauled by a ${src.def.label.toLowerCase()}` : `killed by ${src.isPlayer ? 'you' : src.info.name}`;
+      this.kill(t, cause, src);
+    }
+  },
+
+  // Health lost to anything but a blow. `by` is what hurt them (see js/interview.js), `cause` how it reads if it kills them, and src whoever is to blame.
+  harm(t, amount, by, cause, src = null) {
+    t.hp -= amount;
+    t.hurtBy = by;
+    if (t.hp <= 0) this.kill(t, cause, src);
+  },
+
+  kill(t, cause, src = null, quiet = false) {
+    t.alive = false;
+    t.hp = 0;
+    t.body.enable = false;
+    if (quiet) return;
+    this.view.died(t);
+    if (t.weapon) this.dropWeapon(t);
+    if (t.bag) t.bag.slots.forEach((slot, i) => { if (slot) this.addItem(slot.kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9).count = slot.kind === 'water' && !slot.full ? 0 : slot.n; });
+    if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
+    this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
+    this.quiet = 0;
+    if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, CFG.FAVOR.kill);
+    if (!this.isOpening()) this.fireCannon();
+    if (src && !src.isPlayer && !src.isAnimal && !this.isOpening()) {
+      if (!t.isPlayer) this.aiKills += 1;
+      src.restUntil = this.time.now + CFG.KILL_REST_MS;
+      const theirs = this.packOf(src);
+      if (theirs) Object.assign(theirs, { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
+    }
+    if (src && src.isPlayer) { this.story.kills.push(t.info.name); this.log(`You killed ${t.info.name}.`); }
+    else if (!t.isPlayer && !this.isOpening()) this.log('BOOM. A cannon sounds.');
+    const pack = this.packOf(t);
+    this.noteLoss(t, src);
+    if (pack && !this.isOpening()) this.shakePack(pack, src);
+    this.noteDeath(t, src);
+    this.updatePacks();
+  },
+
+  dropWeapon(t) {
+    this.addItem(t.weapon, t.x + 10, t.y + 6).count = t.weapon === 'bow' ? 0 : 1; // the arrows drop beside it
+    t.weapon = null;
+  },
+
+  fireCannon() {
+    SFX.cannon();
+    this.view.cannonFired();
+  },
+};
