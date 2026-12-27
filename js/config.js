@@ -6,7 +6,7 @@ const CFG = {
   HEIGHT: 640,
   WORLD: 2600,
   ZOOM: 1.45, // camera zoom: bigger, more detailed characters
-  DAY_SECONDS: Number(params.get('day')) || 300, // one in-arena day (design target ~15 min; 5 min for the slice)
+  DAY_SECONDS: Number(params.get('day')) || 240, // one in-arena day
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
   START_RADIUS: 360,
   PLAYER_SPEED: 140,
@@ -14,14 +14,14 @@ const CFG = {
   QUIET_SPEED: 80, // slower than this counts as sneaking or resting
   SNEAK: 0.5, // share of full speed while holding Shift
   HP_REGEN_PER_SEC: 0.6, // when fed and watered
-  HUNGER_PER_MIN: 12,
-  THIRST_PER_MIN: 18,
+  HUNGER_PER_MIN: 15,
+  THIRST_PER_MIN: 22,
   STARVE_DPS: 1.5,
   AI_APPETITE: 0.5, // rivals need less food and water than you, so scarcity doesn't empty the arena
   // food is scarce: a day costs about 75 hunger with the night, a handful of berries gives back 18
   BUSHES: 18,
   BERRIES_PER_BUSH: 2,
-  BERRY_REGROW_SECONDS: 240, // per handful; one more grows back overnight
+  BERRY_REGROW_SECONDS: 190, // per handful; one more grows back overnight
   FOOD_VALUE: { berries: 18, food: 45, meat: 35 },
   // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
   AMBUSH_DAMAGE: 2, // your melee hits on someone who hasn't noticed you
@@ -31,6 +31,7 @@ const CFG = {
   AI_KILLS_PER_DAY: 3, // rivals only pick fights with each other up to this many kills, spread over the day
   FINALE_AT: 5, // from day 2, once this few are left, nobody hides by day: everyone hunts near the centre
   HUNT_RANGE: 260,
+  OPENING_SECONDS: 20, // hunters arm themselves before they come for you
   KILL_REST_MS: 40000, // a hunter rests after a kill
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
   CHASE_REST_MS: 20000, // and catch their breath before starting another
@@ -109,8 +110,8 @@ const CFG = {
 
   // the arena closes in (js/closing.js). Times are shares of the day.
   CLOSINGS: [[0.6], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65], [0.3, 0.65]], // when a zone closes, day by day
-  CLOSE_WARNING: 0.15, // notice given before each one
-  CLOSE_SWEEP: 0.08, // time for the fire or poison to cross the zone
+  CLOSE_WARNING: 0.19, // notice given before each one (45 seconds)
+  CLOSE_SWEEP: 0.1, // time for the fire or poison to cross the zone
   CLOSE_CORE: 560, // the centre never closes
   CLOSE_MID: 1100, // boundary between inner and outer zones
   FIRE_DPS: 14,

@@ -136,6 +136,7 @@ function play({ botName, days }) {
     },
     // plays the way the guide teaches: ambush loners, step out of wind-ups, stay clear of groups, sleep in a shelter
     tactician() {
+      if (evacuate()) return;
       const foes = rivals(), range = s.stats(p).range;
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up
