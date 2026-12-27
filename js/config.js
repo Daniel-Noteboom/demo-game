@@ -202,6 +202,8 @@ const CFG = {
   ROOST_REST_MS: 40000, // before they settle again
   ROOST_EVERY_MS: 200,
   FLOCK_HEARD: 500, // farther than anything a tribute does
+  SNORT_HEARD: 320,
+  BOAR_NERVE: 0.35, // rivals bolder than this back away from a boar at a walk; the rest run, which is a mistake
   HUSH_MS: 9000, // how long the birds keep quiet after a fight or a flock
   JAYS: 6,
   JAYS_APART: 450,
@@ -586,6 +588,6 @@ const WEATHER = {
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };

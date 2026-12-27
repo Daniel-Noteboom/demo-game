@@ -131,6 +131,7 @@ class Beast extends Figure {
     lean.position.y = (this.hops ? Math.abs(bound) * 0.32 : Math.abs(bound) * 0.05) * amount - this.crouch * 0.16 + lunge * 0.25;
     lean.position.z = -this.crouch * 0.18 + lunge * 0.35;
     lean.rotation.x = (this.hops ? -Math.cos(this.stride) * 0.3 : bound * 0.04) * amount - lunge * 0.3 + this.crouch * 0.12;
-    legs.forEach((leg, i) => { leg.rotation.x = this.hops ? -bound * 0.8 * amount : Math.sin(this.stride + (i % 3 ? Math.PI : 0)) * 0.7 * amount - lunge * (i < 2 ? 1.1 : -0.8) + this.crouch * (i < 2 ? -0.5 : 0.4); });
+    if (now.pawing) lean.rotation.x += 0.16 + Math.sin(now.now * 5) * 0.05; // head down
+    legs.forEach((leg, i) => { leg.rotation.x = now.pawing && i === 0 ? Math.sin(now.now * 9) * 0.7 - 0.3 : this.hops ? -bound * 0.8 * amount : Math.sin(this.stride + (i % 3 ? Math.PI : 0)) * 0.7 * amount - lunge * (i < 2 ? 1.1 : -0.8) + this.crouch * (i < 2 ? -0.5 : 0.4); });
   }
 }

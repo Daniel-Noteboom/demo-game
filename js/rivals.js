@@ -92,7 +92,8 @@ const RivalMixin = {
 
   // The best nearby cover, away from any threat.
   findCover(t, threat = null) {
-    const spots = this.coverSpots().filter((s) => !this.doomedAt(s));
+    const boars = threat ? [] : this.aliveAnimals().filter((a) => a.kind === 'boar' && dist(a, t) < CFG.SIGHT); // not back to one they've just left
+    const spots = this.coverSpots().filter((s) => !this.doomedAt(s) && !this.nearest(boars, s, ANIMALS.boar.warns));
     let best = null, score = Infinity;
     for (const s of spots) {
       const d = dist(s, t);
@@ -105,6 +106,10 @@ const RivalMixin = {
     return best && this.standIn(best);
   },
 
+  backAway(t, beast) {
+    const a = Phaser.Math.Angle.Between(beast.x, beast.y, t.x, t.y);
+    this.setMode(t, 'backoff', beast, { x: t.x + Math.cos(a) * 160, y: t.y + Math.sin(a) * 160 });
+  },
   flee(t, threat) {
     const now = this.time.now;
     if (t.mode !== 'flee' || now > (t.coverUntil || 0)) { t.refuge = (threat.isAnimal && this.highRefuge(t, threat)) || this.findCover(t, threat); t.coverUntil = now + 2500; }
@@ -152,9 +157,9 @@ const RivalMixin = {
     }
 
     // animals: keep clear of them, and fight only when armed and healthy
-    const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, 130);
+    const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, t.mode === 'backoff' ? 175 : 130);
     if (t.aggro && t.aggro.isAnimal) return this.rank(t) > 0 && t.hp > 45 ? this.setMode(t, 'fight', t.aggro) : this.flee(t, t.aggro);
-    if (beast && !t.aggro && !careers) return this.flee(t, beast);
+    if (beast && !t.aggro && !careers) return beast.kind === 'boar' && t.nature.bold >= CFG.BOAR_NERVE ? this.backAway(t, beast) : this.flee(t, beast);
 
     // bleeding, with nobody close: stop and bind it
     if (this.canBind(t) && Math.min(nd, t.aggro ? dist(t, t.aggro) : Infinity) > CFG.BIND_CLEARANCE) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
