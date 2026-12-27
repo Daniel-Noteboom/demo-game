@@ -11,6 +11,7 @@ const CFG = {
   START_RADIUS: 360,
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
+  QUIET_SPEED: 80, // slower than this counts as sneaking or resting
   SNEAK: 0.5, // share of full speed while holding Shift
   HP_REGEN_PER_SEC: 0.6, // when fed and watered
   HUNGER_PER_MIN: 15,
@@ -36,7 +37,7 @@ const CFG = {
   HUNT_RANGE: 260,
   OPENING_SECONDS: 20, // hunters arm themselves before they come for you
   KILL_REST_MS: 40000, // a hunter rests after a kill
-  CHASE_MS: 8000, // give up a chase this long after the last hit
+  CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
   CHASE_REST_MS: 20000, // and catch their breath before starting another
   MAX_ATTACKERS: 2, // melee attackers on you at once; the rest circle
   CORNUCOPIA_AREA: 320, // lone hunters leave this ground to the pack
@@ -59,6 +60,25 @@ const CFG = {
   BLOOD_MAX: 200,
   TRAIL_RANGE: 160, // a hunter picks up your trail this close to where they lost you
 
+  // running (js/stamina.js). Stamina runs 0 to 100.
+  PLAYER_RUN: 205,
+  AI_RUN: 1.4, // times a rival's normal speed
+  RUN_SECONDS: 5, // your full bar; rivals' are in SKILLS
+  RUN_THIRST: 1, // thirst you lose per second of running
+  STAMINA_REST: 12, // regained per second, still or sneaking
+  STAMINA_WALK: 5,
+  STAMINA_DELAY_MS: 1000, // after running, before it starts coming back
+  WINDED_UNTIL: 30, // run out, and you can't run again until here
+  WINDED_SPEED: 0.8,
+  CHASE_START_GAP: 40, // a chaser runs once you're this far out of reach
+  CHASE_QUIT_GAP: 160, // a winded hunter gives up beyond this distance
+  FLEE_RUN_GAP: 200,
+  FOLLOW_RUN_GAP: 120,
+  OPENING_RUSH: 10, // seconds
+  ARCHER_RANGE: 340, // archers close in to this distance
+  SEARCH_MS: 10000, // looking for someone who slipped away
+  SEARCH_LOOK_MS: 1200, // time spent on the first place
+
   // the Career pack: scouts in pairs by day, regroups around a campfire at dusk
   SCOUT_FROM: 0.2, // share of the day
   PACK_CALL: 500, // how far off packmates join a fight
@@ -68,6 +88,9 @@ const CFG = {
 
   // how far away a tribute can be noticed
   SIGHT: 360,
+  SIGHT_RUNNING: 480, // runners are seen from afar, even in cover
+  SIGHT_CHASE: 480, // whoever is already chasing you...
+  SIGHT_CHASE_COVER: 140, // ...isn't fooled by cover this close
   SIGHT_SNEAKING: 210,
   SIGHT_COVER_MOVING: 160,
   SIGHT_COVER_STILL: 65,
@@ -182,11 +205,11 @@ const AI_ROSTER = [
   { name: 'Lio', region: 3, type: 'hider', look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
   { name: 'Juno', region: 7, type: 'hider', look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
 ];
-// How each kind of rival fights. cooldown = how much slower than you they swing.
+// How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
 const SKILLS = {
-  career: { cooldown: 1.6, miss: 0.15, speed: 1 },
-  loner: { cooldown: 1.3, miss: 0.1, speed: 1.08 },
-  hider: { cooldown: 1.5, miss: 0.2, speed: 1 },
+  career: { cooldown: 1.6, miss: 0.15, speed: 1, runSeconds: 11 },
+  loner: { cooldown: 1.3, miss: 0.1, speed: 1.08, runSeconds: 9.5 },
+  hider: { cooldown: 1.5, miss: 0.2, speed: 1, runSeconds: 5 },
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
@@ -257,5 +280,5 @@ const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far:
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 8 },
   boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 14, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 7, running: BLEED, stagger: true },
-  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 180, damage: 9, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, solid: BLEED, running: BLEED },
 };

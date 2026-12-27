@@ -773,6 +773,10 @@ function generateArt(scene) {
     ctx.beginPath(); ctx.moveTo(12, 3); ctx.bezierCurveTo(12, 3, 5, 11, 5, 15); ctx.arc(12, 15, 7, Math.PI, 0, true); ctx.bezierCurveTo(19, 11, 12, 3, 12, 3); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; circle(ctx, 9.5, 15, 2); ctx.fill();
   });
+  canvasTex(scene, 'ic_stamina', 24, 24, (ctx) => {
+    ctx.fillStyle = '#8fc45a';
+    ctx.beginPath(); [[14, 2], [5, 13.5], [11, 13.5], [9, 22], [19, 9.5], [12.5, 9.5]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill();
+  });
   canvasTex(scene, 'ic_fist', 32, 32, (ctx) => {
     ctx.fillStyle = '#e0b48f'; roundRect(ctx, 7, 9, 18, 15, 5); ctx.fill();
     ctx.strokeStyle = '#8a5f42'; ctx.lineWidth = 1.2; ctx.stroke();

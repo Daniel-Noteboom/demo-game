@@ -25,6 +25,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
 | Hold F | Stand still and bind a bleeding wound |
+| Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
@@ -114,6 +115,12 @@ What hits you decides the wound, and how it lands decides how bad it is. There a
 
 Each weapon's wounds are its `solid`, `running` and `stagger` fields in `js/config.js`. Bandages and the like can call `healWounds` or `bindWound`.
 
+## Running and hiding
+
+You run faster than anyone, but only for five seconds, and it makes you thirsty. Run the bar empty and you're winded: slow, and unable to run until you've caught your breath. Rivals tire too, and a winded hunter gives up once you're well ahead.
+
+To lose a hunter without spending the whole bar, get a lead, stop running inside cover, and move off the spot. They search where you vanished, then the next cover along. A chaser isn't fooled by cover within 140 px, and runners are seen from 480 px even in cover.
+
 ## Rivals
 
 - **Career pack:** rushes the Cornucopia, scouts in pairs by day and regroups at a campfire there at dusk. An arrow at the edge of the screen shows which way they are when they're near. Kill one and the rest fall back for a while.
@@ -122,7 +129,7 @@ Each weapon's wounds are its `solid`, `running` and `stagger` fields in `js/conf
 
 ## Playtests
 
-`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, crafter, diplomat, brawler, tactician) and prints how long each lasts and who is left. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
+`node test/playtest.mjs` plays full days headlessly with scripted players (idle, water camper, hider, crafter, diplomat, brawler, tactician) and prints how long each lasts and who is left. `--drill` runs chases only and shows how often walking, running and hiding each escape. Add `--deaths` for the cause of every death, `--days 3` for longer runs. Needs Playwright.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
@@ -145,6 +152,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/animals.js`: wild animal behaviour
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
+- `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/pack.js`: what the player carries
 - `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract
