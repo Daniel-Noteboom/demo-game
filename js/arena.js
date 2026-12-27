@@ -56,6 +56,8 @@ class GameScene extends Phaser.Scene {
     this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
+    this.setupHearing();
+    this.setupJackers(this.saved && this.saved.nests);
     this.setupCamps(this.saved && this.saved.camps);
     this.setupCrafting(this.saved && this.saved.crafting);
     if (this.saved) this.restore(this.saved);
@@ -313,7 +315,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
@@ -488,6 +490,7 @@ class GameScene extends Phaser.Scene {
       if (wantTarget && t !== wantTarget && d > best) continue;
       if (d < best) { best = d; hit = t; }
     }
+    if (hit && this.pullsUp(hit)) hit = null;
     if (hit) this.damage(hit, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, reach: best, angle: Phaser.Math.Angle.Between(a.x, a.y, hit.x, hit.y) });
     return !!hit;
   }
@@ -517,6 +520,8 @@ class GameScene extends Phaser.Scene {
   arrowStuck(arrow) {
     if (!arrow.active) return;
     this.dustFx.explode(3, arrow.x, arrow.y);
+    const nest = this.nearest(this.nests.filter((n) => n.hanging), arrow, CFG.CLIMB_REACH);
+    if (nest) this.stirNest(nest, arrow.owner);
     arrow.destroy();
   }
 
@@ -532,6 +537,7 @@ class GameScene extends Phaser.Scene {
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     t.wounds.binding = 0;
     t.hp -= amount;
+    this.loseGrip(t);
     t.action = null;
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
@@ -835,6 +841,7 @@ class GameScene extends Phaser.Scene {
       }
       const was = t.notice[o.index] || 0;
       const range = this.spotRange(t, o), d = dist(t, o);
+      if (d > range && !this.isOpening() && !this.hazardAt(o) && this.hears(t, o)) { this.notices(t, o); return false; }
       if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
       t.notice[o.index] = Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range)));
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
@@ -870,7 +877,7 @@ class GameScene extends Phaser.Scene {
     let best = null, score = Infinity;
     for (const s of spots) {
       const d = dist(s, t);
-      if (d > 700 || (!threat && d < 60)) continue;
+      if (d > 700 || (!threat && d < 60) || this.shuns(t, s)) continue;
       if (threat && dist(s, threat) < d + 60) continue; // they'd get there first
       const taken = this.contenders.some((o) => o !== t && o.alive && !o.isPlayer && dist(o, s) < 50);
       const cost = d + (taken ? 400 : 0) + (threat ? 0 : this.rnd.between(0, 350));
@@ -896,7 +903,8 @@ class GameScene extends Phaser.Scene {
   isFinale() { return this.day > 1 && !this.isDusk() && this.aliveContenders().length <= CFG.FINALE_AT; }
 
   think(t) {
-    const exit = this.escapeFrom(t);
+    const exit = this.escapeFrom(t), swarm = !exit && this.swarmNear(t);
+    if (swarm) return this.flee(t, swarm);
     if (this.isAlly(t)) return exit ? this.setMode(t, 'evacuate', null, exit) : this.thinkAlly(t);
     const now = this.time.now;
     const pack = this.packOf(t), vanguard = !!pack && pack.vanguard;
@@ -996,9 +1004,9 @@ class GameScene extends Phaser.Scene {
         this.provoke(t, near);
         return this.pursue(t, near);
       }
-      // half-noticed you: go and take a look
-      const hunch = this.player.alive && (t.notice[this.player.index] || 0) > 0.35 && t.lastSeen[this.player.index];
-      if (hunch) return this.setMode(t, 'search', this.player, hunch);
+      // half-noticed you, or heard someone: go and take a look
+      const hunch = this.hunch(t);
+      if (hunch) return this.setMode(t, 'search', hunch.who, hunch.at);
     }
 
     if (t.hunger < 75 || t.thirst < 75) {
@@ -1069,7 +1077,7 @@ class GameScene extends Phaser.Scene {
       if (t.lost) Object.assign(t, { lost: null, chaseUntil: foe.up ? t.chaseUntil : this.time.now + CFG.CHASE_MS }); // found them. Up a tree, that's no use
       return this.setMode(t, 'fight', foe);
     }
-    if (t.lost !== foe || this.followTrail(t, foe)) this.startSearch(t, foe); // fresh blood starts it over
+    if (t.lost !== foe || this.heardAgain(t, foe) || this.followTrail(t, foe)) this.startSearch(t, foe); // a sound or fresh blood starts it over
     this.setMode(t, 'search', foe, this.searchSpot(t));
   }
 
@@ -1120,7 +1128,7 @@ class GameScene extends Phaser.Scene {
     this.updateJob(t, dt);
     t.sneaking = this.isCreeping(t);
     if (t.mode !== 'camp') t.asleep = false;
-    this.updatePerch(t);
+    this.updatePerch(t, dt);
 
     let tx = t.x, ty = t.y, speed = CFG.AI_SPEED * this.skill(t).speed;
     if (t.mode !== 'fight') t.windupUntil = 0;
@@ -1162,10 +1170,11 @@ class GameScene extends Phaser.Scene {
       if (want) {
         const s = speed * this.moveScale(t);
         t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
-        if (t.mode !== 'fight') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
+        if (t.mode !== 'fight' && now >= t.listenUntil) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
       } else t.setVelocity(0, 0);
     }
-    if (this.isHeld(t) || t.up) t.setVelocity(0, 0);
+    if (now < t.listenUntil && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
+    if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
     this.drawTag(t);
     this.drawSleep(t);
   }
@@ -1313,6 +1322,8 @@ class GameScene extends Phaser.Scene {
     this.updateCrafting(dt);
     this.updateCamps();
     this.updateBiomes();
+    this.updateHearing();
+    this.updateJackers(dt);
     this.updateExploring();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
 
@@ -1440,6 +1451,7 @@ class GameScene extends Phaser.Scene {
       crafting: this.craftingSnapshot(),
       camps: this.campsSnapshot(),
       zones: this.zones.map((z) => z.at),
+      nests: this.nestSnapshot(),
       show: this.showSnapshot(),
       story: this.story,
       animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
@@ -1470,4 +1482,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin);

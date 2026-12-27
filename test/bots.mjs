@@ -28,8 +28,10 @@ export function play({ botName, days }) {
     p.setRotation(Math.atan2(pointer.worldY - p.y, pointer.worldX - p.x));
     if (d < (w.ranged ? CFG.ARROW_SPENT : w.range)) s.attack(p, t); // close enough for a solid hit
   };
-  // step out of any zone that is closing
+  // step out of any zone that is closing, and away from tracker jackers
   const evacuate = () => {
+    const swarm = s.swarmNear(p);
+    if (swarm) { k.E.isDown = false; k.SPACE.isDown = true; move({ x: p.x * 2 - swarm.x, y: p.y * 2 - swarm.y }, 0); return true; }
     const z = s.doomedAt(p); if (!z) return false;
     const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
@@ -98,7 +100,7 @@ export function play({ botName, days }) {
       if (p.up && !s.doomedAt(p) && (fed || (near && Math.min(p.hunger, p.thirst) > 5))) { move(null); k.Q.isDown = false; return; }
       if (p.up) s.climb(p, null);
       if (evacuate() || (!near && needs())) return;
-      const tree = s.nearest(s.trees.filter((x) => x.canopy && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 600), p);
+      const tree = s.nearest(s.trees.filter((x) => x.canopy && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 600), p);
       k.SPACE.isDown = p.stamina > 20; move(tree, 26); if (s.treeInReach(p) === tree && !s.isLame(p)) s.climb(p, tree);
     },
     // can't die and stays in a corner while it's open: shows how the Games play out without you
@@ -120,7 +122,7 @@ export function play({ botName, days }) {
         return move(best);
       }
       if (needs()) return;
-      if (!s.shelter && p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.left > 0 && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
+      if (!s.shelter && p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.left > 0 && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
       if (!s.shelter) s.buildShelter();
       move(s.shelter, 10);
     },
@@ -137,7 +139,7 @@ export function play({ botName, days }) {
       const near = (list, max) => s.nearest(list.filter((o) => !s.doomedAt(o)), p, max);
       const find = near(s.items.filter((i) => ['food', 'meat', 'water', 'hide', 'salve', 'bandage'].includes(i.kind) && !s.itemAction(i).full), 600);
       if (find) { move(find); if (dist(p, find) < 34) s.pickUp(p, find); return; }
-      const gather = (kind, reach) => { const at = near(s.sources().filter((x) => x.gives === kind && x.left > 0), 900); if (at) { move(at, reach); k.E.isDown = dist(p, at) < reach + 6; } return at; };
+      const gather = (kind, reach) => { const at = near(s.sources().filter((x) => x.gives === kind && x.left > 0 && !x.nest), 900); if (at) { move(at, reach); k.E.isDown = dist(p, at) < reach + 6; } return at; };
       if (s.nearFire(p, CFG.FIRE_WARMTH)) {
         if (pack.count('meat')) return make('cooked');
         if (pack.count('herbs') >= 2 && pack.count('fibre')) return make('salve');

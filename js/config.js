@@ -111,7 +111,6 @@ const CFG = {
   AI_BUILD_SECONDS: 2, // on top of gathering the wood
   WATCH_SECONDS: 20,
   SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
-  SLEEP_HEARING: 90, // a sleeper hears you this close, unless you sneak
   WAKE_MS: 20000,
   ROB_SECONDS: 2.5,
 
@@ -126,10 +125,43 @@ const CFG = {
   SIGHT_COVER_MOVING: 160,
   SIGHT_COVER_STILL: 65,
   SIGHT_SHELTER: 60,
-  SIGHT_BEHIND: 0.4, // multiplier outside the field of view
+  SIGHT_BEHIND: 0.25, // multiplier outside the field of view; behind them it's mostly their ears you have to fear
   SIGHT_DUSK: 0.75,
   FIELD_OF_VIEW: 1.25, // half-angle, radians
   REVEAL_MS: 2500, // attacking gives away your cover
+
+  // hearing (js/hearing.js): how far each noise carries to ordinary ears, in px
+  NOISE: { walk: 140, work: 180, run: 280, fight: 340 },
+  NOISE_FIGHT_MS: 400,
+  FOOTSTEPS: 60, // slower than this makes no sound
+  HEARING_STEP: 0.2, // for each point above or below 3
+  HEARING_ASLEEP: 0.65,
+  HEARING_DULLED: 0.5, // running, out of breath, or full of venom
+  HEARING_ERROR: 0.25, // how far off they place it, as a share of the distance
+  HEARING_NOTICE: 0.5, // a sound alone never makes them sure of you
+  HEARD_MS: 4000, // how long a sound is worth following up
+  LISTEN_MS: 900, // time spent looking toward it
+  LISTEN_REST_MS: 1500,
+  LISTEN_EVERY_MS: 600, // how often you listen
+
+  // tracker jackers (js/jackers.js)
+  NESTS: 3,
+  NESTS_APART: 300,
+  NEST_SPOTTED: 0.7, // chance that a rival knows about each nest
+  NEST_HUM: 150, // you hear one this close
+  NEST_RUN_CHANCE: 0.25, // per second of running beneath one
+  NEST_CHOP_CHANCE: 0.35, // for each piece of wood
+  SWARM_MS: 10000,
+  SWARM_SPEED: 160, // between your walk and your run
+  SWARM_RANGE: 220,
+  SWARM_ALARM: 110, // rivals run from one this close, chased or not
+  SWARM_REACH: 22,
+  STING_MS: 900,
+  STING_DAMAGE: 5,
+  VENOM_MS: 5000, // per sting
+  VENOM_MAX_MS: 25000,
+  VENOM_PACE: 0.85,
+  VENOM_SWAY: 0.03, // radians
 
   // water is for drinking, not for fighting
   CHILL_GRACE: 3, // seconds in a pond before it hurts
@@ -256,9 +288,10 @@ const CFG = {
   SPEED_PACE: 0.035,
   SPEED_WIND: 0.12, // how long a run lasts
   STEALTH_SIGHT: 0.1,
-  TRAINING_POINTS: 9,
+  TRAINING_POINTS: 12,
   CLIMB_REACH: 38,
-  CLIMB_SECONDS: 1.2, // too slow to dodge a blow
+  CLIMB_SECONDS: 1.2,
+  CLIMB_ESCAPE: [0.1, 0.9], // chance that a blow from below misses you, from the first foothold to the last
   SIGHT_CLIMBED: 30,
   SCORE_APPEAL: 0.07, // the Vanguard look this much farther for you per point of score above 7
 
@@ -272,10 +305,10 @@ const CFG = {
 const CENTER = CFG.WORLD / 2;
 
 // Two contenders from each region. Looks: shirt, pants, skin, hair (hex numbers).
-// stats, talent and score: see js/abilities.js. pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.
+// stats, talent and score: see js/abilities.js. Hearing isn't here: it's rolled each Games (js/hearing.js). pack = travels and fights with the others in that pack. bold = runs for the Stockpile rather than the trees.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
-  stats: { strength: 3, speed: 3, stealth: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
+  stats: { strength: 3, speed: 3, stealth: 3, hearing: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
 };
 const AI_ROSTER = [
@@ -318,7 +351,7 @@ ALL_CONTENDERS.forEach((t, i) => { t.key = `contender${i}`; });
 
 // The one skill each contender brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'Q by a trunk takes you up. Blades and wolves can\'t follow, and few look up.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'Q by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast. Bandages and salve heal double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },

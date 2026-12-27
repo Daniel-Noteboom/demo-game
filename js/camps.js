@@ -85,9 +85,10 @@ const CampMixin = {
   },
   // With the wood in hand: put it up against a tree.
   buildCamp(t) {
-    const spot = this.nearest(this.trees.filter((tr) => tr.canopy && !this.doomedAt(tr) && dist(tr, { x: CENTER, y: CENTER }) > CFG.CAMP_CLEAR && !this.camps.some((c) => dist(c, tr) < 260)), t);
+    const spot = this.nearest(this.trees.filter((tr) => tr.canopy && !this.doomedAt(tr) && !this.shuns(t, tr) && dist(tr, { x: CENTER, y: CENTER }) > CFG.CAMP_CLEAR && !this.camps.some((c) => dist(c, tr) < 260)), t);
     if (!spot) return false;
     return this.startJob(t, 'shelter', spot, CFG.AI_BUILD_SECONDS, () => {
+      this.stirNest(spot.nest, t);
       const a = Phaser.Math.Angle.Between(spot.x, spot.y, t.x, t.y);
       t.bag.pay({ wood: CFG.WOOD_FOR_SHELTER });
       this.placeCamp({ x: spot.x + Math.cos(a) * 48, y: spot.y + Math.sin(a) * 48 }, [t]);
@@ -155,8 +156,7 @@ const CampMixin = {
   },
 
   // ----- sleep -----
-  // A sleeper sees nothing, but hears anyone who comes close without sneaking.
-  hears(t, o) { return dist(t, o) < CFG.SLEEP_HEARING && o.body.velocity.length() > CFG.QUIET_SPEED; },
+  // A sleeper sees nothing, but may hear anyone who comes close without sneaking (js/hearing.js).
   wake(t) {
     this.contenders.forEach((o) => { if (o.alive && (o === t || this.packmates(o, t)) && dist(o, t) < 90) Object.assign(o, { asleep: false, wokenUntil: this.time.now + CFG.WAKE_MS, thinkAt: 0 }); });
   },

@@ -4,6 +4,7 @@ const TRAINED_STATS = [
   ['strength', 'Strength', 'Harder blows with anything you swing'],
   ['speed', 'Speed', 'Faster on your feet, for longer'],
   ['stealth', 'Stealth', 'Spotted from less far'],
+  ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
 ];
 
 class TrainingScene extends Phaser.Scene {
@@ -43,16 +44,16 @@ class TrainingScene extends Phaser.Scene {
     const left = this.text(110, 104, '', textStyle(16, false, UI.gold));
     this.painters.push(() => { const n = this.pointsLeft(); left.setText(n ? `Your body: ${n} point${n > 1 ? 's' : ''} left to spend` : 'Your body: every point spent'); });
     TRAINED_STATS.forEach(([stat, label, about], i) => {
-      const y = 152 + i * 52, pips = this.put(this.add.graphics());
+      const y = 146 + i * 40, pips = this.put(this.add.graphics());
       const change = (by) => {
         const next = me.stats[stat] + by;
         if (next < 1 || next > 5 || (by > 0 && !this.pointsLeft())) return;
         me.stats[stat] = next;
         this.refresh();
       };
-      this.text(110, y - 12, label, textStyle(18, false, UI.cream)).setOrigin(0, 0.5);
-      this.text(110, y + 11, about, textStyle(13, false, UI.muted)).setOrigin(0, 0.5);
-      this.put(button(this, 420, y, '−', () => change(-1), { width: 36, height: 34, size: 20 }), button(this, 610, y, '+', () => change(1), { width: 36, height: 34, size: 20 }));
+      this.text(110, y - 9, label, textStyle(18, false, UI.cream)).setOrigin(0, 0.5);
+      this.text(110, y + 10, about, textStyle(13, false, UI.muted)).setOrigin(0, 0.5);
+      this.put(button(this, 420, y, '−', () => change(-1), { width: 34, height: 30, size: 19 }), button(this, 610, y, '+', () => change(1), { width: 34, height: 30, size: 19 }));
       this.painters.push(() => { pips.clear(); for (let n = 0; n < 5; n++) pips.fillStyle(n < me.stats[stat] ? 0xffd166 : 0x3a3f33, 1).fillRoundedRect(450 + n * 28, y - 9, 22, 18, 4); });
     });
     this.put(this.add.image(755, 192, `${me.key}_portrait`));

@@ -131,6 +131,19 @@ function generateLandArt(scene) {
     ellipse(ctx, 12, 13, 8, 2.2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(15, 13); ctx.quadraticCurveTo(13, 4, 5, 1); ctx.quadraticCurveTo(8, 8, 9, 13); ctx.quadraticCurveTo(8, 18, 5, 25); ctx.quadraticCurveTo(13, 22, 15, 13); ctx.fill();
   });
+  canvasTex(scene, 'nest', 30, 36, (ctx) => { // grey paper in bands, with a way in at the bottom
+    line(ctx, '#4a3a26', 2.5, [15, 0], [15, 7]);
+    ellipse(ctx, 15, 19, 12, 14); ctx.fillStyle = radial(ctx, 11, 13, 2, 18, [[0, '#efe3c4'], [0.6, '#c2ab7c'], [1, '#84693f']]); ctx.fill();
+    ctx.strokeStyle = '#4a3a26'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(74,58,38,0.55)'; ctx.lineWidth = 1.2;
+    [[11, 9], [16, 11.5], [21, 11.5], [26, 9]].forEach(([y, w]) => { ctx.beginPath(); ctx.moveTo(15 - w, y); ctx.quadraticCurveTo(15, y + 5, 15 + w, y); ctx.stroke(); });
+    ellipse(ctx, 16, 27, 3.4, 2.6); ctx.fillStyle = '#20170c'; ctx.fill();
+  });
+  canvasTex(scene, 'jacker', 8, 6, (ctx) => {
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, 4, 1.6, 2.6, 1.2); ctx.fill();
+    ctx.fillStyle = '#f2b620'; ellipse(ctx, 4, 3.6, 3.4, 1.8); ctx.fill();
+    ctx.fillStyle = '#1b1408'; ctx.fillRect(2.6, 2, 1, 3.2); ctx.fillRect(4.8, 2, 1, 3.2);
+  });
   canvasTex(scene, 'parachute', 48, 66, (ctx) => { // silver, with a tin hanging from it
     ctx.beginPath(); ctx.moveTo(3, 24); ctx.bezierCurveTo(4, -4, 44, -4, 45, 24); ctx.quadraticCurveTo(38, 19, 31, 24); ctx.quadraticCurveTo(24, 19, 17, 24); ctx.quadraticCurveTo(10, 19, 3, 24);
     ctx.fillStyle = radial(ctx, 24, 12, 2, 26, [[0, '#f7f9fc'], [0.6, '#c3ccd6'], [1, '#8b97a5']]); ctx.fill();

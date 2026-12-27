@@ -86,7 +86,7 @@ const HOWTO_PAGES = [
         ...Object.values(TALENTS).map(({ label, about }) => [label, about]),
       ];
       rows.forEach(([label, about], i) => {
-        const y = 178 + i * 38 + (i > 2 ? 14 : 0);
+        const y = 174 + i * 35 + (i >= TRAINED_STATS.length ? 12 : 0);
         add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
       });
@@ -177,8 +177,8 @@ const HOWTO_PAGES = [
         'Nobody tells you that you\'ve been seen. If one',
         'turns and walks your way, they are looking.',
         '',
-        'Rivals see less behind them and at dusk.',
-        'Break their line, get into cover, and wait.',
+        'They hear too: walking close by, running or',
+        'chopping from farther. Sneaking is silent.',
         '',
         'They hide too. Check the grass.',
         'Strike before they notice you for double damage.',
@@ -365,11 +365,14 @@ const HOWTO_PAGES = [
         ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. A good sprint loses them, or kill one and the rest run.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
-        const y = 190 + i * 100;
+        const y = 170 + i * 76;
         add(s.add.sprite(190, y, `an_${k}`, 'w1').setScale(sc / RES));
         add(s.add.text(260, y - 13, name, textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(260, y + 14, text, textStyle(15)).setOrigin(0, 0.5));
       });
+      add(s.add.image(190, 398, 'nest').setScale(1.3));
+      add(s.add.text(260, 372, 'Tracker jackers', textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
+      add(s.add.text(260, 408, 'They nest in three trees, new ones every Games. Climb or chop one and they swarm.\nOutrun them, or reach water or a fire. An arrow brings one down on whoever is there.', textStyle(14)).setOrigin(0, 0.5));
       add(s.add.image(200, 480, 'meat').setScale(1.6));
       add(s.add.text(230, 480, 'Animals drop meat to cook. Boars and wolves also leave a hide.', textStyle(15)).setOrigin(0, 0.5));
     },
@@ -403,7 +406,7 @@ const HOWTO_PAGES = [
         ['food', 1.6, 'They gather and craft', 'By the same rules as you. Whatever they carry drops when they fall.'],
         ['shelter', 0.62, 'They make camp', 'They gather wood and build shelters out among the trees. Some risk a fire.'],
         ['fog', 0.6, 'Follow the smoke', 'You will notice a camp\'s smoke from far off. So will the hunters.'],
-        ['ic_moon', 1.6, 'Sleepers hear footsteps', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
+        ['ic_moon', 1.6, 'Sleepers may hear you', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
         ['ic_fist', 1.2, 'Rob them, or strike', 'Hold still beside a sleeper and press E to take all they have. Empty shelters are yours to take.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {

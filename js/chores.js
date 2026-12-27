@@ -77,12 +77,13 @@ const ChoreMixin = {
 
   // ----- gathering -----
   // They leave the last of the grass standing: it hides them too.
-  sourceFor(t, kind, range) { return this.nearest(this.sources().filter((o) => o.gives === kind && o.left > (kind === 'fibre' ? 1 : 0) && !this.doomedAt(o)), t, range); },
+  sourceFor(t, kind, range) { return this.nearest(this.sources().filter((o) => o.gives === kind && o.left > (kind === 'fibre' ? 1 : 0) && !this.doomedAt(o) && !this.shuns(t, o)), t, range); },
   gatherFrom(t, source, cost) {
     return this.startJob(t, source, source, this.gatherTime(t, source), () => {
       if (source.left <= 0) return; // someone else had the last of it
       if (!t.bag.room(source.gives)) this.dropMaterial(t, cost);
       if (t.bag.add(source.gives) === 0) this.setSourceLeft(source, source.left - 1);
+      this.stirNest(source.nest, t, CFG.NEST_CHOP_CHANCE);
     });
   },
   // Makes room by leaving behind whatever this job doesn't need.
@@ -147,6 +148,6 @@ const ChoreMixin = {
   // Near someone else's camp they go slowly enough not to be heard, coming and going.
   isCreeping(t) {
     if (t.info.stats.stealth < CFG.THIEF_STEALTH || ['fight', 'flee', 'evacuate'].includes(t.mode) || this.isAlly(t)) return false;
-    return this.contenders.some((o) => o.alive && o.asleep && dist(t, o) < CFG.SLEEP_HEARING + 40 && !this.packmates(t, o));
+    return this.contenders.some((o) => o.alive && o.asleep && dist(t, o) < CFG.NOISE.walk && !this.packmates(t, o));
   },
 };

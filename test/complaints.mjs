@@ -78,6 +78,32 @@ const RULES = {
     away(); const t = rival('Rowan'), other = rival('Pia'); place(t, 100, 0); place(other, 175, 0); p.info.score = 4; equal(s.prey(t, [p, other]), other, 'the nearer one'); place(other, 230, 0); p.info.score = 10; equal(s.prey(t, [p, other]), p, 'the high scorer');
     p.favor = s.firstImpression(p); p.thirst = 30; s.aliveContenders().forEach((o) => { if (o !== p) o.favor = 0; }); run(CFG.GIFT_FALL + 1); ok(s.items.some((i) => i.kind === 'water' && Math.hypot(i.x - p.x, i.y - p.y) < 250), 'a gift, and what you need');
   },
+  // ----- "shouldn't opponents be able to hear other people when they are close by, as a skill that can change" -----
+  'rivals hear you close by, some better than others, and sneaking is silent'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), { frac } = s.rnd; Object.assign(t, { restUntil: 0, weapon: 'knife', ears: 3 }); s.rnd.frac = () => 0.5; p.body.velocity.set(140, 0);
+    place(t, 60, 0); ok(s.hears(t, p), 'footsteps at 60 px'); place(t, 130, 0); ok(!s.hears(t, p), 'less surely at 130'); t.ears = 5; ok(s.hears(t, p), 'better ears'); t.ears = 3; p.running = true; ok(s.hears(t, p), 'running carries'); p.running = false; p.sneaking = true; place(t, 30, 0); ok(!s.hears(t, p), 'sneaking does not'); p.sneaking = false;
+    ok(new Set(s.contenders.map((o) => o.ears)).size >= 4, 'ears differ'); s.rnd.frac = () => 0; keys.D.isDown = true; place(t, 110, 0); t.setRotation(0); t.notice = {}; t.thinkAt = 0; run(0.6); s.rnd.frac = frac;
+    ok(Math.abs(Phaser.Math.Angle.Wrap(t.rotation)) > 1, `they turn toward you: ${t.rotation}`); ok(t.heard && t.heard.who === p, 'and remember where');
+  },
+  'you hear what you cannot see'() {
+    away(); s.elapsed = 100; const t = rival('Rowan'); let cues = 0; s.showSound = () => { cues += 1; }; s.aliveAnimals().forEach((a) => { a.def = { ...a.def, speed: 0 }; }); s.luck.frac = () => 0; for (let i = 0; i < 90; i++) { run(0.01); s.cameras.main.preRender(); }
+    const sound = (dx, dy) => { cues = 0; s.listenAt = 0; place(t, dx, dy); t.running = true; s.updateHearing(); return cues; }; equal(sound(0, 100), 0, 'nothing for someone in view'); equal(sound(0, 250), 1, 'running, out of view'); t.running = false; t.body.velocity.set(0, 0); cues = 0; s.listenAt = 0; s.updateHearing(); equal(cues, 0, 'standing still is silent');
+  },
+  // ----- "tracker jackers randomly in three trees" -----
+  'tracker jackers nest in three trees, and come for whoever disturbs them'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');
+    p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); s.climb(p, tree); equal(s.swarms.length, 1, 'climbing stirs them'); run(4); ok(!p.up && p.hp < 95 && p.hp > 40, `stung out of the tree: ${p.hp}`); ok(s.isEnvenomed(p) && s.moveScale(p) < 0.9, 'venom slows you'); s.healWounds(p); ok(!s.isEnvenomed(p), 'medicine clears it');
+    const pond = s.ponds[0]; s.swarms[0].until = Infinity; Object.assign(s.swarms[0], { x: pond.x, y: pond.y }); p.body.reset(pond.x, pond.y); p.setPosition(pond.x, pond.y); p.hp = 90; run(1.5); ok(p.hp > 88, 'water keeps them off'); s.swarms[0].until = 0; run(0.1); equal(s.swarms.length, 0, 'and they give up');
+    const other = s.nests.find((n) => n.hanging), t = rival('Pia'); t.body.reset(other.x + 30, other.y); t.setPosition(other.x + 30, other.y); s.arrowStuck(Object.assign(s.arrowGroup.create(other.tree.x + 10, other.tree.y, 'arrow'), { owner: p })); run(0.5); equal(s.swarms[0].target, t, 'an arrow brings it down on them'); equal(t.mode, 'flee', 'they run'); t.hp = 3; run(6); ok(!t.alive || t.hp === 3, 'or die');
+    if (!t.alive) ok(s.story.kills.includes('Pia'), 'which is your doing'); equal(s.takeSnapshot().nests.filter(Boolean).length, 1, 'gone nests stay gone'); s.scene.restart({ seed: 'another' }); run(0.1); ok(JSON.stringify(s.nests.map((n) => [n.x, n.y])) !== places, 'somewhere else next time');
+  },
+  // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
+  'the higher you have climbed, the likelier you get away'() {
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); place(t, 35, 0);
+    const escapes = (share) => { let up = 0; for (let i = 0; i < 200; i++) { s.climb(p, null); Object.assign(p, { hp: 100, action: { label: 'Climbing', tree, time: share * CFG.CLIMB_SECONDS, seconds: CFG.CLIMB_SECONDS, done() {} } }); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); const miss = s.skill(t).miss; s.skill(t).miss = 0; s.attack(t, p); s.skill(t).miss = miss; if (p.up) { up += 1; equal(p.hp, 100, 'health'); } else ok(p.hp < 100 && !p.action, 'dragged down'); } return up / 200; };
+    const low = escapes(0.1), high = escapes(0.9); ok(low > 0.05 && low < 0.35, `just started: ${low}`); ok(high > 0.65 && high < 0.95, `nearly up: ${high}`);
+    s.climb(p, null); const m = rival('Mira'); m.body.reset(tree.x + 18, tree.y + 4); m.setPosition(tree.x + 18, tree.y + 4); Object.assign(m, { mode: 'hide', dest: { x: m.x, y: m.y }, hideUntil: Infinity }); s.updatePerch(m, 0.1); ok(!m.up && m.climbing, 'rivals take a moment too'); s.updatePerch(m, CFG.CLIMB_SECONDS); ok(m.up, 'then they are up');
+  },
   // ----- "No-one else is teaming up besides career pack" -----
   'your partner from home never strikes first, and joins you freely'() {
     away(); const t = s.partner; equal(t.info.region, p.info.region, 'region'); Object.assign(t, { weapon: 'axe', restUntil: 0 }); p.hp = 40;
@@ -110,7 +136,7 @@ const RULES = {
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: Pack.load(['food', 'bandage']), weapon: 'axe', arrows: 0, thinkAt: 0 }); for (let i = 0; i < 50 && !t.asleep; i++) run(1);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
     s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && !t.bag.slots.some(Boolean), 'the rest too'); ok(t.asleep, 'still asleep');
-    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; run(0.35); ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
+    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
   // ----- "other players aren't using all the mechanics, like making a shelter" -----
