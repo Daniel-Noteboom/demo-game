@@ -116,6 +116,7 @@ function generateLandArt(scene) {
       ctx.fillStyle = '#f3f0ff'; circle(ctx, tx, ty - 1.5, 1.7); ctx.fill();
     });
   };
+  canvasTex(scene, 'lamp', 256, 256, (ctx) => { ctx.fillStyle = radial(ctx, 128, 128, 0, 128, [[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,0.85)'], [1, 'rgba(255,255,255,0)']]); ctx.fillRect(0, 0, 256, 256); });
   canvasTex(scene, 'herbplant', 40, 36, (ctx) => { shadow(ctx, 20, 30, 12); sprig(ctx, 14, 30, 11); sprig(ctx, 26, 30, 11); sprig(ctx, 20, 31, 15); });
   canvasTex(scene, 'grass_cut', 128, 116, (ctx) => {
     const cut = new Phaser.Math.RandomDataGenerator(['stubble']);

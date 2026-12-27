@@ -97,11 +97,24 @@ const RULES = {
     const sleeper = [a, b].find((t) => t.asleep), watch = [a, b].find((t) => !t.asleep); ok(sleeper && watch, 'one sleeps, one watches');
     const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(4); ok(!sleeper.asleep, 'roused');
   },
+  // ----- "night should be more than a screen" -----
+  'you can stay up for a minute of dark, and it costs you'() {
+    away(); const night = () => { s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); equal(s.result, 'nightfall', 'the choice comes'); };
+    s.aliveAnimals().forEach((a) => { a.def = { ...a.def, sight: 0, duskSight: 0 }; }); s.aliveTributes().forEach((t) => { if (t !== p) t.asleep = true; });
+    night(); p.hp = 90; s.stayAwake(); run(10); ok(s.isNight() && !s.over, 'still playing'); ok(p.hp < 88 && p.hp > 80, `the cold wears you down: ${p.hp}`);
+    const t = rival('Sable'); p.concealed = p.hidden = false; t.setPosition(p.x + 200, p.y).setRotation(Math.PI); ok(s.spotRange(t, p) < 200, 'they see less'); s.lightFire({ x: p.x + 20, y: p.y }); ok(s.spotRange(t, p) > 300, 'unless you stand by a fire'); ok(s.isWarm(p), 'which keeps you warm'); s.stampOutFire(); place(t, -900, -900);
+    run(CFG.NIGHT_SECONDS); equal(s.day, 2, 'the day after'); ok(!s.over && p.tired, 'you are tired'); const { day } = s;
+    s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); s.aliveTributes().forEach((o) => { if (o !== p) o.asleep = true; }); s.aliveAnimals().forEach((a) => a.body.reset(60, 60)); s.stayAwake(); s.trySleep(); ok(s.day === day + 1 && !p.tired, 'sleep fixes it');
+  },
+  'you cannot sleep with a hunter close by'() {
+    away(); const t = rival('Sable'); s.aliveAnimals().forEach((a) => a.setPosition(60, 60)); equal(s.sleepTrouble(), null, 'quiet'); t.setPosition(p.x + 180, p.y); ok(s.sleepTrouble(), 'a hunter in the open'); p.sheltered = true; equal(s.sleepTrouble(), null, 'your shelter hides you'); t.asleep = true; p.sheltered = false; equal(s.sleepTrouble(), null, 'sleeping hunters are no trouble');
+  },
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
     ok(t.label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Careers');
     away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } ok(t.label.alpha > 0.5, 'a name up close');
+    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.tributes.find((o) => s.approachable(o)); place(quiet, 250, 0); equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), 'unless firelight shows them');
   },
   'a closing zone is never announced, but you can notice it'() {
     const z = s.zones[0], middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);

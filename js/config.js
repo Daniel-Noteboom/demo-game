@@ -175,7 +175,15 @@ const CFG = {
   HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
 
   DUSK: 0.75, // share of the day
-  NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
+  // the night (js/night.js)
+  NIGHT_SECONDS: 60, // if you stay awake
+  SIGHT_NIGHT: 0.5,
+  NIGHT_SEE: 135, // how far you see in the dark, in px
+  FIRE_LIGHT: 170,
+  TORCH_LIGHT: 85, // Careers hunting at night carry one
+  SLEEP_SAFE: { hidden: 110, cover: 200, open: 360, lit: 520 }, // nobody hunting may be closer than this if you want to sleep
+  TIRED_WIND: 0.7, // how long you can run the day after a night awake
+  NIGHT_COLD_DAMAGE: 20, // a night in the open, asleep or not
   NIGHT_BLEED_DAMAGE: 15, // more, if you sleep out there with an unbound wound
   NIGHT_SHELTER_HEAL: 30,
   NIGHT_DRAIN: 15, // hunger and thirst lost overnight

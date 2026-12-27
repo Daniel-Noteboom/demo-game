@@ -83,8 +83,8 @@ const AllyMixin = {
     }
     if (!who || dist(who, p) > CFG.TALK_RANGE) {
       this.talkHeld = 0;
-      const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed), p, 300);
-      const band = !ally && !far && this.nearest(this.tributes.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t)), p, 200);
+      const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed && this.isLit(t)), p, 300);
+      const band = !ally && !far && this.nearest(this.tributes.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t) && this.isLit(t)), p, 200);
       if (band) return { text: 'They have each other, and want no one else' };
       return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your region. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }

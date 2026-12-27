@@ -3,7 +3,7 @@
 const StaminaMixin = {
   runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * CFG.AI_RUN * this.skill(t).speed; },
   // how fast running empties the bar, per second
-  staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND)); },
+  staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1)); },
 
   // Run until empty and you're winded: slow, and unable to run until you've caught your breath.
   updateStamina(t, dt) {

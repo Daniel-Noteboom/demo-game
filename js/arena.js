@@ -34,6 +34,7 @@ class GameScene extends Phaser.Scene {
     this.result = null;
     this.duskWarned = false;
     this.openingOver = !!this.saved;
+    this.awake = false; // up during the night
   }
 
   create() {
@@ -52,11 +53,12 @@ class GameScene extends Phaser.Scene {
     this.setupClosing();
     this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupCamps();
     this.setupCrafting(this.saved && this.saved.crafting);
     if (this.saved) this.restore(this.saved);
     this.setupAllies(this.saved && this.saved.pact);
+    this.player.tired = !!(this.saved && this.saved.tired);
     this.snapshot = this.saved || null; // day 1 retries from the very start
 
     this.cameras.main.setBounds(0, 0, W, W);
@@ -67,6 +69,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
     this.input.keyboard.on('keydown-B', () => this.buildShelter());
+    this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
       if (p.leftButtonDown() && !this.over && !this.frozen) this.attack(this.player);
@@ -357,7 +360,7 @@ class GameScene extends Phaser.Scene {
 
   // ----- times of day -----
   isOpening() { return this.day === 1 && this.elapsed < CFG.OPENING_SECONDS; }
-  isScouting() { return this.elapsed > CFG.DAY_SECONDS * CFG.SCOUT_FROM && !this.isDusk() && !this.isFinale(); }
+  isScouting() { return this.elapsed > CFG.DAY_SECONDS * CFG.SCOUT_FROM && (!this.isDusk() || this.isNight()) && !this.isFinale(); }
 
   // ----- fires -----
   makeFire(x, y, smoking = true) {
@@ -554,7 +557,7 @@ class GameScene extends Phaser.Scene {
     if (t.weapon) this.addItem(t.weapon, t.x + 10, t.y + 6).count = t.weapon === 'bow' ? 0 : 1; // the arrows drop beside it
     if (t.bag) t.bag.forEach((kind, i) => this.addItem(kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9));
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
-    this.fallen.push({ info: t.info, cause, day: this.day, time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
+    this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     if (!this.isOpening()) this.fireCannon();
     if (src && !src.isPlayer && !src.isAnimal && !this.isOpening()) {
       if (!t.isPlayer) this.aiKills += 1;
@@ -656,6 +659,7 @@ class GameScene extends Phaser.Scene {
     else if (inReach.length) hint = `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
     else if (wood >= CFG.WOOD_FOR_SHELTER) hint = this.shelter ? `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)` : `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
     else if (talk) hint = talk.text;
+    else if (this.isNight()) hint = `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     else if (p.sheltered) hint = 'In your shelter: hidden, healing faster, safe tonight';
     else if (p.concealed) hint = 'Hidden. Stay still, or hold Shift to sneak.';
     else if (p.hidden) hint = 'Hold still or sneak (Shift) to hide here';
@@ -779,7 +783,8 @@ class GameScene extends Phaser.Scene {
               : other.sneaking ? CFG.SIGHT_SNEAKING : CFG.SIGHT;
     if (other.up) range = CFG.SIGHT_CLIMBED;
     else if (!chasing) range *= 2 - this.ability(other, 'stealth', CFG.STEALTH_SIGHT);
-    if (this.isDusk()) range *= CFG.SIGHT_DUSK;
+    if (this.isNight()) range *= this.nearFire(other, CFG.FIRE_WARMTH) ? 1 : CFG.SIGHT_NIGHT; // firelight shows you up like day
+    else if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (!other.hidden && !other.sheltered) range *= this.exposure(other);
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
@@ -866,7 +871,7 @@ class GameScene extends Phaser.Scene {
     const seen = this.look(t).filter((o) => !this.isPartner(t, o));
     const near = this.prey(t, seen);
     const nd = near ? dist(near, t) : Infinity;
-    if (near && this.atCamp(t)) this.wake(t); // whoever is on watch rouses the others
+    if (near && t.mode === 'camp') this.wake(t); // whoever is on watch rouses the others
 
     // drop a quarrel once it's dead, far off or forgotten, or once they're beaten: outrun, or out of places to look
     if (t.aggro) {
@@ -920,6 +925,7 @@ class GameScene extends Phaser.Scene {
     t.lost = null; // not after anyone
 
     if (near && nd < 280 && (!hunter || (this.rank(t) > 0 && this.outmatched(t, near)))) return this.flee(t, near);
+    if (!near && this.careersSleep(t)) return;
     if (this.isCampTime(t) && this.campOf(t) && t.thirst > 25 && t.hunger > 15 && !near) return this.thinkCamp(t); // settled for the night
     this.useBag(t, near);
     // supplies in a closing zone aren't worth dying for
@@ -1045,7 +1051,7 @@ class GameScene extends Phaser.Scene {
   prowl(t) {
     if (t.mode === 'wander' && t.dest && dist(t, t.dest) >= 40 && this.time.now < t.prowlUntil) return;
     t.prowlUntil = this.time.now + 25000;
-    const pack = this.packOf(t), camp = pack && pack.careers && this.isDusk();
+    const pack = this.packOf(t), camp = pack && pack.careers && this.isDusk() && !this.isNight();
     const roll = this.rnd.frac();
     let spot;
     if (this.isFinale()) spot = { x: CENTER + this.rnd.between(-420, 420), y: CENTER + this.rnd.between(-420, 420) };
@@ -1289,7 +1295,7 @@ class GameScene extends Phaser.Scene {
       if (t.hunger <= 0 || t.thirst <= 0) {
         t.hp -= CFG.STARVE_DPS * dt;
         if (t.hp <= 0) this.kill(t, t.thirst <= 0 ? 'died of thirst' : 'starved');
-      } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100) {
+      } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100 && !this.isFreezing(t)) {
         t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * dt);
       }
       if (t.alive) this.updateChill(t, dt);
@@ -1315,25 +1321,14 @@ class GameScene extends Phaser.Scene {
       this.log(this.shelter ? 'Dusk. Get back to your shelter before nightfall.' : `Dusk. Without a shelter the night will cost you ${this.player.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE} health.`);
     }
 
+    this.updateNight(dt);
+    if (this.over) return; // dawn came
     if (!this.player.alive) return this.endDay('dead');
     if (this.aliveTributes().length === 1) return this.endDay('victory');
-    if (this.elapsed >= CFG.DAY_SECONDS) return this.endDay('nightfall');
+    if (this.isNight() && !this.awake) return this.endDay('nightfall');
   }
 
   // ----- days and nights -----
-  nightOutcome() {
-    const p = this.player;
-    if (this.hazardAt(p)) return { sheltered: false, fatal: true, cause: HAZARDS[this.hazardAt(p).kind].cause, text: `Night falls with you still in the ${this.hazardAt(p).kind}.` };
-    if (p.sheltered) return { sheltered: true, text: `You sleep in your shelter. +${CFG.NIGHT_SHELTER_HEAL} health.` };
-    const inCave = this.inCave(p), bleeding = this.isBleeding(p);
-    const cold = inCave ? 0 : p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE : 0);
-    const where = inCave ? 'You sleep in the cave, out of the wind' : `You sleep in the open${p.cloak ? ', wrapped in your cloak' : ''}`;
-    if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: `${where}, too weak to last the cold.` };
-    if (p.hp <= cost) return { sheltered: false, fatal: true, cause: 'bled to death in the night', text: `${where}, with a wound you never bound.` };
-    const causes = [cold && 'The cold', bleeding && 'Your open wound'].filter(Boolean).join(' and ').replace('and Your', 'and your');
-    return { sheltered: false, cost, text: causes ? `${where}. ${causes} cost${cold && bleeding ? '' : 's'} you ${cost} health.` : `${where}.` };
-  }
-
   endDay(reason) {
     this.over = true;
     this.result = reason; // for automated checks
@@ -1343,7 +1338,7 @@ class GameScene extends Phaser.Scene {
     this.time.delayedCall(reason === 'nightfall' ? 200 : 1200, () => {
       if (reason === 'nightfall') this.scene.pause();
       this.scene.launch('dayEnd', {
-        reason, seed: this.seed, day: this.day, night, snapshot: this.snapshot,
+        reason, seed: this.seed, day: this.day, night, trouble: night && this.sleepTrouble(), snapshot: this.snapshot,
         fallen: this.fallen.filter((f) => reason !== 'nightfall' || f.day === this.day)
           .map((f) => ({ key: f.info.key, name: f.info.name, region: f.info.region, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
         remaining: this.aliveTributes().length,
@@ -1356,12 +1351,14 @@ class GameScene extends Phaser.Scene {
   nextDay() {
     const p = this.player;
     const night = this.nightOutcome();
-    p.hp = night.fatal ? 0 : night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - night.cost;
+    p.hp = night.fatal ? 0 : night.sheltered ? Math.min(100, p.hp + night.heal) : p.hp - night.cost;
+    const left = this.nightLeft();
+    if (left > 0) p.tired = false;
     this.clearBlood();
     this.aliveTributes().forEach((t) => {
       t.wounds = this.freshWounds(); // closed by dawn
-      t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN);
-      t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
+      t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);
+      t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN * left);
       Object.assign(t, { stamina: 100, winded: false, lost: null });
       if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
@@ -1370,6 +1367,7 @@ class GameScene extends Phaser.Scene {
     this.allyNight(night.sheltered);
     this.day += 1;
     this.elapsed = 0;
+    this.awake = false;
     this.result = null;
     this.duskWarned = false;
     this.aiKills = 0;
@@ -1399,6 +1397,7 @@ class GameScene extends Phaser.Scene {
   takeSnapshot() {
     return JSON.parse(JSON.stringify({
       day: this.day,
+      tired: !!this.player.tired,
       tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag, grudge: t.grudge, owes: t.owes })),
       items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
       bushes: this.bushes.map((b) => b.berries),
@@ -1433,4 +1432,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, NightMixin);

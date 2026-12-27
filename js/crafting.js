@@ -253,7 +253,8 @@ const CraftingMixin = {
     this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
   },
   nearOwnFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
-  nearFire(t, range) { return this.nearOwnFire(t, range) || this.camps.some((c) => c.fire && dist(t, c.fire) < range); },
+  fires() { return [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Careers' and other rivals'
+  nearFire(t, range) { return this.fires().some((f) => dist(t, f) < range); },
   stampOutFire() {
     if (!this.fire) return;
     this.douse(this.fire.parts);
@@ -268,7 +269,7 @@ const CraftingMixin = {
     fire.smoking = true;
     fire.parts.push(this.makeSmoke(fire.x, fire.y));
     this.disturb(fire, CFG.SMOKE_RANGE);
-    this.log('Smoke rises from your fire. Hunters will see it.');
+    this.log(this.isNight() ? 'Your fire can be seen for miles in the dark. Hunters will come.' : 'Smoke rises from your fire. Hunters will see it.');
   },
 
   // ----- smoke and noise -----
