@@ -13,7 +13,7 @@ const AllyMixin = {
   // Someone who might hear you out: not a Career, not wronged by you, not already attacking you. In the opening, only your partner.
   approachable(t) {
     if (this.isOpening() && !this.isPartner(t, this.player)) return false;
-    return t.alive && !t.isPlayer && !t.info.pack && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
+    return t.alive && !t.isPlayer && !t.info.pack && !this.packOf(t) && !t.asleep && !t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil;
   },
 
   // From the same region. Partners leave each other be until one draws blood or too few are left.
@@ -66,6 +66,7 @@ const AllyMixin = {
     if (partner) this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
     else if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
     else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
+    this.breakCamp([t]);
     this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
     Object.assign(t, { owes: false, notice: {}, thinkAt: 0 });
   },
@@ -83,6 +84,8 @@ const AllyMixin = {
     if (!who || dist(who, p) > CFG.TALK_RANGE) {
       this.talkHeld = 0;
       const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed), p, 300);
+      const band = !ally && !far && this.nearest(this.tributes.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t)), p, 200);
+      if (band) return { text: 'They have each other, and want no one else' };
       return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your region. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }
     const name = who.info.name;
@@ -196,7 +199,7 @@ const AllyMixin = {
     t.owes = false;
     // hitting someone's attacker is how you earn their trust
     const saved = t.mode === 'fight' && t.target;
-    if (saved && !saved.isAnimal && !saved.isPlayer && !saved.info.pack && !saved.grudge) saved.owes = true;
+    if (saved && !saved.isAnimal && !saved.isPlayer && !saved.info.pack && !this.packOf(saved) && !saved.grudge) saved.owes = true;
   },
   noteDeath(t, src) {
     if (!this.pact) return;
@@ -229,6 +232,7 @@ const AllyMixin = {
       if (this.rank(t) > 0 && t.hp > 30) return this.setMode(t, 'fight', threat);
       if (dist(t, threat) < 200) return this.flee(t, threat);
     }
+    this.useBag(t, threat);
     if (!threat && this.canBind(t)) return this.setMode(t, 'bind', null, { x: t.x, y: t.y });
     if (t.thirst < 45 || (t.mode === 'drink' && t.thirst < 95)) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (apart < 350) {
@@ -250,6 +254,6 @@ const AllyMixin = {
     const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
     if (!hunter) return;
     this.spotAt = now + 20000;
-    this.log(`${t.info.name} whispers: "${hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
+    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
   },
 };

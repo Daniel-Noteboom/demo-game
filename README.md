@@ -40,7 +40,7 @@ Before each Games you share nine points between strength, speed and stealth (1 t
 | Strength | 10% more or less melee damage per point |
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
-| Climbing | Takes a moment of standing still. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't fight, eat or drink |
+| Climbing | Takes a moment of standing still. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill lay them by their hiding places |
 | Healing | Heal faster, bind in half the time, and medicine heals double |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
@@ -94,7 +94,7 @@ Ponds are for drinking from the bank: you can't attack in water, and standing in
 
 ## Allies
 
-You can have one ally at a time, from anyone outside the Career pack. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
+You can have one ally at a time, from anyone outside the Career pack who isn't already in a band. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
 
 Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in the HUD) drains faster as the field shrinks, and rises when you share supplies or make kills together. A disloyal ally strikes when you're weak or slips off in the night with your weapon, so part ways first. Alliances end when only the two of you are left.
 
@@ -142,7 +142,9 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 - **The opening:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. The cannons sound once it's over.
 - **Your partner:** from your region, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
-- **Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while.
+- **Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
+- **Bands:** four of the other region pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
+- **Camps:** rivals carry up to four supplies. Late in the day they build a shelter, some light a fire whose smoke you can follow, and they sleep, taking turns if there's company. A sleeper hears footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
 - **Lone hunters:** the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon finds a rock and makes a stone knife.
 
@@ -178,6 +180,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
+- `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
+- `js/camps.js`: what rivals carry, their camps, sleep, and robbing them
 - `js/abilities.js`: strength, speed, stealth and skills, for you and every rival
 - `js/training.js`: the training screen and the scores
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it

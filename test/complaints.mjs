@@ -75,6 +75,22 @@ const RULES = {
     p.body.reset(CENTER + 300, CENTER); place(t, 60, 0); t.setRotation(Math.PI); for (let i = 0; i < 200; i++) { run(0.02); ok(t.target !== p || t.mode === 'parley', 'leaves you be'); }
     place(t, 60, 0); const { hunger } = p; keys.T.isDown = true; for (let i = 0; i < 120 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact'); ok(p.hunger > hunger - 5, 'at no cost');
   },
+  'others team up too, and it does not last'() {
+    const bands = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)); equal(bands.length, CFG.BANDS, 'bands'); ok(bands.every((b) => b.length === 2 || b.length === 3) && bands.some((b) => b.length === 3), 'pairs and threes');
+    const [a, b] = bands[0]; ok(s.packmates(a, b), 'on one side'); equal(s.membersOf('careers').length, 6, 'Careers');
+    away(); const two = s.membersOf('careers').slice(0, 2), keep = [p, a, b, ...two]; p.body.reset(CENTER, CENTER + 480); two.forEach((t, i) => t.body.reset(400 + i * 60, 400));
+    while (s.aliveTributes().length > CFG.CAREERS_UNTIL) s.kill(s.aliveTributes().find((t) => !keep.includes(t)), 'x'); ok(!s.packmates(...two), 'the Careers split at 8'); equal(two[0].aggro, two[1], 'the first to strike');
+    while (s.aliveTributes().length > CFG.BANDS_UNTIL - 1) s.kill(s.aliveTributes().find((t) => !keep.includes(t)) || two[1], 'x'); ok(!s.packmates(a, b), 'and so do the others');
+  },
+  // ----- "rivals are too simple" -----
+  'rivals carry supplies, make camp and sleep, and can be robbed'() {
+    away(); const t = s.tributes.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));
+    s.zones.forEach((z) => { z.day += 5; }); s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: ['food', 'bandage'], weapon: 'axe', arrows: 0, thinkAt: 0 }); run(12);
+    const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
+    s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && t.bag.length === 0, 'the rest too'); ok(t.asleep, 'still asleep');
+    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; run(0.35); ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
+    s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
+  },
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
@@ -100,7 +116,7 @@ const RULES = {
   },
   // ----- "There is no opportunity to make allies" -----
   'you can sneak up on someone and win an ally'() {
-    away(); const t = rival('Mira'); place(t, 90, 0); t.setRotation(Math.PI); Object.assign(t, { restUntil: 0, weapon: 'knife' }); keys.SHIFT.isDown = keys.T.isDown = true;
+    away(); const t = s.tributes.find((o) => o.info.type === 'hider' && s.approachable(o) && !s.isPartner(o, p)); place(t, 90, 0); t.setRotation(Math.PI); Object.assign(t, { restUntil: 0, weapon: 'knife' }); keys.SHIFT.isDown = keys.T.isDown = true;
     for (let i = 0; i < 200 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact');
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----

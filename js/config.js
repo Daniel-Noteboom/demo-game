@@ -90,6 +90,24 @@ const CFG = {
   SCOUT_FROM: 0.2, // share of the day
   PACK_CALL: 500, // how far off packmates join a fight
   PACK_CALL_SCOUTING: 300,
+  CAREERS_UNTIL: 8, // with this few left they turn on each other
+
+  // other tributes stay together too (js/packs.js), and make camp (js/camps.js)
+  BANDS: 4, // region pairs who stay together, of the eight that could
+  BANDS_OF_THREE: 2,
+  BANDS_UNTIL: 6,
+  SHOUTS_RANGE: 900,
+  BAG_MAX: 4, // things a rival carries
+  CAMP_FROM: 0.68, // share of the day
+  CAMP_CLEAR: 640, // no camps this close to the centre
+  CAMP_FIRE_CHANCE: 0.35,
+  AI_BUILD_SECONDS: 6,
+  WATCH_SECONDS: 20,
+  SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
+  SLEEP_HEARING: 90, // a sleeper hears you this close, unless you sneak
+  WAKE_MS: 20000,
+  ROB_SECONDS: 2.5,
+
   PACK_SHAKEN_MS: 10000, // they fall back from whoever killed one of them
 
   // how far away a tribute can be noticed
@@ -227,7 +245,7 @@ const PLAYER_INFO = {
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
 };
 const AI_ROSTER = [
-  // the Career pack: trained volunteers who hunt together until only they remain
+  // the Career pack: trained volunteers who hunt together until eight are left
   { name: 'Rowan', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'healing', score: 10, look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
   { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', stats: { strength: 3, speed: 4, stealth: 4 }, talent: 'climbing', score: 9, look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
   { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'fire', score: 9, look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
@@ -314,6 +332,7 @@ const ITEMS = {
   snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 const FOODS = ['food', 'cooked', 'meat'];
+const BAGGABLE = [...FOODS, 'water', 'bandage', 'salve']; // what rivals bother to carry
 const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.

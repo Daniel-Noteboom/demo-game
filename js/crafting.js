@@ -1,4 +1,4 @@
-// Carrying, crafting, medicine, snares and campfires. Only the player carries a pack; rivals eat what they find on the spot, and make a knife if they have none (see craftKnife).
+// Carrying, crafting, medicine, snares and campfires. Only the player carries a pack; what rivals carry is in js/camps.js.
 // Mixed into GameScene, like the animals.
 const CraftingMixin = {
   setupCrafting(saved) {
@@ -9,8 +9,6 @@ const CraftingMixin = {
     this.snares = [];
     this.fire = null;
     this.disturbances = []; // smoke and noise that hunters come to look at
-    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-goods`]);
-    this.tributes.forEach((t) => { if (t.info.type === 'hider') t.goods = rnd.pick(['bandage', 'snare', 'salve', 'stoneknife']); });
 
     this.input.keyboard.on('keydown', (e) => {
       if (e.repeat || this.over || this.frozen) return;
@@ -162,7 +160,7 @@ const CraftingMixin = {
     const p = this.player;
     if (recipe.id === 'cloak' && p.cloak) return 'You are already wearing a cloak.';
     if (recipe.needsBow && p.weapon !== 'bow' && !p.pack.count('bow')) return 'You have no bow to shoot them with.';
-    if (recipe.atFire && !this.nearFire(p, CFG.FIRE_WARMTH)) return `${recipe.label}: you need to be beside your campfire.`;
+    if (recipe.atFire && !this.nearFire(p, CFG.FIRE_WARMTH)) return `${recipe.label}: you need to be beside a campfire.`;
     if (!p.pack.has(recipe.cost)) return `${recipe.label} needs ${this.costText(recipe)}.`;
     return null;
   },
@@ -254,7 +252,8 @@ const CraftingMixin = {
     this.fire = { ...spot, lit: this.elapsed, smoking: false, hidden: this.inCave(spot), parts: this.makeFire(spot.x, spot.y, false) };
     this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
   },
-  nearFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
+  nearOwnFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
+  nearFire(t, range) { return this.nearOwnFire(t, range) || this.camps.some((c) => c.fire && dist(t, c.fire) < range); },
   stampOutFire() {
     if (!this.fire) return;
     this.douse(this.fire.parts);
@@ -274,7 +273,8 @@ const CraftingMixin = {
 
   // ----- smoke and noise -----
   // Hunters come to look at a disturbance: the first to notice claims it, so only one party goes.
-  disturb({ x, y }, range) { this.disturbances.push({ x, y, range, until: this.elapsed + CFG.FIRE_SECONDS, party: [], checkedAt: 0 }); },
+  // `by` made it, and won't be curious.
+  disturb({ x, y }, range, by = []) { this.disturbances.push({ x, y, range, by, until: this.elapsed + CFG.FIRE_SECONDS, party: [], checkedAt: 0 }); },
   updateDisturbances() {
     this.disturbances = this.disturbances.filter((d) => this.elapsed < d.until && !(d.checkedAt && this.time.now > d.checkedAt));
   },
@@ -282,9 +282,9 @@ const CraftingMixin = {
   disturbanceFor(t) {
     const mine = this.disturbances.find((d) => d.party.includes(t));
     if (mine) return this.doomedAt(mine) ? null : mine;
-    const open = this.disturbances.filter((d) => !d.party.some((o) => o.alive) && dist(t, d) < d.range && !this.doomedAt(d));
+    const open = this.disturbances.filter((d) => !d.party.some((o) => o.alive) && dist(t, d) < d.range && !d.by.includes(t) && !this.doomedAt(d));
     const found = this.nearest(open, t);
-    if (found) found.party = t.info.pack && !this.packs[t.info.pack].broken ? this.squad(t) : [t];
+    if (found) found.party = this.packOf(t) ? this.squad(t) : [t];
     return found;
   },
   investigate(t, d) {
