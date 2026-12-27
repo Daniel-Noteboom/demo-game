@@ -1,15 +1,18 @@
-// The arena: one day of the Games.
+// The arena: the Games, day after day, until one tribute is left.
 const dist = (a, b) => Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
 const clamp = Phaser.Math.Clamp;
+const K = CFG.WORLD / 2000; // layout distances were tuned for a 2000px arena
 
 class GameScene extends Phaser.Scene {
   constructor() { super('game'); }
 
   init(data) {
     this.seed = (data && data.seed) || 'arena-1';
+    this.saved = (data && data.snapshot) || null; // restoring the dawn of a later day
     this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
     this.over = false;
-    this.frozen = CFG.COUNTDOWN > 0;
+    this.frozen = !this.saved && CFG.COUNTDOWN > 0;
+    this.day = 1;
     this.elapsed = 0;
     this.fallen = [];
     this.items = [];
@@ -19,7 +22,10 @@ class GameScene extends Phaser.Scene {
     this.tributes = [];
     this.logLines = [];
     this.waveSprites = [];
+    this.shelter = null;
+    this.packs = {};
     this.result = null;
+    this.duskWarned = false;
   }
 
   create() {
@@ -33,15 +39,19 @@ class GameScene extends Phaser.Scene {
     this.buildArena();
     this.buildEffects();
     this.spawnTributes();
+    this.setupAnimals(this.saved && this.saved.animals);
+    if (this.saved) this.restore(this.saved);
+    this.snapshot = this.saved || null; // day 1 retries from the very start
 
     this.cameras.main.setBounds(0, 0, W, W);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.setZoom(CFG.ZOOM);
     this.cameras.main.fadeIn(600, 0, 0, 0);
 
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,B,UP,DOWN,LEFT,RIGHT');
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
+    this.input.keyboard.on('keydown-B', () => this.buildShelter());
     this.input.on('pointerdown', (p) => {
       initAudio();
       if (p.leftButtonDown() && !this.over && !this.frozen) this.attack(this.player);
@@ -57,6 +67,7 @@ class GameScene extends Phaser.Scene {
     this.scene.launch('hud');
     this.events.once('shutdown', () => this.scene.stop('hud'));
     if (this.frozen) this.runCountdown();
+    else if (this.saved) this.announceDawn();
     else this.log('The Games begin. Rush the Cornucopia, or run.');
 
     window.__arena = this; // handy for debugging in the console
@@ -72,9 +83,9 @@ class GameScene extends Phaser.Scene {
   // ----- world generation -----
   layoutPonds() {
     const rnd = this.rnd;
-    for (let i = 0; i < 4; i++) {
-      const a = (Math.PI / 2) * i + rnd.realInRange(-0.4, 0.4);
-      const d = rnd.between(540, 780);
+    for (let i = 0; i < 5; i++) {
+      const a = ((Math.PI * 2) / 5) * i + rnd.realInRange(-0.35, 0.35);
+      const d = rnd.between(560, 820) * K;
       this.ponds.push({ x: CENTER + Math.cos(a) * d, y: CENTER + Math.sin(a) * d, rx: rnd.between(95, 150), ry: rnd.between(62, 100) });
     }
   }
@@ -88,7 +99,6 @@ class GameScene extends Phaser.Scene {
       const a = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.32).setMask(mask);
       const b = this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(0.2).setMask(mask).setTileScale(1.4);
       this.waveSprites.push(a, b);
-      // a soft sun glint that breathes
       const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
       this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     });
@@ -110,10 +120,10 @@ class GameScene extends Phaser.Scene {
     };
 
     let tries = 0;
-    while (this.trees.length < 90 && tries++ < 6000) {
+    while (this.trees.length < 160 && tries++ < 9000) {
       const x = rnd.between(60, CFG.WORLD - 60), y = rnd.between(60, CFG.WORLD - 60);
-      if (!free(x, y, 380, 72)) continue;
-      const isRock = rnd.frac() < 0.2;
+      if (!free(x, y, 420, 72)) continue;
+      const isRock = rnd.frac() < 0.18;
       if (isRock) {
         this.add.image(x + 5, y + 7, 'shadow').setDepth(2).setScale(1.3);
         const s = this.obstacles.create(x, y, `rock${rnd.between(0, 2)}`).setDepth(5).setRotation(rnd.realInRange(-0.5, 0.5));
@@ -129,41 +139,41 @@ class GameScene extends Phaser.Scene {
         this.physics.add.existing(trunk, true);
         trunk.body.setCircle(10);
         this.obstacles.add(trunk);
-        // gentle sway in the breeze
         this.tweens.add({ targets: s, angle: s.angle + rnd.realInRange(1.5, 3), scaleX: scale * 1.025, scaleY: scale * 1.025, duration: rnd.between(1800, 3400), yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: rnd.between(0, 2000) });
-        this.trees.push({ x, y, canopy: true, sprite: s, r: 40 * scale });
+        this.trees.push({ x, y, canopy: true, sprite: s, r: 40 * scale, wood: CFG.WOOD_PER_TREE });
       }
     }
 
     tries = 0;
-    while (this.bushes.length < 28 && tries++ < 3000) {
+    while (this.bushes.length < 46 && tries++ < 4000) {
       const x = rnd.between(60, CFG.WORLD - 60), y = rnd.between(60, CFG.WORLD - 60);
-      if (!free(x, y, 300, 40)) continue;
+      if (!free(x, y, 320, 40)) continue;
       this.add.image(x + 3, y + 5, 'shadow').setDepth(2).setScale(0.9);
       const s = this.add.image(x, y, 'bush').setDepth(4).setRotation(rnd.realInRange(0, 6));
       this.bushes.push({ x, y, sprite: s, berries: 3, regen: 0 });
     }
 
-    // Cornucopia supplies: knives near the mouth, food and water around it.
+    // Cornucopia supplies near the mouth, more scattered across the arena
     const ring = (n, r0, r1, kind) => {
       for (let i = 0; i < n; i++) {
         const a = rnd.realInRange(0, Math.PI * 2), r = rnd.between(r0, r1);
         this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
       }
     };
-    ring(2, 95, 130, 'knife');
-    ring(1, 95, 130, 'spear');
-    ring(1, 95, 130, 'axe');
-    ring(1, 95, 130, 'bow');
-    ring(1, 120, 160, 'arrows');
-    ring(4, 100, 190, 'food');
-    ring(3, 100, 190, 'water');
-    ring(1, 550, 850, 'knife');
-    ring(1, 550, 850, 'spear');
-    ring(1, 550, 850, 'axe');
-    ring(2, 500, 900, 'arrows');
-    ring(4, 450, 900, 'food');
-    ring(2, 450, 900, 'water');
+    ring(3, 95, 135, 'knife');
+    ring(2, 95, 135, 'spear');
+    ring(1, 95, 135, 'axe');
+    ring(1, 95, 135, 'bow');
+    ring(2, 120, 170, 'arrows');
+    ring(6, 100, 210, 'food');
+    ring(5, 100, 210, 'water');
+    ring(2, 550 * K, 850 * K, 'knife');
+    ring(1, 550 * K, 850 * K, 'spear');
+    ring(2, 550 * K, 850 * K, 'axe');
+    ring(1, 650 * K, 900 * K, 'bow');
+    ring(3, 500 * K, 900 * K, 'arrows');
+    ring(6, 450 * K, 900 * K, 'food');
+    ring(4, 450 * K, 900 * K, 'water');
   }
 
   buildEffects() {
@@ -182,6 +192,10 @@ class GameScene extends Phaser.Scene {
       speed: { min: 20, max: 90 }, lifespan: { min: 600, max: 1100 }, scale: { start: 1.4, end: 0.2 },
       alpha: { start: 0.7, end: 0 }, emitting: false,
     }).setDepth(26);
+    this.chipFx = this.add.particles(0, 0, 'chip', {
+      speed: { min: 40, max: 110 }, lifespan: { min: 300, max: 600 }, rotate: { min: 0, max: 360 }, gravityY: 0,
+      scale: { start: 1, end: 0.4 }, alpha: { start: 1, end: 0 }, emitting: false,
+    }).setDepth(22);
   }
 
   pondValue(p, x, y) {
@@ -190,6 +204,7 @@ class GameScene extends Phaser.Scene {
   }
   inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin); }
   underCanopy(t) { return this.trees.some((tr) => tr.canopy && Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r * 0.75); }
+  inShelter(t) { return !!this.shelter && t.isPlayer && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; }
 
   addItem(kind, x, y) {
     const sprite = this.add.image(x, y, kind).setDepth(3).setRotation(this.rnd.realInRange(-0.8, 0.8));
@@ -212,9 +227,8 @@ class GameScene extends Phaser.Scene {
       const a = offset + (Math.PI * 2 * i) / ALL_TRIBUTES.length;
       const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
       // a metal launch plate under each starting spot
-      const plate = this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266);
+      this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
       this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
-      plate.setAlpha(0.95);
 
       const shadow = this.add.image(x, y + 3, 'shadow').setDepth(9);
       const s = this.physics.add.sprite(x, y, `${info.key}_fists`, 'w0').setDepth(10);
@@ -224,17 +238,18 @@ class GameScene extends Phaser.Scene {
       s.setCollideWorldBounds(true);
       s.setRotation(a + Math.PI); // face the Cornucopia
       Object.assign(s, {
-        info, isPlayer: info.type === 'player', alive: true, shadow,
-        hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
-        mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
+        info, index: i, isPlayer: info.type === 'player', alive: true, shadow,
+        hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, wood: 0, lastAttack: -9999, attackingUntil: 0,
+        mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0, gather: 0,
         stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
       });
+      if (info.pack) this.packs[info.pack] = this.packs[info.pack] || { name: info.pack, target: null, until: 0, restUntil: 0, broken: false };
       if (!s.isPlayer) {
-        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
+        s.label = this.add.text(x, y - 30, info.name, { fontFamily: UI.sans, fontSize: '12px', color: info.pack ? '#ffb3a8' : '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(30);
         s.hpBar = this.add.graphics().setDepth(30);
         // Hunters rush the Cornucopia; hiders run for the trees.
-        if (info.type === 'hunter') s.dest = { x: CENTER + this.rnd.between(-90, 90), y: CENTER + this.rnd.between(-90, 90) };
-        else s.dest = { x: CENTER + Math.cos(a) * 760, y: CENTER + Math.sin(a) * 760 };
+        if (info.type === 'hunter') s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
+        else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
         s.mode = 'goto';
       } else {
         this.player = s;
@@ -263,9 +278,9 @@ class GameScene extends Phaser.Scene {
     const speed = t.body.velocity.length();
     if (speed > 15) {
       t.anims.play(this.animKey(t, 'walk'), true);
-      t.anims.timeScale = clamp(speed / 140, 0.5, 1.6);
+      t.anims.timeScale = clamp(speed / 120, 0.5, 1.6);
       if (now > t.dustAt && dist(t, this.player) < 600) {
-        t.dustAt = now + 260;
+        t.dustAt = now + 280;
         if (this.inPond(t.x, t.y, 1.05)) this.splashFx.explode(3, t.x, t.y);
         else this.dustFx.explode(1, t.x - Math.cos(t.rotation) * 6, t.y - Math.sin(t.rotation) * 6);
       }
@@ -273,6 +288,23 @@ class GameScene extends Phaser.Scene {
       t.anims.stop();
       t.setTexture(`${t.info.key}_${t.weapon || 'fists'}`, 'w0');
     }
+  }
+
+  // ----- the Career pack -----
+  packmates(a, b) {
+    const p = a.info && b.info && a.info.pack;
+    return !!p && p === b.info.pack && !this.packs[p].broken;
+  }
+  updatePacks() {
+    Object.values(this.packs).forEach((pack) => {
+      if (pack.broken) return;
+      const members = this.aliveTributes().filter((t) => t.info.pack === pack.name);
+      const outsiders = this.aliveTributes().filter((t) => t.info.pack !== pack.name);
+      if (members.length > 1 && outsiders.length > 0) return;
+      pack.broken = true;
+      if (members.length > 1) this.log('The Career pack turns on itself. Only they are left.');
+      else if (members.length === 1) this.log(`${members[0].info.name} is the last of the Career pack.`);
+    });
   }
 
   // ----- HUD state (drawn by HudScene) -----
@@ -301,7 +333,14 @@ class GameScene extends Phaser.Scene {
     });
   }
 
-  // ----- combat -----
+  announceDawn() {
+    this.centerText = `Day ${this.day}`;
+    this.centerSub = `${this.aliveTributes().length} tributes remain`;
+    this.log(`Dawn breaks on day ${this.day}.`);
+    this.time.delayedCall(2600, () => { this.centerText = ''; this.centerSub = ''; });
+  }
+
+  // ----- combat (tributes and animals share this) -----
   attack(a, wantTarget = null) {
     const w = this.stats(a);
     const now = this.time.now;
@@ -329,8 +368,8 @@ class GameScene extends Phaser.Scene {
     if (!a.isPlayer && this.rnd.frac() < CFG.AI_MISS_CHANCE) return false;
 
     let hit = null, best = Infinity;
-    for (const t of this.aliveTributes()) {
-      if (t === a) continue;
+    for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
+      if (t === a || this.packmates(a, t)) continue;
       const d = dist(a, t);
       if (d > w.range + 12) continue;
       const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
@@ -357,7 +396,7 @@ class GameScene extends Phaser.Scene {
   }
 
   arrowHit(arrow, t) {
-    if (!arrow.active || t === arrow.owner || !t.alive) return;
+    if (!arrow.active || t === arrow.owner || !t.alive || (!t.isAnimal && this.packmates(arrow.owner, t))) return;
     this.damage(t, arrow.damage, arrow.owner, 140);
     arrow.destroy();
   }
@@ -369,6 +408,7 @@ class GameScene extends Phaser.Scene {
   }
 
   damage(t, amount, src, knock = 200) {
+    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
     if (!t.alive) return;
     t.hp -= amount;
     t.setTint(0xff8080);
@@ -380,29 +420,41 @@ class GameScene extends Phaser.Scene {
       t.knockUntil = this.time.now + 120;
       this.hitFx.explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
       if (src.isPlayer || t.isPlayer || dist(t, this.player) < 450) SFX.hit();
-      if (!t.isPlayer) t.aggro = src;
+      if (!t.isPlayer) {
+        t.aggro = src;
+        // the pack rallies around a member who is attacked
+        if (t.info.pack && !src.isAnimal && !this.packs[t.info.pack].broken) Object.assign(this.packs[t.info.pack], { target: src, until: this.time.now + 15000 });
+      }
       if (t.isPlayer) this.cameras.main.shake(90, 0.004);
     }
-    if (t.hp <= 0) this.kill(t, src ? `killed by ${src.isPlayer ? 'you' : src.info.name}` : 'starved', src);
+    if (t.hp <= 0) {
+      const cause = !src ? 'starved' : src.isAnimal ? `mauled by a ${src.def.label.toLowerCase()}` : `killed by ${src.isPlayer ? 'you' : src.info.name}`;
+      this.kill(t, cause, src);
+    }
   }
 
-  kill(t, cause, src = null) {
+  kill(t, cause, src = null, quiet = false) {
     t.alive = false;
     t.hp = 0;
     t.body.enable = false;
     t.anims.stop();
+    if (t.label) t.label.destroy();
+    if (t.hpBar) t.hpBar.destroy();
+    if (quiet) { t.setVisible(false); t.shadow.setVisible(false); return; }
     this.puffFx.explode(18, t.x, t.y);
     this.tweens.add({ targets: t, alpha: 0, scale: t.scale * 0.7, duration: 700 });
     this.tweens.add({ targets: t.shadow, alpha: 0, duration: 700, onComplete: () => { t.setVisible(false); t.shadow.setVisible(false); } });
-    if (t.label) t.label.destroy();
-    if (t.hpBar) t.hpBar.destroy();
     if (t.weapon) this.addItem(t.weapon, t.x + 10, t.y + 6);
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
-    this.fallen.push({ info: t.info, cause, time: this.elapsed });
+    this.fallen.push({ info: t.info, cause, day: this.day, time: this.elapsed });
     SFX.cannon();
     this.cameras.main.shake(250, 0.006);
-    if (src && !src.isPlayer) src.restUntil = this.time.now + CFG.KILL_REST_MS;
+    if (src && !src.isPlayer && !src.isAnimal) {
+      src.restUntil = this.time.now + CFG.KILL_REST_MS;
+      if (src.info.pack && this.packs[src.info.pack]) Object.assign(this.packs[src.info.pack], { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
+    }
     if (!t.isPlayer) this.log(src && src.isPlayer ? `BOOM. You killed ${t.info.name}.` : 'BOOM. A cannon sounds.');
+    this.updatePacks();
   }
 
   // ----- player -----
@@ -424,22 +476,29 @@ class GameScene extends Phaser.Scene {
       p.setVelocity((vx / len) * speed, (vy / len) * speed);
     }
 
-    // canopies fade when you walk under them, so you can still see yourself
+    // canopies and your shelter fade when you're under them, so you can still see yourself
     for (const tr of this.trees) {
       if (!tr.canopy) continue;
-      const near = Math.hypot(tr.x - p.x, tr.y - p.y) < tr.r;
-      const target = near ? 0.45 : 1;
+      const target = Math.hypot(tr.x - p.x, tr.y - p.y) < tr.r ? 0.45 : 1;
       tr.sprite.alpha += (target - tr.sprite.alpha) * 0.15;
+    }
+    if (this.shelter) {
+      const target = p.sheltered ? 0.5 : 1;
+      this.shelter.sprite.alpha += (target - this.shelter.sprite.alpha) * 0.15;
     }
 
     const nearItem = this.nearest(this.items, p, 38);
     const nearBush = this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36);
     const nearWater = this.inPond(p.x, p.y, 1.35);
+    const nearTree = this.nearest(this.trees.filter((t) => t.canopy && t.wood > 0), p, 34);
     let hint = '';
     if (nearItem) hint = this.itemHint(p, nearItem);
     else if (nearBush) hint = 'E  Eat berries';
     else if (nearWater && p.thirst < 99) hint = 'Hold E  Drink';
-    else if (this.underCanopy(p)) hint = 'Hidden under the trees';
+    else if (nearTree) hint = p.gather > 0 ? `Gathering wood… ${Math.round((p.gather / this.gatherTime(p)) * 100)}%` : `Hold E  Gather wood (${nearTree.wood} left on this tree)`;
+    else if (p.wood >= CFG.WOOD_FOR_SHELTER) hint = this.shelter ? `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)` : `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
+    else if (p.sheltered) hint = 'In your shelter: hidden, healing faster, safe tonight';
+    else if (p.hidden) hint = 'Hidden under the trees';
     this.setHint(hint);
 
     if (Phaser.Input.Keyboard.JustDown(k.E)) {
@@ -450,6 +509,43 @@ class GameScene extends Phaser.Scene {
       p.thirst = Math.min(100, p.thirst + 30 * dt);
       if (this.time.now > (p.gulpAt || 0)) { p.gulpAt = this.time.now + 450; SFX.gulp(); this.splashFx.explode(2, p.x + Math.cos(p.rotation) * 10, p.y + Math.sin(p.rotation) * 10); }
     }
+    // gather wood by holding E at a tree trunk
+    if (k.E.isDown && nearTree && !nearItem && !nearBush && !nearWater) {
+      p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, nearTree.x, nearTree.y));
+      if (this.time.now > p.attackingUntil) { p.attackingUntil = this.time.now + 400; p.anims.play(this.animKey(p, 'attack')); this.chipFx.explode(3, (p.x + nearTree.x) / 2, (p.y + nearTree.y) / 2); SFX.chop(); }
+      p.gather += dt;
+      if (p.gather >= this.gatherTime(p)) {
+        p.gather = 0;
+        p.wood += 1;
+        nearTree.wood -= 1;
+        this.tweens.add({ targets: nearTree.sprite, scale: nearTree.sprite.scale * 1.05, duration: 90, yoyo: true });
+        this.log(p.wood >= CFG.WOOD_FOR_SHELTER && !this.shelter ? `You have ${p.wood} wood: enough for a shelter. Press B.` : `+1 wood (${p.wood})`);
+      }
+    } else p.gather = 0;
+  }
+
+  gatherTime(p) { return CFG.GATHER_SECONDS * (p.weapon === 'axe' ? 0.5 : 1); }
+
+  buildShelter() {
+    const p = this.player;
+    if (this.over || this.frozen || !p.alive) return;
+    if (p.wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${p.wood}. Hold E at a tree.`); return; }
+    const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
+    if (this.inPond(x, y, 1.3) || Math.hypot(x - CENTER, y - CENTER) < 140) { this.log("You can't build here."); return; }
+    if (this.shelter) { this.shelter.sprite.destroy(); this.shelter.shadow.destroy(); this.log('You take down your old shelter and build a new one here.'); }
+    else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
+    p.wood -= CFG.WOOD_FOR_SHELTER;
+    this.placeShelter(x, y);
+    this.puffFx.explode(10, x, y);
+    SFX.pickup();
+  }
+
+  placeShelter(x, y) {
+    const shadow = this.add.image(x + 6, y + 8, 'treeShadow').setDepth(2).setScale(0.9);
+    const sprite = this.add.image(x, y, 'shelter').setDepth(21);
+    sprite.setScale(0.2);
+    this.tweens.add({ targets: sprite, scale: 1, duration: 450, ease: 'Back.out' });
+    this.shelter = { x, y, sprite, shadow };
   }
 
   itemHint(p, item) {
@@ -457,7 +553,7 @@ class GameScene extends Phaser.Scene {
       const w = WEAPONS[item.kind];
       return p.weapon ? `E  Swap your ${WEAPONS[p.weapon].label.toLowerCase()} for the ${w.label.toLowerCase()} (${w.blurb})` : `E  Pick up ${w.label.toLowerCase()} (${w.blurb})`;
     }
-    return { food: 'E  Eat ration pack', water: 'E  Drink water bottle', arrows: `E  Pick up ${item.count || ARROWS_PER_BUNDLE} arrows` }[item.kind];
+    return { food: 'E  Eat ration pack', water: 'E  Drink water bottle', meat: 'E  Eat meat', arrows: `E  Pick up ${item.count || ARROWS_PER_BUNDLE} arrows` }[item.kind];
   }
 
   pickUp(t, item) {
@@ -470,9 +566,9 @@ class GameScene extends Phaser.Scene {
     } else if (k === 'arrows') {
       t.arrows += item.count || ARROWS_PER_BUNDLE;
       if (t.isPlayer) this.log(`You collect ${item.count || ARROWS_PER_BUNDLE} arrows (${t.arrows} total).`);
-    } else if (k === 'food') {
-      t.hunger = Math.min(100, t.hunger + 45);
-      if (t.isPlayer) this.log('You eat a ration pack.');
+    } else if (k === 'food' || k === 'meat') {
+      t.hunger = Math.min(100, t.hunger + (k === 'meat' ? 35 : 45));
+      if (t.isPlayer) this.log(k === 'meat' ? 'You eat the meat.' : 'You eat a ration pack.');
     } else {
       t.thirst = Math.min(100, t.thirst + 50);
       if (t.isPlayer) this.log('You drink a bottle of water.');
@@ -509,47 +605,69 @@ class GameScene extends Phaser.Scene {
     return best;
   }
 
-  // ----- AI -----
+  // ----- tribute AI -----
   canSee(t, other) {
-    const range = this.underCanopy(other) ? CFG.SIGHT * 0.35 : CFG.SIGHT;
+    let range = CFG.SIGHT;
+    if (other.hidden) range *= 0.35;
+    if (other.sheltered) range *= 0.2;
     return dist(t, other) <= range;
   }
 
   think(t) {
-    const others = this.aliveTributes().filter((o) => o !== t && this.canSee(t, o));
+    const now = this.time.now;
+    const pack = t.info.pack && !this.packs[t.info.pack].broken ? this.packs[t.info.pack] : null;
+    const others = this.aliveTributes().filter((o) => o !== t && !this.packmates(t, o) && this.canSee(t, o));
     const near = this.nearest(others, t);
     const nd = near ? dist(near, t) : Infinity;
+    const hunter = t.info.type === 'hunter';
 
     if (t.aggro && (!t.aggro.alive || dist(t, t.aggro) > 420)) t.aggro = null; // dead or lost them
 
     if (t.hp < 30 && near && nd < 300) return this.setMode(t, 'flee', near);
-    if (t.aggro) return this.setMode(t, this.rank(t) > 0 || t.info.type === 'hunter' ? 'fight' : 'flee', t.aggro);
+    if (t.aggro) return this.setMode(t, this.rank(t) > 0 || hunter ? 'fight' : 'flee', t.aggro);
+    if (pack && pack.target && pack.target.alive && now < pack.until && dist(t, pack.target) < 650) return this.setMode(t, 'fight', pack.target);
     if (t.thirst < 40) return this.setMode(t, 'drink', null, this.nearestPondPoint(t));
     if (t.hunger < 40) {
-      const food = this.nearest([...this.items.filter((i) => i.kind === 'food'), ...this.bushes.filter((b) => b.berries > 0)], t, 900);
+      const food = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)], t, 900);
       if (food) return this.setMode(t, 'goto', null, food);
+      const rabbit = this.rank(t) > 0 && this.nearest(this.aliveAnimals().filter((a) => a.kind === 'rabbit'), t, 300);
+      if (rabbit) return this.setMode(t, 'fight', rabbit);
     }
     // look for a better weapon (hunters search the whole arena, hiders only nearby and only if unarmed)
-    const hunter = t.info.type === 'hunter';
     if (hunter || !t.weapon) {
       const mine = this.rank(t);
       const better = this.items.filter((i) => (WEAPONS[i.kind] && WEAPONS[i.kind].rank > mine) || (i.kind === 'arrows' && t.weapon === 'bow' && t.arrows < 4));
-      const pick = this.nearest(better, t, hunter ? (mine === 0 ? 2000 : 700) : 420);
+      const pick = this.nearest(better, t, hunter ? (mine === 0 ? 2600 : 700) : 420);
       if (pick && !(!hunter && near && nd < 200)) return this.setMode(t, 'goto', null, pick);
     }
-    const resting = this.time.now < t.restUntil;
-    const huntRange = this.stats(t).ranged ? CFG.HUNT_RANGE * 1.6 : CFG.HUNT_RANGE;
-    if (hunter && this.rank(t) > 0 && !resting && near && nd < huntRange) return this.setMode(t, 'fight', near);
+    const resting = now < t.restUntil || (pack && now < pack.restUntil);
+    const huntRange = (this.stats(t).ranged ? 1.6 : 1) * (pack ? 1.4 : 1) * CFG.HUNT_RANGE;
+    if (hunter && this.rank(t) > 0 && !resting && near && nd < huntRange) {
+      if (pack) Object.assign(pack, { target: near, until: now + 15000 });
+      return this.setMode(t, 'fight', near);
+    }
     if (t.info.type === 'hider' && near && nd < 260) return this.setMode(t, 'flee', near);
     if (t.hunger < 75 || t.thirst < 75) {
-      const snack = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'water'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
+      const snack = this.nearest([...this.items.filter((i) => i.kind === 'food' || i.kind === 'water' || i.kind === 'meat'), ...this.bushes.filter((b) => b.berries > 0)], t, 350);
       if (snack) return this.setMode(t, 'goto', null, snack);
     }
 
+    // pack members follow their leader in a loose formation
+    if (pack) {
+      const members = this.aliveTributes().filter((m) => m.info.pack === pack.name);
+      const leader = members[0];
+      if (leader !== t) {
+        const i = members.indexOf(t);
+        t.mode = 'follow';
+        t.target = null;
+        t.dest = { x: leader.x + Math.cos(i * 2.2 + 1) * 46, y: leader.y + Math.sin(i * 2.2 + 1) * 46 };
+        return;
+      }
+    }
     if (t.mode !== 'wander' || !t.dest || dist(t, t.dest) < 30) {
       const hider = t.info.type === 'hider';
       const a = this.rnd.realInRange(0, Math.PI * 2);
-      const r = hider ? this.rnd.between(500, 920) : this.rnd.between(200, 850);
+      const r = (hider ? this.rnd.between(500, 920) : this.rnd.between(200, 850)) * K;
       t.dest = { x: clamp(CENTER + Math.cos(a) * r, 60, CFG.WORLD - 60), y: clamp(CENTER + Math.sin(a) * r, 60, CFG.WORLD - 60) };
     }
     t.mode = 'wander';
@@ -604,11 +722,12 @@ class GameScene extends Phaser.Scene {
     } else if (t.dest) {
       tx = t.dest.x; ty = t.dest.y;
       if (t.mode === 'drink' && this.inPond(t.x, t.y, 1.35)) { tx = t.x; ty = t.y; }
+      if (t.mode === 'follow') speed *= dist(t, t.dest) > 120 ? 1.1 : 0.75;
     }
 
     if (!(t.knockUntil && now < t.knockUntil)) {
       let ang = Phaser.Math.Angle.Between(t.x, t.y, tx, ty);
-      const want = Math.hypot(tx - t.x, ty - t.y) > 6;
+      const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : 6);
       if (now >= t.stuckCheckAt) {
         if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
         t.lastPos = { x: t.x, y: t.y };
@@ -646,6 +765,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.elapsed += dt;
+    for (const t of this.aliveTributes()) { t.hidden = this.underCanopy(t); t.sheltered = this.inShelter(t); }
     this.updatePlayer(dt);
     this.arrowGroup.getChildren().slice().forEach((ar) => { if (time - ar.born > ar.life) { this.dustFx.explode(2, ar.x, ar.y); ar.destroy(); } });
 
@@ -656,10 +776,11 @@ class GameScene extends Phaser.Scene {
         t.hp -= CFG.STARVE_DPS * dt;
         if (t.hp <= 0) this.kill(t, t.thirst <= 0 ? 'died of thirst' : 'starved');
       } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100) {
-        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * dt);
+        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * dt);
       }
       if (t.alive && !t.isPlayer) this.updateAI(t, dt);
     }
+    this.aliveAnimals().forEach((a) => this.updateAnimal(a));
 
     for (const b of this.bushes) {
       if (b.berries >= 3) continue;
@@ -667,9 +788,22 @@ class GameScene extends Phaser.Scene {
       if (b.regen > 60) { b.regen = 0; b.berries += 1; b.sprite.setTexture('bush'); }
     }
 
+    if (!this.duskWarned && this.elapsed > CFG.DAY_SECONDS * 0.75) {
+      this.duskWarned = true;
+      this.log(this.shelter ? 'Dusk. Get back to your shelter before nightfall.' : `Dusk. Without a shelter the night will cost you ${CFG.NIGHT_COLD_DAMAGE} health.`);
+    }
+
     if (!this.player.alive) return this.endDay('dead');
     if (this.aliveTributes().length === 1) return this.endDay('victory');
     if (this.elapsed >= CFG.DAY_SECONDS) return this.endDay('nightfall');
+  }
+
+  // ----- days and nights -----
+  nightOutcome() {
+    const p = this.player;
+    if (p.sheltered) return { sheltered: true, text: `You sleep in your shelter. +${CFG.NIGHT_SHELTER_HEAL} health.` };
+    if (p.hp <= CFG.NIGHT_COLD_DAMAGE) return { sheltered: false, fatal: true, text: 'You sleep in the open, too weak to last the cold.' };
+    return { sheltered: false, text: `You sleep in the open. The cold costs you ${CFG.NIGHT_COLD_DAMAGE} health.` };
   }
 
   endDay(reason) {
@@ -677,13 +811,83 @@ class GameScene extends Phaser.Scene {
     this.result = reason; // for automated checks
     this.physics.pause();
     this.setHint('');
+    const night = reason === 'nightfall' ? this.nightOutcome() : null;
     this.time.delayedCall(reason === 'nightfall' ? 200 : 1200, () => {
+      if (reason === 'nightfall') this.scene.pause();
       this.scene.launch('dayEnd', {
-        reason, seed: this.seed,
-        fallen: this.fallen.map((f) => ({ key: f.info.key, name: f.info.name, region: f.info.region, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
+        reason, seed: this.seed, day: this.day, night, snapshot: this.snapshot,
+        fallen: this.fallen.filter((f) => reason !== 'nightfall' || f.day === this.day)
+          .map((f) => ({ key: f.info.key, name: f.info.name, region: f.info.region, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
         remaining: this.aliveTributes().length,
       });
       this.scene.bringToTop('dayEnd');
     });
   }
+
+  // Called from the nightfall screen: the night passes and the next day begins.
+  nextDay() {
+    const p = this.player;
+    const night = this.nightOutcome();
+    p.hp = night.sheltered ? Math.min(100, p.hp + CFG.NIGHT_SHELTER_HEAL) : p.hp - CFG.NIGHT_COLD_DAMAGE;
+    this.aliveTributes().forEach((t) => {
+      t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN);
+      t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN);
+      if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.mode = 'wander'; }
+    });
+    this.day += 1;
+    this.elapsed = 0;
+    this.result = null;
+    this.duskWarned = false;
+    this.bushes.forEach((b) => { b.berries = 3; b.sprite.setTexture('bush'); });
+    this.replenishAnimals();
+    // a parachute drop of supplies at dawn
+    for (let i = 0; i < 3; i++) { const s = this.wildSpot(300); this.addItem(i === 2 ? 'water' : 'food', s.x, s.y); }
+    if (p.hp <= 0) {
+      this.over = false;
+      this.scene.resume();
+      this.kill(p, 'froze in the night');
+      return;
+    }
+    this.snapshot = this.takeSnapshot();
+    this.over = false;
+    this.physics.resume();
+    this.scene.resume();
+    this.announceDawn();
+  }
+
+  // Everything needed to restart the current day from dawn.
+  takeSnapshot() {
+    return JSON.parse(JSON.stringify({
+      day: this.day,
+      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, wood: t.wood })),
+      items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count || null })),
+      bushes: this.bushes.map((b) => b.berries),
+      trees: this.trees.map((t) => t.wood ?? null),
+      animals: this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })),
+      shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,
+      fallen: this.fallen.map((f) => ({ index: ALL_TRIBUTES.indexOf(f.info), cause: f.cause, day: f.day, time: f.time })),
+      packs: Object.fromEntries(Object.entries(this.packs).map(([k, v]) => [k, v.broken])),
+    }));
+  }
+
+  restore(s) {
+    this.day = s.day;
+    this.items.slice().forEach((i) => this.removeItem(i));
+    s.items.forEach((i) => { const it = this.addItem(i.kind, i.x, i.y); if (i.count) it.count = i.count; });
+    this.bushes.forEach((b, i) => { b.berries = s.bushes[i]; if (b.berries <= 0) b.sprite.setTexture('bush_empty'); });
+    this.trees.forEach((t, i) => { if (s.trees[i] !== null) t.wood = s.trees[i]; });
+    s.tributes.forEach((st, i) => {
+      const t = this.tributes[i];
+      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, wood: st.wood, mode: 'wander', dest: null });
+      t.body.reset(st.x, st.y);
+      t.setRotation(st.r);
+      t.setTexture(`${t.info.key}_${t.weapon || 'fists'}`, 'w0');
+      if (!st.alive) this.kill(t, '', null, true);
+    });
+    this.fallen = s.fallen.map((f) => ({ info: ALL_TRIBUTES[f.index], cause: f.cause, day: f.day, time: f.time }));
+    Object.entries(s.packs).forEach(([k, broken]) => { if (this.packs[k]) this.packs[k].broken = broken; });
+    if (s.shelter) this.placeShelter(s.shelter.x, s.shelter.y);
+  }
 }
+
+Object.assign(GameScene.prototype, AnimalMixin);

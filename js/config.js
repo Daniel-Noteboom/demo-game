@@ -4,13 +4,13 @@ const params = new URLSearchParams(location.search);
 const CFG = {
   WIDTH: 960,
   HEIGHT: 640,
-  WORLD: 2000,
+  WORLD: 2600,
   ZOOM: 1.45, // camera zoom: bigger, more detailed characters
   DAY_SECONDS: Number(params.get('day')) || 300, // one in-arena day (design target ~15 min; 5 min for the slice)
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
-  START_RADIUS: 330,
-  PLAYER_SPEED: 165,
-  AI_SPEED: 125,
+  START_RADIUS: 360,
+  PLAYER_SPEED: 140,
+  AI_SPEED: 100,
   HP_REGEN_PER_SEC: 0.6, // when fed and watered
   HUNGER_PER_MIN: 12,
   THIRST_PER_MIN: 18,
@@ -20,20 +20,35 @@ const CFG = {
   SIGHT: 360,
   HUNT_RANGE: 230,
   KILL_REST_MS: 40000, // a hunter rests after a kill
+  NIGHT_COLD_DAMAGE: 20, // sleeping without shelter
+  NIGHT_SHELTER_HEAL: 30,
+  NIGHT_DRAIN: 15, // hunger and thirst lost overnight
+  WOOD_FOR_SHELTER: 6,
+  WOOD_PER_TREE: 3,
+  GATHER_SECONDS: 1.4, // per piece of wood (half with an axe)
 };
 
 const CENTER = CFG.WORLD / 2;
 
-// Looks: shirt, pants, skin, hair (hex numbers)
+// Looks: shirt, pants, skin, hair (hex numbers). pack = travels and fights with the others in that pack.
 const PLAYER_INFO = {
   name: 'You', region: 9, type: 'player',
   look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
 };
 const AI_ROSTER = [
-  { name: 'Rowan', region: 2, type: 'hunter', look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
+  // the Career pack: trained volunteers who hunt together until only they remain
+  { name: 'Rowan', region: 1, type: 'hunter', pack: 'careers', look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
+  { name: 'Brynn', region: 1, type: 'hunter', pack: 'careers', look: { shirt: 0xc9b037, pants: 0x3a3226, skin: 0xf2cfae, hair: 0xe3c46b, hairStyle: 'long' } },
+  { name: 'Cole', region: 2, type: 'hunter', pack: 'careers', look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
+  { name: 'Dax', region: 4, type: 'hunter', pack: 'careers', look: { shirt: 0x2f8f6a, pants: 0x29332e, skin: 0xd9a77e, hair: 0x2b1a10, hairStyle: 'buzz' } },
+  // loners
+  { name: 'Sable', region: 6, type: 'hunter', look: { shirt: 0x4a4a52, pants: 0x222228, skin: 0xb07a52, hair: 0x0f0b08, hairStyle: 'long' } },
+  { name: 'Thorne', region: 10, type: 'hunter', look: { shirt: 0x8a5a2b, pants: 0x3b2f22, skin: 0xe4b896, hair: 0x7a3e1d, hairStyle: 'short' } },
   { name: 'Mira', region: 5, type: 'hider', look: { shirt: 0xd99a2b, pants: 0x4a3b2a, skin: 0xf0c9a5, hair: 0xb5562a, hairStyle: 'long' } },
-  { name: 'Cole', region: 7, type: 'hunter', look: { shirt: 0x7d4aa8, pants: 0x2a2a33, skin: 0x8d5a3c, hair: 0x120d0a, hairStyle: 'short' } },
   { name: 'Ash', region: 11, type: 'hider', look: { shirt: 0x3a9db3, pants: 0x3b4a3a, skin: 0xd9a77e, hair: 0xd8c27a, hairStyle: 'long' } },
+  { name: 'Wren', region: 8, type: 'hider', look: { shirt: 0xc2567a, pants: 0x3a2a33, skin: 0x9a6644, hair: 0x1a120c, hairStyle: 'long' } },
+  { name: 'Lio', region: 3, type: 'hider', look: { shirt: 0x5c7fd1, pants: 0x2f3442, skin: 0xe8c3a0, hair: 0x3b2516, hairStyle: 'short' } },
+  { name: 'Juno', region: 7, type: 'hider', look: { shirt: 0x6b8f3a, pants: 0x353d27, skin: 0xc28c66, hair: 0x5e2f1a, hairStyle: 'short' } },
 ];
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `trib${i}`; t.color = t.look.shirt; });
@@ -49,3 +64,10 @@ const WEAPONS = {
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow'];
 const ARROWS_WITH_BOW = 6;
 const ARROWS_PER_BUNDLE = 5;
+
+// Wild animals
+const ANIMALS = {
+  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, count: 14 },
+  boar: { label: 'Boar', hp: 70, speed: 55, charge: 190, damage: 10, cooldown: 1500, sight: 90, meat: 2, count: 6 },
+  wolf: { label: 'Wolf', hp: 45, speed: 85, chase: 150, damage: 8, cooldown: 1100, sight: 230, duskSight: 340, meat: 1, packs: 2, packSize: 3 },
+};

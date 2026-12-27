@@ -3,7 +3,7 @@
 // one sheet per weapon held.
 
 const FRAME = { W: 96, H: 64, CX: 30, CY: 32 }; // character frame (logical px); CX/CY = body centre
-const RES = 2; // sheets are drawn at 2x so they stay sharp when the camera zooms in
+const RES = 1.5; // sheets are drawn above 1x so they stay sharp when the camera zooms in
 
 // ---------- colour helpers ----------
 function rgbOf(hex) { return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]; }
@@ -269,6 +269,109 @@ function drawPortrait(ctx, cx, cy, R, look) {
   circle(ctx, -9, 2.5, 3.5); ctx.fill(); circle(ctx, 9, 2.5, 3.5); ctx.fill();
   ctx.restore();
   circle(ctx, cx, cy, R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+// ---------- animals (top-down, facing +x) ----------
+const ANIM_FRAME = { W: 72, H: 44, CX: 34, CY: 22 };
+
+function drawQuadLegs(ctx, len, hipX, shoulderX, halfW, phase, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  [[shoulderX, -halfW, phase], [shoulderX, halfW, -phase], [hipX, -halfW, -phase], [hipX, halfW, phase]].forEach(([x, y, p]) => {
+    ctx.beginPath(); ctx.moveTo(x, y * 0.7); ctx.lineTo(x + p * len, y * 1.15); ctx.stroke();
+  });
+}
+
+function drawAnimal(ctx, cx, cy, kind, pose) {
+  const { leg, attack } = pose;
+  ctx.save(); ctx.translate(cx, cy);
+  if (kind === 'rabbit') {
+    const stretch = 1 + Math.abs(leg) * 0.25; // hop
+    ctx.scale(stretch, 1 / stretch);
+    ellipse(ctx, -6, 0, 3, 3); ctx.fillStyle = '#f4f1ea'; ctx.fill(); // tail
+    ellipse(ctx, 0, 0, 7.5, 5.2);
+    ctx.fillStyle = radial(ctx, 0, 0, 1, 8, [[0, '#c9ad8a'], [1, '#7d6447']], -2, -2); ctx.fill();
+    circle(ctx, 6.5, 0, 3.8); ctx.fillStyle = '#b09372'; ctx.fill();
+    ctx.fillStyle = '#a08262';
+    ellipse(ctx, 2.5, -2.6, 5, 1.4, -0.35); ctx.fill();
+    ellipse(ctx, 2.5, 2.6, 5, 1.4, 0.35); ctx.fill();
+    ctx.fillStyle = '#e8b8b0'; ellipse(ctx, 2.8, -2.6, 3.6, 0.6, -0.35); ctx.fill(); ellipse(ctx, 2.8, 2.6, 3.6, 0.6, 0.35); ctx.fill();
+    circle(ctx, 10, 0, 0.9); ctx.fillStyle = '#5a3a3a'; ctx.fill();
+  } else if (kind === 'boar') {
+    drawQuadLegs(ctx, 4, -8, 7, 8, leg, '#2e2118');
+    ellipse(ctx, -14, 0, 3, 1.2); ctx.fillStyle = '#3a2a1e'; ctx.fill(); // tail
+    ellipse(ctx, 0, 0, 14, 9);
+    ctx.fillStyle = radial(ctx, 0, 0, 1, 15, [[0, '#7a5a40'], [0.7, '#5a412e'], [1, '#3a2a1e']], -4, -3); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,20,12,0.7)'; ctx.lineWidth = 1;
+    for (let x = -10; x < 10; x += 2.5) { ctx.beginPath(); ctx.moveTo(x, -1.5); ctx.lineTo(x + 1.5, 1.5); ctx.stroke(); } // bristle ridge
+    const hx = 13 + attack * 5;
+    ctx.beginPath(); ctx.moveTo(hx - 5, -6.5); ctx.lineTo(hx + 7, -3); ctx.lineTo(hx + 7, 3); ctx.lineTo(hx - 5, 6.5); ctx.closePath();
+    ctx.fillStyle = '#5a412e'; ctx.fill();
+    ellipse(ctx, hx + 7.5, 0, 2.4, 3.2); ctx.fillStyle = '#c9928a'; ctx.fill();
+    ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(hx + 4, -3); ctx.lineTo(hx + 7, -5.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + 4, 3); ctx.lineTo(hx + 7, 5.5); ctx.stroke();
+    ctx.fillStyle = '#3a2a1e'; ellipse(ctx, hx - 4, -6, 2.4, 1.4); ctx.fill(); ellipse(ctx, hx - 4, 6, 2.4, 1.4); ctx.fill();
+  } else if (kind === 'wolf') {
+    drawQuadLegs(ctx, 5, -8, 7, 6, leg, '#5c5b58');
+    ctx.beginPath(); ctx.moveTo(-11, -2); ctx.quadraticCurveTo(-22, leg * 2, -24, leg * 3); ctx.quadraticCurveTo(-21, 2 + leg * 2, -11, 2.5); ctx.closePath();
+    ctx.fillStyle = '#7d7a73'; ctx.fill(); // tail
+    ellipse(ctx, 0, 0, 13, 6.5);
+    ctx.fillStyle = radial(ctx, 0, 0, 1, 14, [[0, '#b3aea3'], [0.7, '#86827a'], [1, '#55524c']], -3, -2); ctx.fill();
+    ellipse(ctx, -2, 0, 8, 2.5); ctx.fillStyle = 'rgba(60,58,54,0.5)'; ctx.fill(); // darker back
+    const hx = 12 + attack * 5;
+    circle(ctx, hx, 0, 5); ctx.fillStyle = '#9a958b'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx + 3, -2.4); ctx.lineTo(hx + 10, -1); ctx.lineTo(hx + 10, 1); ctx.lineTo(hx + 3, 2.4); ctx.closePath();
+    ctx.fillStyle = '#a7a297'; ctx.fill();
+    circle(ctx, hx + 10, 0, 1.2); ctx.fillStyle = '#222'; ctx.fill();
+    ctx.fillStyle = '#6a665e';
+    ctx.beginPath(); ctx.moveTo(hx - 2, -3); ctx.lineTo(hx - 5, -7); ctx.lineTo(hx + 1, -4.5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx - 2, 3); ctx.lineTo(hx - 5, 7); ctx.lineTo(hx + 1, 4.5); ctx.fill();
+    ctx.fillStyle = '#e9d36a'; circle(ctx, hx + 3.2, -1.8, 0.8); ctx.fill(); circle(ctx, hx + 3.2, 1.8, 0.8); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function makeAnimalSheets(scene, kind) {
+  const key = `an_${kind}`;
+  const fw = ANIM_FRAME.W * RES, fh = ANIM_FRAME.H * RES;
+  canvasTex(scene, key, fw * 10, fh, (ctx, tex) => {
+    ctx.scale(RES, RES);
+    for (let i = 0; i < 6; i++) {
+      drawAnimal(ctx, i * ANIM_FRAME.W + ANIM_FRAME.CX, ANIM_FRAME.CY, kind, { leg: Math.sin((i / 6) * Math.PI * 2), attack: 0 });
+      tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
+    }
+    [0.5, 1, 1, 0.3].forEach((at, i) => {
+      drawAnimal(ctx, (6 + i) * ANIM_FRAME.W + ANIM_FRAME.CX, ANIM_FRAME.CY, kind, { leg: 0.3, attack: at });
+      tex.add(`a${i}`, 0, (6 + i) * fw, 0, fw, fh);
+    });
+  });
+  const frames = (p, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${p}${i}` }));
+  if (!scene.anims.exists(`${key}_walk`)) scene.anims.create({ key: `${key}_walk`, frames: frames('w', 6), frameRate: kind === 'rabbit' ? 14 : 10, repeat: -1 });
+  if (!scene.anims.exists(`${key}_attack`)) scene.anims.create({ key: `${key}_attack`, frames: frames('a', 4), frameRate: 14, repeat: 0 });
+}
+
+// A lean-to of branches and leaves, seen from above, opening toward +y
+function drawShelter(ctx, w, h) {
+  const rnd = new Phaser.Math.RandomDataGenerator(['shelter']);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ellipse(ctx, w / 2 + 4, h / 2 + 6, w * 0.46, h * 0.42); ctx.fill();
+  // ridge pole
+  ctx.strokeStyle = '#5a3c22'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(6, 14); ctx.lineTo(w - 6, 14); ctx.stroke();
+  // sloping branches
+  for (let i = 0; i < 13; i++) {
+    const x = 10 + i * ((w - 20) / 12);
+    ctx.strokeStyle = rnd.pick(['#6e4a2a', '#7d5631', '#5e3f24']);
+    ctx.lineWidth = rnd.realInRange(2.5, 4);
+    ctx.beginPath(); ctx.moveTo(x + rnd.between(-2, 2), 10); ctx.lineTo(x + rnd.between(-5, 5), h - 8); ctx.stroke();
+  }
+  // leaf thatch
+  for (let i = 0; i < 70; i++) {
+    const x = rnd.between(8, w - 8), y = rnd.between(12, h - 14);
+    ctx.fillStyle = rnd.pick(['#3d6b2e', '#4f7f37', '#2f5526', '#66893f']);
+    ellipse(ctx, x, y, rnd.realInRange(3, 6), rnd.realInRange(1.8, 3), rnd.frac() * 3); ctx.fill();
+  }
+  // dark opening along the front edge
+  ctx.fillStyle = 'rgba(20,14,8,0.55)'; roundRect(ctx, 12, h - 14, w - 24, 8, 4); ctx.fill();
 }
 
 // ---------- nature ----------
@@ -585,6 +688,25 @@ function generateArt(scene) {
     ctx.fillStyle = '#e6ecf0'; ctx.beginPath(); ctx.moveTo(21, 1); ctx.lineTo(28, 4); ctx.lineTo(21, 7); ctx.fill();
     ctx.fillStyle = '#e0503f'; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(6, 4); ctx.lineTo(0, 7); ctx.fill();
   });
+
+  canvasTex(scene, 'meat', 26, 20, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, 14, 16, 10, 3); ctx.fill();
+    ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(4, 5); ctx.lineTo(10, 9); ctx.stroke();
+    ellipse(ctx, 15, 10, 8.5, 6.5, 0.3);
+    ctx.fillStyle = radial(ctx, 15, 10, 1, 9, [[0, '#d9605a'], [1, '#8a2f2a']], -2, -2); ctx.fill();
+    ctx.strokeStyle = '#f3d6c8'; ctx.lineWidth = 1.2; ellipse(ctx, 15, 10, 8.5, 6.5, 0.3); ctx.stroke();
+  });
+  canvasTex(scene, 'ic_wood', 26, 22, (ctx) => {
+    [[3, 13, '#7d5631'], [6, 7, '#6e4a2a']].forEach(([x, y, c]) => {
+      ctx.fillStyle = c; roundRect(ctx, x, y, 18, 6, 3); ctx.fill();
+      ellipse(ctx, x + 17, y + 3, 2.6, 3); ctx.fillStyle = '#d8b989'; ctx.fill();
+      ctx.strokeStyle = '#9a7448'; ctx.lineWidth = 0.7; ellipse(ctx, x + 17, y + 3, 1.3, 1.6); ctx.stroke();
+    });
+  });
+  canvasTex(scene, 'shelter', 96, 70, (ctx) => drawShelter(ctx, 96, 70));
+  canvasTex(scene, 'chip', 8, 6, (ctx) => { ctx.fillStyle = '#c9a26a'; roundRect(ctx, 0, 1, 8, 4, 1.5); ctx.fill(); });
+  Object.keys(ANIMALS).forEach((k) => makeAnimalSheets(scene, k));
 
   // particles + effects
   canvasTex(scene, 'dust', 16, 16, (ctx) => { circle(ctx, 8, 8, 8); ctx.fillStyle = radial(ctx, 8, 8, 0, 8, [[0, 'rgba(200,180,140,0.9)'], [1, 'rgba(200,180,140,0)']]); ctx.fill(); });

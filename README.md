@@ -2,7 +2,7 @@
 
 A top-down survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io).
 
-**Milestone 1 (playable slice):** one day in a small arena with you and 4 AI tributes, hunger and thirst meters, one weapon (a knife), and a cannon plus sky portraits for the fallen.
+Twelve tributes (you, a four-strong Career pack, two lone hunters and five hiders) fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall; the fallen appear in the sky, and Retry Day restarts from that day's dawn.
 
 ## Play
 
@@ -17,9 +17,16 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | WASD / arrows | Move |
 | Mouse | Aim |
 | Click | Attack (fists, or knife once you have one) |
-| E | Pick up items, eat berries |
+| E | Pick up items, eat berries; hold at a tree to gather wood |
+| B | Build a shelter (6 wood) |
 | Hold E in water | Drink |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
+
+## Survival
+
+- **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleep in it at nightfall for +30 health; sleeping in the open costs 20.
+- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; wolves hunt in packs of three and see farther at dusk.
+- **Dawn:** berry bushes refill, rabbits return, and a few supplies are dropped around the arena.
 
 ## Weapons
 
@@ -50,7 +57,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `index.html`: page shell
 - `js/config.js`: tuning values and the tribute roster
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
-- `js/arena.js`: the arena scene (world, AI, combat, survival)
+- `js/arena.js`: the arena scene (world, tribute AI and the Career pack, combat, shelter, days and Retry Day snapshots)
+- `js/animals.js`: wild animal behaviour
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects

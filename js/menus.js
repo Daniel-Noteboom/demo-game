@@ -17,7 +17,7 @@ class TitleScene extends Phaser.Scene {
 
     const title = this.add.text(cx, 128, 'THE ARENA', { fontFamily: UI.font, fontSize: '78px', color: UI.cream, stroke: '#2a1d06', strokeThickness: 8 }).setOrigin(0.5);
     title.setShadow(0, 4, '#000000', 12, true, true);
-    this.add.text(cx, 190, 'A Demo Game  ·  Milestone 1: one day, five tributes', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
+    this.add.text(cx, 190, 'A Demo Game  ·  twelve tributes, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
     const g = this.add.graphics();
     g.lineStyle(1.5, 0xc9a54a, 0.6).lineBetween(cx - 200, 215, cx + 200, 215);
 
@@ -53,10 +53,11 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 760, y0 - 12, 'E'));
       add(s.add.text(760, y0 + 40, 'Pick up items\nEat berries\nHold in water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
-      add(...keyCap(s, 330, 410, 'Esc', { w: 54 }));
-      add(s.add.text(370, 410, 'Pause, see this guide, or restart the day', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 330, 462, 'P'));
-      add(s.add.text(370, 462, 'Also pauses', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(760, y0 + 112, 'Hold at a tree to gather wood', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
+      add(...keyCap(s, 300, 400, 'B'));
+      add(s.add.text(340, 400, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 300, 452, 'Esc', { w: 54 }));
+      add(s.add.text(340, 452, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
@@ -118,17 +119,59 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'Shelter and night',
+    draw(s, add) {
+      add(s.add.image(250, 250, 'shelter').setScale(1.9));
+      add(s.add.image(210, 400, 'ic_wood').setScale(1.8));
+      add(s.add.text(250, 400, '× 6', textStyle(20, false, UI.gold)).setOrigin(0, 0.5));
+      add(s.add.text(470, 170, 'Each day lasts 5 minutes. Then night falls.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 210, [
+        'Hold E at a tree trunk to gather wood.',
+        'An axe gathers twice as fast.',
+        'With 6 wood, press B to build a lean-to.',
+        '',
+        'Inside your shelter you are hard to spot,',
+        'and you heal three times faster.',
+        '',
+        'Be inside it at nightfall: +30 health.',
+        'Sleep in the open and the cold costs 20.',
+      ].join('\n'), textStyle(15)));
+    },
+  },
+  {
+    title: 'Wild animals',
+    draw(s, add) {
+      const rows = [
+        ['rabbit', 2.2, 'Rabbits', 'Skittish and fast. Catch one for meat, a good meal.'],
+        ['boar', 1.6, 'Boars', 'Leave them alone. Get close or hit one and it charges, hard.'],
+        ['wolf', 1.6, 'Wolves', 'Hunt in packs of three and grow bolder at dusk. Trees and shelter hide you.'],
+      ];
+      rows.forEach(([k, sc, name, text], i) => {
+        const y = 190 + i * 100;
+        add(s.add.sprite(190, y, `an_${k}`, 'w1').setScale(sc / RES));
+        add(s.add.text(260, y - 13, name, textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(260, y + 14, text, textStyle(15)).setOrigin(0, 0.5));
+      });
+      add(s.add.image(200, 480, 'meat').setScale(1.6));
+      add(s.add.text(230, 480, 'Animals drop meat. Press E to eat it.', textStyle(15)).setOrigin(0, 0.5));
+    },
+  },
+  {
     title: 'Your rivals',
     draw(s, add) {
-      const blurbs = {
-        hunter: 'Hunter. Rushes the Cornucopia for a knife, then stalks anyone nearby.',
-        hider: 'Hider. Runs for the trees and avoids fights unless cornered.',
-      };
-      AI_ROSTER.forEach((r, i) => {
-        const y = 165 + i * 88;
-        add(s.add.image(150, y, `${r.key}_portrait`).setScale(0.72));
-        add(s.add.text(205, y - 22, `${r.name}  ·  Region ${r.region}`, textStyle(18, false, UI.gold)));
-        add(s.add.text(205, y + 6, blurbs[r.type], textStyle(15)));
+      const groups = [
+        ['The Career pack', 'Trained volunteers. They rush the Cornucopia, then hunt as a pack of four, sharing targets. Once only they remain, they turn on each other.', AI_ROSTER.filter((r) => r.pack)],
+        ['Lone hunters', 'Armed and dangerous, but alone. They chase anyone they can see.', AI_ROSTER.filter((r) => r.type === 'hunter' && !r.pack)],
+        ['Hiders', 'Run for the trees and avoid fights unless cornered.', AI_ROSTER.filter((r) => r.type === 'hider')],
+      ];
+      groups.forEach(([name, text, list], gi) => {
+        const y = 165 + gi * 118;
+        add(s.add.text(120, y - 24, name, textStyle(19, false, UI.gold)));
+        add(s.add.text(120, y + 4, text, { ...textStyle(14), wordWrap: { width: 420 } }));
+        list.forEach((r, i) => {
+          add(s.add.image(590 + i * 56, y + 8, `${r.key}_portrait`).setScale(0.52));
+          add(s.add.text(590 + i * 56, y + 40, r.name, textStyle(11, true, UI.muted)).setOrigin(0.5, 0));
+        });
       });
     },
   },
@@ -136,10 +179,10 @@ const HOWTO_PAGES = [
     title: 'Winning',
     draw(s, add) {
       const items = [
-        ['Last one standing wins.', 'Outlast the other four tributes.'],
-        ['Or survive until nightfall.', 'The day lasts 5 minutes. The sky darkens as night comes.'],
-        ['Every death fires a cannon.', 'At nightfall, the fallen appear in the sky.'],
-        ['If you fall, retry the day.', 'Same arena and same rivals, so learn from it.'],
+        ['Last one standing wins.', 'Outlast the other eleven tributes, however many days it takes.'],
+        ['Each day ends at nightfall.', 'Sleep, then wake to a new day. Supplies are dropped at dawn.'],
+        ['Every death fires a cannon.', 'At nightfall, the day\'s fallen appear in the sky.'],
+        ['If you fall, retry the day.', 'You restart at that day\'s dawn, so learn from it.'],
       ];
       items.forEach(([h, t], i) => {
         const y = 170 + i * 82;
@@ -222,11 +265,11 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const left = Math.max(0, CFG.DAY_SECONDS - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day 1  ·  ${arena.aliveTributes ? arena.aliveTributes().length : '?'} tributes left  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to nightfall`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.aliveTributes ? arena.aliveTributes().length : '?'} tributes left  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to nightfall`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
-    button(this, cx, 384, 'Restart Day', () => { this.scene.stop('game'); this.scene.start('game', { seed: this.seed }); }, { width: 280 });
+    button(this, cx, 384, `Restart Day ${arena.day}`, () => { const snapshot = arena.snapshot; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot }); }, { width: 280 });
     button(this, cx, 446, 'Quit to Title', () => { this.scene.stop('game'); this.scene.start('title'); }, { width: 280 });
     this.add.text(cx, 494, 'Esc to resume', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
 
@@ -242,9 +285,9 @@ class PauseScene extends Phaser.Scene {
 // ---------- End of day ----------
 class DayEndScene extends Phaser.Scene {
   constructor() { super('dayEnd'); }
-  init(data) { this.data_ = data; }
+  init(data) { this.info = data; }
   create() {
-    const { reason, fallen, remaining, seed } = this.data_;
+    const { reason, fallen, remaining, seed, day, night, snapshot } = this.info;
     const cx = CFG.WIDTH / 2;
     const bg = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x050818, 0).setOrigin(0);
     bg.setInteractive();
@@ -258,36 +301,47 @@ class DayEndScene extends Phaser.Scene {
 
     const me = fallen.find((f) => f.isPlayer);
     const titles = {
-      dead: ['You have fallen', `You were ${me ? me.cause : 'killed'}.`],
-      victory: ['Last one standing', 'The arena falls silent. You are the victor.'],
-      nightfall: ['Nightfall · Day 1', `${remaining} tributes remain. Day 2 arrives in a later milestone.`],
+      dead: ['You have fallen', `You were ${me ? me.cause : 'killed'} on day ${day}.`],
+      victory: ['Last one standing', `You survived ${day} day${day > 1 ? 's' : ''}. You are the victor.`],
+      nightfall: [`Night ${day}`, `${remaining} tributes remain.`],
     };
     const [title, sub] = titles[reason];
-    const t = this.add.text(cx, 84, title, { fontFamily: UI.font, fontSize: '52px', color: UI.cream }).setOrigin(0.5).setAlpha(0);
-    const st = this.add.text(cx, 138, sub, { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5).setAlpha(0);
-    this.tweens.add({ targets: [t, st], alpha: 1, duration: 900, delay: 300 });
+    const t = this.add.text(cx, 74, title, { fontFamily: UI.font, fontSize: '52px', color: UI.cream }).setOrigin(0.5).setAlpha(0);
+    const st = this.add.text(cx, 126, sub, { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5).setAlpha(0);
+    const fade = [t, st];
+    if (night) {
+      const nt = this.add.text(cx, 154, night.text, { fontFamily: UI.sans, fontSize: '16px', color: night.sheltered ? '#9fd68a' : '#e8a35a' }).setOrigin(0.5).setAlpha(0);
+      fade.push(nt);
+    }
+    this.tweens.add({ targets: fade, alpha: 1, duration: 900, delay: 300 });
 
     const shown = fallen.filter((f) => !(f.isPlayer && reason === 'dead'));
-    const cap = this.add.text(cx, 200, shown.length ? 'The fallen, projected in the sky' : 'No cannons sounded today', { fontFamily: UI.sans, fontSize: '15px', color: '#9fb3d1' }).setOrigin(0.5).setAlpha(0);
+    const label = reason === 'nightfall' ? (shown.length ? 'Fallen today, projected in the sky' : 'No cannons sounded today') : (shown.length ? 'The fallen' : '');
+    const cap = this.add.text(cx, 196, label, { fontFamily: UI.sans, fontSize: '15px', color: '#9fb3d1' }).setOrigin(0.5).setAlpha(0);
     this.tweens.add({ targets: cap, alpha: 1, duration: 800, delay: 900 });
-    const spacing = 160, startX = cx - ((shown.length - 1) * spacing) / 2;
+    // up to 6 per row; shrink when there are many
+    const perRow = 6, small = shown.length > 6;
+    const spacing = small ? 118 : 150, scale = small ? 0.62 : 0.95, rowH = small ? 118 : 0;
     shown.forEach((f, i) => {
-      const x = startX + i * spacing, y = 300;
-      const glow = this.add.circle(x, y, 62, 0x9fb3ff, 0.12).setAlpha(0);
-      const img = this.add.image(x, y, `${f.key}_portrait`).setScale(1.05).setAlpha(0);
-      const label = this.add.text(x, y + 66, `${f.name}\nRegion ${f.region}`, { fontFamily: UI.sans, fontSize: '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
-      this.tweens.add({ targets: [glow, img, label], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + 500 * i, ease: 'Sine.out' });
-      this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + 500 * i });
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);
+      const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = (small ? 258 : 290) + row * rowH;
+      const glow = this.add.circle(x, y, 62 * scale, 0x9fb3ff, 0.12).setAlpha(0);
+      const img = this.add.image(x, y, `${f.key}_portrait`).setScale(scale).setAlpha(0);
+      const lab = this.add.text(x, y + 50 * scale + 8, `${f.name}\nRegion ${f.region}`, { fontFamily: UI.sans, fontSize: small ? '12px' : '14px', color: '#e6e6e6', align: 'center' }).setOrigin(0.5, 0).setAlpha(0);
+      this.tweens.add({ targets: [glow, img, lab], alpha: { from: 0, to: 1 }, y: '-=6', duration: 1100, delay: 1200 + 350 * i, ease: 'Sine.out' });
+      this.tweens.add({ targets: glow, scale: 1.12, duration: 1600, yoyo: true, repeat: -1, delay: 1800 + 350 * i });
     });
 
-    const by = 470;
+    const by = 500;
     const stopGame = () => this.scene.stop('game');
-    if (reason === 'dead') {
-      button(this, cx - 160, by, 'Retry Day', () => { stopGame(); this.scene.start('game', { seed }); }, { width: 220, primary: true });
+    if (reason === 'nightfall') {
+      button(this, cx, by, 'Sleep until dawn', () => { const g = this.scene.get('game'); this.scene.stop(); g.nextDay(); }, { width: 280, primary: true });
+    } else if (reason === 'dead') {
+      button(this, cx - 160, by, `Retry Day ${day}`, () => { stopGame(); this.scene.start('game', { seed, snapshot }); }, { width: 220, primary: true });
       button(this, cx + 160, by, 'New Games', () => { stopGame(); this.scene.start('game', { seed: String(Date.now()) }); }, { width: 220 });
     } else {
       button(this, cx, by, 'New Games', () => { stopGame(); this.scene.start('game', { seed: String(Date.now()) }); }, { width: 260, primary: true });
     }
-    button(this, cx, by + 66, 'Main Menu', () => { stopGame(); this.scene.start('title'); }, { width: 220, height: 44, size: 18 });
+    button(this, cx, by + 62, 'Main Menu', () => { stopGame(); this.scene.start('title'); }, { width: 220, height: 44, size: 18 });
   }
 }

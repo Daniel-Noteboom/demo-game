@@ -13,8 +13,8 @@ class HudScene extends Phaser.Scene {
 
     // survival panel
     const g = this.add.graphics();
-    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 104, 12);
-    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 104, 12);
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 124, 12);
+    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 296, 124, 12);
     g.fillStyle(0x000000, 0.35).fillRoundedRect(234, 24, 62, 62, 10);
     g.lineStyle(1, 0xc9a54a, 0.6).strokeRoundedRect(234, 24, 62, 62, 10);
     this.add.image(34, 34, 'ic_heart');
@@ -23,18 +23,21 @@ class HudScene extends Phaser.Scene {
     this.barG = this.add.graphics();
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
+    this.add.image(36, 118, 'ic_wood').setScale(0.9);
+    this.woodText = this.add.text(54, 118, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream }).setOrigin(0, 0.5);
+    this.shelterText = this.add.text(296, 118, '', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(1, 0.5);
 
     // day panel
     const px = W - 262;
     this.px = px;
-    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 12, 250, 92, 12);
-    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(px, 12, 250, 92, 12);
-    this.add.text(px + 16, 20, 'DAY 1', { fontFamily: UI.font, fontSize: '18px', color: UI.cream });
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 12, 250, 128, 12);
+    g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(px, 12, 250, 128, 12);
+    this.dayTitle = this.add.text(px + 16, 20, 'DAY 1', { fontFamily: UI.font, fontSize: '18px', color: UI.cream });
     this.dayClock = this.add.text(px + 234, 22, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(1, 0);
     this.add.image(px + 22, 56, 'ic_sun');
     this.add.image(px + 228, 56, 'ic_moon');
     this.dayBar = this.add.graphics();
-    this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 30 + i * 38, 84, `${info.key}_portrait`).setScale(0.3), crossed: false }));
+    this.heads = ALL_TRIBUTES.map((info, i) => ({ img: this.add.image(px + 30 + (i % 6) * 38, 86 + Math.floor(i / 6) * 34, `${info.key}_portrait`).setScale(0.3), crossed: false }));
     this.crossG = this.add.graphics();
 
     this.hintBg = this.add.graphics();
@@ -68,6 +71,10 @@ class HudScene extends Phaser.Scene {
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : (p.weapon || 'fists').toUpperCase());
     this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
+    this.woodText.setText(`Wood ${p.wood} / ${CFG.WOOD_FOR_SHELTER}`);
+    this.shelterText.setText(a.shelter ? (p.sheltered ? 'In your shelter' : 'Shelter built') : 'No shelter');
+    this.shelterText.setColor(a.shelter ? (p.sheltered ? '#9fd68a' : UI.muted) : '#d9a35a');
+    this.dayTitle.setText(`DAY ${a.day}`);
 
     const px = this.px;
     const progress = Phaser.Math.Clamp(a.elapsed / CFG.DAY_SECONDS, 0, 1);
