@@ -74,6 +74,7 @@ const JackerMixin = {
     if (t.up) this.climb(t, null); // nobody holds on through that
     this.loseGrip(t);
     if (t.asleep) this.wake(t);
+    if (t.isPlayer) this.noteCause('venom', 4, 'Tracker jacker venom had slowed you.');
     if (t.isPlayer && !this.isEnvenomed(t)) this.log('Stung! The venom slows you, and the ground will not keep still.');
     w.venomUntil = Math.min(Math.max(now, w.venomUntil) + CFG.VENOM_MS, now + CFG.VENOM_MAX_MS);
     w.binding = 0;

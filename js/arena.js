@@ -52,6 +52,7 @@ class GameScene extends Phaser.Scene {
     this.buildArena();
     this.setupWounds();
     this.setupBodies();
+    this.setupCauses();
     this.setupTracks();
     this.setupWeather();
     this.spawnTributes();
@@ -365,4 +366,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin);

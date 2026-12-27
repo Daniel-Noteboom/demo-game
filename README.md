@@ -296,6 +296,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds
+- `js/howithappened.js`: what led to your death, noted as it happens, for the screen after it
 - `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
