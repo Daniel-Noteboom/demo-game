@@ -1,7 +1,7 @@
 // Running, stamina, and losing whoever is after you. The same rules bind you, your ally and every rival.
 // Mixed into GameScene, like the animals.
 const StaminaMixin = {
-  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (this.isRush() ? CFG.BLOODBATH_RUN : CFG.AI_RUN) * this.skill(t).speed; },
+  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (!this.isRush() ? CFG.AI_RUN : t.sprints && t.mode === 'goto' ? CFG.SPRINT : CFG.BLOODBATH_RUN) * this.skill(t).speed; },
   // how fast running empties the bar, per second
   staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1)); },
 

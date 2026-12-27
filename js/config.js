@@ -41,7 +41,9 @@ const CFG = {
   // the bloodbath: everyone who runs for the Cornucopia fights for what's there, and about a third of the field dies
   BLOODBATH_SECONDS: 60,
   BLOODBATH_RUN: 1.75, // times a rival's normal speed: in the sprint off the plates, they're as fast as you
-  PULL_SECONDS: { fighter: 0.45, other: 2.8 }, // to pull a weapon free of the pile
+  SPRINT: 2, // the same for the sprinters, who are faster than you until they reach the pile
+  SPRINTERS: 4, // the fastest of those who run for it, the Careers aside
+  PULL_SECONDS: { fighter: 0.5, trained: 0.75, other: 1.25 }, // to pull a weapon free of the pile; trained = has quick hands
   BACK_TURNED: 0.3, // someone pulling at a weapon looks this much closer to whoever wants them dead
   PILE: 240, // the pile reaches this far from the centre
   BLOODBATH_SIGHT: 520, // an armed fighter goes for anyone this close
@@ -216,7 +218,7 @@ const CFG = {
 
   // the cast (js/cast.js)
   LONE_HUNTERS: 4,
-  BOLD_HIDERS: 7,
+  BOLD_HIDERS: 9,
   HOLDS_BACK: 0.2, // that a score says less than it should
   HEARING_NOTICE: 0.5, // a sound alone never makes them sure of you
   HEARD_MS: 4000, // how long a sound is worth following up
@@ -437,8 +439,9 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 const TALENTS = {
   climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
-  healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, and tell nightlock from berries. Medicine heals double.' },
+  healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
+  hands: { label: 'Quick hands', icon: 'spear', about: 'Pull weapons from the Cornucopia almost as fast as a hunter. Gather twice as fast.' },
 };
 // How much you let the judges see.
 const SESSIONS = [

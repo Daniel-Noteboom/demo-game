@@ -45,7 +45,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 
 | Ability | Effect |
 | --- | --- |
-| Strength | 10% more or less melee damage per point |
+| Strength | 10% more or less melee damage, and pulling a weapon from the pile 15% faster or slower, per point |
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
@@ -53,6 +53,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
+| Quick hands | Pull a weapon from the pile in 0.75 seconds instead of 1.25 (hunters take 0.5), and gather in half the time |
 
 Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
 
@@ -194,7 +195,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes almost three seconds of standing still with your back turned, less if you're strong. Those who came to fight do it in half a second, then go for whoever is still pulling. Off the plates, everyone sprints as fast as you. Run straight for the trees and you'll likely live; dash in for a weapon and you'll more often be hurt than not. The cannons sound once it's over.
+- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll more often be hurt than not. The cannons sound once it's over.
 - **Your partner:** from your district, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.

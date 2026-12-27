@@ -149,6 +149,7 @@ class GameScene extends Phaser.Scene {
       } else this.player = s;
       this.tributes.push(s);
     });
+    this.tributes.filter((t) => t.rushes && !t.info.pack).sort((a, b) => b.info.stats.speed - a.info.stats.speed).slice(0, CFG.SPRINTERS).forEach((t) => { t.sprints = true; });
     this.arrowGroup = this.physics.add.group();
     this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
@@ -196,7 +197,7 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\n${this.partner.info.name}, from your own district, is out here too.`;
+    this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, is out here too.`;
     this.time.addEvent({
       delay: 1000, repeat: n, callback: () => {
         n -= 1;
