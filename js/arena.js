@@ -56,7 +56,7 @@ class GameScene extends Phaser.Scene {
     this.setupExploring(this.saved && this.saved.explored);
     this.setupAnimals(this.saved && this.saved.animals);
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
-    this.setupCamps();
+    this.setupCamps(this.saved && this.saved.camps);
     this.setupCrafting(this.saved && this.saved.crafting);
     if (this.saved) this.restore(this.saved);
     this.setupAllies(this.saved && this.saved.pact);
@@ -313,7 +313,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0, dustAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: [], asleep: false, wokenUntil: 0, up: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
@@ -577,7 +577,7 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, scale: t.scale * 0.7, duration: 700 });
     this.tweens.add({ targets: t.shadow, alpha: 0, duration: 700, onComplete: () => { t.setVisible(false); t.shadow.setVisible(false); } });
     if (t.weapon) this.addItem(t.weapon, t.x + 10, t.y + 6).count = t.weapon === 'bow' ? 0 : 1; // the arrows drop beside it
-    if (t.bag) t.bag.forEach((kind, i) => this.addItem(kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9));
+    if (t.bag) t.bag.slots.forEach((slot, i) => { if (slot) this.addItem(slot.kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9).count = slot.kind === 'water' && !slot.full ? 0 : slot.n; });
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;
@@ -750,6 +750,12 @@ class GameScene extends Phaser.Scene {
     this.shelter = { x, y, sprite, shadow };
   }
 
+  // Takes up a weapon, leaving the old one on the ground.
+  wield(t, kind) {
+    if (t.weapon) this.addItem(t.weapon, t.x - Math.cos(t.rotation) * 18, t.y - Math.sin(t.rotation) * 18).count = t.weapon === 'bow' ? 0 : 1;
+    t.weapon = kind;
+  }
+
   // You pack what you find; rivals eat, drink and arm themselves on the spot.
   pickUp(t, item) {
     if (t.isPlayer) {
@@ -762,8 +768,7 @@ class GameScene extends Phaser.Scene {
     }
     const k = item.kind;
     if (WEAPONS[k]) {
-      if (t.weapon) this.addItem(t.weapon, t.x - Math.cos(t.rotation) * 18, t.y - Math.sin(t.rotation) * 18).count = t.weapon === 'bow' ? 0 : 1; // drop the old one
-      t.weapon = k;
+      this.wield(t, k);
       t.arrows += this.arrowsWith(item);
     } else if (k === 'arrows') t.arrows += item.count ?? ARROWS_PER_BUNDLE;
     else if (FOODS.includes(k)) (t.hunger > 60 && this.stow(t, k)) || this.eat(t, k);
@@ -883,7 +888,8 @@ class GameScene extends Phaser.Scene {
   hide(t) {
     const now = this.time.now;
     if (t.mode === 'hide' && now < t.hideUntil && t.dest) return;
-    this.setMode(t, 'hide', null, this.findCover(t) || { x: t.x, y: t.y });
+    const home = this.homeOf(t), indoors = !!home && this.rnd.frac() < CFG.HOME_CHANCE;
+    this.setMode(t, 'hide', null, indoors ? { x: home.x, y: home.y } : this.findCover(t) || { x: t.x, y: t.y });
     t.hideUntil = now + this.rnd.between(20000, 45000);
   }
 
@@ -977,13 +983,15 @@ class GameScene extends Phaser.Scene {
       if (pick) return this.setMode(t, 'goto', null, pick);
     }
 
-    if (!t.weapon && !near && this.craftKnife(t)) return;
+    const resting = now < t.restUntil || (pack && now < pack.restUntil);
+    const leads = !pack || this.squad(t)[0] === t, range = leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE;
+    if (!near && this.thinkChores(t, { only: (chore) => chore.urgent, range: vanguard ? CFG.BAND_RANGE : CFG.CHORE_RANGE })) return;
+    if (!vanguard && !this.isFinale() && this.isDusk() && this.thinkTheft(t, seen)) return;
     if (this.isCampTime(t) && !near) return this.thinkCamp(t);
 
-    const resting = now < t.restUntil || (pack && now < pack.restUntil);
     if (hunter && this.rank(t) > 0 && !resting) {
-      const range = CFG.HUNT_RANGE * (1 + 0.2 * (this.day - 1)); // bolder every day
-      if (near && nd < range * this.appeal(t, near) && this.wantsFight(t, near)) {
+      const reach = CFG.HUNT_RANGE * (1 + 0.2 * (this.day - 1)); // bolder every day
+      if (near && nd < reach * this.appeal(t, near) && this.wantsFight(t, near)) {
         if (pack) Object.assign(pack, { target: near, until: now + CFG.CHASE_MS });
         this.provoke(t, near);
         return this.pursue(t, near);
@@ -1001,9 +1009,15 @@ class GameScene extends Phaser.Scene {
     if (spare) return this.setMode(t, 'goto', null, spare);
 
     // smoke or noise: hunters go and see what's there
-    if (hunter && !resting && (!pack || this.squad(t)[0] === t)) {
+    if (hunter && !resting && leads) {
       const d = this.disturbanceFor(t);
       if (d) return this.investigate(t, d);
+    }
+
+    // a quiet moment: make something of it
+    if (!near && (!hunter || resting) && !this.isFinale()) {
+      if (!vanguard && ((leads && this.thinkCache(t)) || this.thinkSnare(t, range))) return;
+      if (this.thinkChores(t, { only: (chore) => !vanguard || chore.quick, range })) return;
     }
 
     // pack members follow their leader in a loose formation
@@ -1038,7 +1052,7 @@ class GameScene extends Phaser.Scene {
       return this.setMode(t, 'fight', prey);
     }
     if (pack && pack.vanguard) return this.setMode(t, 'wander', null, PACK_CAMP);
-    const grab = t.rushes && t.bag.length < 2 && !(prey && dist(prey, t) < 110) && this.spareSupply(t, this.items, 200);
+    const grab = t.rushes && t.bag.slots.filter(Boolean).length < 2 && !(prey && dist(prey, t) < 110) && this.spareSupply(t, this.items, 200);
     if (grab) return this.setMode(t, 'goto', null, grab);
     if (prey && dist(prey, t) < 160) return this.flee(t, prey);
     if (t.mode === 'goto' && t.dest && !t.dest.kind && dist(t, t.dest) > 40) return;
@@ -1046,23 +1060,6 @@ class GameScene extends Phaser.Scene {
     const a = Math.atan2(lead.y - CENTER, lead.x - CENTER) + ((lead.index * 0.7) % 0.8) - 0.4;
     if (out < 800) return this.setMode(t, 'goto', null, { x: CENTER + Math.cos(a) * 1000, y: CENTER + Math.sin(a) * 1000 });
     this.hide(t);
-  }
-
-  // Unarmed, with no weapon to be had: find a rock and knap a knife.
-  craftKnife(t) {
-    const rock = this.nearest(this.trees.filter((r) => r.gives === 'stone' && r.left > 0 && !this.doomedAt(r)), t, 900);
-    if (!rock) return false;
-    if (dist(t, rock) > 40) t.knapping = 0;
-    this.setMode(t, 'craft', null, rock);
-    return true;
-  }
-  updateCraft(t, dt) {
-    if (dist(t, t.dest) > 44) return;
-    t.knapping = (t.knapping || 0) + dt;
-    this.workFx(t, t.dest);
-    if (t.knapping < CFG.AI_CRAFT_SECONDS) return;
-    this.setSourceLeft(t.dest, t.dest.left - 1);
-    Object.assign(t, { weapon: 'stoneknife', knapping: 0, mode: 'wander', dest: null });
   }
 
   // Go after someone; if they slip out of sight, search where they were last seen.
@@ -1115,15 +1112,15 @@ class GameScene extends Phaser.Scene {
     }
     if (t.mode === 'drink' && this.inPond(t.x, t.y, 1.35)) {
       t.thirst = Math.min(100, t.thirst + 30 * dt);
+      if (t.bag.bottle) t.bag.bottle.full = true;
       if (t.thirst > 95) t.mode = 'wander';
     }
 
     this.updateBinding(t, t.mode === 'bind', dt);
-    if (t.mode === 'craft') this.updateCraft(t, dt);
-    if (t.mode === 'build') this.updateBuild(t, dt);
+    this.updateJob(t, dt);
+    t.sneaking = this.isCreeping(t);
     if (t.mode !== 'camp') t.asleep = false;
     this.updatePerch(t);
-    this.layTrap(t);
 
     let tx = t.x, ty = t.y, speed = CFG.AI_SPEED * this.skill(t).speed;
     if (t.mode !== 'fight') t.windupUntil = 0;
@@ -1140,6 +1137,7 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'follow') speed *= dist(t, t.dest) > 120 ? 1.1 : 0.72;
       if (t.mode === 'hide') speed *= dist(t, t.dest) < 90 ? 0.6 : 0.85;
       if (t.mode === 'search') speed *= 0.8;
+      if (t.sneaking) speed *= CFG.SNEAK;
       if (t.mode === 'parley') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, this.player.x, this.player.y), 0.15));
       if (t.mode === 'evacuate') speed *= 1.14;
       if (arrived && t.mode === 'camp' && !t.asleep) t.rotation += dt * 1.1; // on watch, all the way round
@@ -1152,7 +1150,7 @@ class GameScene extends Phaser.Scene {
     if (now < t.dodgeUntil) t.setVelocity(Math.cos(t.dodgeAngle) * 230, Math.sin(t.dodgeAngle) * 230);
     else if (!(t.knockUntil && now < t.knockUntil)) {
       let ang = Phaser.Math.Angle.Between(t.x, t.y, tx, ty);
-      const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : t.mode === 'drink' ? 2 : t.mode === 'craft' || t.mode === 'build' ? 34 : 10); // drinkers go right up to the bank
+      const want = Math.hypot(tx - t.x, ty - t.y) > (t.mode === 'follow' ? 18 : t.mode === 'drink' ? 2 : t.mode === 'work' ? t.job.reach - 10 : 10); // drinkers go right up to the bank
       if (now >= t.stuckCheckAt) {
         if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
         t.lastPos = { x: t.x, y: t.y };
@@ -1402,7 +1400,7 @@ class GameScene extends Phaser.Scene {
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN * left);
       Object.assign(t, { stamina: 100, winded: false, lost: null });
-      if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (t.info.type === 'hider' ? 0 : 8)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
+      if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (this.campOf(t) || t.cloak ? 0 : CFG.AI_COLD_DAMAGE)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
     this.craftingNight();
     this.campNight();
@@ -1416,7 +1414,7 @@ class GameScene extends Phaser.Scene {
     this.douseCampfire();
     this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); b.sprite.setTexture('bush'); });
     this.replenishAnimals();
-    this.regrowHerbs();
+    this.regrowPlants();
     this.gifts.slice().forEach((g) => this.landGift(g));
     this.updateStory();
     this.snapshot = this.takeSnapshot();
@@ -1434,12 +1432,13 @@ class GameScene extends Phaser.Scene {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
-      contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag, grudge: t.grudge, owes: t.owes })),
+      contenders: this.contenders.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes })),
       items: this.items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, count: i.count ?? null })),
       bushes: this.bushes.map((b) => b.berries),
       biomes: this.biomeSnapshot(),
       explored: [...this.explored],
       crafting: this.craftingSnapshot(),
+      camps: this.campsSnapshot(),
       zones: this.zones.map((z) => z.at),
       show: this.showSnapshot(),
       story: this.story,
@@ -1459,7 +1458,7 @@ class GameScene extends Phaser.Scene {
     this.restoreBiomes(s.biomes);
     s.contenders.forEach((st, i) => {
       const t = this.contenders[i];
-      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: [...st.bag], grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
+      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);
       t.setTexture(this.sheet(t), 'w0');
@@ -1471,4 +1470,4 @@ class GameScene extends Phaser.Scene {
   }
 }
 
-Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, NightMixin, ShowMixin, StoryMixin);
+Object.assign(GameScene.prototype, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, NightMixin, ShowMixin, StoryMixin);

@@ -40,12 +40,13 @@ const RULES = {
     equal(shots, 0, 'shots while it lasts'); s.elapsed = CFG.OPENING_SECONDS; run(4); equal(shots, 3, 'shots once it is over'); SFX.cannon = cannon;
   },
   'a rival without a weapon makes one'() {
-    const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock;
-    run(12); equal(t.weapon, 'stoneknife', 'their weapon'); ok(rock.left < left, 'the rock is used up');
+    const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock; s.quiet = -1e6;
+    for (let i = 0; i < 60 && !t.weapon; i++) run(1); equal(t.weapon, 'stoneknife', 'their weapon'); ok(rock.left < left, 'the rock is used up');
   },
   'a good player can still win a fight with what they made'() {
     let won = 0; const pointer = s.input.activePointer, foes = ['Pia', 'Mira', 'Juno', 'Thorne', 'Sable'].map(rival);
-    foes.forEach((t) => { away(); s.quiet = -1e6; p.up = null; Object.assign(p, { hp: 100, stamina: 100, weapon: 'stoneknife', wounds: s.freshWounds(), knockUntil: 0 }); Object.assign(t, { weapon: 'knife', bag: [], restUntil: 0 }); place(t, 100, 0); t.setRotation(Math.PI); s.provoke(t, p);
+    s.aliveContenders().forEach((o) => { if (o !== p && !foes.includes(o)) s.kill(o, 'x', null, true); }); s.feast = { at: 0, laid: true, over: true }; // nobody else joins in
+    foes.forEach((t) => { away(); s.quiet = -1e6; p.up = null; Object.assign(p, { hp: 100, stamina: 100, weapon: 'stoneknife', wounds: s.freshWounds(), knockUntil: 0 }); Object.assign(t, { weapon: 'knife', bag: new Pack(), restUntil: 0 }); place(t, 100, 0); t.setRotation(Math.PI); s.provoke(t, p);
       for (let i = 0; i < 60 * 40 && p.hp > 0 && p.alive && t.alive; i++) { const d = Math.hypot(t.x - p.x, t.y - p.y), dodge = t.windupUntil && s.time.now > t.windupUntil - s.stats(t).windup + 220, ready = s.time.now - p.lastAttack > s.cooldown(p), way = dodge || (!ready && d < 90) ? -1 : d > 38 ? 1 : 0;
         const dx = (t.x - p.x) * way, dy = (t.y - p.y) * way; keys.A.isDown = dx < -8; keys.D.isDown = dx > 8; keys.W.isDown = dy < -8; keys.S.isDown = dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; p.setRotation(Math.atan2(t.y - p.y, t.x - p.x)); if (d < 48 && !dodge) s.attack(p, t); if (p.hp < 15) break; run(0.016); }
       if (!t.alive || t.hp < p.hp) won += 1; if (t.alive) s.kill(t, 'x', null, true); });
@@ -102,19 +103,51 @@ const RULES = {
   },
   'rivals do not circle a pond after something that fell in it'() {
     away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), pond = s.ponds[1]; s.items.slice().forEach((i) => s.removeItem(i)); const it = s.addItem('food', pond.x - 5, pond.y);
-    ok(!s.inPond(it.x, it.y), 'it washes ashore'); t.body.reset(pond.x - pond.rx - 110, pond.y); Object.assign(t, { weapon: 'axe', hunger: 70, thirst: 90, bag: [], restUntil: 1e9 }); run(20); ok(!s.items.includes(it), 'and they get it');
+    ok(!s.inPond(it.x, it.y), 'it washes ashore'); t.body.reset(pond.x - pond.rx - 110, pond.y); Object.assign(t, { weapon: 'axe', hunger: 70, thirst: 90, bag: new Pack(), restUntil: 1e9 }); run(20); ok(!s.items.includes(it), 'and they get it');
   },
   'rivals carry supplies, make camp and sleep, and can be robbed'() {
     away(); const t = s.contenders.find((o) => !o.isPlayer && !o.pack && o.info.type === 'hider' && !s.knows(o, 'climbing')), tree = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5));
-    s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: ['food', 'bandage'], weapon: 'axe', arrows: 0, thinkAt: 0 }); run(12);
+    s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: Pack.load(['food', 'bandage']), weapon: 'axe', arrows: 0, thinkAt: 0 }); for (let i = 0; i < 50 && !t.asleep; i++) run(1);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.sleeperInReach(p), t, 'within reach');
-    s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && t.bag.length === 0, 'the rest too'); ok(t.asleep, 'still asleep');
+    s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && !t.bag.slots.some(Boolean), 'the rest too'); ok(t.asleep, 'still asleep');
     place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; run(0.35); ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
+  // ----- "other players aren't using all the mechanics, like making a shelter" -----
+  'hiders gather the wood for a shelter by day, live in it, and still have it the next morning'() {
+    away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * CFG.SHELTER_FROM + 1; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'knife', bag: Pack.load(['bandage', 'snare']) }); s.snares = [];
+    const wood = () => s.trees.reduce((n, o) => n + (o.gives === 'wood' ? o.left : 0), 0), standing = wood(); let most = 0; for (let i = 0; i < 60 && !s.campOf(t); i++) { run(1); most = Math.max(most, t.bag.count('wood')); } ok(s.campOf(t), 'a shelter'); equal(most, CFG.WOOD_FOR_SHELTER, 'wood gathered'); equal(t.bag.count('wood'), 0, 'wood left'); ok(!s.isDusk(), 'by day'); ok(standing - wood() >= CFG.WOOD_FOR_SHELTER, 'from the trees');
+    const { x, y } = s.campOf(t); s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); s.nextDay(); run(0.1); equal(s.campOf(t).x, x, 'still there');
+    const { seed, snapshot, retries } = s; s.scene.restart({ seed, snapshot, retries }); run(0.1); const again = s.campOf(s.contenders[t.index]); ok(again && again.x === x && again.y === y, 'and after a retry');
+  },
+  'rivals cook, brew and carve at a fire they paid for'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = loneHider(), tree = farTree(), at = { x: tree.x + 50, y: tree.y }; put(t, at.x, at.y); s.risksFire = () => true; s.placeCamp(at, [t]);
+    const bag = (items) => { t.bag = new Pack(); Object.entries(items).forEach(([kind, n]) => t.bag.add(kind, n)); }, until = (done) => { for (let i = 0; i < 40 && !done(); i++) { t.hunger = t.thirst = 100; run(0.5); } return done(); };
+    Object.assign(t, { weapon: 'axe' }); bag({ bandage: 1, meat: 1, wood: 3 }); ok(until(() => t.bag.count('cooked')), 'cooked meat'); equal(t.bag.count('wood'), 0, 'wood left'); ok(s.campOf(t).fire, 'a fire');
+    bag({ bandage: 1, herbs: 2, fibre: 1 }); ok(until(() => t.bag.count('salve')), 'salve'); Object.assign(t, { weapon: 'stoneknife' }); bag({ bandage: 1, wood: 3, stone: 1 }); ok(until(() => t.weapon === 'woodspear'), 'a spear');
+    bag({ bandage: 1, hide: 2, fibre: 2 }); ok(until(() => t.cloak), 'a cloak');
+  },
+  'rivals make bandages and arrows, and refill their bottles'() {
+    away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'bow', arrows: 0, bag: Pack.load(['water']) }); ['wood', 'stone', 'fibre'].forEach((kind) => t.bag.add(kind)); run(5); equal(t.arrows, 2, 'arrows');
+    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
+  },
+  'rivals set snares where rabbits feed, and come back for the catch'() {
+    away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), bush = s.bushes.find((b) => Math.hypot(b.x - CENTER, b.y - CENTER) > 700 && s.canPlace({ x: b.x + 22, y: b.y }) && !s.trees.some((o) => Math.hypot(o.x - b.x, o.y - b.y) < 60)); put(t, bush.x + 60, bush.y); Object.assign(t, { weapon: 'axe', bag: Pack.load(['snare', 'bandage']) });
+    for (let i = 0; i < 20 && !s.snares.some((o) => o.owner === t); i++) run(0.5); const snare = s.snares.find((o) => o.owner === t); ok(snare && !t.bag.count('snare'), 'set'); const rabbit = s.aliveAnimals().find((a) => a.kind === 'rabbit'); rabbit.body.reset(snare.x, snare.y); rabbit.setPosition(snare.x, snare.y); run(0.1); ok(!rabbit.alive, 'a catch');
+    for (let i = 0; i < 20 && !t.bag.count('meat'); i++) run(0.5); ok(t.bag.count('meat'), 'and they fetch it');
+  },
+  'a bold rival forces the cache open, and you can hear it'() {
+    away(); s.quiet = -1e6; s.elapsed = 65; const t = rival('Thorne'); s.items.slice().forEach((i) => s.removeItem(i)); put(t, s.cache.x + 60, s.cache.y); Object.assign(t, { weapon: 'axe', bag: Pack.load(['bandage']) }); put(p, s.cache.x, s.cache.y + 420); s.look = () => [];
+    for (let i = 0; i < 20 && !s.cache.open; i++) run(0.5); ok(s.cache.open, 'open'); ok(s.logLines.some((l) => /Splintering/.test(l)), 'heard'); run(6); ok(t.bag.count('salve') || t.bag.count('food'), 'and they take what was in it');
+  },
+  'a stealthy rival robs a sleeper without waking them'() {
+    away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.8; const mark = rival('Thorne'), t = rival('Sable'), tree = farTree(), at = { x: tree.x + 50, y: tree.y }; put(mark, at.x, at.y + 4); s.placeCamp(at, [mark]); s.risksFire = () => false;
+    Object.assign(mark, { weapon: 'axe', bag: Pack.load(['food', 'bandage']), thinkAt: 0 }); run(1); ok(mark.asleep, 'asleep'); put(t, at.x, at.y + 200); Object.assign(t, { weapon: 'knife', bag: new Pack(), thinkAt: 0 });
+    for (let i = 0; i < 40 && t.weapon !== 'axe'; i++) run(0.5); equal(t.weapon, 'axe', 'their weapon now'); equal(mark.weapon, null, 'the weapon they had'); ok(t.bag.count('food') && !mark.bag.count('food'), 'and the food'); ok(mark.asleep, 'still asleep');
+  },
   'someone on watch wakes the others'() {
     const [a, b] = Object.keys(s.packs).filter((name) => name !== 'vanguard').map((name) => s.membersOf(name)).find(([x]) => x.info.type === 'hider'); away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7;
-    const spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.inPond(o.x, o.y, 2.5)), camp = s.pitchCamp(a, { x: spot.x + 60, y: spot.y }); camp.by.push(b); [a, b].forEach((t) => { t.body.reset(camp.x, camp.y); t.setPosition(camp.x, camp.y); t.thinkAt = 0; }); run(1.5);
+    const spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.inPond(o.x, o.y, 2.5)), camp = s.placeCamp({ x: spot.x + 60, y: spot.y }, [a, b]); [a, b].forEach((t) => { t.body.reset(camp.x, camp.y); t.setPosition(camp.x, camp.y); t.thinkAt = 0; }); run(1.5);
     const sleeper = [a, b].find((t) => t.asleep), watch = [a, b].find((t) => !t.asleep); ok(sleeper && watch, 'one sleeps, one watches');
     const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(4); ok(!sleeper.asleep, 'roused');
   },
@@ -177,8 +210,8 @@ const RULES = {
   // ----- "game makers", sponsors and the feast -----
   'boldness earns gifts, and others can take them'() {
     away(); s.quiet = -1e6; const t = rival('Pia'); p.favor = 0; p.hp = 30; run(CFG.GIFT_FALL + 1); ok(!s.items.some((i) => i.kind === 'bandage' && Math.hypot(i.x - p.x, i.y - p.y) < 250), 'nothing for the dull');
-    place(t, 35, 0); Object.assign(t, { hp: 1, bag: [] }); s.damage(t, 5, p); p.favor += 25; p.hp = 30; run(0.6); ok(s.gifts.some((g) => g.to === p), 'a gift for a kill'); run(CFG.GIFT_FALL); const gift = s.items.find((i) => i.kind === 'bandage' && Math.hypot(i.x - p.x, i.y - p.y) < 250); ok(gift, 'what you need, close by');
-    ok(s.disturbances.some((d) => Math.hypot(d.x - gift.x, d.y - gift.y) < 1), 'and heard'); const o = rival('Mira'); o.favor = 80; o.thirst = 20; run(CFG.GIFT_FALL + 1); ok(o.gift || o.thirst > 25, 'rivals get them too');
+    place(t, 35, 0); Object.assign(t, { hp: 1, bag: new Pack() }); s.damage(t, 5, p); p.favor += 25; p.hp = 30; run(0.6); ok(s.gifts.some((g) => g.to === p), 'a gift for a kill'); run(CFG.GIFT_FALL); const gift = s.items.find((i) => i.kind === 'bandage' && Math.hypot(i.x - p.x, i.y - p.y) < 250); ok(gift, 'what you need, close by');
+    ok(s.disturbances.some((d) => Math.hypot(d.x - gift.x, d.y - gift.y) < 1), 'and heard'); const o = rival('Mira'); Object.assign(o, { favor: 80, thirst: 20, bag: new Pack() }); run(0.6); ok(s.gifts.some((g) => g.to === o), 'rivals get them too');
   },
   'a feast draws them in once few are left'() {
     away(); s.day = 3; s.elapsed = 20; s.quiet = -1e6; const keep = ['Rowan', 'Sable', 'Thorne', 'Pia', 'Mira', 'Cole', 'Marlo'].map(rival); s.aliveContenders().forEach((o) => { if (o !== p && !keep.includes(o)) s.kill(o, 'x', null, true); });
@@ -259,6 +292,8 @@ async function playGames() {
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
+  expect('"other players aren\'t using all the mechanics": rivals outside the Vanguard with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
+  expect('...and different things they make or do in two days, of 12', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 12);
   expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 5, 10);
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);

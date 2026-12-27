@@ -250,6 +250,7 @@ const AllyMixin = {
       const better = this.nearest(this.items.filter((i) => !this.doomedAt(i) && this.rankFor(t, i) > mine), t, 220);
       if (better) return this.setMode(t, 'goto', null, better);
     }
+    if (!threat && apart < CFG.BAND_RANGE && !p.hidden && this.thinkChores(t, { only: (chore) => chore.quick, range: CFG.BAND_RANGE })) return;
     // walk at your shoulder, or tuck in beside you when you're hiding
     const gap = p.hidden || p.sheltered ? 24 : 50;
     const side = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y);
