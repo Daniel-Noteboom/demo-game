@@ -43,7 +43,7 @@ class PackBar {
 
 class CraftPanel extends Phaser.GameObjects.Container {
   constructor(scene, arena) {
-    super(scene, 12, 212);
+    super(scene, 12, 205);
     scene.add.existing(this);
     this.arena = arena;
     const width = 318, row = 29, height = 40 + RECIPES.length * row;

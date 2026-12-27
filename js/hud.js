@@ -92,6 +92,7 @@ class HudScene extends Phaser.Scene {
     const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : this.arena.stats(p).label.toUpperCase());
+    this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
     this.weaponText.setColor(p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {
       hunted: ['! Being hunted', '#ff6a5f'], tooClose: ['! Too close to hide', '#ff6a5f'],
