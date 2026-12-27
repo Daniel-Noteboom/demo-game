@@ -75,7 +75,7 @@ Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping 
 
 ## Tracker jackers
 
-Three trees, different ones every Games, hold a tracker jacker nest. You hear a hum when you're near. Climbing the tree brings the nest down; chopping it or running beneath it might, and so does an arrow, on whoever happens to be there. The swarm chases the nearest contender for ten seconds, faster than you walk but slower than you run, and stays away from water and fires. Venom slows you and makes the ground sway until it wears off or you use a bandage or salve. Most rivals have spotted each nest and avoid it. The rest haven't.
+Three trees, different ones every Games, hold a tracker jacker nest. You hear a hum when you're near. Climbing the tree brings the nest down; chopping it or running beneath it might, and so does an arrow, on whoever happens to be there. The swarm chases the nearest tribute for ten seconds, faster than you walk but slower than you run, and stays away from water and fires. Venom slows you and makes the ground sway until it wears off or you use a bandage or salve. Most rivals have spotted each nest and avoid it. The rest haven't.
 
 ## The land
 
