@@ -994,8 +994,9 @@ class GameScene extends Phaser.Scene {
     if (!near && this.vanguardSleep(t)) return;
     this.useBag(t, near);
     const resting = now < t.restUntil || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
+    const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
     this.choose(t, {
-      seen, near, nd, hunter, pack, vanguard, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale(), range: leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
+      seen, near, nd, hunter, daring, pack, vanguard, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale(), range: leads && !vanguard ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
       items: this.items.filter((i) => !this.doomedAt(i)), bushes: this.bushes.filter((b) => b.berries > 0 && !this.doomedAt(b)), // supplies in a closing zone aren't worth dying for
     });
   }

@@ -18,7 +18,7 @@ const WEIGHTS = {
 const OPTIONS = {
   flee(s, t, c) {
     if (!c.near || c.nd > 280) return null;
-    const scared = !c.hunter || (s.rank(t) > 0 && s.outmatched(t, c.near));
+    const scared = !c.daring || (s.rank(t) > 0 && s.outmatched(t, c.near));
     return scared && { score: 1 - c.nd / 900, act: () => s.flee(t, c.near) };
   },
   trap: (s, t, c) => s.partInTrap(t, c),
@@ -59,7 +59,7 @@ const OPTIONS = {
   camp: (s, t, c) => !c.near && s.isCampTime(t) && { score: 0.9, act: () => s.thinkCamp(t) },
   // pick a fight, if looking ahead says it's worth it
   hunt(s, t, c) {
-    if (!c.hunter || !s.rank(t) || c.resting || !c.near) return null;
+    if (!c.daring || !s.rank(t) || c.resting || !c.near) return null;
     const range = CFG.HUNT_RANGE * (1 + 0.2 * (s.day - 1)) * s.appeal(t, c.near) * (1 + t.weights.grudge * s.grudge(t, c.near)); // bolder every day
     if (c.nd > range || !s.wantsFight(t, c.near)) return null;
     return { score: 0.8 + 0.3 * t.nature.bold, act: () => s.startFight(t, c.near) };

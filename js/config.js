@@ -52,6 +52,7 @@ const CFG = {
   STOCKPILE_AREA: 320, // lone hunters leave this ground to the pack
 
   // how rivals think (js/mind.js, js/foresight.js, js/plans.js, js/tactics.js); what each option is worth to them is WEIGHTS in js/choices.js
+  DARING: 0.7, // anyone this bold picks fights too, once armed
   MEMORY_SECONDS: 60, // how long they steer clear of where they saw someone
   FORESIGHT_MS: 2000, // before they think a fight through again
   AMBUSH_SECONDS: 50, // lying in wait before trying something else

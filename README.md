@@ -191,7 +191,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 Danger comes first: fire, poison, an attacker, an open wound. Otherwise every option gets a score from how much it's needed, how far it is and who might be there, and the best one wins.
 
-- **Personality:** bold, patient, greedy and loyal, each from 0 to 1, and the same in every Games. Cole charges in; Sable waits. Learn who you're facing.
+- **Personality:** bold, patient, greedy and loyal, each from 0 to 1, and the same in every Games. Cole charges in; Sable waits. The boldest hiders pick fights too, once armed. Learn who you're facing.
 - **Memory:** they steer clear of where they saw someone dangerous, and hold a grudge against whoever hurt them or a friend. They judge you by what shows: a limp, blood, the weapon in your hand. Holding a bow keeps the timid away.
 - **Looking ahead:** before a fight they play it forward 30 times in a small model, guessing at what they can't see, and compare fighting, fleeing and lying in wait. The bold go by how it usually ends, the careful by how badly it might.
 - **Plans:** the patient make a weapon and lie in wait by a pond, where the grass stirs now and then. Hunters trail someone hurt from a distance and strike when they're nearly done for, busy, or asleep.
