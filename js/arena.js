@@ -866,6 +866,7 @@ class GameScene extends Phaser.Scene {
     const seen = this.look(t).filter((o) => !this.isPartner(t, o));
     const near = this.prey(t, seen);
     const nd = near ? dist(near, t) : Infinity;
+    if (near && this.atCamp(t)) this.wake(t); // whoever is on watch rouses the others
 
     // drop a quarrel once it's dead, far off or forgotten, or once they're beaten: outrun, or out of places to look
     if (t.aggro) {
@@ -1106,6 +1107,7 @@ class GameScene extends Phaser.Scene {
       if (t.mode === 'search') speed *= 0.8;
       if (t.mode === 'parley') t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, this.player.x, this.player.y), 0.15));
       if (t.mode === 'evacuate') speed *= 1.14;
+      if (arrived && t.mode === 'camp' && !t.asleep) t.rotation += dt * 1.1; // on watch, all the way round
       if (arrived && (t.mode === 'search' || t.mode === 'hide' || t.mode === 'investigate')) t.rotation += Math.sin(now / 700 + t.index) * 0.03; // look around
     }
 

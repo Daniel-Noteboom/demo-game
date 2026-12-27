@@ -86,7 +86,7 @@ const CampMixin = {
     };
     this.camps.push(camp);
     // a fire is warm, and gives them away. Those who know fire nearly always risk it.
-    if (this.rnd.frac() < (this.knows(t, 'fire') ? 0.9 : CFG.CAMP_FIRE_CHANCE)) camp.fire = { x: x + 34, y: y + 22, lit: this.elapsed, smokeAfter: this.smokeAfter(t), smoking: false, parts: this.makeFire(x + 34, y + 22, false) };
+    if (this.rnd.frac() < (this.knows(t, 'fire') ? 0.9 : CFG.CAMP_FIRE_CHANCE)) camp.fire = { x: x + 64, y: y + 34, lit: this.elapsed, smokeAfter: this.smokeAfter(t), smoking: false, parts: this.makeFire(x + 64, y + 34, false) };
     return camp;
   },
   // Leaves the shelter standing, for whoever finds it.
@@ -124,7 +124,7 @@ const CampMixin = {
   },
   campNight() {
     this.camps.slice().forEach((c) => this.removeCamp(c));
-    this.tributes.forEach((t) => { t.asleep = false; });
+    this.tributes.forEach((t) => { t.asleep = false; t.bag = t.bag.filter((kind) => kind !== 'meat'); }); // raw meat spoils
   },
 
   // ----- sleep -----
@@ -148,17 +148,18 @@ const CampMixin = {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
       if (!t.asleep) return;
       const p = this.player, loot = [...t.bag, t.weapon].filter(Boolean);
+      let dropped = false;
       loot.forEach((kind) => {
         if (WEAPONS[kind] && !p.weapon) p.weapon = kind;
-        else if (kind !== 'water' || !p.pack.bottle) this.give(kind);
+        else if ((kind !== 'water' || !p.pack.bottle) && p.pack.add(kind)) { this.dropItem(kind); dropped = true; }
         if (kind === 'water' && p.pack.bottle) p.pack.bottle.full = true;
       });
       p.arrows += t.arrows;
-      this.log(`You take ${loot.map((kind) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} doesn't stir.`);
+      this.log(`You take ${loot.map((kind) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} doesn't stir.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
       Object.assign(t, { bag: [], weapon: null, arrows: 0 });
     });
   },
-  emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive && dist(t, c) < 120)), p, 40); },
+  emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive)), p, 40); },
   claimCamp(camp) {
     if (this.shelter) this.removeShelter();
     this.shelter = { x: camp.x, y: camp.y, sprite: camp.sprite.clearTint(), shadow: camp.shadow };

@@ -91,6 +91,12 @@ const RULES = {
     place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; run(0.35); ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
+  'someone on watch wakes the others'() {
+    const [a, b] = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)).find(([x]) => x.info.type === 'hider'); away(); s.zones.forEach((z) => { z.day += 5; }); s.elapsed = CFG.DAY_SECONDS * 0.7;
+    const spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.inPond(o.x, o.y, 2.5)), camp = s.pitchCamp(a, { x: spot.x + 60, y: spot.y }); camp.by.push(b); [a, b].forEach((t) => { t.body.reset(camp.x, camp.y); t.setPosition(camp.x, camp.y); t.thinkAt = 0; }); run(1.5);
+    const sleeper = [a, b].find((t) => t.asleep), watch = [a, b].find((t) => !t.asleep); ok(sleeper && watch, 'one sleeps, one watches');
+    const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(4); ok(!sleeper.asleep, 'roused');
+  },
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
     const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
