@@ -1,4 +1,4 @@
-// Carrying, crafting, medicine, snares and campfires. Only the player crafts; rivals eat what they find on the spot.
+// Carrying, crafting, medicine, snares and campfires. Only the player carries a pack; rivals eat what they find on the spot, and make a knife if they have none (see craftKnife).
 // Mixed into GameScene, like the animals.
 const CraftingMixin = {
   setupCrafting(saved) {

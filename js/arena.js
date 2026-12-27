@@ -141,7 +141,7 @@ class GameScene extends Phaser.Scene {
     this.buildHerbs(free);
     this.buildGrass(free);
 
-    // Cornucopia supplies near the mouth, more scattered across the arena
+    // Cornucopia supplies near the mouth, and a little food and water farther out
     const ring = (n, r0, r1, kind) => {
       for (let i = 0; i < n; i++) {
         const a = rnd.realInRange(0, Math.PI * 2), r = rnd.between(r0, r1);

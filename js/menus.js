@@ -337,7 +337,7 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'You can have one ally at a time. The Career pack takes no outsiders.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
-        ['Make an offer', 'Hold T close by. It costs you 20 food and water. Lone hunters also want to see you armed.'],
+        ['Make an offer', 'Hold T close by. It costs 20 food and water, except with your partner. Lone hunters want to see you armed.'],
         ['Or save them', 'Hit someone who is attacking them, and they will join you for nothing.'],
         ['Fight together', 'They follow you, call out hunters, and fight if armed. Leave a weapon for them to pick up.'],
         ['Watch their loyalty', 'It fades faster as the field shrinks. Tap T to share supplies, or win fights together.'],
