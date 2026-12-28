@@ -150,7 +150,7 @@ const FootworkMixin = {
     const now = this.time.now;
     if (t.windupUntil) { // committed: the aim is locked, so stepping aside works. Someone who ran in keeps running.
       if (now >= t.windupUntil) this.landBlow(t, foe);
-      const lunge = this.blowOf(t).ranged ? 0 : 60;
+      const lunge = this.blowOf(t).ranged || foe.up ? 0 : 60; // nor do they run on beneath someone in a tree
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
     this.updateRivalStance(t, foe);
@@ -170,7 +170,7 @@ const FootworkMixin = {
         t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, aim, 0.15));
         if (Math.abs(Phaser.Math.Angle.Wrap(aim - t.rotation)) < 0.08) windUp();
       }
-      if (this.apart(t, foe) && this.cragAt(t)) return [t.x, t.y, speed]; // no better place to shoot from
+      if (foe.up || (this.apart(t, foe) && this.cragAt(t))) return [t.x, t.y, speed]; // no better place to shoot from
       if (d < 170) return [...at(facing + Math.PI, 100), speed];
       if (d > CFG.ARCHER_RANGE) return [foe.x, foe.y, speed];
       return [...at(side, 60), speed * 0.6];
@@ -179,10 +179,10 @@ const FootworkMixin = {
     // only a couple press the attack at once; the rest circle and wait for an opening
     const ahead = this.tributes.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
     const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
-    const close = w.range * CFG.STRIKE_FROM;
-    if (d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
-    if (ready) {
-      if (d <= close - 4) return [t.x, t.y, speed];
+    const close = w.range * CFG.STRIKE_FROM, reaches = !this.beyondReach(t, foe); // up a tree, they must be right beneath
+    if (reaches && d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
+    if (ready || foe.up) { // nobody backs off from someone who can't strike back
+      if (reaches && d <= close - 4) return [t.x, t.y, speed];
       // weave while closing on an archer
       if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
       return [...this.approach(t, foe), speed * 1.1];

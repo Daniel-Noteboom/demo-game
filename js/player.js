@@ -39,7 +39,7 @@ const PlayerMixin = {
 
   // ----- what you can make out of others -----
   // You judge a rival by how they move, bleed and what they hold. Names, districts and scores show only up close, and someone hiding gives nothing away.
-  isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
+  isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && (t.up ? !this.isBeneath(this.player, t) : dist(t, this.player) > 100); },
   knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
 
   // ----- what is around you -----
@@ -73,7 +73,7 @@ const PlayerMixin = {
 
   // The one line that matters most right now.
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
-    if (p.up) return 'Up a tree. R or any step takes you down';
+    if (p.up) return 'Up a tree, but a blade beneath can reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';

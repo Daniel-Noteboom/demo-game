@@ -203,7 +203,7 @@ const RivalMixin = {
   pursue(t, foe) {
     const visible = foe.isAnimal || dist(t, foe) <= this.spotRange(t, foe) || dist(t, foe) < 60;
     if (visible || !t.lastSeen[foe.index]) {
-      if (t.lost) Object.assign(t, { lost: null, chaseUntil: foe.up ? t.chaseUntil : this.time.now + CFG.CHASE_MS }); // found them. Up a tree, that's no use
+      if (t.lost) Object.assign(t, { lost: null, chaseUntil: this.time.now + CFG.CHASE_MS }); // found them
       return this.setMode(t, 'fight', foe);
     }
     if (t.lost !== foe || this.heardAgain(t, foe) || this.followTrail(t, foe)) this.startSearch(t, foe); // a sound or fresh blood starts it over

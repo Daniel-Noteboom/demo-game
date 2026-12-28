@@ -424,6 +424,7 @@ const CFG = {
   CLIMB_SECONDS: 1.2,
   CLIMB_ESCAPE: [0.1, 0.9], // chance that a blow from below misses you, from the first foothold to the last
   SIGHT_CLIMBED: 30,
+  TREED: 80, // with whoever is after them this close, a rival jumps down and runs
   SCORE_APPEAL: 0.07, // the Careers look this much farther for you per point of score above 7
 
   // crags and jumping (js/crags.js)
@@ -506,7 +507,7 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up, out of reach. You climb crags twice as fast, and land on your feet.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up, hidden and out of animals\' reach. You climb crags twice as fast, and land on your feet.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },

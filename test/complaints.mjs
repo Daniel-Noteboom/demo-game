@@ -128,9 +128,9 @@ const RULES = {
     stats.speed = 1; const slow = s.moveScale(p); stats.speed = 5; ok(s.moveScale(p) > slow * 1.1, 'speed'); stats.speed = 3;
     t.setRotation(Math.PI); stats.stealth = 1; const seen = s.spotRange(t, p); stats.stealth = 5; ok(s.spotRange(t, p) < seen * 0.75, 'stealth');
   },
-  'a climber is out of reach of blades and wolves, but not of arrows'() {
+  'a climber is out of reach of wolves, and of blades until someone stands right beneath'() {
     const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05);
-    keys.R._justDown = true; run(0.5); ok(!p.up, 'not at once'); run(1); ok(p.up, 'up'); place(t, 35, 0); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); s.attack(t, p); equal(p.hp, 100, 'health after an axe');
+    keys.R._justDown = true; run(0.5); ok(!p.up, 'not at once'); run(1); ok(p.up, 'up'); const axe = (from) => { place(t, from, 0); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); s.attack(t, p); return p.hp; }; equal(axe(50), 100, 'health, with nobody close enough to see you'); ok(axe(35) < 100 && p.up, 'hit where you sit'); p.hp = 100;
     ok(!s.animalSees(s.aliveAnimals().find((a) => a.kind === 'wolf'), p, 9999), 'wolves lose you'); ok(!s.attack(p), 'you cannot fight from up there'); p.hunger = 40; give({ food: 1, wood: 6 }); press(1); s.buildShelter(); ok(p.hunger < 41 && !s.shelter, 'nor eat or build'); s.damage(p, 10, t, 0); ok(p.hp < 100, 'arrows hurt');
     keys.A.isDown = true; run(0.3); ok(!p.up, 'a step takes you down');
   },
@@ -157,9 +157,24 @@ const RULES = {
     s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), said = []; s.items = [spear]; s.view.word = (who, text) => said.push(text); s.isBloodbath = () => true; put(p, spear.x + 5, spear.y + 5); run(0.05);
     equal(p.eyeing, spear, 'marked'); ok(/stand still for \d/.test(s.hintText), s.hintText); keys.E._justDown = true; run(0.5); ok(s.isPulling(p), 'pulling'); keys.D.isDown = true; run(0.1); keys.D.isDown = false; ok(!p.action && said.some((w) => /grip/.test(w)), 'told why');
   },
-  'a hunter gives up on someone up a tree'() {
+  // ----- "you should be able to attack someone in a tree if you can see them under the tree without having to push them out" -----
+  'from under a tree you can hit whoever you see in it, with any weapon'() {
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Mira'); away(); s.quiet = -1e6; Object.assign(t, { thinkAt: Infinity, mode: 'hide', dest: { x: tree.x + 22, y: tree.y }, hideUntil: Infinity });
+    const strike = (weapon, from) => { put(t, tree.x + 22, tree.y); Object.assign(t, { up: tree, hp: 100, revealedUntil: 0, wounds: s.freshWounds(), thinkAt: Infinity, mode: 'hide' }); t.notice[p.index] = 1; put(p, t.x + from, t.y); run(0.02); Object.assign(p, { weapon, lastAttack: -9999, rotation: Math.PI }); const seen = !s.isUnseen(t); s.attack(p, t); equal(t.hp < 100, seen, `hit with ${weapon} from ${from}, seen ${seen}`); return t.up && 100 - t.hp; };
+    ['knife', 'axe', 'stoneknife', 'spear', 'woodspear', null].forEach((weapon) => { ok(strike(weapon, 34) > WEAPONS[weapon || 'fists'].damage * 0.8, `${weapon || 'fists'} land fully, and they stay up`); });
+    strike('knife', 48); s.climb(t, tree); strike('knife', 34); place(p, 14, 0); p.lastAttack = -9999; p.setRotation(Math.PI); const { hp } = t; run(0.02); s.attack(p, t); ok(t.hp < hp, 'found once, they are in plain sight from a step farther');
+  },
+  'a rival you find in a tree jumps down and runs, and one you pass stays put'() {
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.crags.some((c) => dist(c, o) < 400) && !s.inPond(o.x, o.y, 3)), t = rival('Mira'); away(); s.quiet = -1e6; put(t, tree.x + 22, tree.y); Object.assign(t, { weapon: null, hp: 100, restUntil: 0, hideUntil: Infinity, mode: 'hide', dest: { x: t.x, y: t.y }, up: tree });
+    put(p, t.x + 60, t.y); t.notice[p.index] = 1; run(2); ok(t.up, `still up, not ${t.mode}`); put(p, t.x + 34, t.y); Object.assign(p, { weapon: 'knife', rotation: Math.PI }); s.attack(p, t); ok(t.up && t.hp < 100, 'hit in the tree'); run(2); ok(!t.up && dist(t, tree) > 60, `gone, not ${t.mode} at ${dist(t, tree)}`);
+  },
+  'a hunter who finds you in a tree strikes from beneath, whatever they carry'() {
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.crags.some((c) => dist(c, o) < 300)), t = rival('Rowan'); s.isBloodbath = () => false;
+    [null, 'knife', 'spear', 'axe', 'bow'].forEach((weapon) => [[90, 0], [-90, 0], [0, 90], [-60, -60]].forEach(([dx, dy]) => { away(); s.quiet = -1e6; put(p, tree.x + 22, tree.y); Object.assign(p, { hp: 100, revealedUntil: 0, wounds: s.freshWounds(), up: tree }); put(t, tree.x + dx, tree.y + dy); Object.assign(t, { weapon, arrows: 5, hp: 100, stamina: 100, restUntil: 0, wounds: s.freshWounds() }); s.provoke(t, p); let secs = 0; while (secs < 12 && p.hp === 100) { run(0.5); secs += 0.5; } ok(p.up && p.hp < 100, `${weapon} from ${dx},${dy}: health ${p.hp}, ${t.mode} at ${dist(t, p)}`); }));
+  },
+  'a hunter who lost you before you went up a tree gives up'() {
     const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); s.quiet = -1e6; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
-    place(t, 90, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(secs <= 25, `gone after ${secs} seconds`);
+    place(t, 300, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); t.lastSeen[p.index] = { x: p.x + 220, y: p.y, at: s.time.now }; let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(p.up && p.hp === 100 && secs <= 25, `gone after ${secs} seconds`);
   },
   'the other skills work, for you and for rivals'() {
     away(); const t = rival('Dax'); s.placeSnare(p.x, p.y, [], t); run(0.1); ok(s.isHeld(p), 'their snare holds you'); keys.D.isDown = true; const { x } = p; run(0.5); ok(Math.abs(p.x - x) < 3, 'in place');
