@@ -240,12 +240,12 @@ const CombatMixin = {
   },
 
   // Yours: Space rolls the way you're moving, or back from where you aim; keep holding it to run on.
-  updateStance(p, vx, vy) {
+  updateStance(p) {
     const k = this.keys, dash = this.wantsRoll(p), heavy = k.Q.isDown && !this.moveHeld;
     this.moveHeld = k.Q.isDown;
     if (p.windupUntil && this.time.now >= p.windupUntil) this.landBlow(p);
     if (heavy) this.startMove(p);
-    if (dash && !p.sneaking) this.dodge(p, vx || vy ? Math.atan2(vy, vx) : p.rotation + Math.PI);
+    if (dash && !p.sneaking) this.dodge(p, this.steering ?? p.rotation + Math.PI);
     this.setGuard(p, !p.action && this.wantsGuard());
   },
   // In a fight Space rolls at once. Otherwise only a tap does, so that holding it starts a run.

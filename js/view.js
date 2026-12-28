@@ -4,6 +4,7 @@ const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and 
 const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down
 
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
+// Each also has `controls`, from js/controls.js.
 class View {
   constructor(arena) {
     this.arena = arena;
@@ -88,25 +89,34 @@ const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces ? 0x6fc8ff : 0xffa
 // A stab or a throw, not a swing.
 const isThrust = (w) => !!w.thrown || w.arc < 0.5;
 
-// 2D or 3D, as chosen in the menu and remembered in this browser. ?view=3d chooses for one visit.
+// The views to choose from, in the menu's order: ?view= and its name there, and how it starts. All but 2D need three.js.
+const VIEWS = {
+  '2d': { label: '2D', start: (arena) => new View2D(arena) },
+  '3d': { label: '3D', start: (arena) => new View3D(arena, TiltedCamera) },
+  full: { label: 'Full 3D', start: (arena) => new View3D(arena, FollowCamera) },
+};
+// Which of them is chosen: in the menu, remembered in this browser, or by ?view= for one visit.
 const Look = {
   KEY: 'arena-view',
-  get is3D() {
-    try { return (params.get('view') || localStorage.getItem(this.KEY)) === '3d'; } catch (e) { return false; }
+  get chosen() {
+    let id = params.get('view');
+    try { id = id || localStorage.getItem(this.KEY); } catch (e) { /* private window */ }
+    return id in VIEWS ? id : '2d';
   },
-  choose(is3D) {
+  get label() { return VIEWS[this.chosen].label; },
+  next() {
+    const ids = Object.keys(VIEWS), id = ids[(ids.indexOf(this.chosen) + 1) % ids.length];
     params.delete('view');
-    try { localStorage.setItem(this.KEY, is3D ? '3d' : '2d'); } catch (e) { /* private window: it lasts until you leave */ params.set('view', is3D ? '3d' : '2d'); }
+    try { localStorage.setItem(this.KEY, id); } catch (e) { /* private window: it lasts until you leave */ params.set('view', id); }
   },
   // three.js is large, so only those who play in 3D fetch it.
-  preload(scene) { if (this.is3D && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
+  preload(scene) { if (this.chosen !== '2d' && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
   createView(arena) {
-    if (this.is3D) {
-      try { return new View3D(arena); } catch (e) {
-        console.error(e);
-        arena.log('3D could not start in this browser, so this is the 2D version.');
-      }
+    try { return VIEWS[this.chosen].start(arena); } catch (e) {
+      if (this.chosen === '2d') throw e;
+      console.error(e);
+      arena.log('3D could not start in this browser, so this is the 2D version.');
+      return VIEWS['2d'].start(arena);
     }
-    return new View2D(arena);
   },
 };

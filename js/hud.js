@@ -4,6 +4,11 @@ const WEAPON_POSE = { knife: [1.3, -0.6], spear: [0.75, -0.7], axe: [1.1, -0.3],
 
 class HudScene extends Phaser.Scene {
   constructor() { super('hud'); }
+  // Where it has words of its own, as [x, y, width, height], for a view that keeps names clear of them.
+  static taken({ centerText, hintText }) {
+    const W = CFG.WIDTH, H = CFG.HEIGHT;
+    return [[12, 12, 296, 185], [W - 262, 12, 250, 146], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
+  }
 
   create() {
     layOut(this);
@@ -65,7 +70,8 @@ class HudScene extends Phaser.Scene {
     this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 300 } }).setOrigin(0, 1);
     this.add.text(W - 16, H - 14, 'C  Craft     M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
-    this.centerSub = this.add.text(W / 2, H / 2 - 24, '', { fontFamily: UI.sans, fontSize: '17px', align: 'center', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    this.centerSubBg = this.add.graphics();
+    this.centerSub = this.add.text(W / 2, H / 2 - 30, '', { fontFamily: UI.sans, fontSize: '17px', align: 'center', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 0); // beneath the big words, however many lines it has
     // points off-screen toward your shelter
     this.shelterArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xf2e6c9).setAlpha(0.8).setVisible(false);
     this.shelterLabel = this.add.text(0, 0, 'Shelter', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0.8).setVisible(false);
@@ -165,7 +171,11 @@ class HudScene extends Phaser.Scene {
       this.center.setText(a.centerText);
       if (a.centerText) this.tweens.add({ targets: this.center, scale: { from: 1.35, to: 1 }, duration: 300, ease: 'Back.out' });
     }
-    this.centerSub.setText(a.centerSub);
+    if (a.centerSub !== this.centerSub.text) {
+      const { x, y, width: w, height: h } = this.centerSub.setText(a.centerSub);
+      this.centerSubBg.clear();
+      if (a.centerSub) this.centerSubBg.fillStyle(0x0c100b, 0.72).fillRoundedRect(x - w / 2 - 18, y - 8, w + 36, h + 16, 12);
+    }
     const log = a.logLines.join('\n');
     if (log !== this.shown.log) {
       this.shown.log = log;
