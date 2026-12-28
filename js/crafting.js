@@ -142,7 +142,7 @@ const CraftingMixin = {
   updateAction(dt) {
     const p = this.player, { action } = p;
     if (!action) return;
-    if (p.body.velocity.length() > 5 || p.wounds.binding > 0) { p.action = null; return; }
+    if (p.body.velocity.length() > 5 || p.wounds.binding > 0) { this.slipOff(p); p.action = null; return; }
     action.time += dt;
     if (action.time < action.seconds) return;
     p.action = null;

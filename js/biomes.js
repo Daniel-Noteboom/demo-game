@@ -9,6 +9,7 @@ const BiomeMixin = {
     const spot = (kind, r) => { const a = middle(kind) + rnd.realInRange(-0.35, 0.35); return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
 
     this.cave = this.clearOfPonds(() => ({ ...spot('hills', rnd.between(640, 1040)), r: CFG.CAVE_RADIUS }));
+    this.cave.stones = [];
     this.cache = { ...spot('ruins', 1180), open: false };
     this.mud = [];
     for (let tries = 0; this.mud.length < 9 && tries < 500; tries++) {
@@ -19,7 +20,7 @@ const BiomeMixin = {
   },
   clearOfPonds(pick) {
     let spot;
-    for (let tries = 0; tries < 60; tries++) { spot = pick(); if (!this.inPond(spot.x, spot.y, 3)) break; }
+    for (let tries = 0; tries < 60; tries++) { spot = pick(); if (!this.inPond(spot.x, spot.y, 3) && !this.inPond(spot.x, spot.y + CFG.CAVE_WALL.r * 2, 1.7)) break; } // nor may its mouth open on one
     return spot;
   },
 
@@ -27,6 +28,28 @@ const BiomeMixin = {
   biomeAt(point) { return dist(point, { x: CENTER, y: CENTER }) < CFG.CLOSE_CORE ? null : this.biomes[wedgeOf(point)]; },
   isIn(point, biome) { return this.biomeAt(point) === biome; },
   inCave(point) { return dist(point, this.cave) < this.cave.r; },
+  // Boulders on three sides: solid to people, animals, sight and arrows.
+  buildCave() {
+    const { r, stone, from, to, stones } = CFG.CAVE_WALL, { x, y } = this.cave;
+    for (let i = 0; i < stones; i++) {
+      const a = from + ((to - from) * i) / (stones - 1), at = { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
+      this.addObstacle(at.x, at.y, stone);
+      this.cave.stones.push(at);
+      this.walls.push(at);
+    }
+  },
+  // Where to head first when the cave's wall is between two points: its mouth, or round it if both are outside.
+  roundCave(from, to) {
+    const { cave } = this, { r, stone } = CFG.CAVE_WALL, rim = r + stone, mouth = { x: cave.x, y: cave.y + rim + stone };
+    const within = (o) => dist(o, cave) < r || (Math.abs(o.x - cave.x) < stone * 1.5 && o.y > cave.y && o.y < cave.y + r + 10); // the mouth itself counts
+    if (within(from)) return within(to) ? to : mouth;
+    if (within(to)) return Math.abs(from.x - cave.x) < (from.y - cave.y - r) * 0.5 ? to : this.roundCave(from, mouth);
+    const dx = to.x - from.x, dy = to.y - from.y, long = Math.hypot(dx, dy) || 1, cx = cave.x - from.x, cy = cave.y - from.y;
+    const along = (cx * dx + cy * dy) / long, off = Math.abs(cx * dy - cy * dx) / long; // how far on they'd pass it, and how far to its side
+    if (along < 0 || along > long || off > rim + 14) return to;
+    const a = Math.atan2(-cy, -cx), turn = Phaser.Math.Angle.Wrap(Math.atan2(to.y - cave.y, to.x - cave.x) - a) < 0 ? -0.6 : 0.6;
+    return { x: cave.x + Math.cos(a + turn) * (rim + 40), y: cave.y + Math.sin(a + turn) * (rim + 40) }; // a little farther round
+  },
   inMud(x, y) { return this.mud.some((m) => this.pondValue(m, x, y) < 1); },
   // Speed on this ground, for people and animals alike.
   groundScale(x, y) { return this.inPond(x, y) ? 0.5 : this.inMud(x, y) ? CFG.MUD_SLOW : 1; },
@@ -41,7 +64,7 @@ const BiomeMixin = {
     }
     return { x: 120, y: 120 };
   },
-  // Do ruined walls or a crag stand between two people?
+  // Do ruined walls, the cave's wall or a crag stand between two people?
   wallBetween(a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
     return this.cragBetween(a, b) || this.walls.some((w) => {

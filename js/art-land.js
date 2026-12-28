@@ -138,11 +138,12 @@ function generateLandArt(scene) {
       for (let m = 0; m < 9; m++) { ctx.fillStyle = 'rgba(96,124,58,0.7)'; circle(ctx, rnd.between(5, 39), rnd.between(9, 35), rnd.realInRange(1.2, 3)); ctx.fill(); }
     });
   }
-  canvasTex(scene, 'cave', 128, 116, (ctx) => {
-    circle(ctx, 64, 60, 46); ctx.fillStyle = radial(ctx, 64, 66, 4, 46, [[0, '#2c2620'], [1, '#4b4336']]); ctx.fill();
-    for (let i = 0; i < 13; i++) { // a ring of boulders, open to the south
-      const a = Math.PI * 0.72 + (i / 12) * Math.PI * 1.56;
-      ctx.save(); ctx.translate(64 + Math.cos(a) * 42, 58 + Math.sin(a) * 40); drawRock(ctx, 0, 0, rnd.between(13, 18), rnd); ctx.restore();
+  canvasTex(scene, 'cave', 170, 170, (ctx) => {
+    const { r, stone, from, to, stones } = CFG.CAVE_WALL;
+    circle(ctx, 85, 85, r); ctx.fillStyle = radial(ctx, 85, 85, 4, r, [[0, '#2c2620'], [1, '#4b4336']]); ctx.fill();
+    for (let i = 0; i < stones; i++) { // a ring of boulders, open to the south
+      const a = from + ((to - from) * i) / (stones - 1);
+      ctx.save(); ctx.translate(85 + Math.cos(a) * r, 85 + Math.sin(a) * r); drawRock(ctx, 0, 0, rnd.between(stone - 1, stone + 4), rnd); ctx.restore();
     }
   });
   const crate = (ctx, open) => {

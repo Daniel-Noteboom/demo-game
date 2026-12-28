@@ -21,6 +21,7 @@ const HarmMixin = {
     if (t.down && blow) amount = t.hp; // one blow is enough
     t.hp -= amount;
     this.loseGrip(t);
+    if (t.isPlayer && t.action) this.slipOff(t);
     t.action = null;
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
@@ -29,7 +30,7 @@ const HarmMixin = {
     if (src) {
       t.hurtBy = src.isAnimal ? src.kind : src.info.name;
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
-      if (!t.up) { // nobody is knocked out of a tree
+      if (!this.isBraced(t)) {
         t.body.velocity.x += Math.cos(ang) * knock;
         t.body.velocity.y += Math.sin(ang) * knock;
         t.knockUntil = this.time.now + 120;

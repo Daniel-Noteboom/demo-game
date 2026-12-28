@@ -94,8 +94,20 @@ const SCENERY = {
     [[1.15, 0.24, 0.62, 0.5], [1.2, 0.2, -0.5, 0.42], [1.1, 0.68, 0.58, 0.36], [1.55, 0.17, 0.1, 0.34]].forEach(([x, y, z, w], i) => { add(box(w, w, w), i % 2 ? '#5f7350' : '#8a6a40', [x, y, z], { turn: [0, i * 0.5, 0] }); add(box(w * 1.04, w * 0.14, w * 1.04), '#3c3426', [x, y, z], { turn: [0, i * 0.5, 0] }); });
   },
   plate(add) { add(rod(0.62, 0.68, 0.1, 20), '#8f979c', [0, 0.05, 0]); add(rod(0.4, 0.4, 0.03, 20), '#c0c7ca', [0, 0.11, 0]); },
-  cave(add, i, rnd) { for (let k = 0; k < 13; k++) { const a = Math.PI * 0.72 + (k / 12) * Math.PI * 1.56, r = rnd.between(0.42, 0.58); add(rough(ball(r), 0.07, rnd), rnd.pick(['#7d7869', '#8b8677', '#716c5f']), [Math.cos(a) * 1.35, 0.3, Math.sin(a) * 1.28]); } },
-  'cave:top'(add, i, rnd) { for (let k = 0; k < 11; k++) { const a = Math.PI * 0.8 + (k / 10) * Math.PI * 1.4; add(rough(ball(0.56), 0.08, rnd), rnd.pick(['#7d7869', '#8b8677']), [Math.cos(a) * 1.05, 1.0, Math.sin(a) * 1.0]); } add(rough(ball(1.05), 0.1, rnd), '#827d6e', [0, 1.35, -0.25], { size: [1.15, 0.5, 1] }); },
+  cave(add, i, rnd) {
+    const { r, stone, from, to, stones } = CFG.CAVE_WALL;
+    add(new THREE.CircleGeometry(r / UNIT, 24).rotateX(-Math.PI / 2), '#4a4236', [0, 0.02, 0]);
+    for (let k = 0; k < stones; k++) {
+      const a = from + ((to - from) * k) / (stones - 1), x = (Math.cos(a) * r) / UNIT, z = (Math.sin(a) * r) / UNIT, size = (stone / UNIT) * rnd.between(1.05, 1.25);
+      add(rough(ball(size), 0.07, rnd), rnd.pick(['#7d7869', '#8b8677', '#716c5f']), [x, 0.35, z]);
+      add(rough(ball(size * 0.92), 0.07, rnd), rnd.pick(['#7d7869', '#8b8677']), [x * 0.98, 1.05, z * 0.98]);
+    }
+  },
+  'cave:top'(add, i, rnd) {
+    const { r } = CFG.CAVE_WALL;
+    for (let k = 0; k < 11; k++) { const a = Math.PI * (0.8 + (k / 10) * 1.4); add(rough(ball(0.72), 0.08, rnd), rnd.pick(['#7d7869', '#8b8677']), [(Math.cos(a) * r * 0.75) / UNIT, 1.75, (Math.sin(a) * r * 0.75) / UNIT]); }
+    add(rough(ball(1.5, 2), 0.08, rnd), '#827d6e', [0, 2, -0.3], { size: [1.1, 0.45, 1] });
+  },
   cache(add) { add(box(1.3, 0.62, 0.8), '#6b5433', [0, 0.31, 0]); add(box(1.34, 0.12, 0.84), '#7d6340', [0, 0.66, 0]); [-0.42, 0.42].forEach((x) => add(box(0.12, 0.74, 0.88), '#8f979c', [x, 0.36, 0])); add(box(0.22, 0.22, 0.06), '#c9a54a', [0, 0.45, 0.42]); },
   cacheOpen(add) { add(box(1.3, 0.6, 0.8), '#6b5433', [0, 0.3, 0]); add(box(1.12, 0.03, 0.62), '#1f170c', [0, 0.6, 0]); add(box(1.34, 0.1, 0.84), '#7d6340', [0, 0.86, -0.62], { turn: [-1.2, 0, 0] }); },
   'shelter:top'(add, i, rnd) {

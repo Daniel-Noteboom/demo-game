@@ -420,7 +420,8 @@ const CFG = {
   // terrain (js/biomes.js)
   MUD_SLOW: 0.7,
   WALLS: 7,
-  CAVE_RADIUS: 44,
+  CAVE_RADIUS: 44, // inside, you're out of sight and out of the wind
+  CAVE_WALL: { r: 62, stone: 17, from: Math.PI * 0.72, to: Math.PI * 2.28, stones: 13 }, // boulders in a ring, solid all round but for a mouth to the south
   HILLS_ZOOM: 1.15,
 };
 

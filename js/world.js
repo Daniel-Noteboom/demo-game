@@ -19,11 +19,12 @@ const WorldMixin = {
     const free = (x, y, minCenter, gap) => {
       if (Math.hypot(x - CENTER, y - CENTER) < minCenter) return false;
       if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7)) return false;
-      if ([this.cave, this.cache].some((l) => Math.hypot(l.x - x, l.y - y) < 80)) return false;
+      if (dist(this.cache, { x, y }) < 80 || dist(this.cave, { x, y }) < CFG.CAVE_WALL.r + 60) return false;
       return !this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < gap);
     };
 
     this.buildWalls(free);
+    this.buildCave();
     this.grow('rocks', (at) => (free(at.x, at.y, 420, 72) ? this.plantRock(at) : false));
     this.grow('trees', (at, biome) => (free(at.x, at.y, 420, 66) ? this.plantTree(at, biome) : false));
     this.grow('bushes', (at) => (free(at.x, at.y, 320, 40) ? this.plantBush(at) : false));
@@ -53,6 +54,9 @@ const WorldMixin = {
     ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
   },
 
+  brace({ body }, on) { body.immovable = on; body.pushable = !on; }, // Phaser moves a round body unless both say no
+  // Rocks stop people, braced or not.
+  blockTributes() { this.physics.add.collider(this.tributeGroup, this.obstacles, null, (t, solid) => { this.brace(t, false); return !(t.leap && solid.low); }); },
   // Something solid that people and arrows run into.
   addObstacle(x, y, r) {
     const zone = this.add.zone(x, y, r * 2, r * 2);
@@ -105,9 +109,18 @@ const WorldMixin = {
   standingGrass() { return this.grass.filter((g) => g.left > 0); }, // stripped clumps hide no one
   // hidden = in cover; concealed = in cover, keeping still or sneaking, and not climbing or just fought
   updateCover(t) {
+    this.brace(t, false); // only for as long as someone leans on them: see jostle
     t.hidden = !!t.up || this.inCover(t);
     t.sheltered = this.inShelter(t) || this.atCamp(t);
     t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && !this.climbOf(t) && this.time.now > t.revealedUntil);
+  },
+  // Up a tree or with a cave's rock at your back, nobody shoves you out.
+  isBraced(t) { return !!t.up || this.inCave(t); },
+  // When two who move bump into each other: false if one is over the other's head. Those who are braced stay put.
+  jostle(a, b) {
+    const braced = [a, b].map((o) => !o.isAnimal && this.isBraced(o)), both = braced[0] && braced[1];
+    [a, b].forEach((o, i) => this.brace(o, braced[i] && !both));
+    return !a.up && !b.up;
   },
   underCanopy({ x, y }) { return this.trees.some((tr) => tr.canopy && (tr.x - x) ** 2 + (tr.y - y) ** 2 < (tr.r * 0.75) ** 2); },
   inShelter(t) { return !!this.shelter && (t.isPlayer || this.isAlly(t)) && Math.hypot(this.shelter.x - t.x, this.shelter.y - t.y) < 36; },

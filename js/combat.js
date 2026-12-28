@@ -69,7 +69,7 @@ const CombatMixin = {
     for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
       if (t === a || this.packmates(a, t)) continue;
       const d = dist(a, t);
-      if (d > w.range + SWING_RIM || (!w.ranged && this.beyondReach(a, t))) continue;
+      if (d > w.range + SWING_RIM || (!w.ranged && this.beyondReach(a, t)) || this.wallBetween(a, t)) continue;
       const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
       if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > w.arc + 0.15) continue;
       if (w.sweeps) reached.push([t, d]);
