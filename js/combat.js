@@ -69,20 +69,33 @@ const CombatMixin = {
     const riposte = !w.rest && now < a.riposteUntil;
     a.riposteUntil = 0;
     const reached = [];
-    let hit = null, best = Infinity;
+    let hit = null, best = Infinity, above = null;
     for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
       if (t === a || this.packmates(a, t)) continue;
-      const d = dist(a, t);
+      // Someone in the tree right above is within reach whichever way you face, but anyone in front of you takes the blow first.
+      const overhead = this.isOverhead(a, t), d = overhead ? Math.min(dist(a, t), w.range) : dist(a, t);
       if (d > w.range + SWING_RIM || (!w.ranged && this.beyondReach(a, t)) || this.wallBetween(a, t)) continue;
       const ang = Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y);
-      if (Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) > w.arc + 0.15) continue;
+      const ahead = Math.abs(Phaser.Math.Angle.Wrap(ang - a.rotation)) <= w.arc + 0.15;
+      if (!ahead && overhead && !above) above = [t, d];
+      if (!ahead) continue;
       if (w.sweeps) reached.push([t, d]);
       if (wantTarget && t !== wantTarget && d > best) continue;
       if (d < best) { best = d; hit = t; }
     }
-    const struck = (w.sweeps ? reached : hit ? [[hit, best]] : []).filter(([t]) => !this.pullsUp(t));
+    const inFront = w.sweeps ? reached : hit ? [[hit, best]] : [];
+    if (a.isPlayer && !inFront.length && !above) this.sayTooHigh(a);
+    const struck = (inFront.length || !above ? inFront : [above]).filter(([t]) => !this.pullsUp(t));
     struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, riposte, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
     return struck.length > 0;
+  },
+
+  // Why nothing happened when you swung at someone up a tree.
+  sayTooHigh(p) {
+    const t = this.aliveTributes().find((o) => this.isOverhead(p, o) && !this.packmates(p, o));
+    if (!t || this.reachesUp(p)) return;
+    this.view.word(t, 'Too high', '#d5d5d5');
+    this.log(`${t.info.name} is too high up. It takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow.`);
   },
 
   shoot(a, w) {
@@ -90,7 +103,8 @@ const CombatMixin = {
     const moving = a.body.velocity.length() > 60;
     const spread = a.isPlayer ? (moving ? 0.14 : 0.03) : 0.09; // stand still to shoot straight
     const ang = a.rotation + this.rnd.realInRange(-spread, spread);
-    const x = a.x + Math.cos(ang) * 20, y = a.y + Math.sin(ang) * 20;
+    const from = this.aliveTributes().some((t) => this.isOverhead(a, t)) ? 0 : 20; // it mustn't start out past someone right above
+    const x = a.x + Math.cos(ang) * from, y = a.y + Math.sin(ang) * from;
     const arrow = this.addBody(this.arrowGroup, x, y, 3).setRotation(ang);
     arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
     Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, thrown: w.thrown ? a.weapon : null, from: { x, y } });

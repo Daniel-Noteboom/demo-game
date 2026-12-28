@@ -79,10 +79,24 @@ class View3D extends View {
   shake(ms, by) { this.shaking = { until: this.now + ms / 1000, by }; }
   // Where in the arena the pointer is: on the level of a tribute's chest, so pointing at someone aims at them.
   aim() {
-    const { x, y } = this.arena.input.activePointer, ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
+    const { x, y } = this.arena.input.activePointer, spot = this.groundUnder(x, y), climber = this.climberAt(x / DOTS, y / DOTS);
+    const someone = climber && this.arena.aliveTributes().some((t) => !t.isPlayer && !t.up && dist(t, spot) < 24);
+    return climber && !someone ? { x: climber.x, y: climber.y } : spot;
+  }
+  groundUnder(x, y) {
+    const ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
     ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, this.stage.camera);
     ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -CAMERA.aimHeight - this.groundAt(this.arena.player)), spot);
     return { x: spot.x * UNIT, y: spot.z * UNIT };
+  }
+  // Whoever is drawn up a tree at a spot on screen. The ground behind them there is somewhere else.
+  climberAt(x, y) {
+    const { arena } = this;
+    return arena.aliveTributes().find((t) => {
+      if (t.isPlayer || !t.up || arena.isUnseen(t)) return false;
+      const at = this.figureAt(t), feet = this.toScreen(at, at.lift), head = this.toScreen(at, at.lift + 1.6), wide = Math.abs(feet.y - head.y) * 0.6;
+      return Math.abs(x - feet.x) < wide && y > head.y - wide * 0.5 && y < feet.y + wide * 0.5;
+    });
   }
   shows(point) {
     if (Math.hypot(point.x / UNIT - this.focus.x, point.y / UNIT - this.focus.z) > this.reach) return false;

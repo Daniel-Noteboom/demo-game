@@ -80,13 +80,15 @@ const PlayerMixin = {
 
   // The one line that matters most right now.
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
-    if (p.up) return 'Up a tree, but a blade beneath can reach you. R or any step takes you down';
+    if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
     if (p.gather && source && !(this.talkHeld > 0)) return this.gatherHint(p, source);
     if (talk && talk.pressing) return talk.text;
+    const above = !p.action && !p.wounds.binding && this.aliveTributes().find((t) => this.isOverhead(p, t) && !this.isAlly(t));
+    if (above) return `${above.info.name} is in the tree above you. ${this.stats(p).ranged ? 'Click to shoot' : this.reachesUp(p) ? 'Click to strike' : 'Too high for you to strike, but an arrow would reach'}`;
     if (p.wounds.binding > 0) return `Binding your wound… ${Math.round((p.wounds.binding / this.bindSeconds(p)) * 100)}%`;
     if (p.action) return this.actionHint();
     if (reach.length) return reach[0].hint;
@@ -99,7 +101,7 @@ const PlayerMixin = {
     if (source && !(canBuild && !this.shelter)) return `${this.gatherHint(p, source)}${climbable ? '   ·   R  Climb' : ''}`;
     if (packFull) return `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
     if (canBuild && !this.shelter) return `Hold B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
-    if (climbable && !p.sheltered) return 'R  Climb out of reach';
+    if (climbable && !p.sheltered) return 'R  Climb up and hide';
     if (canBuild) return `Hold B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (talk) return talk.text;
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;

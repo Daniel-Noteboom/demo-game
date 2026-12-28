@@ -71,10 +71,10 @@ const CragMixin = {
   // One on a crag and the other not, or on different ones. Blades, teeth and hands don't reach.
   apart(a, b) { return this.cragAt(a) !== this.cragAt(b); },
   canTouch(t, thing, reach) { return dist(t, thing) <= reach && !this.apart(t, thing); },
-  // Out of reach of anything but arrows: on another level, or up a tree. No animal reaches into the branches, and a person must
-  // first be close enough to see who is there. Someone on their way up a crag can be hit from both levels.
+  // Out of reach of anything but arrows: on another level, or up a tree. Only the strong and those who climb reach into the
+  // branches, and they must first be close enough to see who is there. Someone on their way up a crag can be hit from both levels.
   beyondReach(a, t) {
-    if (t.up && (a.isAnimal || (t.concealed && !this.isBeneath(a, t)))) return true;
+    if (t.up && (a.isAnimal || !this.reachesUp(a) || (t.concealed && !this.isBeneath(a, t)))) return true;
     const climb = this.climbOf(t);
     return this.apart(a, t) && !(climb && climb.crag && climb.crag === this.cragAt(a));
   },
