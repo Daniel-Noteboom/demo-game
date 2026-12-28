@@ -107,8 +107,11 @@ class Person extends Figure {
     const set = (arm, x, z, bend) => { arm.joint.rotation.set(x, 0, z); arm.bend.rotation.x = bend; };
     set(left, swing * 0.7, 0.14, -0.3 - amount * 0.8);
     set(right, now.weapon ? -0.15 - swing * 0.2 : -swing * 0.7, -0.14, now.weapon ? -1.05 : -0.3 - amount * 0.8);
-    let across = 0;
-    if (now.guarding) {
+    let across = 0, aim = now.weapon === 'spear' ? 0 : null; // a spear is too long to swing: its point stays ahead, this far to the right
+    if (now.guarding && aim !== null) {
+      set(right, -0.35, -0.1, -1.05); set(left, -1.0, -0.5, -0.6);
+      aim = -0.3;
+    } else if (now.guarding) {
       set(right, -1.15, 0.5, -1.0); set(left, -1.15, -0.5, -1.0);
       across = 1.2;
     } else if (now.weapon === 'bow') {
@@ -118,6 +121,10 @@ class Person extends Figure {
     } else if (blow && now.thrusts) {
       set(right, -0.15 - blow * 1.2, -0.1, -1.05 + blow * 0.85);
       this.hips.rotation.y = blow * 0.4;
+    } else if (blow && aim !== null) { // a jab that cuts a little way across
+      set(right, -0.4 - blow * 0.8, -0.1, -1.05 + blow * 0.7);
+      this.hips.rotation.y = blow * 0.4;
+      aim = -blow * 0.4;
     } else if (blow) {
       const over = now.weapon === 'axe' ? 1 : 0.35; // an axe comes down, the rest come across
       set(right, -1.35 + (blow < 0 ? blow : 0) * over * 1.3 + Math.max(0, blow) * over * 0.5, -0.45 + blow * 0.35, -0.55 + Math.min(0, blow) * 0.5);
@@ -126,6 +133,10 @@ class Person extends Figure {
     if (now.pressing) { set(left, -0.35, -0.5, -1.55); this.hips.rotation.z += 0.12; } // a hand on their side
     if (now.using) set(left, -1.35 + Math.sin(now.now * 14) * 0.12, -0.55, -1.75);
     if (!this.held) return;
+    if (aim !== null) { // undo every turn of the body and arm, so that it points where they aim it
+      this.held.quaternion.copy(this.hips.quaternion).multiply(right.joint.quaternion).multiply(right.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -aim, 0)));
+      return;
+    }
     const arm = now.weapon === 'bow' ? left : right;
     this.held.rotation.set(-arm.joint.rotation.x - arm.bend.rotation.x - this.hips.rotation.x, across, 0); // level, whatever the arm does
   }

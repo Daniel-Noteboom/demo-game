@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (req, res) => {
   const file = path.join(ROOT, path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   try { res.setHeader('Content-Type', TYPES[path.extname(file)] || 'text/plain'); res.end(await readFile(file)); }
