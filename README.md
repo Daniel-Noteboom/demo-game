@@ -159,7 +159,7 @@ Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in
 | --- | --- | --- |
 | Fists | Weak, always available | Shove: throws them back and staggers them |
 | Knife | Quick and reliable: three clean hits kill | Lunge: a dash and a stab |
-| Spear | Longest melee reach, narrow thrust, three hits | Throw: hits hard from afar, then lies where it lands |
+| Spear | The longest thrust, weak up close, three hits | Throw: hits hard from afar, then lies where it lands |
 | Axe | Slow, heavy, wide swing, big knockback, two hits | Cleave: hits everyone around you |
 | Bow | Ranged, three hits; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
 
@@ -169,13 +169,16 @@ A blade does double damage to anyone who hasn't noticed you.
 
 ## Fighting
 
-Five things decide a fight, and rivals use them all by the same rules.
+Six things decide a fight, and rivals use them all by the same rules.
 
-- **Strike:** your blow lands a tenth of a second after the click. Rivals wind up longer, showing the area they will hit: red for a quick blow, orange for a heavy one.
+- **Slash:** click. Quick and wide, landing a tenth of a second after the click, but a guard stops it.
+- **Thrust:** click while guarding. Narrow and longer, and it goes past a held guard, but it takes 0.38 seconds, so it can be parried or sidestepped.
 - **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
-- **Guard:** stops 85% of a blow from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
-- **Parry:** a guard raised in the last 0.15 seconds costs nothing and staggers them.
+- **Guard:** stops 85% of a slash from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
+- **Parry:** a guard raised in the last 0.15 seconds turns a slash or thrust aside, costs nothing and staggers them. Strike within a second and it's a riposte: quick, and 50% harder.
 - **Dodge:** a short dash for a little stamina. You're safe because you've moved, not because blows pass through you.
+
+Rivals wind up longer than you, showing the area they will hit in the colour of its answer: red for a slash (guard), blue for a thrust (parry or step aside), orange for a heavy move (dodge). They thrust more at someone who guards a lot.
 
 Winded, you can neither guard nor dodge. Lone hunters guard most, others would rather dodge. The code is in `js/combat.js`; tuning is under `guard, parry and dodge` and `SKILLS` in `js/config.js`.
 

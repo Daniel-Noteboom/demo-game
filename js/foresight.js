@@ -80,7 +80,7 @@ const ForesightMixin = {
     const w = WEAPONS[weapon], skill = this.skill(t);
     return {
       health, damage: w.damage * (versusYou ? 1 : CFG.AI_VS_AI_DAMAGE), every: (w.cooldown * skill.cooldown + w.windup) / 1000 + skill.guard * 0.5, // they wait behind a guard
-      reach: w.ranged ? CFG.ARCHER_RANGE : w.range * CFG.STRIKE_FROM, speed: CFG.AI_SPEED * skill.speed, wind: skill.runSeconds, aim: 0.8, stops: skill.guard * 0.6 + skill.dodge * 0.4, ranged: !!w.ranged, friends,
+      reach: w.ranged ? CFG.ARCHER_RANGE : w.range * CFG.STRIKE_FROM, speed: CFG.AI_SPEED * skill.speed, wind: skill.runSeconds, aim: 0.8, stops: skill.guard * 0.6 * (1 - CFG.THRUST_AT_GUARDER) + skill.dodge * 0.4, ranged: !!w.ranged, friends,
     };
   },
   // How fighting, fleeing or waiting for foe would probably go for t.

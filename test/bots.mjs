@@ -204,11 +204,14 @@ export function play({ botName, days }) {
       const foes = rivals(), range = s.stats(p).range;
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up
-      const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.stats(t).windup + 220);
+      const blow = foes.find((t) => t.windupUntil && t.target === p && dist(t, p) < s.stats(t).range + 25 && s.time.now > t.windupUntil - s.windupMs(t) + 220);
       pointer.buttons = 0; k.Q.isDown = false;
       if (blow && !s.stats(blow).ranged) {
-        if (blow.move && !s.isDodging(p)) k.SPACE.isDown = true; // no guard holds against a heavy one: dodge it
-        if (blow.move || p.stamina < 40) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
+        const stab = s.blowOf(blow).pierces, parry = stab && Math.floor(blow.windupUntil) % 10 < 4; // gets the timing right four times in ten
+        if (parry && blow.windupUntil - s.time.now > 110) return move(null);
+        if (blow.move && !parry && !s.isDodging(p)) k.SPACE.isDown = true; // no guard holds: dodge a heavy one, step aside from a thrust
+        if (stab && !parry) return move({ x: p.x - (blow.y - p.y), y: p.y + (blow.x - p.x) }, 0);
+        if (s.isHeavy(blow) || p.stamina < 40) return move({ x: p.x * 2 - blow.x, y: p.y * 2 - blow.y }, 0);
         pointer.worldX = blow.x; pointer.worldY = blow.y; pointer.buttons = 2; // guard it
         return move(null);
       }
@@ -226,9 +229,10 @@ export function play({ botName, days }) {
       const t = close || (p.hp > 75 && s.shelter && !s.isDusk() && s.nearest(alone, p));
       if (!t || !p.weapon) return BOTS.hider();
       k.E.isDown = false;
-      const d = dist(p, t), ready = s.time.now - p.lastAttack > s.cooldown(p) - 150;
+      const d = dist(p, t), w = s.stats(p), ready = s.time.now - p.lastAttack > s.cooldown(p) - 150;
       k.SHIFT.isDown = d < 220 && d > range && !(t.notice[p.index] >= 1);
       if (t.guarding && s.stats(p).move.breaks && d < s.stats(p).move.range - 10 && s.canMove(p) && p.arrows === 0) { strike(t, false); k.Q.isDown = true; return move(null); } // break it
+      if (t.guarding && w.thrust && ready && d < w.thrust.range - 8) { pointer.buttons = 2; strike(t, false); s.startSwing(p); return move(t, range - 12); } // past it
       if (d < range + 50 && (!ready || t.guarding)) return move({ x: p.x * 2 - t.x, y: p.y * 2 - t.y }, 0); // back off between swings, and from a raised guard
       move(t, range - 12); strike(t);
     },

@@ -86,7 +86,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
-      if (p.leftButtonDown() && !this.over && !this.frozen) this.startSwing(this.player);
+      if (p.button === 0 && !this.over && !this.frozen) this.startSwing(this.player);
     });
     this.input.mouse.disableContextMenu(); // the right button guards
     this.onBlur = () => this.pauseGame();
