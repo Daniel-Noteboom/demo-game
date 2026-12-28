@@ -190,6 +190,15 @@ class View2D extends View {
     this.draw('swarms', arena.swarms, () => ({
       cloud: this.add.particles(0, 0, 'jacker', { x: { min: -16, max: 16 }, y: { min: -16, max: 16 }, speed: { min: 20, max: 70 }, lifespan: 260, rotate: { min: 0, max: 360 }, frequency: 14 }).setDepth(27),
     }), ({ cloud }, w) => cloud.setPosition(w.x, w.y));
+    this.draw('roosts', arena.roosting(), () => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, this.add.image(0, 0, 'starling').setDepth(23).setRotation(i * 2.1)])), (birds, roost) => {
+      const { sprite: crown } = this.drawingOf('trees', roost.tree) || {}; // it leans, and they sit on it
+      if (!crown) return;
+      Object.values(birds).forEach((bird, i) => {
+        const a = roost.x + i * 2.4, r = 9 + i * 4;
+        bird.setPosition(crown.x + Math.cos(a) * r, crown.y + Math.sin(a) * r).setAlpha(crown.alpha);
+        if (Math.random() < 0.004) bird.rotation += i % 2 ? 0.7 : -0.7;
+      });
+    });
     this.draw('jays', arena.jays, ({ x, y }) => ({ sprite: this.add.image(x, y, 'mockingjay').setDepth(23).setData('perch', x) }), ({ sprite }, jay) => {
       if (sprite.getData('perch') === jay.x) return;
       sprite.setData('perch', jay.x).setRotation(Phaser.Math.Angle.Between(sprite.x, sprite.y, jay.x, jay.y));
@@ -435,10 +444,20 @@ class View2D extends View {
     for (let i = 0; i < 4; i++) {
       const side = (Math.random() - 0.5) * 420, back = 380 + Math.random() * 120;
       const from = { x: near.x - Math.cos(inward) * back - Math.sin(inward) * side, y: near.y - Math.sin(inward) * back + Math.cos(inward) * side };
-      const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(inward).setScale(0.8 + Math.random() * 0.4);
-      this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
-      this.tweens.add({ targets: bird, x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000, duration: 2600 + Math.random() * 700, delay: i * 90, onComplete: () => this.remove(bird) });
+      this.flyBird(from, { x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000 }, 2600, i * 90);
     }
+  }
+  // A flock bursts out of its tree, every way at once.
+  flockRose(roost) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + Math.random() * 0.5, from = { x: roost.x + Math.cos(a) * 18, y: roost.y + Math.sin(a) * 18 }, far = 520 + Math.random() * 260;
+      this.flyBird(from, { x: roost.x + Math.cos(a) * far, y: roost.y + Math.sin(a) * far }, 1700, i * 35);
+    }
+  }
+  flyBird(from, to, ms, delay) {
+    const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(Phaser.Math.Angle.Between(from.x, from.y, to.x, to.y)).setScale(0.8 + Math.random() * 0.4);
+    this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: bird, ...to, duration: ms + Math.random() * 700, delay, onComplete: () => this.remove(bird) });
   }
   // You heard something, this way: a ripple beside you.
   heard(angle, loud) {

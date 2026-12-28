@@ -124,6 +124,14 @@ const SCENERY = {
     for (let k = 0; k < 6; k++) { const a = k * 1.05; add(rod(0.01, 0.01, 1.05, 3), '#66717e', [Math.cos(a) * 0.38, 0.88, Math.sin(a) * 0.38], { turn: [-Math.sin(a) * 0.72, 0, Math.cos(a) * -0.72] }); }
     add(rod(0.17, 0.17, 0.3, 10), '#b9c2cc', [0, 0.35, 0]);
   },
+  roost(add, pine) { // starlings about the crown of a tree, or of a pine
+    const spots = pine ? [[-0.75, 2.4, 0.75], [-0.2, 2.15, 1.12], [0.35, 2.6, 0.85], [0.85, 2.35, 0.6], [0.05, 3.25, 0.45]] : [[-0.6, 3.6, 0.55], [-0.15, 3.35, 1.0], [0.4, 3.62, 0.65], [0.85, 3.15, 0.55], [-0.95, 2.95, 0.85]];
+    spots.forEach(([x, y, z], i) => {
+      const turn = [0, i * 1.9, 0];
+      add(ball(0.13), i % 2 ? '#3a3340' : '#4a3d33', [x, y, z], { turn, size: [0.8, 0.85, 1.35] });
+      add(ball(0.08), '#2a2530', [x + Math.sin(turn[1]) * 0.13, y + 0.12, z + Math.cos(turn[1]) * 0.13]);
+    });
+  },
   hovercraft(add) {
     add(ball(1, 2), '#59616b', [0, 0, 0], { size: [2.3, 0.42, 1.25], smooth: true });
     add(ball(0.5, 1), '#a9c4d3', [1.45, 0.22, 0], { size: [1.1, 0.5, 0.9], smooth: true });

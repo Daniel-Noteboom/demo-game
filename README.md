@@ -79,6 +79,8 @@ A campfire smokes after 5 seconds, and one party of hunters comes to look. Snare
 
 Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
 
+Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. The sound can be turned down or off on the title and pause screens.
+
 ## Tracker jackers
 
 Three trees, different ones every Games, hold a tracker jacker nest. You hear a hum when you're near. Climbing the tree brings the nest down; chopping it or running beneath it might, and so does an arrow, on whoever happens to be there. The swarm chases the nearest tribute for ten seconds, faster than you walk but slower than you run, and stays away from water and fires. Venom slows you and makes the ground sway until it wears off or you use a bandage or salve. Most rivals have spotted each nest and avoid it. The rest haven't.
@@ -300,6 +302,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds
 - `js/howithappened.js`: what led to your death, noted as it happens, for the screen after it
+- `js/roosts.js`: flocks that go up when someone runs or fights beneath them
+- `js/soundscape.js`: your own steps and breath, birds and insects
 - `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy

@@ -1,5 +1,10 @@
 // Title screen, How to Play, Pause and end-of-day screens.
 
+// Steps the sound down, off, and round again.
+function soundButton(scene, x, y, look) {
+  const toggle = button(scene, x, y, Volume.label, () => { Volume.next(); toggle.label.setText(Volume.label); }, look);
+}
+
 class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
   create() {
@@ -34,6 +39,7 @@ class TitleScene extends Phaser.Scene {
     button(this, cx - 77.5, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
     const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.choose(!Look.is3D); toggle.label.setText(viewLabel()); }, small);
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
+    soundButton(this, 890, 34, { width: 120, height: 32, size: 14 });
 
     this.input.keyboard.once('keydown-ENTER', main);
     this.cameras.main.fadeIn(400, 0, 0, 0);
@@ -197,7 +203,7 @@ const HOWTO_PAGES = [
       add(s.add.image(262, 290, 'tree0').setScale(1.8).setAlpha(0.5));
       add(s.add.image(262, 440, 'grass0').setScale(1.5));
       add(s.add.text(480, 160, 'Trees and tall grass hide you.', textStyle(20, false, UI.gold)));
-      add(s.add.text(480, 200, [
+      add(s.add.text(480, 192, [
         'Stay still in cover, or sneak with Shift, and',
         'rivals must almost step on you to notice.',
         'Running or attacking gives you away.',
@@ -207,6 +213,8 @@ const HOWTO_PAGES = [
         '',
         'They hear too: walking close by, running or',
         'chopping from farther. Sneaking is silent.',
+        'Run or fight under roosting birds and the',
+        'whole flock goes up. Everyone near knows.',
         '',
         'They hide too. Check the grass.',
         'Strike before they notice you for double damage.',
@@ -219,7 +227,7 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 160, 'You can outrun a hunter once. Then you have to lose them.', textStyle(20, true, UI.gold)).setOrigin(0.5));
       const steps = [
         ['Get a lead', 'A full bar is 5 seconds of running. Rivals tire too, but most last longer than you.'],
-        ['Stop before you\'re empty', 'Run out and you\'re winded: slow, and unable to run until you\'ve caught your breath.'],
+        ['Stop before you\'re empty', 'Run out and you\'re winded: slow, unable to run, and panting loud enough to hear close by.'],
         ['Then get into cover', 'Stop running first, because runners are seen even in cover. Tall grass hides you best.'],
         ['Move off the spot', 'They search where you vanished, follow any blood, then try the next cover. Sneak off, keep still.'],
       ];
@@ -550,18 +558,20 @@ function drawHighGround(s, add) {
 // What to know after the first minute. Shown before every Games as well as here.
 const ARENA_RULES = [
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
-  ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}, on your knees.`],
-  ['Crags', `R climbs these six rocks. It takes ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. A blow breaks your grip.`],
+  ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
+  ['Crags', `R climbs these six rocks. It takes ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. A blow stops you.`],
   ['On top', 'You see farther, and are seen from farther. Wolves can\'t follow, but people can. Heavy blows throw you off.'],
-  ['Jumping', 'V takes you over rocks and snares, or off a crag, which leaves you off balance unless you trained in climbing.'],
-  ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but it goes past a held guard.'],
+  ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
+  ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
+  ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
 ];
 function drawArenaRules(s, add) {
+  const row = Math.min(54, 396 / ARENA_RULES.length);
   ARENA_RULES.forEach(([name, text], i) => {
-    const y = 154 + i * 47;
-    add(s.add.text(120, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
-    add(s.add.text(120, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
+    const y = 144 + i * row;
+    add(s.add.text(100, y, name, textStyle(16, false, UI.gold)).setOrigin(0, 0.5));
+    add(s.add.text(236, y, text, { ...textStyle(13), lineSpacing: 0, wordWrap: { width: 660 } }).setOrigin(0, 0.5));
   });
 }
 
@@ -640,6 +650,7 @@ class PauseScene extends Phaser.Scene {
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
+    soundButton(this, cx + 130, 140, { width: 100, height: 26, size: 12 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });

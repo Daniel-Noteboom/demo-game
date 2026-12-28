@@ -1,9 +1,27 @@
 // Tiny synthesized sound effects (no audio files needed).
-let audioCtx = null;
+let audioCtx = null, speakers = null; // everything plays through `speakers`
+
+// How loud the game is, from 0 to 1, as chosen in the menus and remembered in this browser.
+const Volume = {
+  KEY: 'arena-volume', STEPS: [1, 0.7, 0.4, 0],
+  get level() { try { return Number(localStorage.getItem(this.KEY) ?? 1); } catch (e) { return this.chosen ?? 1; } },
+  get label() { return `Sound: ${this.level ? `${Math.round(this.level * 100)}%` : 'off'}`; },
+  next() {
+    const level = this.STEPS[(this.STEPS.indexOf(this.level) + 1) % this.STEPS.length];
+    this.chosen = level;
+    try { localStorage.setItem(this.KEY, level); } catch (e) { /* private window: it lasts until you leave */ }
+    if (speakers) speakers.gain.value = level;
+  },
+};
 
 function initAudio() {
   if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
-  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    speakers = audioCtx.createGain();
+    speakers.gain.value = Volume.level;
+    speakers.connect(audioCtx.destination);
+  } catch (e) { audioCtx = null; }
 }
 
 function tone({ type = 'sine', from, to, dur, vol }) {
@@ -16,7 +34,7 @@ function tone({ type = 'sine', from, to, dur, vol }) {
   const g = audioCtx.createGain();
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.1);
-  osc.connect(g).connect(audioCtx.destination);
+  osc.connect(g).connect(speakers);
   osc.start(t);
   osc.stop(t + dur * 1.2);
 }
@@ -37,7 +55,7 @@ function noiseBurst(dur, freq, vol, pan = 0) {
   g.gain.value = vol;
   const side = audioCtx.createStereoPanner();
   side.pan.value = pan;
-  src.connect(lp).connect(g).connect(side).connect(audioCtx.destination);
+  src.connect(lp).connect(g).connect(side).connect(speakers);
   src.start(t);
 }
 
@@ -57,6 +75,18 @@ const SFX = {
   hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
   steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.3 * loud, pan * 0.8), wait)); },
+  // your own feet, breath and strokes, quieter than anyone else's
+  footstep(vol) { noiseBurst(0.07, 320, vol); },
+  wade(vol) { noiseBurst(0.22, 1500, vol); },
+  breath(vol) { noiseBurst(0.3, 900, vol); },
+  pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => noiseBurst(0.24, 1100, 0.2 * loud, pan * 0.8), wait)); },
+  // the forest
+  birdsong(kind) {
+    const songs = [[[2600, 3100], [3100, 2500], [2600, 3000]], [[3600, 3500], [3600, 3500], [3600, 3500], [3600, 3500]], [[2100, 1800], [2300, 1700]]];
+    songs[kind].forEach(([from, to], i) => setTimeout(() => tone({ from, to, dur: 0.11, vol: 0.012 }), i * 150));
+  },
+  insects() { [0, 70, 140, 210].forEach((wait) => setTimeout(() => tone({ type: 'triangle', from: 4300, to: 4250, dur: 0.045, vol: 0.006 }), wait)); },
+  flock(loud, pan) { [0, 60, 130, 190, 260, 340, 430, 540, 660].forEach((wait, i) => setTimeout(() => noiseBurst(0.06, 1800, 0.22 * loud * (1 - i * 0.08), pan * 0.8), wait)); },
   rain(hard) { noiseBurst(1.1, 2600, 0.035 * hard); },
   mockingjay(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.08, 900, 0.22 * loud, pan * 0.8), wait)); [1560, 1960, 1750, 1310].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 1.02, dur: 0.16, vol: 0.05 * loud }), 560 + i * 170)); },
   whistle(loud) { [784, 932, 880, 587].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.99, dur: i === 3 ? 0.5 : 0.24, vol: 0.07 * loud }), i * 250)); },

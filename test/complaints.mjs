@@ -197,6 +197,16 @@ const RULES = {
     ok(!p.alive, 'dead'); const told = s.how.join(' '); ok(/Sable heard you running\. Sable followed your blood\. You were out of breath\./.test(told), told);
     run(3); const end = game.scene.getScene('dayEnd'); ok(end.scene.isActive() && end.children.list.some((c) => c.text === 'You were out of breath.'), 'on the screen');
   },
+  'birds go up over whoever runs or fights beneath them, and everyone near notices'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; run(0.3); ok(s.roosts.length >= 15 && s.roosts.length <= CFG.ROOSTS, `${s.roosts.length} roosts`); const places = JSON.stringify(s.roosts.map((r) => r.x));
+    const roost = s.roosts.find((r) => !s.inPond(r.x, r.y, 3)), t = rival('Sable'), at = (o, dx) => { o.body.reset(roost.x + dx, roost.y + 30); o.setPosition(roost.x + dx, roost.y + 30); }, sits = () => s.roosting().includes(roost); s.jays = []; s.animals.forEach((a) => { a.alive = false; });
+    s.rnd.frac = () => 0; at(p, 30); run(0.4); ok(sits(), 'they stay for someone standing there'); s.keys.D.isDown = true; run(0.3); s.keys.D.isDown = false; ok(sits(), 'or walking'); at(p, 30); s.climb(p, roost.tree); run(3); ok(sits() && p.up, 'or climbing'); p.up = null; p.action = null;
+    at(p, 30); at(t, 260); Object.assign(t, { heard: null, notice: {}, aggro: null, mode: 'wander', ears: 3 }); p.lastAttack = s.time.now; s.roostsAt = 0; s.updateRoosts(); ok(!sits(), 'a fight sends them up'); ok(t.heard && t.heard.who === p, 'and a rival heard it'); ok(Math.hypot(t.heard.x - roost.x, t.heard.y - roost.y) < 140, 'from there');
+    p.lastAttack = -1e9; run(0.2); roost.backAt = 0; at(t, 20); t.running = true; s.roostsAt = 0; s.updateRoosts(); ok(!sits(), 'rivals set them off too'); t.running = false;
+    s.settleRoosts(); equal(JSON.stringify(s.roosts.map((r) => r.x)), places, 'the same all day'); s.day += 1; s.settleRoosts(); ok(JSON.stringify(s.roosts.map((r) => r.x)) !== places, 'others the next');
+    t.winded = true; t.body.velocity.set(0, 0); t.lastAttack = -1e9; t.mode = 'wander'; equal(s.loudness(t), CFG.NOISE.pant, 'panting carries'); t.winded = false; equal(s.loudness(t), 0, 'and stops with their breath');
+    p.gather = 1; const herb = s.herbs.find((h) => h.left > 0); p.setPosition(herb.x, herb.y); ok(!s.isWorking(p), 'picking herbs is quiet'); p.gather = 0;
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');

@@ -53,6 +53,8 @@ class GameScene extends Phaser.Scene {
     this.setupWounds();
     this.setupBodies();
     this.setupCauses();
+    this.setupRoosts();
+    this.setupSoundscape();
     this.setupTracks();
     this.setupWeather();
     this.spawnTributes();
@@ -309,6 +311,8 @@ class GameScene extends Phaser.Scene {
     this.updateHearing();
     this.updateMockingjays();
     this.updatePartner();
+    this.updateRoosts();
+    this.updateSoundscape(dt);
     this.updateJackers(dt);
     this.updateExploring();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
@@ -366,4 +370,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin);

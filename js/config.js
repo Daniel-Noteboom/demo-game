@@ -185,7 +185,7 @@ const CFG = {
   REVEAL_MS: 2500, // attacking gives away your cover
 
   // hearing (js/hearing.js): how far each noise carries to ordinary ears, in px
-  NOISE: { walk: 140, work: 180, run: 280, fight: 340 },
+  NOISE: { pant: 80, walk: 140, work: 180, run: 280, fight: 340 },
   NOISE_FIGHT_MS: 400,
   FOOTSTEPS: 60, // slower than this makes no sound
   HEARING_STEP: 0.2, // for each point above or below 3
@@ -196,6 +196,13 @@ const CFG = {
   // mockingjays (js/mockingjays.js)
   CAUSES_MS: 20000, // how far back the death screen looks
   ALREADY_HURT: 50, // health below which a fight was half lost before it began
+  ROOSTS: 20, // trees with a flock in them, others each day
+  ROOSTS_APART: 260,
+  ROOST_STARTLE: 75, // running or fighting this close puts them up
+  ROOST_REST_MS: 40000, // before they settle again
+  ROOST_EVERY_MS: 200,
+  FLOCK_HEARD: 500, // farther than anything a tribute does
+  HUSH_MS: 9000, // how long the birds keep quiet after a fight or a flock
   JAYS: 6,
   JAYS_APART: 450,
   JAY_DELAY_MS: [1500, 4000], // from the sound to the echo

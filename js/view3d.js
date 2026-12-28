@@ -389,6 +389,11 @@ class View3D extends View {
     this.draw('nests', arena.nests.filter((n) => n.hanging), (n) => ({ mesh: this.add(this.stage.scenery('nest'), { x: n.x, y: n.y + 34 }, 1.9, this.groundAt(n.tree)) }), ({ mesh }, n) => { mesh.rotation.z = Math.sin(now / 700 + n.x) * 0.12; });
     this.draw('swarms', arena.swarms, () => ({}), (parts, w) => { if (this.isNear(w)) this.motes.burst('jacker', w, 3, 1, 0.5); });
     const perch = ({ x, y }) => ({ x: x / UNIT, y: 2.5 + this.groundAt({ x, y }), z: (y + 26) / UNIT });
+    this.draw('roosts', arena.roosting(), (roost) => {
+      const mesh = this.add(this.stage.scenery(roost.tree.art.startsWith('pine') ? 'roost1' : 'roost0'), roost);
+      mesh.scale.setScalar(roost.tree.scale);
+      return { mesh };
+    }, ({ mesh }, roost) => { mesh.visible = this.isNear(roost); });
     this.draw('jays', arena.jays, (jay) => {
       const mesh = this.add(this.stage.scenery('mockingjay'), jay);
       mesh.position.copy(perch(jay));
@@ -589,12 +594,22 @@ class View3D extends View {
     const inward = Math.atan2(CENTER - near.y, CENTER - near.x), along = (at, r) => ({ x: at.x + Math.cos(inward) * r, y: at.y + Math.sin(inward) * r });
     for (let i = 0; i < 4; i++) {
       const side = (Math.random() - 0.5) * 420, from = along({ x: near.x - Math.sin(inward) * side, y: near.y + Math.cos(inward) * side }, -380 - Math.random() * 120), to = along(from, 1000);
-      const bird = this.add(this.stage.scenery('bird'), from, 3 + Math.random());
-      bird.rotation.y = Math.PI / 2 - inward;
-      bird.scale.setScalar(1.7);
-      this.arena.tweens.add({ targets: bird.scale, y: -1.2, duration: 110 + Math.random() * 40, yoyo: true, repeat: 16 });
-      this.arena.tweens.add({ targets: bird.position, x: to.x / UNIT, z: to.y / UNIT, duration: 2600 + Math.random() * 700, delay: i * 90, onComplete: () => { this.arena.tweens.killTweensOf(bird.scale); this.remove(bird); } });
+      this.flyBird(from, to, 3, 3, 2600, i * 90);
     }
+  }
+  // A flock bursts out of its tree, every way at once.
+  flockRose(roost) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + Math.random() * 0.5, at = (r) => ({ x: roost.x + Math.cos(a) * r, y: roost.y + Math.sin(a) * r });
+      this.flyBird(at(18), at(520 + Math.random() * 260), 2.2, 6, 1700, i * 35);
+    }
+  }
+  flyBird(from, to, up, upTo, ms, delay) {
+    const { tweens } = this.arena, bird = this.add(this.stage.scenery('bird'), from, up + Math.random());
+    bird.rotation.y = Math.PI / 2 - Phaser.Math.Angle.Between(from.x, from.y, to.x, to.y);
+    bird.scale.setScalar(1.7);
+    tweens.add({ targets: bird.scale, y: -1.2, duration: 110 + Math.random() * 40, yoyo: true, repeat: 16 });
+    tweens.add({ targets: bird.position, x: to.x / UNIT, y: upTo + Math.random(), z: to.y / UNIT, duration: ms + Math.random() * 700, delay, onComplete: () => { tweens.killTweensOf(bird.scale); this.remove(bird); } });
   }
   // You heard something, this way: a ripple beside you.
   heard(angle, loud) {
