@@ -152,22 +152,27 @@ const CampMixin = {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
       const { down } = t;
       if (!t.asleep && !down) return;
-      const p = this.player, loot = [...t.bag.slots.filter(Boolean), ...(t.weapon ? [{ kind: t.weapon, n: 1 }] : [])];
-      let dropped = false;
-      loot.forEach(({ kind, n, full }) => {
-        if (WEAPONS[kind] && !p.weapon) p.weapon = kind;
-        else if (kind !== 'water' || !p.pack.bottle) {
-          const left = p.pack.add(kind, n);
-          if (left) { this.dropItem(kind, kind === 'water' && !full ? 0 : left); dropped = true; }
-        }
-        if (kind === 'water' && full && p.pack.bottle) p.pack.bottle.full = true;
-      });
-      p.arrows += t.arrows;
-      this.log(`You take ${loot.map(({ kind }) => labelOf(kind).toLowerCase()).join(', ')}. ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.${dropped ? ' What you can\'t carry is at your feet.' : ''}`);
-      Object.assign(t, { bag: new Pack(), weapon: null, arrows: 0 });
-      this.pleaseCrowd(p, CFG.FAVOR.robbed);
+      this.log(`You take ${this.takeAll(t)} ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.`);
+      this.pleaseCrowd(this.player, CFG.FAVOR.robbed);
       this.story.robbed += 1;
     });
+    if (this.player.action) this.player.action.kneels = true;
+  },
+  // Everything someone has becomes yours. Says what it was, or '' if there was nothing.
+  takeAll(from) {
+    const p = this.player, loot = [...from.bag.slots.filter(Boolean), ...(from.weapon ? [{ kind: from.weapon, n: 1 }] : [])];
+    let dropped = false;
+    loot.forEach(({ kind, n, full }) => {
+      if (WEAPONS[kind] && !p.weapon) p.weapon = kind;
+      else if (kind !== 'water' || !p.pack.bottle) {
+        const left = p.pack.add(kind, n);
+        if (left) { this.dropItem(kind, kind === 'water' && !full ? 0 : left); dropped = true; }
+      }
+      if (kind === 'water' && full && p.pack.bottle) p.pack.bottle.full = true;
+    });
+    p.arrows += from.arrows || 0;
+    Object.assign(from, { bag: new Pack(), weapon: null, arrows: 0 });
+    return loot.length ? `${loot.map(({ kind }) => labelOf(kind).toLowerCase()).join(', ')}.${dropped ? ' What you can\'t carry is at your feet.' : ''}` : '';
   },
   emptyCamp(p) { return this.nearest(this.camps.filter((c) => !c.by.some((t) => t.alive)), p, 40); },
   claimCamp(camp) {

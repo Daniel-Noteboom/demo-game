@@ -112,6 +112,17 @@ const SCENERY = {
     for (let k = 0; k < 6; k++) { const a = k * 1.05; add(rod(0.01, 0.01, 1.05, 3), '#66717e', [Math.cos(a) * 0.38, 0.88, Math.sin(a) * 0.38], { turn: [-Math.sin(a) * 0.72, 0, Math.cos(a) * -0.72] }); }
     add(rod(0.17, 0.17, 0.3, 10), '#b9c2cc', [0, 0.35, 0]);
   },
+  hovercraft(add) {
+    add(ball(1, 2), '#59616b', [0, 0, 0], { size: [2.3, 0.42, 1.25], smooth: true });
+    add(ball(0.5, 1), '#a9c4d3', [1.45, 0.22, 0], { size: [1.1, 0.5, 0.9], smooth: true });
+    [-1, 1].forEach((side) => {
+      add(box(1.5, 0.1, 0.9), '#474e57', [-0.5, 0.04, side * 1.45], { turn: [0, side * 0.35, 0] });
+      add(rod(0.32, 0.38, 0.3, 10), '#2f343a', [-0.8, -0.04, side * 1.75]);
+      add(rod(0.24, 0.24, 0.32, 10), '#8fd0ff', [-0.8, -0.05, side * 1.75]);
+    });
+    add(rod(0.45, 0.45, 0.12, 10), '#ffe9b0', [0, -0.4, 0]);
+  },
+  claw(add) { add(rod(0.03, 0.03, 1, 5), '#d5dbe1', [0, 0.5, 0]); }, // stretched to whatever hangs from it
 };
 // A crag: a rough wall of rock round an oval, with a worn, level top in the colours of the land. Each is its own shape.
 function cragModel({ rx, ry }, ground, seed) {

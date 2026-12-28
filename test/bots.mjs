@@ -51,6 +51,11 @@ export function play({ botName, days }) {
     k.E.isDown = false;
     if ((p.hp < 60 || s.isWounded(p)) && !p.mending) use('salve', 'bandage');
     if (bind()) return true;
+    // the dead, while nobody is close
+    const calm = !s.isBloodbath() && !s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 260);
+    if (calm && p.action && p.action.kneels) { move(null); return true; }
+    const body = calm && s.nearest(s.searchable(p), p, 260);
+    if (body) { move(body, 20); if (dist(p, body) < 34) { move(null); s.startSearchingBody(body); } return true; }
     // whatever a sponsor sent
     const falling = s.gifts.find((g) => g.to === p);
     if (falling) p.sent = { x: falling.x, y: falling.y };

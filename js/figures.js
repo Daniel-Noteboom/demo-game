@@ -1,5 +1,6 @@
 // The tributes and animals of the 3D view: models from js/models.js with joints, and how they hold themselves.
 // They know nothing of the arena. The view tells them each frame what someone is doing, and they move towards it.
+const HOVER = 5.5; // and how high a hovercraft stops above the dead
 const ease = (from, to, k) => from + (to - from) * k;
 const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles to the stage's
 
@@ -57,8 +58,8 @@ class Person extends Figure {
 
     this.stride += now.speed * dt * 3.2;
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
-    fold.crouch = ease(fold.crouch, now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
-    fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.sneaking ? 0.45 : 0) + amount * 0.13, k);
+    fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
+    fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + amount * 0.13, k);
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
     lean.rotation.x = fold.tip * (Math.PI / 2);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);

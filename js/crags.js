@@ -61,6 +61,7 @@ const CragMixin = {
   cragAt({ x, y }) { return this.crags.find((c) => this.pondValue(c, x, y) < 1) || null; },
   // One on a crag and the other not, or on different ones. Blades, teeth and hands don't reach.
   apart(a, b) { return this.cragAt(a) !== this.cragAt(b); },
+  canTouch(t, thing, reach) { return dist(t, thing) <= reach && !this.apart(t, thing); },
   // Out of reach of anything but arrows: up a tree, or on another level. Someone on their way up can be hit from both.
   beyondReach(a, t) {
     if (t.up) return true;

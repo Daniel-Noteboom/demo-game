@@ -327,7 +327,7 @@ class View3D extends View {
     const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
     const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && arena.treeOf(t) && this.shows(t));
-    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
+    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
       const at = this.figureAt(o), spot = new THREE.Vector3(at.x / UNIT, at.lift + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
@@ -410,6 +410,7 @@ class View3D extends View {
   // ----- tributes, animals and arrows -----
   drawFigures(dt) {
     const { arena } = this;
+    this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => ({ figure: this.add(new Beast(this.stage, a.kind).root, a) }), ({ figure }, a) => this.drawAnimal(figure.userData.figure, a, dt));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ mesh: this.add(this.stage.mesh(gear(thrown ? 'spear' : 'arrow')), { x: 0, y: 0 }) }), ({ mesh }, o) => {
@@ -446,7 +447,7 @@ class View3D extends View {
       ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: (arena.blowOf(t).arc || 0) < 0.5,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
-      guarding: t.guarding, asleep: t.asleep, down: !!t.down, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
+      guarding: t.guarding, asleep: t.asleep, down: !!t.down, kneeling: arena.isKneeling(t), up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
       startled: this.startle(t),
       limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.inPond(t.x, t.y, 0.95),
@@ -461,6 +462,34 @@ class View3D extends View {
     if (t.isPlayer || now <= (figure.breathAt || 0)) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
+  }
+  // The dead lie where they fell, and are drawn up into the hovercraft.
+  drawBodies() {
+    const { arena } = this;
+    this.draw('bodies', arena.bodies, (b) => this.fall(this.makePerson(b.who)), ({ figure: root, label }, b) => {
+      const { up } = this.visitOf(b), { figure } = root.userData;
+      figure.place({ ...b, rotation: b.who.rotation }, up * HOVER);
+      root.visible = this.isNear(b) && up < 1;
+      if (!label) return;
+      const at = this.toScreen(b, 0.9);
+      figure.named += ((arena.knowsBody(b) && !up ? 1 : 0) - figure.named) * 0.15;
+      label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(b)).setVisible(root.visible);
+    });
+    this.draw('hovercraft', arena.bodies.filter((b) => arena.liftOf(b) >= 0), (b) => ({ craft: this.add(this.stage.scenery('hovercraft'), b), claw: this.add(this.stage.scenery('claw'), b) }), ({ craft, claw }, b) => {
+      const { away, up } = this.visitOf(b), hanging = Math.abs(away) < 0.01;
+      craft.position.set(b.x / UNIT + away * 26, HOVER + 0.6 + Math.abs(away) * 3, b.y / UNIT - away * 8);
+      claw.visible = hanging;
+      if (hanging) { claw.position.set(b.x / UNIT, up * HOVER + 0.3, b.y / UNIT); claw.scale.set(1, HOVER * (1 - up) + 0.3, 1); }
+    });
+  }
+  fall(parts) {
+    const { figure } = parts.figure.userData, { lean, material } = figure, { tweens } = this.arena;
+    figure.hold(null, false);
+    material.opacity = 1;
+    material.color.set(0xb9b4bd);
+    tweens.add({ targets: lean.rotation, x: -Math.PI / 2, duration: 380, ease: 'Quad.in' });
+    tweens.add({ targets: lean.position, y: 0.17, z: 0.75, duration: 380, ease: 'Quad.in' });
+    return parts;
   }
   // an arc around you while you're anything but fresh
   drawStamina(p) {
@@ -604,6 +633,7 @@ class View3D extends View {
   }
   died(who) {
     this.motes.burst('puff', who, who.isAnimal ? 10 : 18, 0.4, 0.4);
+    if (this.layToRest(who)) return;
     const drawn = this.drawings[this.layerOf(who)], parts = drawn.get(who);
     if (!parts) return;
     drawn.delete(who); // they fall, and fade away

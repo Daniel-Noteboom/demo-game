@@ -109,7 +109,7 @@ const FootworkMixin = {
   // They've reached what they came for, or someone else took it.
   collect(t, dt) {
     if (!t.dest) return;
-    if (dist(t, t.dest) < 30) {
+    if (this.canTouch(t, t.dest, 30)) {
       if (this.items.includes(t.dest)) {
         if (!this.pullFree(t, t.dest, dt)) return;
         this.pickUp(t, t.dest);

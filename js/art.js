@@ -183,6 +183,29 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
   }
 }
 
+// Face down where they fell, head towards +x, with their pack still on.
+function drawFallen(ctx, cx, cy, look) {
+  const limb = (color, width, points) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  [[[-6, -4], [-15, -7], [-23, -4]], [[-6, 4], [-16, 5], [-24, 9]]].forEach((leg) => {
+    limb(css(look.pants, 1, -0.05), 6.5, leg);
+    ellipse(ctx, leg[2][0] - 1.5, leg[2][1], 4, 2.8); ctx.fillStyle = '#4a3626'; ctx.fill();
+  });
+  [[[9, -8], [17, -13], [25, -9]], [[8, 8], [4, 16], [-4, 15]]].forEach(([shoulder, elbow, hand]) => {
+    limb(css(look.shirt, 1, -0.18), 6, [shoulder, elbow]);
+    limb(css(look.skin, 1, -0.05), 4.5, [elbow, hand]);
+    circle(ctx, ...hand, 3); ctx.fillStyle = css(look.skin); ctx.fill();
+  });
+  const shape = (draw, color, r) => { draw(); ctx.fillStyle = radial(ctx, 2, 0, 1, r, [[0, css(color, 1, 0.25)], [1, css(color, 1, -0.3)]], -3, -4); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1; ctx.stroke(); };
+  shape(() => ellipse(ctx, 2, 0, 13, 10), look.shirt, 16);
+  shape(() => roundRect(ctx, -5, -6.5, 13, 13, 3), 0x8a6b40, 12);
+  shape(() => circle(ctx, 18, 1, 7), look.hair, 22);
+  if (look.hairStyle === 'long') shape(() => ellipse(ctx, 11, 4, 5, 2.8, -0.4), look.hair, 16);
+  ctx.restore();
+}
+
 const WALK_FRAMES = 8, ATTACK_FRAMES = 4, CLIMB_FRAMES = 4; // climbers have their hands empty
 const ATTACK_CURVE = [0.25, 0.75, 1, 0.45];
 const BOW_CURVE = [0.5, 1, 1, 0];
@@ -190,7 +213,7 @@ const BOW_CURVE = [0.5, 1, 1, 0];
 function makeTributeSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
-    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + climbs;
+    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + (climbs && climbs + 1);
     const fw = FRAME.W, fh = FRAME.H;
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
       for (let i = 0; i < WALK_FRAMES; i++) {
@@ -207,6 +230,9 @@ function makeTributeSheets(scene, info) {
         drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: -reach * 0.7, attack: 0, climb: reach });
         tex.add(`c${i}`, 0, x, 0, fw, fh);
       }
+      if (!climbs) return;
+      drawFallen(ctx, (cols - 1) * FRAME.W + FRAME.CX, FRAME.CY, info.look);
+      tex.add('fallen', 0, (cols - 1) * fw, 0, fw, fh);
     });
     const frames = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${prefix}${i}` }));
     if (!scene.anims.exists(`${key}_walk`)) scene.anims.create({ key: `${key}_walk`, frames: frames('w', WALK_FRAMES), frameRate: 12, repeat: -1 });

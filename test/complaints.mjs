@@ -139,6 +139,18 @@ const RULES = {
     meet(-60); run(0.1); ok(!s.isStaring(t), 'no second look at arm\'s length');
     meet(-150); run(0.1); s.damage(t, 5, p, 0); ok(!s.isStaring(t), 'a blow ends it');
   },
+  'the dead lie where they fell, and searching them takes time'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), o = rival('Pia'), things = () => t.bag.slots.filter(Boolean).length, sky = s.fallen.length;
+    s.items.slice().forEach((i) => s.removeItem(i)); place(t, 300, 0); Object.assign(t, { weapon: 'axe', bag: new Pack() }); t.bag.add('food'); t.bag.add('bandage'); s.kill(t, 'killed by Pia', o); run(1);
+    const [body] = s.bodies; ok(body && s.items.length === 1 && s.items[0].kind === 'axe', 'only the weapon falls beside them'); ok(!things(), 'the pack is with the body'); ok(!s.fallen[sky].witnessed, 'a cannon says no names');
+    p.weapon = 'knife'; p.body.reset(body.x - 20, body.y); p.setPosition(body.x - 20, body.y); run(0.1); ok(s.fallen[sky].witnessed, 'up close you know them'); const before = p.pack.count('food'); s.withinReach(p)[0].act(); ok(s.isKneeling(p), 'on your knees'); run(1.5); equal(p.pack.count('food'), before, 'food so soon'); run(1.2); equal(p.pack.count('food'), before + 1, 'food'); ok(!s.bodyInReach(p), 'searched');
+    // theirs
+    Object.assign(o, { weapon: 'knife', bag: new Pack(), aggro: null, notice: {}, restUntil: 0, nature: { ...o.nature, greedy: 1 }, thinkAt: 0 }); body.bag.add('bandage'); p.body.reset(300, 300); p.setPosition(300, 300); o.body.reset(body.x + 120, body.y); o.setPosition(body.x + 120, body.y); s.items.slice().forEach((i) => s.removeItem(i));
+    s.searchBody(o, body); run(1.5); ok(!o.bag.count('bandage'), 'they need time too'); run(3); ok(o.bag.count('bandage') === 1, 'and get it'); ok(!s.searchable(o).includes(body), 'once is enough'); o.nature.greedy = 0; body.searchedBy.clear(); Object.assign(o, { hunger: 90, thirst: 90 }); equal(s.bodyFor(o), null, 'the careful leave it alone'); o.hunger = 5; equal(s.bodyFor(o), body, 'unless they starve');
+    // the hovercraft
+    body.bag.add('hide'); s.elapsed = body.liftAt + 1; run(0.1); ok(s.items.some((i) => i.kind === 'hide') && s.bodies.length === 1, 'what nobody took is left'); ok(!s.searchable(o).length, 'too late'); run(CFG.LIFT_SECONDS); equal(s.bodies.length, 0, 'gone');
+    s.day = 1; s.elapsed = 20; s.bloodbathOver = false; o.bag.add('food'); s.kill(o, 'starved'); ok(s.items.some((i) => i.kind === 'food') && s.liftOf(s.bodies[0]) < -100, 'in the bloodbath their things scatter, and they lie there'); s.elapsed = CFG.BLOODBATH_SECONDS + 1; run(CFG.LIFT_SECONDS + 2); equal(s.bodies.length, 0, 'until the cannons');
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');
@@ -167,7 +179,7 @@ const RULES = {
   },
   'a hard blow near the edge sends you over it, and blades do not reach between levels'() {
     away(); const crag = s.crags[0], t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, ...Object.values(top.at(-28))); put(t, ...Object.values(top.at(-70))); t.weapon = 'axe'; p.hp = 100;
-    s.damage(p, 5, t, 380); run(0.6); ok(!s.cragAt(p), 'over the edge'); ok(Math.abs(p.hp - (100 - 5 - CFG.FALL_DAMAGE)) < 0.5, `health ${p.hp}`); t.setRotation(Math.PI / 2); put(t, ...Object.values(top.at(-26))); put(p, ...Object.values(top.at(26))); run(0.05); ok(s.beyondReach(t, p) && s.beyondReach(p, t), 'out of reach either way');
+    s.damage(p, 5, t, 380); run(0.6); ok(!s.cragAt(p), 'over the edge'); ok(Math.abs(p.hp - (100 - 5 - CFG.FALL_DAMAGE)) < 0.5, `health ${p.hp}`); t.setRotation(Math.PI / 2); put(t, ...Object.values(top.at(-26))); put(p, ...Object.values(top.at(26))); run(0.05); ok(s.beyondReach(t, p) && s.beyondReach(p, t), 'out of reach either way'); const edge = top.at(-6); s.addItem('bandage', edge.x, edge.y); ok(!s.withinReach(p).some(({ hint }) => /andage/.test(hint)), 'nor do hands');
   },
   'you jump over a rock and a snare'() {
     away(); const rock = s.trees.find((o) => !o.canopy && !o.wall && !s.trees.some((q) => q !== o && dist(q, o) < 130) && !s.onRock(o) && !s.crags.some((c) => Math.abs(s.edgeOf(c, o).gap) < 160) && !s.inPond(o.x, o.y, 3)); ok(rock, 'a rock'); p.info.talent = 'healing';

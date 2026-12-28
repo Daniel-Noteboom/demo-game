@@ -64,9 +64,9 @@ const HarmMixin = {
     t.hp = 0;
     t.body.enable = false;
     if (quiet) return;
+    this.layOut(t);
     this.view.died(t);
     if (t.weapon) this.dropWeapon(t);
-    if (t.bag) t.bag.slots.forEach((slot, i) => { if (slot) this.addItem(slot.kind, t.x - 10 + i * 9, t.y + 10 + (i % 2) * 9).count = slot.kind === 'water' && !slot.full ? 0 : slot.n; });
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;

@@ -54,6 +54,7 @@ const SFX = {
   bow() { tone({ type: 'triangle', from: 260, to: 90, dur: 0.18, vol: 0.12 }); noiseBurst(0.08, 2400, 0.12); },
   chop() { noiseBurst(0.07, 1400, 0.25); tone({ type: 'square', from: 220, to: 120, dur: 0.06, vol: 0.05 }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
+  hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
   steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.3 * loud, pan * 0.8), wait)); },
   rain(hard) { noiseBurst(1.1, 2600, 0.035 * hard); },

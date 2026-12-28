@@ -61,7 +61,7 @@ const ChoreMixin = {
   updateJob(t, dt) {
     if (t.mode !== 'work') { t.job = null; return; }
     const { job } = t;
-    if (dist(t, t.dest) > job.reach) return;
+    if (!this.canTouch(t, t.dest, job.reach)) return;
     job.time += dt;
     this.workFx(t, t.dest);
     if (job.time < job.seconds) return;
@@ -130,20 +130,21 @@ const ChoreMixin = {
     if (!mark) return false;
     return this.startJob(t, mark, mark, CFG.ROB_SECONDS, () => {
       t.stoleOn = this.day;
-      if (mark.asleep) this.steal(t, mark);
+      if (!mark.asleep) return;
+      this.takeUseful(t, mark);
+      this.pleaseCrowd(t, CFG.FAVOR.robbed);
     }, 34);
   },
-  steal(t, mark) {
+  takeUseful(t, mark) {
     mark.bag.slots.forEach((slot, i) => {
       if (!slot || !SUPPLIES.includes(slot.kind) || !this.stow(t, slot.kind, slot.full)) return;
       mark.bag.removeAt(i);
     });
-    if (this.rankFor(t, { kind: mark.weapon, count: mark.arrows }) > this.rank(t)) {
+    if (mark.weapon && this.rankFor(t, { kind: mark.weapon, count: mark.arrows }) > this.rank(t)) {
       this.wield(t, mark.weapon);
       t.arrows += mark.arrows;
       Object.assign(mark, { weapon: null, arrows: 0 });
     }
-    this.pleaseCrowd(t, CFG.FAVOR.robbed);
   },
   // Near someone else's camp they go slowly enough not to be heard, coming and going.
   isCreeping(t) {
