@@ -29,6 +29,9 @@ class View3D extends View {
     this.drawLandmarks();
     this.plantBackdrop();
     this.makeRain();
+    this.seeds = new Specks(this.stage, { count: 90, color: '#fff3c8', size: 0.13, blinks: false });
+    this.fireflies = new Specks(this.stage, { count: 70, color: '#c8f060', size: 0.34, blinks: true });
+    this.glows = [];
     layOut(arena); // for the names and words
     this.camera.fadeIn(600, 0, 0, 0);
     this.update(0);
@@ -117,9 +120,41 @@ class View3D extends View {
     stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
       at: new THREE.Vector3(f.x / UNIT, 1.5, f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
+    const mist = arena.weather('mist'), grey = Math.max(rain, mist);
+    uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
+    uniforms.inPond.value = arena.inPond(p.x, p.y) ? 1 : 0;
+    this.seeds.show((1 - grey) * (1 - clamp((hour - 0.75) / 0.15, 0, 1)) * 0.6, this.focus);
+    this.fireflies.show((1 - rain) * clamp((hour - 0.78) / 0.14, 0, 1), this.focus);
+    this.drawGlows([...fires.slice(0, MAX_FIRES).map((f) => ({ x: f.x, y: f.y, up: 0.7, size: 5.5, power: 0.16 + 0.3 * hour })), ...lamps.filter((l) => l.r === CFG.TORCH_LIGHT).map((l) => ({ x: l.x, y: l.y, up: 1, size: 3.2, power: 0.28 }))]);
     this.rain.visible = rain > 0;
     this.rain.material.uniforms.strength.value = rain;
     this.rain.position.set(this.focus.x, 0, this.focus.z);
+  }
+  // A soft halo round every fire and torch near you. Only what already lights the dark has one, so it gives nobody away.
+  drawGlows(lights) {
+    while (this.glows.length < lights.length) {
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.halo(), color: '#ff9a45', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      glow.renderOrder = 4;
+      glow.userData.own = [glow.material];
+      this.stage.scene.add(glow);
+      this.glows.push(glow);
+    }
+    this.glows.forEach((glow, i) => {
+      const light = lights[i];
+      glow.visible = !!light;
+      if (!light) return;
+      glow.position.set(light.x / UNIT, light.up, light.y / UNIT);
+      glow.scale.setScalar(light.size * (1 + 0.04 * Math.sin(this.now * 9 + i * 2)));
+      glow.material.opacity = light.power * this.stage.clearness(light) * (1 + 0.1 * Math.sin(this.now * 13 + i)); // the mist hides it like the fire itself
+    });
+  }
+  halo() {
+    if (View3D.haloMap) return View3D.haloMap;
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    canvas.width = canvas.height = 128;
+    ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(255,255,255,0.55)'], [0.5, 'rgba(255,255,255,0.14)'], [1, 'rgba(255,255,255,0)']]);
+    ctx.fillRect(0, 0, 128, 128);
+    return (View3D.haloMap = new THREE.CanvasTexture(canvas));
   }
   makeRain() {
     const drops = 900, at = new Float32Array(drops * 6), tip = new Float32Array(drops * 2);
@@ -173,7 +208,7 @@ class View3D extends View {
   }
   drawPonds() {
     const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
-    const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#2d86a8', transparent: true, opacity: 0.45, depthWrite: false }), { RIPPLES: 1 });
+    const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#888888', transparent: true, depthWrite: false }), { RIPPLES: 1 });
     this.arena.ponds.forEach(({ x, y, rx, ry }) => {
       const water = this.stage.mesh(geometry, material);
       water.castShadow = false;
@@ -220,13 +255,25 @@ class View3D extends View {
     const pixels = ctx.getImageData(0, 0, size, size).data;
     const groundAt = (x, y) => { const at = (Math.floor(((y - LAND.from) / LAND.size) * size) * size + Math.floor(((x - LAND.from) / LAND.size) * size)) * 4; return [pixels[at], pixels[at + 1], pixels[at + 2]]; };
     this.tufts = [];
-    for (let i = 0; i < 15000; i++) {
+    for (let i = 0; i < 48000; i++) {
       const x = rnd.between(0, CFG.WORLD), y = rnd.between(0, CFG.WORLD), turn = rnd.next() * 6, scale = rnd.between(0.7, 1.35), kind = rnd.next();
       const [r, g, b] = groundAt(x, y), green = g - (r + b) / 2;
-      if (green < rnd.between(6, 34) || arena.inPond(x, y, 1.2) || arena.mud.some((m) => arena.pondValue(m, x, y) < 1.1)) continue;
-      if (kind < 0.09) this.tufts.push({ x, y, turn, scale, art: 'flower', tint: rnd.pick([0xffffff, 0xf4d75e, 0xe995b4, 0xc9b8f0]) });
+      if (green < rnd.between(6, 34) || arena.inPond(x, y, 1.2) || arena.mud.some((m) => arena.pondValue(m, x, y) < 1.1) || arena.plates.some((plate) => dist(plate, { x, y }) < 26)) continue;
+      if (kind < 0.025) this.tufts.push({ x, y, turn, scale, art: 'flower', tint: rnd.pick([0xffffff, 0xf4d75e, 0xe995b4, 0xc9b8f0]) });
       else { const light = rnd.between(1.1, 1.5), part = (v, warm) => Math.min(255, v * light * warm); this.tufts.push({ x, y, turn, scale, art: 'tuft', tint: (part(r, 1) << 16) | (part(g, 1.08) << 8) | part(b, 0.8) }); }
     }
+  }
+
+  plantsNear() {
+    const size = 5 * UNIT, reach = NEAR + 1.5, key = (i, j) => i * 1000 + j, x = this.focus.x * UNIT, y = this.focus.z * UNIT, r = reach * UNIT, found = [];
+    if (!this.beds) {
+      this.beds = new Map();
+      this.tufts.forEach((plant) => { const k = key(Math.floor(plant.x / size), Math.floor(plant.y / size)); if (!this.beds.has(k)) this.beds.set(k, []); this.beds.get(k).push(plant); });
+    }
+    for (let i = Math.floor((x - r) / size); i <= (x + r) / size; i++) {
+      for (let j = Math.floor((y - r) / size); j <= (y + r) / size; j++) (this.beds.get(key(i, j)) || []).forEach((plant) => { if (Math.hypot(plant.x - x, plant.y - y) < r) found.push(plant); });
+    }
+    return found;
   }
 
   // Everything that stands still, a few times a second: what is near, sorted by model.
@@ -242,7 +289,10 @@ class View3D extends View {
     };
     const near = (things) => things.filter((thing) => this.isNear(thing));
     near(arena.trees).forEach((tr) => show(tr.art, tr));
-    [...near(this.forest), ...near(this.tufts)].forEach((plant) => {
+    // The small plants are many, so they are looked up by where they are, and only when you've moved or the ground is being taken.
+    const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5, taking = arena.zones.some((z) => z.stage === 'sweeping'), replant = moved || taking;
+    if (replant) this.plantedAt = this.focus.clone();
+    [...near(this.forest), ...(replant ? this.plantsNear() : [])].forEach((plant) => {
       plant.ruinedBy = plant.ruinedBy || (arena.hazardAt(plant) || {}).kind;
       show(plant.art, plant);
     });
@@ -252,6 +302,7 @@ class View3D extends View {
     near(arena.plates).forEach((plate) => show('plate', plate));
     near([arena.cache]).forEach((cache) => show(cache.open ? 'cacheOpen' : 'cache', cache));
     new Set([...Object.keys(this.copies), ...Object.keys(shown)]).forEach((name) => {
+      if (!replant && /^(tuft|flower)/.test(name)) return;
       this.copies[name] = this.copies[name] || new Copies(this.stage, name);
       this.copies[name].show(shown[name] || []);
     });

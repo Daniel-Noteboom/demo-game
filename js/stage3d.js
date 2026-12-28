@@ -15,10 +15,12 @@ const VEIL = {
     fireCount: { value: 0 },
     dark: { value: 0 },
     mist: { value: 0 },
+    clouds: { value: 0 }, // how strongly their shadows cross the land: none at night or under a grey sky
     you: { value: new THREE.Vector2() },
     size: { value: new THREE.Vector2(1, 1) },
     cuts: { value: Array.from({ length: MAX_CUTS }, () => new THREE.Vector4()) }, // on-screen x, y, reach and depth of whoever mustn't be hidden by leaves
     cutCount: { value: 0 },
+    inPond: { value: 0 }, // 1 while you wade, for the rings round you
   }),
   vertex: `
     uniform float time; uniform vec2 you; varying vec3 vPlace;
@@ -35,18 +37,25 @@ const VEIL = {
       return at;
     }`,
   fragment: `
-    uniform float time, dark, mist; uniform vec2 you, size; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+    uniform float time, dark, mist, clouds; uniform vec2 you, size; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
     float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
+    float cloudAt(vec2 at) {
+      vec2 p = at * 0.085 + vec2(time * 0.035, time * 0.02); p += 0.7 * sin(p.yx * 1.9 + 1.3);
+      return smoothstep(0.1, 0.75, sin(p.x) * sin(p.y * 1.2) + 0.25 * sin(p.x * 2.7 + p.y * 1.6));
+    }
     vec3 veiled(vec3 color) {
+      if (clouds > 0.0) color *= 1.0 - clouds * cloudAt(vPlace.xz) * vec3(0.26, 0.23, 0.17);
       float d = distance(vPlace.xz, you) / MIST;
       color = mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
       return mix(color, vec3(0.016, 0.027, 0.1), dark * (1.0 - lampAt(vPlace.xz)));
     }
     void cutAway() {
+      float open = 0.0; // the grain is worked out once, and only where something is cut
       for (int i = 0; i < cutCount; i++) {
-        float d = distance(gl_FragCoord.xy, cuts[i].xy) / cuts[i].z, grain = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-        if (gl_FragCoord.z < cuts[i].w && d < 0.75 + grain * 0.25) discard;
+        vec2 off = (gl_FragCoord.xy - cuts[i].xy) / cuts[i].z;
+        open = max(open, step(gl_FragCoord.z, cuts[i].w) * (1.0 - dot(off, off)));
       }
+      if (open > 0.0 && sqrt(1.0 - open) < 0.75 + 0.25 * fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;
     }`,
   // Light from the nearest fires, added to the sun's. three.js's own lamps cost as much with no fire lit as with three.
   firelight: () => `
@@ -67,8 +76,8 @@ class Fineness {
   static STEPS = [1, 0.875, 0.75, 0.625, 0.5];
   static SLOW = 19.5; // ms a frame, on average: below about 51 a second
   static SMOOTH = 17.6;
-  // `rest` and `wait` are in ms: how long to leave it alone, and how long to run smoothly before trying finer
-  constructor() { Object.assign(this, { step: 0, frames: 0, spent: 0, rest: 0, smooth: 0, wait: 8000, first: null }); }
+  // `wait` is how long to run smoothly before trying finer, in ms. `floor` is the pace that no sharpness betters, once found: a slow screen, a slow processor, or a browser saving power.
+  constructor() { Object.assign(this, { step: 0, frames: 0, spent: 0, floor: 0, smooth: 0, wait: 8000, first: null }); }
   get share() { return Fineness.STEPS[this.step]; }
   // Call with the time since the last frame. A long gap is a pause or another tab, not the graphics card.
   frame(ms) {
@@ -77,11 +86,11 @@ class Fineness {
     if (this.spent < 700) return;
     const pace = this.spent / this.frames, over = this.spent;
     this.frames = this.spent = 0;
-    if (this.rest > 0) this.rest -= over;
-    else if (pace > Fineness.SLOW) this.coarser(pace);
+    if (pace < this.floor * 0.85) this.floor = 0; // whatever held it back has gone
+    if (pace > Math.max(Fineness.SLOW, this.floor * 1.15)) this.coarser(pace);
     else {
       this.first = null;
-      this.smooth = pace < Fineness.SMOOTH ? this.smooth + over : 0;
+      this.smooth = pace < Math.max(Fineness.SMOOTH, this.floor * 1.05) ? this.smooth + over : 0;
       if (this.step && this.smooth > this.wait) { this.step -= 1; this.smooth = 0; this.tried = true; }
     }
   }
@@ -90,8 +99,9 @@ class Fineness {
     if (this.tried && this.smooth < 5000) this.wait = Math.min(this.wait * 2, 120000); // finer was too much
     this.tried = false;
     this.smooth = 0;
-    if (this.step < Fineness.STEPS.length - 1) this.step += 1;
-    else if (pace > this.first.pace * 0.9) Object.assign(this, { step: this.first.step, first: null, rest: 60000 }); // no help, so it isn't the card: a slow processor, or a browser saving power
+    if (this.step < Fineness.STEPS.length - 1) { this.step += 1; return; }
+    this.floor = pace;
+    if (pace > this.first.pace * 0.9) Object.assign(this, { step: this.first.step, first: null }); // no help, so it isn't the card
   }
 }
 
@@ -213,10 +223,33 @@ class Stage {
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fireCount > 0) reflectedLight.directDiffuse += firelight(geometryPosition, geometryNormal) * BRDF_Lambert(diffuseColor.rgb);')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef CUT\ncutAway();\n#endif')
         .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = veiled(gl_FragColor.rgb);');
-      if (defines.RIPPLES) shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
+      if (!defines.RIPPLES) return;
+      // The pond's mesh is a circle one unit across the middle, so its corners say how far out from the middle a dot is.
+      shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vShore;\nvoid main() {\nvShore = position.xz;');
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
+        varying vec2 vShore; uniform float inPond;
+        // Near 1 along the borders between scattered, wandering points.
+        float web(vec2 at) {
+          vec2 cell = floor(at), part = fract(at); float first = 9.0, second = 9.0;
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 next = vec2(float(x), float(y)), odd = fract(sin(vec2(dot(cell + next, vec2(127.1, 311.7)), dot(cell + next, vec2(269.5, 183.3)))) * 43758.5453);
+            float d = length(next + 0.5 + 0.4 * sin(time * 0.7 + 6.283 * odd) - part);
+            if (d < first) { second = first; first = d; } else second = min(second, d);
+          }
+          return 1.0 - smoothstep(0.0, 0.16, second - first);
+        }
         void rippled() {
-          vec2 p = vPlace.xz * 2.2; float w = sin(p.x * 1.3 + time * 1.1 + sin(p.y * 1.7 - time * 0.6) * 1.4) * sin(p.y * 2.1 - time * 0.9 + sin(p.x * 0.9 + time * 0.4) * 1.6);
-          gl_FragColor.rgb += vec3(0.5, 0.65, 0.7) * smoothstep(0.62, 0.95, w) * 0.5; gl_FragColor.a = min(1.0, gl_FragColor.a + smoothstep(0.62, 0.95, w) * 0.2);
+          vec2 p = vPlace.xz; float out_ = length(vShore), away = distance(p, you);
+          float lap = 0.012 * sin(atan(vShore.y, vShore.x) * 9.0 + time * 0.8) + 0.01 * sin(time * 1.3);
+          float threads = web(p * 0.95 + 0.25 * sin(p.yx * 1.3 + time * 0.5)), fine = web(p * 1.9 + 7.0 - time * 0.08); // light bent by the surface: a net of bright threads
+          float swell = 0.5 + 0.5 * sin(p.x * 0.9 + time * 0.6 + sin(p.y * 0.8)) * sin(p.y * 1.1 - time * 0.4);
+          float rings = inPond * exp(-away * 1.3) * smoothstep(0.35, 0.6, away) * max(0.0, sin(away * 11.0 - time * 7.0));
+          vec3 light = gl_FragColor.rgb / 0.45; // how brightly this hour and any shadow light it
+          vec3 water = mix(vec3(0.05, 0.24, 0.33), vec3(0.19, 0.48, 0.49), smoothstep(0.25, 1.0, out_));
+          water += vec3(0.42, 0.62, 0.62) * (threads * mix(0.16, 0.36, out_) + fine * 0.08) * (0.45 + 0.55 * swell) + vec3(0.9, 0.95, 1.0) * rings * 0.35;
+          float foam = smoothstep(0.93 + lap, 0.965 + lap, out_) * (0.75 + 0.25 * sin(p.x * 3.1 + time) * sin(p.y * 3.7 - time * 0.8));
+          water = mix(water, vec3(0.86, 0.95, 0.94), foam * 0.6);
+          gl_FragColor = vec4(water * clamp(light, 0.0, 1.35), mix(0.94, 0.5, smoothstep(0.55, 1.0, out_)) + foam * 0.3);
         }
         void main() {`);
     };
@@ -333,6 +366,37 @@ class Marks {
   spot({ x, y }, rx, ry, angle, color, alpha) {
     const at = (a) => { const u = Math.cos(a) * rx, v = Math.sin(a) * ry; return [x + u * Math.cos(angle) - v * Math.sin(angle), y + u * Math.sin(angle) + v * Math.cos(angle)]; };
     for (let i = 0; i < 4; i++) this.quad([[x, y], at((i * Math.PI) / 2), at((i * Math.PI) / 2 + Math.PI / 4), at(((i + 1) * Math.PI) / 2)], color, alpha);
+  }
+}
+
+// Specks that hang in the air round the camera: seeds in the sun by day, fireflies after dusk. The graphics card moves them, so they cost next to nothing.
+class Specks {
+  constructor(stage, { count, color, size, blinks }) {
+    const at = new Float32Array(count * 3).map(() => Math.random()), geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3));
+    this.strength = { value: 0 };
+    const material = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...stage.uniforms, strength: this.strength, paint: { value: new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace) } },
+      // they stay put in the arena as the camera passes: modelMatrix[3] is where it looks
+      vertexShader: `uniform float time; uniform vec2 size; varying float vGlow;
+        void main() {
+          vec3 at = position * vec3(36.0, 1.0, 30.0), odd = position * 6.283; vec2 middle = modelMatrix[3].xz;
+          at.xz += vec2(sin(time * 0.31 + odd.y) + sin(time * 0.17 + odd.z), cos(time * 0.27 + odd.x)) * 1.1 ${blinks ? '' : '+ vec2(time * 0.45, time * 0.12)'};
+          at.xz = mod(at.xz - middle, vec2(36.0, 30.0)) - vec2(18.0, 17.0) + middle; at.y = ${blinks ? '0.5 + position.y * 1.3' : '0.4 + position.y * 3.5'} + 0.25 * sin(time * 0.7 + odd.x);
+          vGlow = ${blinks ? 'pow(max(0.0, sin(time * (0.7 + position.y) + odd.x * 3.0)), 3.0)' : '0.35 + 0.65 * abs(sin(time * 0.9 + odd.z * 2.0))'};
+          vec4 seen = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * seen; gl_PointSize = ${size.toFixed(3)} * size.y * projectionMatrix[1][1] * 0.5 / -seen.z;
+        }`,
+      fragmentShader: `uniform vec3 paint; uniform float strength; varying float vGlow;
+        void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float core = smoothstep(0.35, 0.0, d); gl_FragColor = vec4(paint + core * 0.5, strength * vGlow * (core + 0.35 * (1.0 - d) * (1.0 - d))); }`,
+    });
+    this.points = new THREE.Points(geometry, material);
+    Object.assign(this.points, { frustumCulled: false, renderOrder: 4 });
+    this.points.userData.own = [geometry, material];
+    stage.scene.add(this.points);
+  }
+  show(strength, middle) {
+    this.strength.value = strength;
+    this.points.visible = strength > 0.01;
+    this.points.position.set(middle.x, 0, middle.z);
   }
 }
 

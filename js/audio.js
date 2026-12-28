@@ -58,6 +58,7 @@ const SFX = {
   steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.3 * loud, pan * 0.8), wait)); },
   rain(hard) { noiseBurst(1.1, 2600, 0.035 * hard); },
   mockingjay(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.08, 900, 0.22 * loud, pan * 0.8), wait)); [1560, 1960, 1750, 1310].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 1.02, dur: 0.16, vol: 0.05 * loud }), 560 + i * 170)); },
+  whistle(loud) { [784, 932, 880, 587].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.99, dur: i === 3 ? 0.5 : 0.24, vol: 0.07 * loud }), i * 250)); },
   flutter() { [0, 90, 180, 270].forEach((wait) => setTimeout(() => noiseBurst(0.05, 1500, 0.1), wait)); },
   buzz(vol) { [[175, 205], [231, 212]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 0.5, vol })); },
   chime() { tone({ from: 1320, to: 1310, dur: 0.7, vol: 0.05 }); tone({ from: 1980, to: 1970, dur: 0.5, vol: 0.025 }); },

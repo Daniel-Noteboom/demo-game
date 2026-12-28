@@ -239,6 +239,18 @@ const RULES = {
     p.body.reset(CENTER + 300, CENTER); place(t, 60, 0); t.setRotation(Math.PI); for (let i = 0; i < 200; i++) { run(0.02); ok(t.target !== p || t.mode === 'parley', 'leaves you be'); }
     place(t, 60, 0); const { hunger } = p; keys.T.isDown = true; for (let i = 0; i < 120 && !s.pact; i++) run(0.02); ok(s.isAlly(t), 'a pact'); ok(p.hunger > hunger - 5, 'at no cost');
   },
+  // ----- "I can never find my initial partner from my district" -----
+  'your partner waits where you agreed, and whistles when you are near'() {
+    const t = s.partner, pond = s.agreedPond; s.runCountdown(); ok(s.centerSub.includes(`${t.info.name}, from your own district`) && s.centerSub.includes(`pond to the ${s.meetingPlace()}`), 'said before the gong');
+    away(); s.quiet = -1e6; s.elapsed = 61; s.hears = () => false; s.aliveAnimals().forEach((a) => s.killAnimal(a)); let notes = 0; SFX.whistle = () => { notes += 1; }; Object.assign(t, { restUntil: 0, weapon: 'knife', hunger: 100, thirst: 100 });
+    const out = Math.atan2(pond.y - CENTER, pond.x - CENTER); put(t, pond.x - Math.cos(out) * 300, pond.y - Math.sin(out) * 300); put(p, CENTER - Math.cos(out) * 700, CENTER - Math.sin(out) * 700);
+    run(8); ok(dist(t, pond) < 350 && t.mode === 'hide', 'waits by the pond'); equal(notes, 0, 'silent while you are far off');
+    put(p, t.x + 450, t.y); run(1); ok(notes > 0, 'a whistle'); put(p, t.x + 250, t.y); p.concealed = false; run(3); ok(dist(t, p) < 170, 'comes to you');
+  },
+  'if the meeting place closes, your partner waits at the next pond clockwise'() {
+    away(); s.elapsed = 100; const t = s.partner, at = s.ponds.indexOf(s.agreedPond), next = s.ponds[(at + 1) % 5]; equal(s.meetingPond(), s.agreedPond, 'at first');
+    s.zones.filter((z) => z.wedge === wedgeOf(s.agreedPond)).forEach((z) => { z.at = 0; }); equal(s.meetingPond(), next, 'then'); ok(s.isWaiting(t), 'still waiting'); s.offerPact(t); s.endPact(); ok(!s.isWaiting(t), 'not once you have met and parted');
+  },
   'others team up too, and it does not last'() {
     const bands = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)); equal(bands.length, CFG.BANDS, 'bands'); ok(bands.every((b) => b.length === 2 || b.length === 3) && bands.some((b) => b.length === 3), 'pairs and threes');
     const [a, b] = bands[0]; ok(s.packmates(a, b), 'on one side'); equal(s.membersOf('careers').length, 6, 'The Careers');
