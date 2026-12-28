@@ -224,6 +224,12 @@ const RULES = {
     place(t, 600, 0); Object.assign(t, { bag: new Pack(), hp: 40, aggro: null, notice: {}, hunger: 90, thirst: 90, mode: 'wander', action: null }); t.bag.add('bandage'); s.useBag(t, null); equal(s.usingNow(t), 'bandage', 'in their hands'); ok(s.isKneeling(t), 'on their knees'); s.updateUse(t, 1); ok(t.hp < 41 && t.bag.count('bandage'), 'not at once'); s.updateUse(t, 0.6); ok(t.hp > 41 && !t.bag.count('bandage'), 'then patched up');
     t.hunger = 20; t.bag.add('food'); s.useBag(t, null); s.damage(t, 1, p, 0); ok(!s.usingNow(t) && t.bag.count('food') === 1, 'you can stop them, and they keep it');
   },
+  'a hand on the wound leaves no trail, at half the pace'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const { keys } = s, t = rival('Sable'), cut = (o) => { o.wounds = s.freshWounds(); s.wound(o, { kind: 'bleed' }, null); s.blood = []; }, drops = (o) => s.blood.filter((d) => d.who === o).length, walk = (secs) => { keys.D.isDown = true; run(secs); keys.D.isDown = false; };
+    cut(p); walk(1.5); ok(drops(p) > 1, 'walking leaves a trail'); cut(p); keys.F.isDown = keys.SHIFT.isDown = true; walk(3.2); ok(p.pressing || p.wounds.binding > 0, 'a hand on it'); equal(drops(p), 0, 'drops while pressing'); ok(!p.wounds.bleed.bound, 'slower than standing still'); walk(CFG.BIND_SECONDS * 2 - 3); ok(p.wounds.bleed.bound > 0, 'bound'); keys.F.isDown = keys.SHIFT.isDown = false;
+    // theirs
+    away(); place(t, 0, 0); p.body.reset(p.x + 700, p.y); cut(t); Object.assign(t, { hp: 60, aggro: null, notice: {}, target: p }); s.setMode(t, 'hide', null, { x: t.x + 300, y: t.y }); s.spotRange = () => 0; ok(s.slipsAway(t), 'out of sight, they do the same'); t.thinkAt = Infinity; t.slipping = true; run(0.2); s.blood = []; run(1); ok(t.pressing && t.sneaking && !drops(t), 'and leave nothing'); s.spotRange = () => 1e4; ok(!s.slipsAway(t), 'but not under your eyes'); delete s.spotRange;
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');

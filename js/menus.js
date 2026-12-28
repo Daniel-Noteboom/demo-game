@@ -182,7 +182,7 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'What hits you decides the wound. How it lands decides how bad it is.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Graze', 'The very edge of a swing, a spear thrust from too close, or an arrow from far off. Little harm, no wound.'],
-        ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Stand still and hold F to bind it.'],
+        ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
         ['Leg hurt', 'Spears, and most hits on someone running away. Slower for a while, so sidestep instead of backing off.'],
         ['Staggered', 'Fists, axes and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
       ];
@@ -567,6 +567,7 @@ const ARENA_RULES = [
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
   ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
+  ['Blood', 'A wound leaves a trail. Hold F while you sneak and a hand on it stops that, but binds half as fast.'],
 ];
 function drawArenaRules(s, add) {
   const row = Math.min(54, 396 / ARENA_RULES.length);

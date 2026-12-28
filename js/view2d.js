@@ -267,6 +267,10 @@ class View2D extends View {
       inHand.setTexture(using).setScale(0.75).setRotation(perch.rotation).setPosition(perch.x + Math.cos(perch.rotation) * reach, perch.y + Math.sin(perch.rotation) * reach);
     }
     signs.clear();
+    if (t.pressing && !unseen) { // a hand on their side
+      const at = (on, side) => [perch.x + Math.cos(perch.rotation) * on - Math.sin(perch.rotation) * side, perch.y + Math.sin(perch.rotation) * on + Math.cos(perch.rotation) * side];
+      signs.lineStyle(5, t.info.look.shirt).lineBetween(...at(1, -12), ...at(9, -8)).fillStyle(0x8a1c1c).fillCircle(...at(7, -4), 4).fillStyle(t.info.look.skin).fillCircle(...at(8, -5), 3.2);
+    }
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
