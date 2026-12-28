@@ -440,7 +440,7 @@ const HOWTO_PAGES = [
       const groups = [
         ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
         ['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.', AI_ROSTER.filter((r) => r.district === PLAYER_INFO.district)],
-        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Up close you see their name, district and score. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
+        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
       ];
       groups.forEach(([name, text, list], gi) => {
         const y = 162 + gi * 94;
