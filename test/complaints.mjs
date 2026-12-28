@@ -30,6 +30,22 @@ const RULES = {
     }));
     put(p, 20, CENTER); keys.A.isDown = true; run(1); keys.A.isDown = false; ok(p.x > 0, 'the walkable area ends where it did');
   },
+  // ----- "soft background music, more tense when someone is approaching, battle music, special Cornucopia" -----
+  'the music follows what you can see and hear, and nothing else'() {
+    const t = rival('Rowan'); let pace = 0;
+    Object.assign(s, { updateHearing() {}, updateCover() {}, updateAI(o) { if (o === t) t.setVelocity(pace, 0); } }); // only what this check arranges
+    const quiet = () => { away(); t.concealed = false; pace = 0; s.moodUntil = { battle: 0, bolt: 0, wary: 0 }; };
+    const walk = (dx, speed) => { quiet(); place(t, dx, 0); pace = speed; s.cameras.main.centerOn(p.x, p.y); s.cameras.main.preRender(); };
+    const plays = (mood, when) => { run(0.6); equal(Music.playing, mood, when); };
+    quiet(); plays('calm', 'by day');
+    walk(180, -90); plays('wary', 'someone walking your way');
+    walk(120, 90); plays('calm', 'someone walking away');
+    walk(180, -90); t.concealed = true; t.target = p; plays('calm', 'a hunter you cannot see');
+    quiet(); s.hearFrom({ x: p.x + 200, y: p.y }, 280, () => {}); plays('wary', 'a sound');
+    quiet(); s.damage(p, 1, t); plays('battle', 'a blow');
+    quiet(); put(p, CENTER, CENTER + 100); plays('cornucopia', 'at the Cornucopia');
+    s.elapsed = 5; s.stir('battle'); plays('cornucopia', 'the bloodbath');
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');

@@ -39,6 +39,7 @@ const PartnerMixin = {
     const angle = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y), loud = clamp(1 - d / carries, 0.25, 1);
     this.view.heard(angle, loud);
     SFX.whistle(loud);
+    Music.duck(1.5);
     this.explain('whistle', `Four low notes, to the ${this.bearing(t)}. That is ${t.info.name}'s whistle.`);
   },
 };
