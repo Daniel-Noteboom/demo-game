@@ -117,7 +117,9 @@ const ClosingMixin = {
     z.signAt = now + 1700;
     const here = this.zoneAt(p) === z;
     SFX.rumble(here ? 0.5 : 0.25);
-    if (z.stage === 'signs') this.view.birdsScattered(near);
+    if (z.stage !== 'signs') return;
+    this.view.birdsScattered(near);
+    this.stir('bolt');
   },
 
   // Fire hurts at once. Poison builds up the longer you breathe it, so a short dash is survivable.

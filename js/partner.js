@@ -22,7 +22,7 @@ const PartnerMixin = {
   // Out of sight a little way from the water, where others come to drink, or in the shelter they build there. They step out once they see it's you.
   waitForYou(t) {
     const p = this.player, pond = this.meetingPond();
-    if (!this.isBloodbath() && !p.concealed && dist(t, p) < CFG.PARTNER_NAME_RANGE) return this.setMode(t, 'follow', null, { x: p.x, y: p.y });
+    if (!this.isBloodbath() && !p.concealed && dist(t, p) < CFG.PARTNER_MEET_RANGE) return this.setMode(t, 'follow', null, { x: p.x, y: p.y });
     if (this.wantsShelter(t) && !this.isBloodbath() && (t.mode === 'work' || this.isBeside(t, pond)) && this.thinkChores(t, { only: (chore) => chore.id === 'shelter', range: CFG.PARTNER_STRAYS })) return;
     const cover = this.coverSpots().filter((s) => !this.doomedAt(s) && dist(s, pond) > pond.rx + CFG.PARTNER_FROM_WATER);
     const home = this.homeOf(t), spot = home && this.isBeside(home, pond) ? { x: home.x, y: home.y } : this.standIn(this.nearest(cover, pond));
@@ -39,6 +39,7 @@ const PartnerMixin = {
     const angle = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y), loud = clamp(1 - d / carries, 0.25, 1);
     this.view.heard(angle, loud);
     SFX.whistle(loud);
+    Music.duck(1.5);
     this.explain('whistle', `Four low notes, to the ${this.bearing(t)}. That is ${t.info.name}'s whistle.`);
   },
 };

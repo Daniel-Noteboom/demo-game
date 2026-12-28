@@ -263,6 +263,12 @@ const CFG = {
   HEARD_MS: 4000, // how long a sound is worth following up
   LISTEN_MS: 900, // time spent looking toward it
   LISTEN_REST_MS: 1500,
+  // the music (js/score.js). MUSIC lists the pieces
+  SCORE_EVERY_MS: 250,
+  MOOD_MS: { battle: 6000, bolt: 8000, wary: 7000 }, // how long each lingers after its last cause
+  WARY_RANGE: 380, // someone in sight walking toward you from closer than this
+  WARY_SPEED: 30,
+  MUSIC_DUCKED: 0.35, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
 
   // tracker jackers (js/jackers.js)
@@ -311,7 +317,7 @@ const CFG = {
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
   BETRAY_HP: 45,
   PARTNER_LOYALTY: 80, // your partner from home starts here
-  PARTNER_NAME_RANGE: 320, // and you'd know them anywhere
+  PARTNER_MEET_RANGE: 320, // and step out to you from here
   PARTNER_FROM_WATER: 60, // they wait in cover this far from the bank
   PARTNER_STRAYS: 420, // and go no farther from the pond than this
   WHISTLE_RANGE: 650, // you hear them from here, with ordinary ears
@@ -357,7 +363,8 @@ const CFG = {
   // what you can tell (js/explore.js)
   EXPLORE_CELL: 40, // px per square of the map
   EXPLORE_RANGE: 320, // you map what is this close
-  NAME_RANGE: 110, // close enough to know a face
+  NAME_RANGE: 320, // close enough to recognise someone: most of the screen
+  FACE_RANGE: 110, // close enough to see whose body it is, or hear them beg
   HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
   STRIDE: 15, // px per second: slower than this and they are standing still
 
@@ -606,4 +613,16 @@ const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
   boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
+};
+
+// The music in sound/music: how long each loop is, how loud, and how many seconds it takes to fade in. Kept below the sound effects:
+// the quieter ones, such as footsteps, are about as loud as `calm` before it makes room for them.
+const MUSIC = {
+  anthem: { seconds: 400 / 11, level: 0.3, fade: 1 }, // menus, the fallen, the victor
+  calm: { seconds: 48, level: 0.05, fade: 4 },
+  night: { seconds: 48, level: 0.08, fade: 4 },
+  wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
+  bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
+  battle: { seconds: 32, level: 0.28, fade: 0.4 },
+  cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
 };

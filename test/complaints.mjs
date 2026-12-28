@@ -30,6 +30,22 @@ const RULES = {
     }));
     put(p, 20, CENTER); keys.A.isDown = true; run(1); keys.A.isDown = false; ok(p.x > 0, 'the walkable area ends where it did');
   },
+  // ----- "soft background music, more tense when someone is approaching, battle music, special Cornucopia" -----
+  'the music follows what you can see and hear, and nothing else'() {
+    const t = rival('Rowan'); let pace = 0;
+    Object.assign(s, { updateHearing() {}, updateCover() {}, updateAI(o) { if (o === t) t.setVelocity(pace, 0); } }); // only what this check arranges
+    const quiet = () => { away(); t.concealed = false; pace = 0; s.moodUntil = { battle: 0, bolt: 0, wary: 0 }; };
+    const walk = (dx, speed) => { quiet(); place(t, dx, 0); pace = speed; s.cameras.main.centerOn(p.x, p.y); s.cameras.main.preRender(); };
+    const plays = (mood, when) => { run(0.6); equal(Music.playing, mood, when); };
+    quiet(); plays('calm', 'by day');
+    walk(180, -90); plays('wary', 'someone walking your way');
+    walk(120, 90); plays('calm', 'someone walking away');
+    walk(180, -90); t.concealed = true; t.target = p; plays('calm', 'a hunter you cannot see');
+    quiet(); s.hearFrom({ x: p.x + 200, y: p.y }, 280, () => {}); plays('wary', 'a sound');
+    quiet(); s.damage(p, 1, t); plays('battle', 'a blow');
+    quiet(); put(p, CENTER, CENTER + 100); plays('cornucopia', 'at the Cornucopia');
+    s.elapsed = 5; s.stir('battle'); plays('cornucopia', 'the bloodbath');
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
@@ -449,10 +465,10 @@ const RULES = {
   },
   // ----- "I don't want to know where the career pack is, and have warnings on the zone closing" -----
   'nothing on screen gives rivals away'() {
-    const t = rival('Rowan'); place(t, 200, 0); t.hp = 40; run(1);
+    const t = rival('Rowan'); place(t, CFG.NAME_RANGE + 60, 0); t.hp = 40; t.restUntil = Infinity; for (let i = 0; i < 40; i++) { place(t, CFG.NAME_RANGE + 60, 0); run(0.02); }
     ok(s.view.drawingOf('people', t).label.alpha < 0.05, 'no name from afar'); ok(!t.mark && !t.hpBar, 'no alert mark or health bar'); ok(!('packSign' in s) && !game.scene.getScene('hud').packArrow, 'no arrow to the Careers');
-    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 60, 0); run(0.02); } const { label } = s.view.drawingOf('people', t); ok(label.alpha > 0.5, 'a name up close'); equal(label.text, `${t.info.name}\nDistrict ${t.info.district} · Score ${t.info.score}`, 'and what everyone was told of them');
-    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.tributes.find((o) => s.approachable(o)); place(quiet, 250, 0); quiet.concealed = false; equal(s.updateTalk(0), null, 'no hint of someone in the dark'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0), 'unless firelight shows them');
+    away(); place(t, 60, 0); t.restUntil = Infinity; p.hidden = true; for (let i = 0; i < 40; i++) { place(t, 280, 0); t.concealed = false; run(0.02); } const { label } = s.view.drawingOf('people', t); ok(label.alpha > 0.5, 'a name across the clearing'); equal(label.text, `${t.info.name}\nDistrict ${t.info.district} · Score ${t.info.score}`, 'and what everyone was told of them'); t.concealed = true; ok(!s.knowsName(t), 'nothing of someone hiding');
+    away(); s.elapsed = CFG.DAY_SECONDS + 1; s.awake = true; const quiet = s.tributes.find((o) => s.approachable(o)); place(quiet, 250, 0); quiet.concealed = false; equal(s.updateTalk(0), null, 'no hint of someone in the dark'); ok(!s.knowsName(quiet), 'nor a name'); s.lightFire({ x: p.x + 230, y: p.y }); ok(s.updateTalk(0) && s.knowsName(quiet), 'unless firelight shows them');
   },
   'the map shows only your own snares'() {
     away(); const { map } = game.scene.getScene('hud'), spots = () => { map.refresh(); return map.areas.commandBuffer.length; }; s.snares = []; const none = spots(); s.snares = [{ x: 300, y: 300, owner: rival('Lio') }]; equal(spots(), none, 'nothing of theirs'); s.snares[0].owner = p; ok(spots() > none, 'yours'); s.snares = [];

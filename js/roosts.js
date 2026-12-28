@@ -39,6 +39,7 @@ const RoostMixin = {
     if (who === p) return this.explain('roost', 'A flock bursts out of the tree above you. Anyone near will have noticed. Walk under birds, don\'t run.');
     if (this.isAlly(who) || !this.carriesTo(p, roost, CFG.FLOCK_HEARD, this.luck)) return;
     this.hearFrom(roost, CFG.FLOCK_HEARD, SFX.flock);
+    this.stir('bolt');
     this.explain('flock', 'Birds going up. Someone is running or fighting beneath them.');
   },
 };

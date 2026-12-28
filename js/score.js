@@ -1,0 +1,37 @@
+// Which music plays in the arena. It follows only what you can see and hear for yourself, so it never gives away someone who
+// is sneaking up on you. It changes nothing in the Games. Mixed into GameScene.
+const ScoreMixin = {
+  setupScore() {
+    this.moodUntil = { battle: 0, bolt: 0, wary: 0 };
+    this.scoreAt = 0;
+    Music.play(this.mood());
+  },
+  // Something happened that sets a mood, which lingers for a while.
+  stir(mood) { this.moodUntil[mood] = this.time.now + CFG.MOOD_MS[mood]; },
+  updateScore() {
+    const now = this.time.now;
+    if (now < this.scoreAt) return;
+    this.scoreAt = now + CFG.SCORE_EVERY_MS;
+    if (this.isInFight()) this.stir('battle');
+    if (this.aliveAnimals().some((a) => a.mode === 'evacuate' && this.inPlainSight(a))) this.stir('bolt');
+    if (this.aliveTributes().some((t) => this.isComing(t))) this.stir('wary');
+    Music.play(this.mood());
+  },
+  mood() {
+    const now = this.time.now, out = dist(this.player, { x: CENTER, y: CENTER });
+    if (this.isBloodbath() && out < CFG.BLOODBATH_GROUND) return 'cornucopia';
+    const stirred = ['battle', 'bolt', 'wary'].find((mood) => now < this.moodUntil[mood]);
+    return stirred || (out < CFG.CORNUCOPIA_AREA ? 'cornucopia' : this.isNight() ? 'night' : 'calm');
+  },
+  // Someone is on you, and you can see them.
+  isInFight() {
+    const p = this.player, close = (o) => dist(o, p) < CFG.PRESSED_RANGE && this.inPlainSight(o);
+    return this.aliveTributes().some((t) => t.mode === 'fight' && t.target === p && close(t)) || this.aliveAnimals().some((a) => a.aggro === p && close(a));
+  },
+  // Walking your way in plain sight, whatever they have in mind: you can't know that, so nor does the music.
+  isComing(t) {
+    const p = this.player, { x, y } = t.body.velocity, d = dist(t, p), speed = Math.hypot(x, y);
+    if (t === p || this.isAlly(t) || d > CFG.WARY_RANGE || speed < CFG.WARY_SPEED || !this.inPlainSight(t)) return false;
+    return (x * (p.x - t.x) + y * (p.y - t.y)) / (speed * d) > 0.7;
+  },
+};

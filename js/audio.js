@@ -1,27 +1,38 @@
-// Tiny synthesized sound effects (no audio files needed).
+// The game's sound effects, synthesized as they play, and the volume of everything. Recorded music and voice are in js/recordings.js.
 let audioCtx = null, speakers = null; // everything plays through `speakers`
 
-// How loud the game is, from 0 to 1, as chosen in the menus and remembered in this browser.
-const Volume = {
-  KEY: 'arena-volume', STEPS: [1, 0.7, 0.4, 0],
-  get level() { try { return Number(localStorage.getItem(this.KEY) ?? 1); } catch (e) { return this.chosen ?? 1; } },
-  get label() { return `Sound: ${this.level ? `${Math.round(this.level * 100)}%` : 'off'}`; },
+// How loud something is, from 0 to 1, as chosen in the menus and remembered in this browser.
+class Volume {
+  static STEPS = [1, 0.7, 0.4, 0];
+  constructor(name, key) { Object.assign(this, { name, key, chosen: 1, knob: null }); }
+  get level() { try { return Number(localStorage.getItem(this.key) ?? 1); } catch (e) { return this.chosen; } }
+  get label() { return `${this.name}: ${this.level ? `${Math.round(this.level * 100)}%` : 'off'}`; }
   next() {
-    const level = this.STEPS[(this.STEPS.indexOf(this.level) + 1) % this.STEPS.length];
+    const level = Volume.STEPS[(Volume.STEPS.indexOf(this.level) + 1) % Volume.STEPS.length];
     this.chosen = level;
-    try { localStorage.setItem(this.KEY, level); } catch (e) { /* private window: it lasts until you leave */ }
-    if (speakers) speakers.gain.value = level;
-  },
-};
+    try { localStorage.setItem(this.key, level); } catch (e) { /* private window: it lasts until you leave */ }
+    if (this.knob) this.knob.gain.value = level;
+  }
+  // What to play through to be heard this loud.
+  open(output) {
+    this.knob = audioCtx.createGain();
+    this.knob.gain.value = this.level;
+    this.knob.connect(output);
+    return this.knob;
+  }
+}
+const Volumes = { all: new Volume('Sound', 'arena-volume'), music: new Volume('Music', 'arena-music'), voice: new Volume('Voice', 'arena-voice') };
 
+// Browsers allow sound only once you've clicked or pressed something.
 function initAudio() {
   if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    speakers = audioCtx.createGain();
-    speakers.gain.value = Volume.level;
-    speakers.connect(audioCtx.destination);
-  } catch (e) { audioCtx = null; }
+    speakers = Volumes.all.open(audioCtx.destination);
+  } catch (e) { audioCtx = null; return; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
+  Music.open(Volumes.music.open(speakers));
+  Announcer.open(Volumes.voice.open(speakers));
 }
 
 function tone({ type = 'sine', from, to, dur, vol }) {
@@ -75,22 +86,22 @@ const SFX = {
   hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   snort(loud) { [0, 420].forEach((wait) => setTimeout(() => { noiseBurst(0.24, 700, 0.5 * loud); tone({ type: 'sawtooth', from: 105, to: 60, dur: 0.22, vol: 0.09 * loud }); }, wait)); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
-  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.3 * loud, pan * 0.8), wait)); },
+  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.75 * loud, pan * 0.8), wait)); },
   // your own feet, breath and strokes, quieter than anyone else's
-  footstep(vol) { noiseBurst(0.07, 320, vol); },
+  footstep(vol) { noiseBurst(0.07, 320, vol * 2); },
   wade(vol) { noiseBurst(0.22, 1500, vol); },
   breath(vol) { noiseBurst(0.3, 900, vol); },
-  pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => noiseBurst(0.24, 1100, 0.2 * loud, pan * 0.8), wait)); },
+  pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => noiseBurst(0.24, 1100, 0.45 * loud, pan * 0.8), wait)); },
   // the forest
   birdsong(kind) {
     const songs = [[[2600, 3100], [3100, 2500], [2600, 3000]], [[3600, 3500], [3600, 3500], [3600, 3500], [3600, 3500]], [[2100, 1800], [2300, 1700]]];
-    songs[kind].forEach(([from, to], i) => setTimeout(() => tone({ from, to, dur: 0.11, vol: 0.012 }), i * 150));
+    songs[kind].forEach(([from, to], i) => setTimeout(() => tone({ from, to, dur: 0.11, vol: 0.022 }), i * 150));
   },
-  insects() { [0, 70, 140, 210].forEach((wait) => setTimeout(() => tone({ type: 'triangle', from: 4300, to: 4250, dur: 0.045, vol: 0.006 }), wait)); },
-  flock(loud, pan) { [0, 60, 130, 190, 260, 340, 430, 540, 660].forEach((wait, i) => setTimeout(() => noiseBurst(0.06, 1800, 0.22 * loud * (1 - i * 0.08), pan * 0.8), wait)); },
+  insects() { [0, 70, 140, 210].forEach((wait) => setTimeout(() => tone({ type: 'triangle', from: 4300, to: 4250, dur: 0.045, vol: 0.012 }), wait)); },
+  flock(loud, pan) { [0, 60, 130, 190, 260, 340, 430, 540, 660].forEach((wait, i) => setTimeout(() => noiseBurst(0.06, 1800, 0.45 * loud * (1 - i * 0.08), pan * 0.8), wait)); },
   rain(hard) { noiseBurst(1.1, 2600, 0.035 * hard); },
-  mockingjay(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.08, 900, 0.22 * loud, pan * 0.8), wait)); [1560, 1960, 1750, 1310].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 1.02, dur: 0.16, vol: 0.05 * loud }), 560 + i * 170)); },
-  whistle(loud) { [784, 932, 880, 587].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.99, dur: i === 3 ? 0.5 : 0.24, vol: 0.07 * loud }), i * 250)); },
+  mockingjay(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.08, 900, 0.22 * loud, pan * 0.8), wait)); [1760, 1397, 1568, 2093].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 1.02, dur: 0.16, vol: 0.05 * loud }), 560 + i * 170)); },
+  whistle(loud) { [587, 440, 494, 659].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.99, dur: i === 3 ? 0.5 : 0.24, vol: 0.07 * loud }), i * 250)); },
   flutter() { [0, 90, 180, 270].forEach((wait) => setTimeout(() => noiseBurst(0.05, 1500, 0.1), wait)); },
   buzz(vol) { [[175, 205], [231, 212]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 0.5, vol })); },
   chime() { tone({ from: 1320, to: 1310, dur: 0.7, vol: 0.05 }); tone({ from: 1980, to: 1970, dur: 0.5, vol: 0.025 }); },
