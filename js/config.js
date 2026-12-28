@@ -278,6 +278,10 @@ const CFG = {
   BETRAY_HP: 45,
   PARTNER_LOYALTY: 80, // your partner from home starts here
   PARTNER_NAME_RANGE: 320, // and you'd know them anywhere
+  PARTNER_FROM_WATER: 60, // they wait in cover this far from the bank
+  PARTNER_STRAYS: 420, // and go no farther from the pond than this
+  WHISTLE_RANGE: 650, // you hear them from here, with ordinary ears
+  WHISTLE_EVERY_MS: 6000,
   PARTNER_UNTIL: 6, // with this few left, home no longer counts
   PART_TRUCE_MS: 25000, // a parted ally keeps away from you this long
   LAST_TWO_TRUCE_MS: 8000,

@@ -100,6 +100,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).join('   ·   '));
+    this.caption.setScale(Math.min(1, MAP_LARGE / this.caption.width));
   }
 }

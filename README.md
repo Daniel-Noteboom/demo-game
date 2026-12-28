@@ -196,7 +196,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 ## Rivals
 
 - **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
-- **Your partner:** from your district, known on sight from farther off. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **Your partner:** from your district, known on sight from farther off. Before the gong you agree on a pond to meet at, and they wait in cover beside it by day until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
@@ -260,6 +260,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/combat.js`: blows, arrows, guard, parry and dodge, for you and for rivals
 - `js/harm.js`: getting hurt, dying, and what a death leaves behind
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
+- `js/partner.js`: where your partner waits for you, and their whistle
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
