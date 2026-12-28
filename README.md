@@ -41,7 +41,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Esc gives the pointer back and pauses.
+In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. How fast the mouse turns is set on the title and pause screens.
 
 ## Training
 
@@ -334,6 +334,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
 - `js/view3d.js`: draws the arena in 3D
 - `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and close over your shoulder for full 3D
+- `js/mouselook.js`: turning the full 3D camera with the mouse, and holding on to the pointer while you play
+- `js/settings.js`: something chosen in the menus and remembered
 - `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals

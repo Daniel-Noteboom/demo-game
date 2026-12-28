@@ -44,7 +44,8 @@ class View3D extends View {
     this.now += dt;
     this.stage.uniforms.time.value = this.now;
     this.stage.changed = true;
-    if (this.arena.over) { this.lens.end(); return; }
+    this.lens.update(dt);
+    if (this.arena.over) return;
     this.floor.clear(); this.signs.clear();
     this.moveCamera();
     this.drawLight();

@@ -1,17 +1,12 @@
 // The game's sound effects, synthesized as they play, and the volume of everything. Recorded music and voice are in js/recordings.js.
 let audioCtx = null, speakers = null; // everything plays through `speakers`
 
-// How loud something is, from 0 to 1, as chosen in the menus and remembered in this browser.
-class Volume {
-  static STEPS = [1, 0.7, 0.4, 0];
-  constructor(name, key) { Object.assign(this, { name, key, chosen: 1, knob: null }); }
-  get level() { try { return Number(localStorage.getItem(this.key) ?? 1); } catch (e) { return this.chosen; } }
-  get label() { return `${this.name}: ${this.level ? `${Math.round(this.level * 100)}%` : 'off'}`; }
+// How loud something is, from 0 to 1.
+class Volume extends Setting {
+  constructor(name, key) { super(name, key, [1, 0.7, 0.4, 0]); }
   next() {
-    const level = Volume.STEPS[(Volume.STEPS.indexOf(this.level) + 1) % Volume.STEPS.length];
-    this.chosen = level;
-    try { localStorage.setItem(this.key, level); } catch (e) { /* private window: it lasts until you leave */ }
-    if (this.knob) this.knob.gain.value = level;
+    super.next();
+    if (this.knob) this.knob.gain.value = this.level;
   }
   // What to play through to be heard this loud.
   open(output) {
