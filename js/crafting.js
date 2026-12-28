@@ -185,7 +185,7 @@ const CraftingMixin = {
 
   // The spot just in front of you, where snares and fires go.
   ahead(reach = 24) { const p = this.player; return { x: p.x + Math.cos(p.rotation) * reach, y: p.y + Math.sin(p.rotation) * reach }; },
-  canPlace(spot, clear = 0) { return !this.hazardAt(spot) && !this.inPond(spot.x, spot.y, 1.2) && dist(spot, { x: CENTER, y: CENTER }) >= clear; },
+  canPlace(spot, clear = 0) { return !this.hazardAt(spot) && !this.onRock(spot) && !this.inPond(spot.x, spot.y, 1.2) && dist(spot, { x: CENTER, y: CENTER }) >= clear; },
 
   // ----- snares -----
   startSnare() {
@@ -215,7 +215,7 @@ const CraftingMixin = {
     for (const snare of this.snares) {
       if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
       const { owner } = snare, prey = [...this.aliveTributes(), ...this.aliveAnimals()];
-      const caught = prey.find((t) => t !== owner && !t.up && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
+      const caught = prey.find((t) => t !== owner && !t.up && !t.leap && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
       if (caught) this.springSnare(snare, caught);
     }
   },

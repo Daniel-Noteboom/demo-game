@@ -4,12 +4,12 @@
 const TrackMixin = {
   setupTracks() { this.tracks = []; }, // on the ground, oldest first: { x, y, angle, who, at, until }
 
-  isSoft({ x, y }) { return !this.inPond(x, y) && (this.isWet() || this.isIn({ x, y }, 'marsh') || this.inPond(x, y, CFG.BANK)); },
+  isSoft({ x, y }) { return !this.inPond(x, y) && !this.cragAt({ x, y }) && (this.isWet() || this.isIn({ x, y }, 'marsh') || this.inPond(x, y, CFG.BANK)); },
   updateTracks() {
     const now = this.time.now;
     this.aliveTributes().forEach((t) => {
       const v = t.body.velocity;
-      if (t.up || t.sneaking || v.length() < CFG.FOOTSTEPS || (t.track && dist(t, t.track) < CFG.TRACK_GAP) || !this.isSoft(t)) return;
+      if (t.up || t.leap || t.sneaking || v.length() < CFG.FOOTSTEPS || (t.track && dist(t, t.track) < CFG.TRACK_GAP) || !this.isSoft(t)) return;
       t.track = { x: t.x, y: t.y, angle: v.angle(), who: t, at: now, until: now + CFG.TRACK_MS };
       this.tracks.push(t.track);
     });

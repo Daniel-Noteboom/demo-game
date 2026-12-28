@@ -21,7 +21,8 @@ class View3D extends View {
     this.floor = new Marks(this.stage);
     this.signs = new Marks(this.stage, { over: true });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
-    this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5, arena.player.y / UNIT);
+    this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
+    this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
     this.zoom = CFG.ZOOM;
     this.drawGround();
     this.drawPonds();
@@ -34,6 +35,7 @@ class View3D extends View {
     layOut(arena); // for the names and words
     this.camera.fadeIn(600, 0, 0, 0);
     this.update(0);
+    this.stage.renderer.compile(this.stage.scene, this.stage.camera); // so the first sight of a crag doesn't stop the game
   }
   get hasOwnLight() { return true; }
 
@@ -59,8 +61,9 @@ class View3D extends View {
   // ----- the camera -----
   moveCamera() {
     const { arena, focus, stage: { camera } } = this, p = arena.player;
-    this.zoom += ((arena.isIn(p, 'hills') ? CFG.HILLS_ZOOM : CFG.ZOOM) - this.zoom) * 0.03; // high ground: you see farther
+    this.zoom += ((arena.seesFar(p) ? CFG.HILLS_ZOOM : CFG.ZOOM) - this.zoom) * 0.03; // high ground: you see farther
     focus.x += (p.x / UNIT - focus.x) * 0.1;
+    focus.y += (0.5 + this.groundAt(p) - focus.y) * 0.1;
     focus.z += (p.y / UNIT - focus.z) * 0.1;
     const far = CAMERA.far * (CFG.ZOOM / this.zoom), shake = this.shaking && this.now < this.shaking.until ? this.shaking.by : 0;
     const jolt = () => (Math.random() - 0.5) * 2 * shake;
@@ -75,7 +78,7 @@ class View3D extends View {
   aim() {
     const { x, y } = this.arena.input.activePointer, ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
     ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, this.stage.camera);
-    ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -CAMERA.aimHeight), spot);
+    ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -CAMERA.aimHeight - this.groundAt(this.arena.player)), spot);
     return { x: spot.x * UNIT, y: spot.z * UNIT };
   }
   shows(point) {
@@ -225,6 +228,13 @@ class View3D extends View {
     };
     place('cornucopia', { x: CENTER, y: CENTER }, -0.7);
     this.cave = [place('cave', cave), place('cave:top', cave)];
+    this.crags = this.arena.crags.map((crag, i) => {
+      const mesh = this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening);
+      mesh.position.set(crag.x / UNIT, 0, crag.y / UNIT);
+      mesh.userData.own = [mesh.geometry];
+      this.stage.scene.add(mesh);
+      return { mesh, crag };
+    });
   }
 
   // What only 3D needs to look planted: the forest round the arena, which 2D has in its picture, and tufts and flowers in the colours of the ground.
@@ -273,7 +283,7 @@ class View3D extends View {
     this.landIn = 0.25;
     const { arena } = this, shown = {};
     const show = (name, thing, more = {}) => {
-      const place = { x: thing.x, y: thing.y, turn: thing.turn, scale: thing.scale, tint: thing.ruinedBy ? HAZARDS[thing.ruinedBy].scenery : thing.tint, ...more };
+      const place = { x: thing.x, y: thing.y, up: this.groundAt(thing), turn: thing.turn, scale: thing.scale, tint: thing.ruinedBy ? HAZARDS[thing.ruinedBy].scenery : thing.tint, ...more };
       (shown[name] = shown[name] || []).push(place);
       if (hasTop(name)) (shown[`${name}:top`] = shown[`${name}:top`] || []).push(place);
     };
@@ -296,6 +306,12 @@ class View3D extends View {
       this.copies[name] = this.copies[name] || new Copies(this.stage, name);
       this.copies[name].show(shown[name] || []);
     });
+    // it opens where it would hide someone behind it, but not under your own feet
+    this.crags.forEach(({ mesh, crag }) => {
+      const { opening, solid } = this.stage.materials, yours = arena.cragAt(arena.player) === crag;
+      if (crag.ruinedBy && !mesh.userData.burnt) mesh.userData.burnt = [opening, solid].map(({ defines }) => this.stage.material({ defines, color: HAZARDS[crag.ruinedBy].scenery }));
+      mesh.material = (mesh.userData.burnt || [opening, solid])[yours ? 1 : 0];
+    });
     if (arena.cave.ruinedBy && !this.caveBurnt) {
       this.caveBurnt = true;
       this.cave.forEach((mesh) => {
@@ -310,19 +326,20 @@ class View3D extends View {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
     const covered = (o) => arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
-    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && this.perches.has(t) && this.shows(t));
+    const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && arena.treeOf(t) && this.shows(t));
     const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
-      const at = this.perchOf(o), spot = new THREE.Vector3(at.x / UNIT, at.height * PERCH + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
+      const at = this.figureAt(o), spot = new THREE.Vector3(at.x / UNIT, at.lift + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
       spot.project(camera);
       uniforms.cuts.value[i].set(((spot.x + 1) / 2) * size.x, ((spot.y + 1) / 2) * size.y, (reach * camera.projectionMatrix.elements[5] * size.y) / 2 / away, (spot.z + 1) / 2);
     });
   }
 
   // ----- what people and animals leave, lose and build -----
-  add(mesh, { x, y }, up = 0) {
-    mesh.position.set(x / UNIT, up, y / UNIT);
+  // `up` is how far off the ground there, or off `ground` if it belongs to something standing elsewhere.
+  add(mesh, { x, y }, up = 0, ground = this.groundAt({ x, y })) {
+    mesh.position.set(x / UNIT, ground + up, y / UNIT);
     this.stage.scene.add(mesh);
     return mesh;
   }
@@ -358,13 +375,13 @@ class View3D extends View {
     });
     this.draw('gifts', arena.gifts, (g) => ({ mesh: this.add(this.stage.scenery('gift'), g) }), ({ mesh }, g) => {
       const left = arena.giftHeight(g), swing = Math.sin(left * 14) * left;
-      mesh.position.set((g.x + swing * 16) / UNIT, left * 7, g.y / UNIT);
+      mesh.position.set((g.x + swing * 16) / UNIT, left * 7 + this.groundAt(g), g.y / UNIT);
       mesh.rotation.z = swing * 0.25;
     });
 
-    this.draw('nests', arena.nests.filter((n) => n.hanging), (n) => ({ mesh: this.add(this.stage.scenery('nest'), { x: n.x, y: n.y + 34 }, 1.9) }), ({ mesh }, n) => { mesh.rotation.z = Math.sin(now / 700 + n.x) * 0.12; });
+    this.draw('nests', arena.nests.filter((n) => n.hanging), (n) => ({ mesh: this.add(this.stage.scenery('nest'), { x: n.x, y: n.y + 34 }, 1.9, this.groundAt(n.tree)) }), ({ mesh }, n) => { mesh.rotation.z = Math.sin(now / 700 + n.x) * 0.12; });
     this.draw('swarms', arena.swarms, () => ({}), (parts, w) => { if (this.isNear(w)) this.motes.burst('jacker', w, 3, 1, 0.5); });
-    const perch = ({ x, y }) => ({ x: x / UNIT, y: 2.5, z: (y + 26) / UNIT });
+    const perch = ({ x, y }) => ({ x: x / UNIT, y: 2.5 + this.groundAt({ x, y }), z: (y + 26) / UNIT });
     this.draw('jays', arena.jays, (jay) => {
       const mesh = this.add(this.stage.scenery('mockingjay'), jay);
       mesh.position.copy(perch(jay));
@@ -376,7 +393,7 @@ class View3D extends View {
       mesh.userData.perch = jay.x;
       mesh.rotation.y = Math.atan2(to.x - mesh.position.x, to.z - mesh.position.z);
       arena.tweens.add({ targets: mesh.position, x: to.x, z: to.z, duration: 1100, ease: 'Sine.inOut' });
-      arena.tweens.add({ targets: mesh.position, y: 4.2, duration: 550, yoyo: true, ease: 'Sine.out' });
+      arena.tweens.chain({ targets: mesh.position, tweens: [{ y: 5, duration: 550, ease: 'Sine.out' }, { y: to.y, duration: 550, ease: 'Sine.in' }] });
     });
 
     arena.blood.filter((d) => this.isNear(d)).forEach((d) => {
@@ -397,7 +414,9 @@ class View3D extends View {
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => ({ figure: this.add(new Beast(this.stage, a.kind).root, a) }), ({ figure }, a) => this.drawAnimal(figure.userData.figure, a, dt));
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ mesh: this.add(this.stage.mesh(gear(thrown ? 'spear' : 'arrow')), { x: 0, y: 0 }) }), ({ mesh }, o) => {
-      mesh.position.set(o.x / UNIT, 0.95, o.y / UNIT);
+      mesh.userData.height = mesh.userData.height ?? this.groundAt(o.from || o);
+      mesh.userData.height += (this.groundAt(o) - mesh.userData.height) * 0.2;
+      mesh.position.set(o.x / UNIT, 0.95 + mesh.userData.height, o.y / UNIT);
       mesh.rotation.y = Math.PI / 2 - o.rotation;
     });
   }
@@ -408,8 +427,7 @@ class View3D extends View {
   }
   drawPerson({ figure: root, label }, t, dt) {
     const { arena, floor, signs } = this, now = arena.time.now, figure = root.userData.figure, unseen = arena.isUnseen(t), speed = t.body.velocity.length();
-    this.moveOnTree(t, dt);
-    const perch = this.perchOf(t);
+    const perch = this.moveFigure(t, dt);
     figure.shown += ((unseen ? 0 : 1) - figure.shown) * 0.15;
     root.visible = this.isNear(t) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
@@ -420,7 +438,7 @@ class View3D extends View {
       this.drawStamina(t);
     } else {
       if (t.windupUntil) this.drawWindup(t, t.move ? 0xffa02e : 0xff5a4f);
-      const at = this.toScreen(perch, perch.height * PERCH + 1.75);
+      const at = this.toScreen(perch, perch.lift + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
       recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     }
@@ -436,7 +454,7 @@ class View3D extends View {
     });
 
     if (unseen) return;
-    if (perch.climbing && Math.random() < dt * 9) this.motes.burst('leaf', perch, 1, 1.9, 0.6);
+    if (perch.climbing && Math.random() < dt * 9) this.motes.burst(perch.tree ? 'leaf' : 'dust', perch, 1, perch.tree ? 1.9 : perch.lift, perch.tree ? 0.6 : 0.2);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
       figure.dustAt = now + 280;
       if (arena.inPond(t.x, t.y, 1.05)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
@@ -578,6 +596,8 @@ class View3D extends View {
   shelterBuilt(at) { this.motes.burst('puff', at, 10, 0.4, 0.8); }
   rustled(at) { this.motes.burst('leaf', at, 3, 1); }
   climbed(at) { this.motes.burst('leaf', at, 5, 1.6, 0.5); }
+  leapt(at) { this.motes.burst('dust', at, 5, 0.1, 0.2); }
+  landed(at) { this.motes.burst('puff', at, 7, 0.1, 0.4); if (at.isPlayer) this.shake(110, 0.06); }
   dodged(at) { this.motes.burst('dust', at, 7, 0.1, 0.3); }
   arrowLanded(at) { this.motes.burst('dust', at, 3, 0.3); }
   drank(p) { this.before(p, 10, 'splash', 2, 0.3); }
@@ -606,8 +626,8 @@ class View3D extends View {
   stung(t) { this.flash(t, 0xffe08a); }
   // Words that rise from someone and fade.
   word(t, text, color) {
-    const at = { x: t.x, y: t.y }, words = this.arena.add.text(0, 0, text, { fontFamily: UI.sans, fontSize: '18px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(1), rise = { k: 0 };
-    const place = () => { const spot = this.toScreen(at, 2 + rise.k * 1.3); words.setPosition(spot.x, spot.y).setAlpha((1 - rise.k) * this.stage.clearness(at)); };
+    const at = { x: t.x, y: t.y }, up = this.groundAt(t), words = this.arena.add.text(0, 0, text, { fontFamily: UI.sans, fontSize: '18px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(1), rise = { k: 0 };
+    const place = () => { const spot = this.toScreen(at, up + 2 + rise.k * 1.3); words.setPosition(spot.x, spot.y).setAlpha((1 - rise.k) * this.stage.clearness(at)); };
     place();
     this.arena.tweens.add({ targets: rise, k: 1, duration: 900, ease: 'Quad.in', onUpdate: place, onComplete: () => words.destroy() });
   }

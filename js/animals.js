@@ -28,7 +28,7 @@ const AnimalMixin = {
       if (i === 200) biome = null; // it may be all closed
       const x = this.rnd.between(80, CFG.WORLD - 80), y = this.rnd.between(80, CFG.WORLD - 80);
       if (Math.hypot(x - CENTER, y - CENTER) < minCenter || (biome && !this.isIn({ x, y }, biome))) continue;
-      if (this.inPond(x, y, 1.6) || this.hazardAt({ x, y })) continue;
+      if (this.inPond(x, y, 1.6) || this.onRock({ x, y }) || this.hazardAt({ x, y })) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
       return { x, y };
     }
@@ -57,7 +57,7 @@ const AnimalMixin = {
 
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
-    if (t.up || this.wallBetween(a, t)) return false;
+    if (this.beyondReach(a, t) || this.wallBetween(a, t)) return false;
     let r = range * this.clearness();
     if (t.concealed) r *= 0.3;
     else if (t.hidden || t.sneaking) r *= 0.6;
@@ -69,7 +69,7 @@ const AnimalMixin = {
     const now = this.time.now;
     const def = a.def;
     const dusk = this.isDusk();
-    if (a.aggro && (!a.aggro.alive || a.aggro.up || now > a.aggroUntil)) a.aggro = null;
+    if (a.aggro && (!a.aggro.alive || this.beyondReach(a, a.aggro) || now > a.aggroUntil)) a.aggro = null;
     const exit = this.escapeFrom(a);
     if (exit) return this.setMode(a, 'evacuate', null, exit);
 
@@ -84,7 +84,7 @@ const AnimalMixin = {
       const pack = this.wolfPacks[a.pack];
       if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
-      if (pack && pack.target && pack.target.alive && !pack.target.up && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
+      if (pack && pack.target && pack.target.alive && !this.beyondReach(a, pack.target) && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
       const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
       if (prey) {
         if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
@@ -109,7 +109,7 @@ const AnimalMixin = {
       const bush = a.kind === 'rabbit' && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !b.nightlock && !this.doomedAt(b)), a, 400);
       if (bush) a.dest = { x: bush.x + this.rnd.between(-20, 20), y: bush.y + this.rnd.between(-20, 20) };
       if (a.kind === 'wolf' && dusk && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
-      if (this.inPond(a.dest.x, a.dest.y, 1.2)) a.dest = { x: a.x, y: a.y };
+      if (this.inPond(a.dest.x, a.dest.y, 1.2) || this.onRock(a.dest)) a.dest = { x: a.x, y: a.y };
     }
   },
 
@@ -127,7 +127,7 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !a.target.up) {
+      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !this.beyondReach(a, a.target)) {
         a.crouchUntil = now + def.pounce.crouch;
         a.setRotation(Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y)); // the line is set now, so stepping off it works
       }
@@ -161,7 +161,7 @@ const AnimalMixin = {
     if (held || away > pounce.ms) { Object.assign(a, { crouchUntil: 0, lastAttack: now }); return; }
     if (away < 0) return a.setVelocity(0, 0);
     a.setVelocity(Math.cos(a.rotation) * pounce.speed, Math.sin(a.rotation) * pounce.speed);
-    const t = this.nearest(this.aliveTributes().filter((o) => !o.up), a, pounce.reach);
+    const t = this.nearest(this.aliveTributes().filter((o) => !this.beyondReach(a, o)), a, pounce.reach);
     if (!t) return;
     Object.assign(a, { crouchUntil: 0, lastAttack: now, attackingUntil: now + 260 });
     this.view.pounced(a);

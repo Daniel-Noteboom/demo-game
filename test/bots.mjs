@@ -11,7 +11,11 @@ export function play({ botName, days }) {
   Object.defineProperty(s.input, 'activePointer', { value: pointer, configurable: true });
   const k = s.keys;
   const move = (to, stop = 12) => {
-    const far = !!to && dist(p, to) > stop, ang = far ? s.skirtHazard(p, Math.atan2(to.y - p.y, to.x - p.x)) : 0;
+    if (p.leap || (p.action && p.action.crag)) to = null; // hands full
+    const rock = to && s.apart(p, to) && (s.cragAt(p) || s.cragAt(to)), edge = rock && s.edgeOf(rock, s.cragAt(p) ? to : p).at(s.cragAt(p) ? -CFG.CRAG_STEP : CFG.CRAG_STEP);
+    if (rock && !(s.isLame(p) && !s.cragAt(p))) { if (dist(p, edge) < 14) { s.tryCrag(p); to = null; } else [to, stop] = [edge, 6]; }
+    const far = !!to && dist(p, to) > stop, straight = far && Math.atan2(to.y - p.y, to.x - p.x), next = far && { x: p.x + Math.cos(straight) * Math.min(45, dist(p, to)), y: p.y + Math.sin(straight) * Math.min(45, dist(p, to)) };
+    const ang = far ? s.skirtHazard(p, s.roundCrag(p, straight, next) ?? straight) : 0;
     const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
@@ -107,6 +111,14 @@ export function play({ botName, days }) {
       if (evacuate() || (!near && needs())) return;
       const tree = s.nearest(s.trees.filter((x) => x.canopy && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 600), p);
       k.SPACE.isDown = p.stamina > 20; move(tree, 26); if (s.treeInReach(p) === tree && !s.isLame(p)) s.climb(p, tree);
+    },
+    // the crag version: up on the rock whenever it isn't eating or drinking, hitting whoever climbs after it
+    cragger() {
+      const near = s.nearest(rivals(), p, 200), fed = p.hunger > 35 && p.thirst > 35, crag = s.nearest(s.crags.filter((c) => !s.doomedAt(c)), p);
+      if (near && p.weapon) strike(near);
+      if (s.cragAt(p) && !s.doomedAt(p) && fed) { k.E.isDown = false; return move(near && p.weapon ? near : null, s.apart(p, near || p) ? Infinity : s.stats(p).range - 12); }
+      if (evacuate() || (!near && needs()) || !crag) return;
+      k.SPACE.isDown = p.stamina > 20; move(crag, 20);
     },
     // can't die and stays in a corner while it's open: shows how the Games play out without you
     ghost() { p.hp = p.hunger = p.thirst = 100; if (!evacuate()) move(s.day === 1 && !s.doomedAt({ x: 40, y: 40 }) ? { x: 40, y: 40 } : null); },
@@ -309,7 +321,7 @@ export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
   s.tributes.forEach((o) => { if (o !== p && !hunters.includes(o)) s.kill(o, '', null, true); });
   s.aliveAnimals().forEach((a) => { if (!hunters.includes(a)) { a.alive = false; a.body.enable = false; } });
   s.endDay = () => {}; // a lone hunter's Games would be over
-  const clear = (q) => !s.inPond(q.x, q.y, 1.6) && !s.trees.some((t) => dist(t, q) < 45);
+  const clear = (q) => !s.inPond(q.x, q.y, 1.6) && !s.onRock(q) && !s.trees.some((t) => dist(t, q) < 45);
   let start, from, heading;
   do {
     start = { x: rnd.between(500, 2100), y: rnd.between(500, 2100) };

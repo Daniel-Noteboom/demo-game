@@ -48,6 +48,9 @@ const FootworkMixin = {
     if (t.mode !== 'camp') t.asleep = false;
     this.updatePerch(t, dt);
 
+    if (t.leap) return this.leapVelocity(t);
+    if (t.climbing && t.climbing.crag) return t.setVelocity(0, 0);
+
     if (t.mode !== 'fight' || !t.target) { this.dropWindup(t); this.lowerGuard(t); }
     const [x, y, speed] = this.headingOf(t, dt);
     t.running = this.wantsToRun(t);
@@ -66,7 +69,8 @@ const FootworkMixin = {
     const speed = CFG.AI_SPEED * this.skill(t).speed, { pace = 1, there } = MODES[t.mode];
     if (t.mode === 'fight' && t.target) return this.fightMove(t, speed);
     if (t.mode === 'flee' && t.target) {
-      if (t.refuge && dist(t, t.target) > 90) return [t.refuge.x, t.refuge.y, speed];
+      if (t.target.isAnimal && this.apart(t, t.target)) return [t.x, t.y, speed]; // it can't get up here
+      if (t.refuge && (t.refuge.high || dist(t, t.target) > 90)) return [t.refuge.x, t.refuge.y, speed];
       const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
       return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed];
     }
@@ -78,8 +82,11 @@ const FootworkMixin = {
 
   // One step toward a point, round whatever is in the way.
   walkTo(t, x, y, speed) {
+    const step = this.crossLevels(t, { x, y });
+    if (step === true) return;
+    if (step) [x, y] = step;
     const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
-    const want = left > (typeof stop === 'function' ? stop(t) : stop);
+    const want = !!step || left > (typeof stop === 'function' ? stop(t) : stop);
     if (now >= t.stuckCheckAt) {
       if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
       t.lastPos = { x: t.x, y: t.y };
@@ -90,6 +97,7 @@ const FootworkMixin = {
     else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, left)); // drinkers go right up to the bank
     ang = this.skirtHazard(t, ang);
     if (!want) { t.setVelocity(0, 0); return; }
+    if (this.vaults(t, ang)) return;
     const s = speed * this.moveScale(t);
     t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
     if (t.mode !== 'fight' && now >= t.listenUntil) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
@@ -101,7 +109,7 @@ const FootworkMixin = {
   // They've reached what they came for, or someone else took it.
   collect(t, dt) {
     if (!t.dest) return;
-    if (dist(t, t.dest) < 30) {
+    if (this.canTouch(t, t.dest, 30)) {
       if (this.items.includes(t.dest)) {
         if (!this.pullFree(t, t.dest, dt)) return;
         this.pickUp(t, t.dest);
@@ -135,6 +143,7 @@ const FootworkMixin = {
     const side = facing + (Math.PI / 2) * t.strafe;
     if (this.rnd.frac() < 0.006) t.strafe *= -1;
 
+    if (!w.ranged && this.apart(t, foe)) return [foe.x, foe.y, speed * 1.1]; // up or down after them
     if (w.ranged) {
       const lead = d / w.speed + w.windup / 1000; // aim where they're going
       const aim = Phaser.Math.Angle.Between(t.x, t.y, foe.x + foe.body.velocity.x * lead, foe.y + foe.body.velocity.y * lead);
@@ -142,6 +151,7 @@ const FootworkMixin = {
         t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, aim, 0.15));
         if (Math.abs(Phaser.Math.Angle.Wrap(aim - t.rotation)) < 0.08) windUp();
       }
+      if (this.apart(t, foe) && this.cragAt(t)) return [t.x, t.y, speed]; // no better place to shoot from
       if (d < 170) return [...at(facing + Math.PI, 100), speed];
       if (d > CFG.ARCHER_RANGE) return [foe.x, foe.y, speed];
       return [...at(side, 60), speed * 0.6];
@@ -176,6 +186,8 @@ const FootworkMixin = {
       if (!t.steerSide || Math.abs(off) < 2.4) t.steerSide = off >= 0 ? 1 : -1; // straight across, either way will do
       return out + t.steerSide * 1.45;
     }
+    const round = this.roundCrag(t, ang, { x: px, y: py });
+    if (round !== null) return round;
     const near = this.trees.filter((tr) => dist(tr, t) < 60);
     const clear = (a) => near.every((tr) => {
       const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);

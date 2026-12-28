@@ -43,7 +43,7 @@ const BodyMixin = {
   // ----- searching them -----
   // Nobody can tell from a distance whether there is anything left to find.
   searchable(t) { return this.bodies.filter((body) => this.liftOf(body) < 0 && !body.searchedBy.has(t) && !this.doomedAt(body)); },
-  bodyInReach(p) { return this.nearest(this.searchable(p), p, 40); },
+  bodyInReach(p) { return this.nearest(this.searchable(p).filter((body) => this.canTouch(p, body, 40)), p); },
   startSearchingBody(body) {
     const p = this.player, { name } = body.who.info;
     this.startAction(`Searching ${name}`, CFG.ROB_SECONDS, () => {
@@ -70,6 +70,6 @@ const BodyMixin = {
   // On their knees over someone's things, with their back to everything else.
   isKneeling(t) {
     if (t.isPlayer) return !!t.action && !!t.action.kneels;
-    return t.mode === 'work' && !!t.job && !!t.job.key.bag && dist(t, t.dest) <= t.job.reach;
+    return t.mode === 'work' && !!t.job && !!t.job.key.bag && this.canTouch(t, t.dest, t.job.reach);
   },
 };

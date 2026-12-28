@@ -124,6 +124,31 @@ const SCENERY = {
   },
   claw(add) { add(rod(0.03, 0.03, 1, 5), '#d5dbe1', [0, 0.5, 0]); }, // stretched to whatever hangs from it
 };
+// A crag: a rough wall of rock round an oval, with a worn, level top in the colours of the land. Each is its own shape.
+function cragModel({ rx, ry }, ground, seed) {
+  const rnd = chance(911 + seed * 37), sides = 30, w = rx / UNIT, d = ry / UNIT, high = CRAG_HEIGHT, turn = rnd.next() * 6;
+  const lobes = (a) => 0.045 * Math.sin(a * 3 + turn) + 0.03 * Math.sin(a * 5 + turn * 2);
+  const rings = [[1.1, 0], [1.05, 0.45], [1.03, 0.85], [0.97, 1]].map(([r, h]) => Array.from({ length: sides }, (_, i) => {
+    const a = (i / sides) * Math.PI * 2, k = r + lobes(a) + rnd.between(-0.03, 0.03);
+    return [Math.cos(a) * w * k, h === 0 || h === 1 ? h * high : h * high + rnd.between(-0.12, 0.12), Math.sin(a) * d * k];
+  }));
+  const facet = (...corners) => new THREE.BufferGeometry().setFromPoints(corners.map((c) => new THREE.Vector3(...c)));
+  return sculpt((add) => {
+    const grey = ['#8d8a7e', '#7d7a6f', '#9b978a', '#858175'];
+    rings.slice(1).forEach((upper, r) => upper.forEach((c, i) => {
+      const lower = rings[r], n = (i + 1) % sides, color = shade(rnd.pick(grey), 0.8 + r * 0.14);
+      add(facet(lower[i], c, upper[n]), color); add(facet(lower[i], upper[n], lower[n]), shade(color, 0.95));
+    }));
+    const edge = rings[3];
+    edge.forEach((c, i) => add(facet(c, [0, high, 0], edge[(i + 1) % sides]), '#a29d8c'));
+    // worn slabs, soil and moss, each a little above the last
+    for (let k = 0; k < 34; k++) {
+      const a = rnd.next() * 6.28, r = Math.sqrt(rnd.next()) * 0.72, size = rnd.between(0.25, 0.85), color = k < 16 ? rnd.pick(['#aea998', '#979281', '#a8a28f']) : new THREE.Color(rnd.pick([...ground, '#8a9060'])).lerp(new THREE.Color('#a29d8c'), 0.35);
+      add(rough(new THREE.CircleGeometry(size, 7).rotateX(-Math.PI / 2), 0.09, rnd).scale(1, 0, 0.8), color, [Math.cos(a) * w * r, high + 0.0008 * (k + 1), Math.sin(a) * d * r], { turn: [0, rnd.next() * 6, 0] });
+    }
+    for (let k = 0; k < 16; k++) { const a = rnd.next() * 6.28, r = rnd.between(1.08, 1.16), s = rnd.between(0.16, 0.42); add(rough(ball(s), s * 0.16, rnd), rnd.pick(grey), [Math.cos(a) * w * r, s * 0.4, Math.sin(a) * d * r]); }
+  });
+}
 const DOUBLED = new Set(['cornucopia', 'gift', 'bird', 'cave:top']); // seen from both sides
 // The model for a name such as tree2, tree2:top or bush1.
 function scenery(name) {

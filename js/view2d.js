@@ -41,7 +41,7 @@ class View2D extends View {
   toScreen({ x, y }) { const { worldView } = this.camera, zoom = this.scale; return { x: (x - worldView.x) * zoom, y: (y - worldView.y) * zoom }; }
   get scale() { return this.camera.zoom / DOTS; }
   moveCamera() {
-    const { arena, camera } = this, zoom = (arena.isIn(arena.player, 'hills') ? CFG.HILLS_ZOOM : CFG.ZOOM) * DOTS; // high ground: you see farther
+    const { arena, camera } = this, zoom = (arena.seesFar(arena.player) ? CFG.HILLS_ZOOM : CFG.ZOOM) * DOTS; // high ground: you see farther
     if (Math.abs(camera.zoom - zoom) > 0.001) camera.setZoom(camera.zoom + (zoom - camera.zoom) * 0.03);
     camera.setRotation(arena.isEnvenomed(arena.player) ? Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY : 0); // your head swims
   }
@@ -89,6 +89,13 @@ class View2D extends View {
     this.cache = this.add.image(cache.x, cache.y, 'cache').setDepth(4);
     const horn = this.add.image(CENTER, CENTER, 'cornucopia').setDepth(6);
     this.landmarks = [[horn, 34], [this.cave, 22], [this.cache, 9]].map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
+    this.crags = this.arena.crags.map((crag, i) => {
+      const key = `crag${i}`, w = crag.rx * 2 + 50, h = crag.ry * 2 + 50;
+      canvasTex(this.arena, key, w, h, (ctx) => drawCrag(ctx, w / 2, h / 2, crag, BIOMES[this.arena.biomeAt(crag)].ground, i));
+      const sprite = this.add.image(crag.x, crag.y, key).setDepth(1.6);
+      this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.5) });
+      return { sprite, crag };
+    });
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
       this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
@@ -133,6 +140,7 @@ class View2D extends View {
     this.scorch(this.cave, cave);
     this.cache.setTexture(cache.open ? 'cache_open' : 'cache');
     this.scorch(this.cache, cache);
+    this.crags.forEach(({ sprite, crag }) => this.scorch(sprite, crag));
   }
   makeTree({ x, y, art, scale, turn, sway }) {
     const sprite = this.add.image(x, y, art).setDepth(20).setScale(scale).setRotation((turn / Math.PI - 1) * 0.5); // turned only a little, so they're all lit from the same side
@@ -233,14 +241,13 @@ class View2D extends View {
   }
   drawPerson(parts, t, dt) {
     const { arena } = this, now = arena.time.now, { sprite, shadow, signs } = parts, unseen = arena.isUnseen(t);
-    this.moveOnTree(t, dt);
-    const perch = this.perchOf(t);
+    const perch = this.moveFigure(t, dt), air = perch.lift - (perch.climbing ? 0 : this.groundAt(t));
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
-    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + perch.height * 0.22 + this.startle(t) * 0.14;
-    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.height > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
+    const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + Math.max(0, perch.lift) * 0.11 + this.startle(t) * 0.14;
+    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
-    this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + perch.height * 26, sprite.alpha);
+    this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     signs.clear();
     if (t.guarding) this.drawGuard(t, signs);
     if (t.isPlayer) {
@@ -281,11 +288,11 @@ class View2D extends View {
     this.tweens.add({ targets: sprite.setScale(0.6, 1.1), scaleX: 1.1, duration: 260, ease: 'Quad.in' });
     return { sprite, shadow, ...(label && { label }) };
   }
-  // Hand over hand up the trunk, shaking a few leaves loose.
-  climb(sprite, t, { x, y, height }, dt) {
+  // Hand over hand, shaking a few leaves or a little dust loose.
+  climb(sprite, t, { x, y, lift, tree }, dt) {
     sprite.anims.stop();
-    sprite.setTexture(`${t.info.key}_fists`, `c${Math.floor(height * 12) % CLIMB_FRAMES}`);
-    if (sprite.alpha > 0.5 && Math.random() < dt * 9) this.fx.leaf.explode(1, x, y);
+    sprite.setTexture(`${t.info.key}_fists`, `c${Math.floor(lift * 6) % CLIMB_FRAMES}`);
+    if (sprite.alpha > 0.5 && Math.random() < dt * 9) (tree ? this.fx.leaf : this.fx.dust).explode(1, x, y);
   }
   // Their stride, and the dust or water it kicks up.
   walk({ sprite, shadow }, t) {
@@ -445,6 +452,8 @@ class View2D extends View {
   shelterBuilt({ x, y }) { this.fx.puff.explode(10, x, y); }
   rustled({ x, y }) { this.fx.chip.explode(2, x, y); }
   climbed({ x, y }) { this.fx.dust.explode(4, x, y); }
+  leapt({ x, y }) { this.fx.dust.explode(4, x, y); }
+  landed({ x, y, isPlayer }) { this.fx.dust.explode(8, x, y); if (isPlayer) this.camera.shake(110, 0.003); }
   dodged({ x, y }) { this.fx.dust.explode(5, x, y); }
   arrowLanded({ x, y }) { this.fx.dust.explode(3, x, y); }
   drank(p) { this.before(p, 10, this.fx.splash, 2); }

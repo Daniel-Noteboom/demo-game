@@ -61,7 +61,7 @@ const ChoreMixin = {
   updateJob(t, dt) {
     if (t.mode !== 'work') { t.job = null; return; }
     const { job } = t;
-    if (dist(t, t.dest) > job.reach) return;
+    if (!this.canTouch(t, t.dest, job.reach)) return;
     job.time += dt;
     this.workFx(t, t.dest);
     if (job.time < job.seconds) return;

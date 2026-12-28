@@ -33,7 +33,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
-| R | Climb a tree, if you trained for it |
+| R | Climb a crag, up or down. Climb a tree, if you trained for it |
+| V | Jump: over rocks and snares, or off a crag |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
@@ -49,7 +50,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
-| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands |
+| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands. You also climb crags in half the time and land on your feet |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
@@ -111,6 +112,16 @@ Five biomes surround the centre, one per wedge, in an order set by the seed.
 | Ruins | Walls block sight and arrows | Loot, and a supply cache that opens once |
 
 The best ground is mostly in the far zones, where each stretch of closing starts.
+
+### Crags and jumping
+
+Six crags stand above the land: two in the hills, one in each other biome, each with something useful on top. Anyone can climb one, which takes 1.6 seconds of standing still, and any blow meanwhile breaks your grip.
+
+- **On top** you see a quarter farther, and are spotted from 30% farther. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
+- **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
+- **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
+
+Rivals do all of this by the same rules. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
 
 ## The show
 
@@ -253,6 +264,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
+- `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
 - `js/rivals.js`: what rivals see, and their reflexes (js/choices.js weighs up the rest)
 - `js/footwork.js`: how rivals carry out what they decided, with one entry for each thing they can be doing
 - `js/days.js`: how days end and begin, and the Retry Day snapshot

@@ -116,6 +116,7 @@ class Stage {
     this.canvas = this.renderer.domElement;
     Object.assign(this.canvas.style, { position: 'absolute', pointerEvents: 'none', display: 'none' });
     this.uniforms = VEIL.uniforms();
+    this.groundAt = () => 0; // how high the ground is at a spot; the view knows
     this.lamps = []; // { x, z, r }, in units
     this.lampMap = new THREE.DataTexture(new Uint8Array(LAMP_MAP.dots ** 2), LAMP_MAP.dots, LAMP_MAP.dots, THREE.RedFormat);
     Object.assign(this.lampMap, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1 });
@@ -125,6 +126,7 @@ class Stage {
     this.fires = []; // { at, power }: at most MAX_FIRES
     this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT, 4, 80);
     this.materials = {
+      opening: this.material({ defines: { CUT: 1 } }),
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
       doubled: this.material({ side: THREE.DoubleSide }), doubledTop: this.material({ side: THREE.DoubleSide, defines: { CUT: 1 } }),
     };
@@ -316,6 +318,7 @@ class Copies {
 // Flat shapes painted on the ground, drawn afresh each frame. `over` shows through whatever stands in front, so a warning can't be hidden by grass.
 class Marks {
   constructor(stage, { over = false } = {}) {
+    this.stage = stage;
     this.room = 24000;
     this.geometry = new THREE.BufferGeometry();
     this.places = new THREE.BufferAttribute(new Float32Array(this.room * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -340,8 +343,9 @@ class Marks {
   quad(corners, color, alpha, height = this.height) {
     if (this.count + 6 > this.room) return;
     this.paint.set(color);
+    const heights = corners.map(([x, y]) => height + this.stage.groundAt({ x, y })); // over the edge of a crag they drape
     [0, 1, 2, 0, 2, 3].forEach((i) => {
-      this.places.setXYZ(this.count, corners[i][0] / UNIT, height, corners[i][1] / UNIT);
+      this.places.setXYZ(this.count, corners[i][0] / UNIT, heights[i], corners[i][1] / UNIT);
       this.colors.setXYZW(this.count, this.paint.r, this.paint.g, this.paint.b, alpha);
       this.count += 1;
     });
@@ -415,6 +419,7 @@ const MOTES = {
 };
 class Motes {
   constructor(stage) {
+    this.groundAt = () => 0;
     this.kinds = Object.fromEntries([true, false].map((glow) => [glow, this.makeCloud(stage, glow)]));
   }
   makeCloud(stage, glow) {
@@ -437,11 +442,11 @@ class Motes {
   }
   // Throws n of a kind from a spot in the arena, `up` units off the ground.
   burst(kind, { x, y }, n, up = 0.6, spread = 0.1) {
-    const look = MOTES[kind], { live, room } = this.kinds[!!look.glow], between = ([a, b]) => a + Math.random() * (b - a);
+    const look = MOTES[kind], ground = this.groundAt({ x, y }), { live, room } = this.kinds[!!look.glow], between = ([a, b]) => a + Math.random() * (b - a);
     for (let i = 0; i < n && live.length < room; i++) {
       const a = Math.random() * Math.PI * 2, speed = between(look.speed), off = Math.sqrt(Math.random()) * spread, b = Math.random() * Math.PI * 2;
       const color = new THREE.Color().setStyle(look.color[Math.floor(Math.random() * look.color.length)], THREE.LinearSRGBColorSpace); // drawn as is, like the 2D ones
-      live.push({ look, color, x: x / UNIT + Math.cos(b) * off, z: y / UNIT + Math.sin(b) * off, y: up, vx: Math.cos(a) * speed, vz: Math.sin(a) * speed, vy: between(look.rise), age: 0, life: between(look.life) });
+      live.push({ look, color, x: x / UNIT + Math.cos(b) * off, z: y / UNIT + Math.sin(b) * off, y: ground + up, ground, vx: Math.cos(a) * speed, vz: Math.sin(a) * speed, vy: between(look.rise), age: 0, life: between(look.life) });
     }
   }
   update(dt) {
@@ -449,7 +454,7 @@ class Motes {
       cloud.live = cloud.live.filter((m) => (m.age += dt) < m.life);
       cloud.live.forEach((m, i) => {
         m.vy -= (m.look.falls || 0) * dt;
-        m.x += m.vx * dt; m.y = Math.max(0.05, m.y + m.vy * dt); m.z += m.vz * dt;
+        m.x += m.vx * dt; m.y = Math.max(m.ground + 0.05, m.y + m.vy * dt); m.z += m.vz * dt;
         const k = m.age / m.life, [from, to] = m.look.size;
         cloud.place.setXYZ(i, m.x, m.y, m.z);
         cloud.paint.setXYZW(i, m.color.r, m.color.g, m.color.b, m.look.alpha * (1 - k));
