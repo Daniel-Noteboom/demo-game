@@ -47,6 +47,14 @@ function sculpt(build) {
   Object.entries({ position: positions, normal: normals, color: colors }).forEach(([name, values]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
   return geometry;
 }
+// Loose leaves over a ball of foliage: flat slivers facing out, darker low down where less light gets in.
+function leaves(add, rnd, [x, y, z], r, n, color, size = 0.2) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd.next() * 6.283, h = rnd.between(-0.75, 1), flat = Math.sqrt(1 - h * h), out = r * rnd.between(0.9, 1.1), w = size * rnd.between(0.7, 1.3);
+    add(new THREE.BufferGeometry().setFromPoints([[-w * 0.4, 0, 0], [w * 0.4, 0, 0], [0, w, w * 0.45]].map((p) => new THREE.Vector3(...p))).rotateZ(rnd.next() * 6.283).lookAt(new THREE.Vector3(Math.cos(a) * flat, h, Math.sin(a) * flat)), shade(color, 0.98 + h * 0.2 + rnd.between(-0.1, 0.16)),
+      [x + Math.cos(a) * flat * out, y + h * out, z + Math.sin(a) * flat * out]);
+  }
+}
 const shade = (color, by) => new THREE.Color(color).multiplyScalar(by);
 
 // ---------- plants, rocks and buildings ----------
@@ -55,18 +63,20 @@ const SCENERY = {
   tree(add, i, rnd) { add(rod(0.16, 0.28, 2), '#6b4a2f', [0, 0.95, 0]); [0.8, 2.6, 4.5].forEach((a) => add(cone(0.12, 0.5, 4), '#5d3f28', [Math.cos(a) * 0.22, 0.12, Math.sin(a) * 0.22], { turn: [Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7] })); },
   'tree:top'(add, i, rnd) {
     const leaf = ['#4f8a35', '#5f9a3a', '#437c36'][i];
-    [[0, 2.75, 0, 1.08], [0.72, 2.3, 0.2, 0.74], [-0.66, 2.4, 0.4, 0.78], [0.1, 2.25, -0.76, 0.74], [-0.18, 3.35, -0.1, 0.7]].forEach(([x, y, z, r]) => add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.9, 1.08)), [x, y, z]));
+    [[0, 2.75, 0, 1.08], [0.72, 2.3, 0.2, 0.74], [-0.66, 2.4, 0.4, 0.78], [0.1, 2.25, -0.76, 0.74], [-0.18, 3.35, -0.1, 0.7]].forEach(([x, y, z, r]) => { add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.85, 0.98)), [x, y, z]); leaves(add, rnd, [x, y, z], r, Math.round(260 * r), leaf, 0.24); });
   },
   pine(add) { add(rod(0.14, 0.24, 1.4), '#5f412a', [0, 0.65, 0]); },
   'pine:top'(add, i, rnd) {
     [[1.32, 1.6, 1.6], [1.03, 1.4, 2.55], [0.7, 1.3, 3.45]].forEach(([r, h, y], k) => add(rough(cone(r, h, 9), 0.08, rnd), shade(['#2f6b48', '#28603f'][i], 0.9 + k * 0.1), [0, y, 0], { turn: [0, rnd.next() * 6, 0] }));
+    // tips of the boughs, hanging past each tier
+    [[1.32, 1.6, 1.6], [1.03, 1.4, 2.55], [0.7, 1.3, 3.45]].forEach(([r, h, y], k) => { for (let n = 0; n < 70 * r; n++) { const a = rnd.next() * 6.283, up = rnd.next() ** 1.6, w = 0.24 * rnd.between(0.7, 1.2); add(new THREE.BufferGeometry().setFromPoints([[w * 0.35, 0, 0], [-w * 0.35, 0, 0], [0, -w * 0.7, w]].map((p) => new THREE.Vector3(...p))), shade(['#357a52', '#2e6d48'][i], 0.85 + k * 0.1 + rnd.between(-0.1, 0.15)), [Math.cos(a) * r * (1 - up) * 0.98, y - h / 2 + up * h, Math.sin(a) * r * (1 - up) * 0.98], { turn: [0, Math.PI / 2 - a, 0] }); } });
   },
   rock(add, i, rnd) { [[0, 0.24, 0, 0.62], [0.42, 0.12, 0.22, 0.3], [-0.38, 0.1, -0.2, 0.26]].slice(0, 1 + i).forEach(([x, y, z, r]) => add(rough(ball(r), r * 0.16, rnd), rnd.pick(['#8d8f88', '#9b9a8f', '#84867f']), [x, y, z], { size: [1, 0.8, 1] })); },
   wall(add, i, rnd) {
     [[-0.28, 0.25, 0.5], [0.27, 0.25, 0.56], [-0.12, 0.72, 0.8], [0.4, 0.72, 0.24], [i ? 0.2 : -0.24, 1.17, 0.52]].forEach(([x, y, w]) => add(rough(box(w, 0.45, 0.62), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, y, 0]));
     for (let m = 0; m < 5; m++) add(ball(0.11, 0), '#6f8a48', [rnd.between(-0.5, 0.5), rnd.between(0.4, 1.4), rnd.pick([-0.3, 0.3])], { size: [1.3, 0.8, 0.4] });
   },
-  bush(add, i, rnd) { [[0, 0.32, 0, 0.44], [0.34, 0.24, 0.1, 0.32], [-0.32, 0.25, 0.14, 0.33]].forEach(([x, y, z, r]) => add(rough(ball(r), 0.04, rnd), i === 2 ? '#4c7040' : '#3f7a3a', [x, y, z])); if (i < 2) for (let b = 0; b < 13; b++) { const a = rnd.next() * 6.28, y = rnd.between(0.3, 0.68); add(ball(0.065, 0), ['#d8323c', '#241a3a'][i], [Math.cos(a) * (0.62 - y * 0.45), y, Math.sin(a) * (0.56 - y * 0.45)]); } },
+  bush(add, i, rnd) { [[0, 0.32, 0, 0.44], [0.34, 0.24, 0.1, 0.32], [-0.32, 0.25, 0.14, 0.33]].forEach(([x, y, z, r]) => { const leaf = i === 2 ? '#4c7040' : '#3f7a3a'; add(rough(ball(r), 0.04, rnd), shade(leaf, 0.9), [x, y, z]); leaves(add, rnd, [x, y, z], r, 40, leaf, 0.11); }); if (i < 2) for (let b = 0; b < 13; b++) { const a = rnd.next() * 6.28, y = rnd.between(0.3, 0.68); add(ball(0.065, 0), ['#d8323c', '#241a3a'][i], [Math.cos(a) * (0.62 - y * 0.45), y, Math.sin(a) * (0.56 - y * 0.45)]); } },
   herbs(add) { [-0.4, 0, 0.4].forEach((x, k) => [-0.8, -0.3, 0.3, 0.8].forEach((lean) => { add(cone(0.05, 0.5, 3), '#3f8a4a', [x + lean * 0.14, 0.25, k * 0.12 - 0.1], { turn: [0, 0, -lean * 0.6] }); add(ball(0.06, 0), '#f3f0ff', [x + lean * 0.27, 0.5, k * 0.12 - 0.1]); })); },
   grass(add, i, rnd) { for (let b = 0; b < 190; b++) { const a = rnd.next() * 6.28, d = Math.sqrt(rnd.next()) * 1.45, h = rnd.between(0.7, 1.35); add(new THREE.ConeGeometry(0.05, h, 3, 1, true).translate(0, h / 2, 0), rnd.pick(['#8fb044', '#a4bd52', '#7da03c']), [Math.cos(a) * d, 0, Math.sin(a) * d], { turn: [rnd.between(-0.2, 0.2), rnd.next() * 6, rnd.between(-0.2, 0.2)] }); } },
   stubble(add, i, rnd) { for (let b = 0; b < 80; b++) { const a = rnd.next() * 6.28, d = Math.sqrt(rnd.next()) * 1.4; add(new THREE.ConeGeometry(0.035, 0.16, 3, 1, true), rnd.pick(['#b3a45a', '#9a8f4a']), [Math.cos(a) * d, 0.08, Math.sin(a) * d]); } },
