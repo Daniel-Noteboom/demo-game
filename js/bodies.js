@@ -32,7 +32,7 @@ const BodyMixin = {
     this.bodies = this.bodies.filter((body) => this.liftOf(body) < 1);
   },
   // Up close you see who it was, before the sky tells everyone.
-  knowsBody(body) { return dist(body, this.player) < CFG.NAME_RANGE; },
+  knowsBody(body) { return dist(body, this.player) < CFG.FACE_RANGE; },
   recognise(body) { if (this.knowsBody(body)) this.fallen.find((f) => f.info === body.who.info).witnessed = true; },
   // By dawn they are all gone, and what nobody took is left lying.
   clearBodies() {

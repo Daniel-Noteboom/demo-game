@@ -177,6 +177,14 @@ class Stage {
     this.sun.dispose();
   }
 
+  // Shadows reach this many times farther than usual, for when the camera pulls back.
+  widenShadows(times) {
+    const { camera } = this.sun.shadow, side = 19 * times;
+    if (camera.right === side) return;
+    Object.assign(camera, { left: -side, right: side, top: side, bottom: -side, far: 70 * times });
+    camera.updateProjectionMatrix();
+  }
+
   // Draws only if something changed, so a paused game leaves the graphics card alone.
   render() {
     const { offsetWidth: w, offsetHeight: h, offsetLeft: left, offsetTop: top } = this.game.canvas, now = performance.now();

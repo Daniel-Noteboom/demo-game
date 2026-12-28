@@ -10,37 +10,39 @@ const PlayerMixin = {
     this.updateBinding(p, this.keys.F.isDown && !p.up, dt);
     this.setHint(this.hintFor(p, near, talk));
     p.eyeing = p.up || p.down || !near.reach.length ? null : near.reach[0].item || null;
-    if (!p.up && !p.down) this.useSurroundings(p, near, dt);
+    if (!p.up && !p.down && this.isOnFeet(p)) this.useSurroundings(p, near, dt);
   },
 
-  aimAngle(p) { const aim = this.view.aim(); return Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y); },
-  // You face the mouse, or the way you run.
+  // You run the way you face. Otherwise your controls say which way that is (js/controls.js).
   movePlayer(p, dt) {
-    const k = this.keys;
-    if (!p.running) this.turnTo(p, this.aimAngle(p), dt);
+    const k = this.keys, { controls } = this.view;
+    if (!p.running) controls.turn(p, dt);
     if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
-    let vx = 0, vy = 0;
-    if (k.A.isDown || k.LEFT.isDown) vx -= 1;
-    if (k.D.isDown || k.RIGHT.isDown) vx += 1;
-    if (k.W.isDown || k.UP.isDown) vy -= 1;
-    if (k.S.isDown || k.DOWN.isDown) vy += 1;
-    this.steering = vx || vy ? Math.atan2(vy, vx) + this.view.heading() : null; // the way you're pressing, even if something holds you back
+    this.steering = controls.steering(); // the way you're pressing, even if something holds you back
+    const moving = this.steering !== null;
+    if (moving || k.SPACE.isDown) p.liesDown = false;
+    if (this.settle(p, dt)) { Object.assign(p, { sneaking: false, running: false }); return this.propel(p, p.rotation, 0, dt); }
     p.sneaking = k.SHIFT.isDown && !p.down;
     this.updateStance(p);
-    p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
-    this.updateClimbing(p, !!(vx || vy));
+    p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && moving && !p.sneaking && !p.winded && !p.down;
+    this.updateClimbing(p, moving);
     const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
     if (p.leap) this.leapVelocity(p);
     else if (this.isDodging(p)) this.dodgeVelocity(p);
-    else this.propel(p, this.steering ?? p.rotation, this.steering === null ? 0 : speed, dt);
+    else this.propel(p, this.steering ?? p.rotation, moving ? speed : 0, dt);
     if (p.running && !p.leap) this.turnTo(p, this.steering, dt);
   },
 
   // ----- what you can make out of others -----
-  // You judge a rival by how they move, bleed and what they hold. Names, districts and scores show only up close, and someone hiding gives nothing away.
-  isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
-  knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
+  // You judge a rival by how they move, bleed and what they hold. You recognise anyone in plain sight nearby, but someone hiding, in the dark or lost in mist gives nothing away.
+  isUnseen(t) {
+    if (t.isPlayer || this.isAlly(t)) return false;
+    if (t.up) return t.concealed && !this.isBeneath(this.player, t);
+    const overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
+    return (t.concealed || overEdge) && dist(t, this.player) > 100;
+  },
+  knowsName(t) { return this.frozen || this.isAlly(t) || (dist(t, this.player) < CFG.NAME_RANGE && !this.isUnseen(t) && this.isLit(t) && !this.isLostInMist(t)); },
 
   // ----- what is around you -----
   // Everything E could do something with, most pressing first: { hint, act }. No act means it's only worth a warning.
@@ -73,8 +75,9 @@ const PlayerMixin = {
 
   // The one line that matters most right now.
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
-    if (p.up) return 'Up a tree. R or any step takes you down';
+    if (p.up) return 'Up a tree, but a blade beneath can reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
+    if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
     if (p.gather && source && !(this.talkHeld > 0)) return this.gatherHint(p, source);
@@ -83,7 +86,8 @@ const PlayerMixin = {
     if (p.action) return this.actionHint();
     if (reach.length) return reach[0].hint;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
-    if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down' : 'R  Climb the crag';
+    if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
+    if (this.tierAt(p)) return 'H  Lie flat, to be harder to spot';
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;

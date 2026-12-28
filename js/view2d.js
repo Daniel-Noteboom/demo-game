@@ -4,6 +4,7 @@
 class View2D extends View {
   constructor(arena) {
     super(arena);
+    this.controls = new PointerControls(arena, this);
     this.add = arena.add;
     this.tweens = arena.tweens;
     this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
@@ -41,7 +42,7 @@ class View2D extends View {
   toScreen({ x, y }) { const { worldView } = this.camera, zoom = this.scale; return { x: (x - worldView.x) * zoom, y: (y - worldView.y) * zoom }; }
   get scale() { return this.camera.zoom / DOTS; }
   moveCamera() {
-    const { arena, camera } = this, zoom = (arena.seesFar(arena.player) ? CFG.HILLS_ZOOM : CFG.ZOOM) * DOTS; // high ground: you see farther
+    const { arena, camera } = this, zoom = (CFG.ZOOM / arena.farther(arena.player)) * DOTS; // high ground: you see farther
     if (Math.abs(camera.zoom - zoom) > 0.001) camera.setZoom(camera.zoom + (zoom - camera.zoom) * 0.03);
     camera.setRotation(arena.isEnvenomed(arena.player) ? Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY : 0); // your head swims
   }
@@ -92,8 +93,8 @@ class View2D extends View {
     this.crags = this.arena.crags.map((crag, i) => {
       const key = `crag${i}`, w = crag.rx * 2 + 50, h = crag.ry * 2 + 50;
       canvasTex(this.arena, key, w, h, (ctx) => drawCrag(ctx, w / 2, h / 2, crag, BIOMES[this.arena.biomeAt(crag)].ground, i));
-      const sprite = this.add.image(crag.x, crag.y, key).setDepth(1.6);
-      this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.5) });
+      const sprite = this.add.image(crag.x, crag.y, key).setDepth(1.5 + crag.tier * 0.1);
+      this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.45 + crag.tier * 0.1) });
       return { sprite, crag };
     });
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
@@ -257,11 +258,12 @@ class View2D extends View {
     const perch = this.moveFigure(t, dt), air = perch.lift - (perch.climbing ? 0 : this.groundAt(t));
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
     const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + Math.max(0, perch.lift) * 0.11 + this.startle(t) * 0.14;
-    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
+    const flat = t.down ? 1 : t.lying;
+    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(size * (1 + 0.25 * flat), size * (1 - 0.2 * flat));
     if (arena.isRolling(t)) sprite.setRotation(t.dodgeAngle).setScale(1 - 0.4 * Math.sin(arena.dodgeProgress(t) * Math.PI * 2) ** 2, 0.85); // tucked, head over heels
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
-    this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
+    this.castShadow(shadow, sprite, perch, flat || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     const using = arena.usingNow(t), { inHand } = parts;
     if (inHand.setVisible(!!using && !unseen).visible) {
       const reach = 15 + Math.sin(now / 70) * 2;

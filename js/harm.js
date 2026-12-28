@@ -9,6 +9,7 @@ const HarmMixin = {
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
+    if (src && (t.isPlayer || (src.isPlayer && !t.isAnimal))) this.stir('battle');
     if (t.isPlayer && src) this.noteStruck(src, hit);
     const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isBloodbath() ? 1 : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
@@ -97,6 +98,7 @@ const HarmMixin = {
 
   fireCannon() {
     SFX.cannon();
+    Music.duck(2.5);
     this.view.cannonFired();
   },
 };

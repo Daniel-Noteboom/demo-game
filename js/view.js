@@ -4,6 +4,7 @@ const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and 
 const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down
 
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
+// Each also has `controls`, from js/controls.js.
 class View {
   constructor(arena) {
     this.arena = arena;
@@ -13,9 +14,6 @@ class View {
   }
   // Does it draw dusk, the dark and the weather itself? If not, the HUD lays them over the picture.
   get hasOwnLight() { return false; }
-
-  // How far round from north the way ahead is, for the keys that move you. Only a camera that turns with you has any.
-  heading() { return 0; }
 
   // Draws every thing on a list: make() when it first appears, update() each frame, and gone once it leaves the list.
   draw(layer, things, make, update = () => {}) {
@@ -35,7 +33,7 @@ class View {
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
   // How high the ground is, in units of 32 px.
-  groundAt(point) { return this.arena.cragAt(point) ? CRAG_HEIGHT : 0; }
+  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT; }
 
   // Where to draw a tribute: { x, y, rotation, lift, perched, climbing, leaping }. The rules leave a climber standing at the foot of the
   // tree or crag, so here they go to it and up it hand over hand. lift is how high they are, in units, and perched how far up a tree, from 0 to 1.
@@ -45,7 +43,7 @@ class View {
     if (t.leap) now.lift = this.leapHeight(t.leap);
     else if (climb && climb.crag) {
       const { out, at } = arena.edgeOf(climb.crag, t), k = arena.heightUp(t), hold = Math.min(1, k * 6), face = at(TRUNK_SIDE);
-      Object.assign(now, { x: t.x + (face.x - t.x) * hold, y: t.y + (face.y - t.y) * hold, rotation: Math.atan2(-out.y, -out.x), lift: k * (CRAG_HEIGHT - 0.35), climbing: true });
+      Object.assign(now, { x: t.x + (face.x - t.x) * hold, y: t.y + (face.y - t.y) * hold, rotation: Math.atan2(-out.y, -out.x), lift: ground + k * (CRAG_HEIGHT - 0.35), climbing: true });
     } else if (tree || (was && was.tree)) {
       const to = arena.heightUp(t), from = was ? was.perched : 0, perched = to > from ? Math.min(to, from + (dt * 1000) / SCRAMBLE_MS) : Math.max(to, from - (dt * 1000) / LEAP_MS);
       if (tree || perched) {
@@ -61,7 +59,7 @@ class View {
   leapHeight({ kind, from, to, at, ms }) {
     const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
     if (kind === 'mantle') return end - 0.35 * (1 - k);
-    if (kind === 'lower') return start * (1 - clamp((k - 0.45) / 0.55, 0, 1)); // over the edge first, then down
+    if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
   }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
@@ -91,28 +89,34 @@ const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces ? 0x6fc8ff : 0xffa
 // A stab or a throw, not a swing.
 const isThrust = (w) => !!w.thrown || w.arc < 0.5;
 
-// 2D or 3D, as chosen in the menu and remembered in this browser. ?view=3d chooses for one visit, and only ?view=behind gives the trial camera behind you.
+// The views to choose from, in the menu's order: ?view= and its name there, and how it starts. All but 2D need three.js.
+const VIEWS = {
+  '2d': { label: '2D', start: (arena) => new View2D(arena) },
+  '3d': { label: '3D', start: (arena) => new View3D(arena, TiltedCamera) },
+  full: { label: 'Full 3D', start: (arena) => new View3D(arena, FollowCamera) },
+};
+// Which of them is chosen: in the menu, remembered in this browser, or by ?view= for one visit.
 const Look = {
   KEY: 'arena-view',
   get chosen() {
-    try { return params.get('view') || localStorage.getItem(this.KEY); } catch (e) { return '2d'; }
+    let id = params.get('view');
+    try { id = id || localStorage.getItem(this.KEY); } catch (e) { /* private window */ }
+    return id in VIEWS ? id : '2d';
   },
-  get isBehind() { return this.chosen === 'behind'; },
-  get is3D() { return this.chosen === '3d' || this.isBehind; },
-  get label() { return this.isBehind ? 'Behind' : this.is3D ? '3D' : '2D'; },
-  choose(is3D) {
+  get label() { return VIEWS[this.chosen].label; },
+  next() {
+    const ids = Object.keys(VIEWS), id = ids[(ids.indexOf(this.chosen) + 1) % ids.length];
     params.delete('view');
-    try { localStorage.setItem(this.KEY, is3D ? '3d' : '2d'); } catch (e) { /* private window: it lasts until you leave */ params.set('view', is3D ? '3d' : '2d'); }
+    try { localStorage.setItem(this.KEY, id); } catch (e) { /* private window: it lasts until you leave */ params.set('view', id); }
   },
   // three.js is large, so only those who play in 3D fetch it.
-  preload(scene) { if (this.is3D && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
+  preload(scene) { if (this.chosen !== '2d' && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
   createView(arena) {
-    if (this.is3D) {
-      try { return new View3D(arena, this.isBehind ? FollowCamera : TiltedCamera); } catch (e) {
-        console.error(e);
-        arena.log('3D could not start in this browser, so this is the 2D version.');
-      }
+    try { return VIEWS[this.chosen].start(arena); } catch (e) {
+      if (this.chosen === '2d') throw e;
+      console.error(e);
+      arena.log('3D could not start in this browser, so this is the 2D version.');
+      return VIEWS['2d'].start(arena);
     }
-    return new View2D(arena);
   },
 };

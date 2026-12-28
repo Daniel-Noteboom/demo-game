@@ -37,6 +37,7 @@ const DayMixin = {
     if (left > 0) p.tired = false;
     this.blood = [];
     this.tracks = [];
+    this.sightings.clear();
     this.aliveTributes().forEach((t) => {
       t.wounds = this.freshWounds(); // closed by dawn
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);

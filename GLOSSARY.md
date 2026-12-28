@@ -21,6 +21,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
 | **Zone** | One of ten pieces of ground, far or near, that fire or poison can close for good. |
 | **Crag** | A slab of bare rock standing above the land, which anyone can climb. Its edge is the **rim** in code. |
+| **Double crag** | Two crags, one on the other. The walkway round the upper one is the **ledge**. In code, each half is a crag with its **tier**. |
+| **Sighting** | Where you last made out someone, or smoke, from a crag. Your map keeps it for a while. |
 | **Leap** | In code, any move through the air or over a crag's edge: a jump, a climb's last heave, letting yourself down, a fall. |
 | **Signs** | What you can notice in the ten seconds before a zone closes. Never a message. |
 | **Favor** | How much the crowd likes a tribute. Bold play earns it, and it pays for gifts. |

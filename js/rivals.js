@@ -17,7 +17,7 @@ const RivalMixin = {
     else if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (!other.hidden && !other.sheltered) range *= this.exposure(other);
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
-    range *= this.clearness() * (this.isLookout(t) ? CFG.LOOKOUT_SIGHT : 1);
+    range *= this.clearness() * CFG.LOOKOUT_SIGHT[t.up ? 1 : this.tierAt(t)];
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
     if (Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
     return this.wallBetween(t, other) ? 0 : range;
@@ -203,7 +203,7 @@ const RivalMixin = {
   pursue(t, foe) {
     const visible = foe.isAnimal || dist(t, foe) <= this.spotRange(t, foe) || dist(t, foe) < 60;
     if (visible || !t.lastSeen[foe.index]) {
-      if (t.lost) Object.assign(t, { lost: null, chaseUntil: foe.up ? t.chaseUntil : this.time.now + CFG.CHASE_MS }); // found them. Up a tree, that's no use
+      if (t.lost) Object.assign(t, { lost: null, chaseUntil: this.time.now + CFG.CHASE_MS }); // found them
       return this.setMode(t, 'fight', foe);
     }
     if (t.lost !== foe || this.heardAgain(t, foe) || this.followTrail(t, foe)) this.startSearch(t, foe); // a sound or fresh blood starts it over

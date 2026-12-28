@@ -263,6 +263,12 @@ const CFG = {
   HEARD_MS: 4000, // how long a sound is worth following up
   LISTEN_MS: 900, // time spent looking toward it
   LISTEN_REST_MS: 1500,
+  // the music (js/score.js). MUSIC lists the pieces
+  SCORE_EVERY_MS: 250,
+  MOOD_MS: { battle: 6000, bolt: 8000, wary: 7000 }, // how long each lingers after its last cause
+  WARY_RANGE: 380, // someone in sight walking toward you from closer than this
+  WARY_SPEED: 30,
+  MUSIC_DUCKED: 0.35, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
 
   // tracker jackers (js/jackers.js)
@@ -311,7 +317,7 @@ const CFG = {
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
   BETRAY_HP: 45,
   PARTNER_LOYALTY: 80, // your partner from home starts here
-  PARTNER_NAME_RANGE: 320, // and you'd know them anywhere
+  PARTNER_MEET_RANGE: 320, // and step out to you from here
   PARTNER_FROM_WATER: 60, // they wait in cover this far from the bank
   PARTNER_STRAYS: 420, // and go no farther from the pond than this
   WHISTLE_RANGE: 650, // you hear them from here, with ordinary ears
@@ -357,7 +363,8 @@ const CFG = {
   // what you can tell (js/explore.js)
   EXPLORE_CELL: 40, // px per square of the map
   EXPLORE_RANGE: 320, // you map what is this close
-  NAME_RANGE: 110, // close enough to know a face
+  NAME_RANGE: 320, // close enough to recognise someone: most of the screen
+  FACE_RANGE: 110, // close enough to see whose body it is, or hear them beg
   HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
   STRIDE: 15, // px per second: slower than this and they are standing still
 
@@ -424,6 +431,7 @@ const CFG = {
   CLIMB_SECONDS: 1.2,
   CLIMB_ESCAPE: [0.1, 0.9], // chance that a blow from below misses you, from the first foothold to the last
   SIGHT_CLIMBED: 30,
+  TREED: 80, // with whoever is after them this close, a rival jumps down and runs
   SCORE_APPEAL: 0.07, // the Careers look this much farther for you per point of score above 7
 
   // crags and jumping (js/crags.js)
@@ -435,8 +443,22 @@ const CFG = {
   RIM: 13, // the edge is a ring of these
   RIM_GAP: 18,
   CRAG_SECONDS: 1.6, // half for climbers
-  CRAG_EXPOSED: 1.3, // spotted from this much farther
-  LOOKOUT_SIGHT: 1.25, // and seeing this much farther
+  DOUBLE_LONG: [186, 206], // the foot of a double crag
+  DOUBLE_SHORT: [162, 178],
+  DOUBLE_LEDGE: 88, // the walkway round its upper half
+  // what each height does, on the ground, on a crag and on the upper half of a double one
+  CRAG_EXPOSED: [1, 1.3, 1.5], // spotted from this much farther
+  LOOKOUT_SIGHT: [1, 1.25, 1.5], // rivals see this much farther
+  CRAG_VIEW: [1, 1.26, 1.6], // your view is this much wider
+  LOOKOUT_RANGE: [0, 750, 1150], // px: how far off you make out people, smoke and the lie of the land
+  SCAN_MS: 500,
+  SIGHTING_MS: 25000, // your map keeps what you saw this long
+  LYING_EXPOSED: 0.35, // flat on the rock you're spotted from this share of the distance
+  LIE_SECONDS: 0.8,
+  RISE_SECONDS: 1,
+  WATCH_MS: 14000, // how long hunters keep watch up there
+  WATCH_REACH: 600, // how far they'd go out of their way for it, in px
+  WATCH_EVERY_MS: 45000, // and how long before they want another look
   CRAG_WATCHED: 90, // a rival climbs the other side if you wait this close above them
   CRAG_REFUGE: 260, // how far a rival will run to climb out of an animal's reach
   CRAG_KNOCK: 230, // a blow this hard, near the edge, sends you over it: spear, axe and shove
@@ -453,7 +475,7 @@ const CFG = {
   WALLS: 7,
   CAVE_RADIUS: 44, // inside, you're out of sight and out of the wind
   CAVE_WALL: { r: 62, stone: 17, from: Math.PI * 0.72, to: Math.PI * 2.28, stones: 13 }, // boulders in a ring, solid all round but for a mouth to the south
-  HILLS_ZOOM: 1.15,
+  HILLS_VIEW: 1.26, // you see this much farther there
 };
 
 const CENTER = CFG.WORLD / 2;
@@ -506,7 +528,7 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up, out of reach. You climb crags twice as fast, and land on your feet.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up, hidden and out of animals\' reach. You climb crags twice as fast, and land on your feet.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
@@ -587,10 +609,10 @@ const BIOMES = {
   meadow: { label: 'Meadow', sight: 1, rule: 'Berries and rabbits. Wolves come at dusk.', trees: 12, rocks: 2, bushes: 8, grass: 14, herbs: 2, far: ['bushes', 'grass'], ground: ['#a3a352', '#94a04c', '#b0a75a', '#869a48'] },
   ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
 };
-// One crag in each of these, and what lies on top. Hills are mostly rock.
+// The crags: where each stands, and what lies on top. A double one has a second crag on the first. They need the most room, so they come first.
 const CRAGS = [
-  { biome: 'hills', holds: 'salve' }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
-  { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' }, { biome: 'meadow', holds: 'snare' },
+  { biome: 'hills', holds: 'salve', double: true }, { biome: 'meadow', holds: 'snare', double: true }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
+  { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' },
 ];
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
 
@@ -605,4 +627,16 @@ const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
   boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
+};
+
+// The music in sound/music: how long each loop is, how loud, and how many seconds it takes to fade in. Kept below the sound effects:
+// the quieter ones, such as footsteps, are about as loud as `calm` before it makes room for them.
+const MUSIC = {
+  anthem: { seconds: 400 / 11, level: 0.3, fade: 1 }, // menus, the fallen, the victor
+  calm: { seconds: 48, level: 0.05, fade: 4 },
+  night: { seconds: 48, level: 0.08, fade: 4 },
+  wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
+  bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
+  battle: { seconds: 32, level: 0.28, fade: 0.4 },
+  cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
 };

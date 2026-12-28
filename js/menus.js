@@ -1,8 +1,10 @@
 // Title screen, How to Play, Pause and end-of-day screens.
 
-// Steps the sound down, off, and round again.
-function soundButton(scene, x, y, look) {
-  const toggle = button(scene, x, y, Volume.label, () => { Volume.next(); toggle.label.setText(Volume.label); }, look);
+// Each steps its sound down, off, and round again.
+function volumeButtons(scene, place, look) {
+  Object.values(Volumes).forEach((volume, i) => {
+    const toggle = button(scene, ...place(i), volume.label, () => { volume.next(); toggle.label.setText(volume.label); }, look);
+  });
 }
 
 class TitleScene extends Phaser.Scene {
@@ -37,9 +39,10 @@ class TitleScene extends Phaser.Scene {
     }
     const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, viewLabel = () => `View: ${Look.label}`;
     button(this, cx - 77.5, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
-    const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.choose(!Look.is3D); toggle.label.setText(viewLabel()); }, small);
+    const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.next(); toggle.label.setText(viewLabel()); }, small);
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
-    soundButton(this, 890, 34, { width: 120, height: 32, size: 14 });
+    volumeButtons(this, (i) => [890, 34 + i * 38], { width: 120, height: 32, size: 14 });
+    Music.play('anthem');
 
     this.input.keyboard.once('keydown-ENTER', main);
     this.cameras.main.fadeIn(400, 0, 0, 0);
@@ -440,7 +443,7 @@ const HOWTO_PAGES = [
       const groups = [
         ['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.', AI_ROSTER.filter((r) => r.pack)],
         ['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.', AI_ROSTER.filter((r) => r.district === PLAYER_INFO.district)],
-        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Up close you see their name, district and score. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
+        ['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.', AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district)],
       ];
       groups.forEach(([name, text, list], gi) => {
         const y = 162 + gi * 94;
@@ -540,18 +543,19 @@ function drawHighGround(s, add) {
   const crag = { rx: 105, ry: 62 };
   canvasTex(s, 'guide_crag', 260, 174, (ctx) => drawCrag(ctx, 130, 87, crag, BIOMES.hills.ground, 0));
   add(s.add.image(210, 230, 'guide_crag'));
-  add(s.add.text(480, 140, 'Six crags stand above the land. Anyone can climb them, and each has something on top.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+  add(s.add.text(480, 140, 'Six crags stand above the land. Climb one to see who is where. Two are double: climb twice for the widest view.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   const rows = [
     ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
     ['V', 'Jump', 'Over a rock or a snare, or off a crag. Leaping off leaves you off\nbalance for a moment, unless you trained in climbing.'],
+    ['H', 'Lie flat, on top', `You're spotted from a third as far, but getting down and up takes\nabout a second each, and you can do nothing else meanwhile.`],
   ];
   rows.forEach(([key, name, text], i) => {
-    const y = 200 + i * 82;
+    const y = 184 + i * 68;
     add(...keyCap(s, 380, y, key));
     add(s.add.text(420, y - 14, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
     add(s.add.text(420, y + 18, text, textStyle(14)).setOrigin(0, 0.5));
   });
-  add(s.add.text(480, 402, `You see farther from the top, and are seen from farther. Wolves and boars can't follow you up, but people can.\nBlades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(15, true), lineSpacing: 8 }).setOrigin(0.5));
+  add(s.add.text(480, 420, `The people and smoke you make out from the top stay on your map (M) for ${CFG.SIGHTING_MS / 1000} seconds. You're easier to spot, too.\nWolves and boars can't follow you up, but people can. Blades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(14, true), lineSpacing: 7 }).setOrigin(0.5));
   add(s.add.text(480, 484, 'On a hurt leg you can climb down, but not up, and you can\'t jump.', textStyle(14, true, UI.gold)).setOrigin(0.5));
 }
 
@@ -559,8 +563,9 @@ function drawHighGround(s, add) {
 const ARENA_RULES = [
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
-  ['Crags', `R climbs these six rocks. It takes ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. A blow stops you.`],
-  ['On top', 'You see farther, and are seen from farther. Wolves can\'t follow, but people can. Heavy blows throw you off.'],
+  ['Crags', `R climbs these six rocks, in ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. Two are double.`],
+  ['On top', 'People and smoke you see from there stay on your map for a while. You are easy to spot, so lie flat with H.'],
+  ['Up a tree', 'Only trained climbers can go up, and no animal follows. Stand beneath them and any weapon reaches.'],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
   ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
@@ -656,7 +661,7 @@ class PauseScene extends Phaser.Scene {
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    soundButton(this, cx + 130, 140, { width: 100, height: 26, size: 12 });
+    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], { width: 116, height: 32, size: 14 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
@@ -720,6 +725,11 @@ class DayEndScene extends Phaser.Scene {
     const small = shown.length > 6, many = shown.length > 12;
     const [perRow, spacing, scale, rowH, top] = many ? [8, 104, 0.46, 86 - down / 2, 238 + down] : small ? [6, 118, 0.62, 118, 258 + down] : [6, 150, 0.95, 0, 290 + down];
     const beat = Math.min(350, 4000 / shown.length);
+
+    Music.play(reason === 'dead' || (reason === 'nightfall' && !shown.length) ? 'night' : 'anthem');
+    if (reason === 'victory') Announcer.say('victor', `district-${PLAYER_INFO.district}`);
+    if (reason === 'nightfall' && shown.length) Announcer.say('fallen', ...new Set(shown.map((f) => `district-${f.district}`)));
+    this.events.once('shutdown', () => Announcer.hush());
     shown.forEach((f, i) => {
       const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);
       const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = top + row * rowH;

@@ -19,6 +19,7 @@ class TrainingScene extends Phaser.Scene {
     panel(this, 60, 30, CFG.WIDTH - 120, CFG.HEIGHT - 60, { alpha: 0.92 });
     this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
     this.page = [];
+    Music.play('anthem');
     this.showChoices();
     this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.advance(); });
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));

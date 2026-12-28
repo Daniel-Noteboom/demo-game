@@ -1,6 +1,6 @@
 # Demo Game — The Arena
 
-A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or in 3D with [three.js](https://threejs.org): **View** on the title screen switches between them. It is the same game either way, down to the saved run.
+A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: **View** on the title screen switches between them. It is the same game either way, down to the saved run.
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
@@ -35,10 +35,13 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Q | Your weapon's heavy move |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
+| H | Lie flat on top of a crag, and get up again |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
+
+In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Esc gives the pointer back and pauses.
 
 ## Training
 
@@ -50,7 +53,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
-| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands. You also climb crags in half the time and land on your feet |
+| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, hidden and out of reach of animals. Arrows and fire still reach you, and so does the blade of anyone close enough beneath to see you. You can't strike back or do anything else with your hands. You also climb crags in half the time and land on your feet |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
@@ -79,7 +82,11 @@ A campfire smokes after 5 seconds, and one party of hunters comes to look. Snare
 
 Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
 
-Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. The sound can be turned down or off on the title and pause screens.
+Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night.
+
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Sound, music and voice can each be turned down or off on the title and pause screens.
+
+The pieces are listed under `MUSIC` in `js/config.js`. The files in `sound/` are made by the scripts in `tools/sound`: original music, and a synthetic voice ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0).
 
 ## Tracker jackers
 
@@ -119,11 +126,14 @@ The best ground is mostly in the far zones, where each stretch of closing starts
 
 Six crags stand above the land: two in the hills, one in each other biome, each with something useful on top. Anyone can climb one, which takes 1.6 seconds of standing still, and any blow meanwhile breaks your grip.
 
-- **On top** you see a quarter farther, and are spotted from 30% farther. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
+- **Double crags:** the first in the hills and the one in the meadow have a second crag on top of the first, with a ledge between. Climb twice.
+- **The view:** a crag widens your view by a quarter, and the top of a double one by 60%. In the hills that comes on top of the wider view you already have. People, smoke and land show on your map from much farther, out to 750 px, or 1150 from a double top. The map keeps people and smoke for 25 seconds after you last saw them. Cover, trees and higher rock hide people from you.
+- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You're spotted from about a third as far, but can do nothing else.
+- **On top** you are spotted from 30% farther, or 50% from a double top. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters outside the Career pack climb one now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
 
 ## The show
 
@@ -141,7 +151,7 @@ Fire kills in seconds. Poison builds up, so a short dash is survivable and shake
 
 ## Map
 
-The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals are never shown. While your shelter is out of view, an arrow at the edge of the screen points to it.
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals show only where you last saw them from a crag, for 25 seconds. While your shelter is out of view, an arrow at the edge of the screen points to it.
 
 ## Hiding
 
@@ -214,7 +224,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 ## Rivals
 
 - **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
-- **Your partner:** from your district, known on sight from farther off. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **Your partner:** from your district. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
@@ -234,7 +244,7 @@ Danger comes first: fire, poison, an attacker, an open wound. Otherwise every op
 
 ## What you can tell
 
-The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names, districts and training scores show only up close.
+The game doesn't tell you what a tribute couldn't know. A cannon says someone died, and the faces in the sky at nightfall say who, unless you were there. Rivals carry no health bars or alert marks: a badly hurt one limps, a cut one leaves blood, a winded one stops running and pants. Names, districts and training scores show over anyone in plain sight within 320 px, but not over someone hiding, in the dark or lost in mist.
 
 ## Playtests
 
@@ -246,15 +256,14 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/tune.mjs` looks for better weights for the rivals' options, by letting them play against each other, and says whether they win on new arenas. `--fights` checks that looking ahead picks better fights than comparing strength.
 
-`node test/views.mjs` checks that 2D and 3D are one game: the same seed plays out the same in both.
+`node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
 ## Debug URL options
 
 - `?autoplay`: skip the title screen and countdown
-- `?view=3d` or `?view=2d`: choose the view for this visit
-- `?view=behind`: a trial of full 3D, with the camera close over your shoulder. The mouse looks around, W walks where you look, and Esc gives the pointer back and pauses
+- `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
@@ -272,6 +281,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
+- `js/lookout.js`: what you see from high ground, who it puts on your map, and lying flat
 - `js/rivals.js`: what rivals see, and their reflexes (js/choices.js weighs up the rest)
 - `js/footwork.js`: how rivals carry out what they decided, with one entry for each thing they can be doing
 - `js/days.js`: how days end and begin, and the Retry Day snapshot
@@ -306,6 +316,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/howithappened.js`: what led to your death, noted as it happens, for the screen after it
 - `js/roosts.js`: flocks that go up when someone runs or fights beneath them
 - `js/soundscape.js`: your own steps and breath, birds and insects
+- `js/score.js`: which music plays, from what you can see and hear
+- `js/recordings.js`: plays the recorded music and the announcer
 - `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
@@ -318,17 +330,17 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
 - `js/map.js`: the arena map (corner and full size)
-- `js/view.js`: the choice of 2D or 3D, and what both share. A view reads the arena's state and draws it; the rules never draw
+- `js/view.js`: the choice of view, and what they all share. A view reads the arena's state and draws it; the rules never draw
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
 - `js/view3d.js`: draws the arena in 3D
-- `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and the trial one behind you
+- `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and close over your shoulder for full 3D
+- `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
-- `tools/single-file.mjs`: packs the game into one HTML file that opens without a server
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
 - `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`
