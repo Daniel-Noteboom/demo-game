@@ -35,7 +35,7 @@ class TitleScene extends Phaser.Scene {
       this.add.text(cx, 308, run.underway ? 'You left during the day, so it starts over and counts as a retry' : 'From dawn', textStyle(13, true, UI.muted)).setOrigin(0.5);
       button(this, cx, 346, 'New Games', () => this.leaveFor('training'), { width: 300, height: 44, size: 19 });
     }
-    const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, viewLabel = () => `View: ${Look.is3D ? '3D' : '2D'}`;
+    const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, viewLabel = () => `View: ${Look.label}`;
     button(this, cx - 77.5, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
     const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.choose(!Look.is3D); toggle.label.setText(viewLabel()); }, small);
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);

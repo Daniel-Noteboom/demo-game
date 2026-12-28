@@ -1,7 +1,5 @@
-// Draws the arena in 3D: the same places and the same signs as js/view2d.js, seen from a tilted camera, with models from js/models.js on the stage in
-// js/stage3d.js. Phaser still draws names and words, above it.
-const CAMERA = { tilt: 0.995, far: 27.7, aimHeight: 0.5 }; // radians down from level, units away, and the height the pointer aims at
-const NEAR = 21; // how far out the land is drawn, in units: just past the corners of the screen
+// Draws the arena in 3D: the same places and the same signs as js/view2d.js, with models from js/models.js on the stage in
+// js/stage3d.js, seen by one of the cameras in js/cameras3d.js. Phaser still draws names and words, above it.
 // The light through the day: sky, ground, sun, and where the sun stands. js/hud.js tints the 2D picture at the same hours.
 const LIGHT = [
   [0.5, { sky: '#e8f2ff', ground: '#77804f', skyPower: 1.9, sun: '#fff1d6', sunPower: 2.9, from: [9, 20, 7] }],
@@ -10,11 +8,12 @@ const LIGHT = [
 ];
 
 class View3D extends View {
-  constructor(arena) {
+  constructor(arena, Lens = TiltedCamera) {
     super(arena);
     this.stage = Stage.open();
-    this.stage.begin(arena.game);
-    arena.events.once('shutdown', () => this.stage.end());
+    this.lens = new Lens(arena, this);
+    this.stage.begin(arena.game, this.lens);
+    arena.events.once('shutdown', () => { this.lens.end(); this.stage.end(); });
     this.now = 0; // seconds of this view, for the wind and the flames
     this.copies = {};
     this.motes = new Motes(this.stage);
@@ -24,6 +23,7 @@ class View3D extends View {
     this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
     this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
     this.zoom = CFG.ZOOM;
+    if (this.lens.haze) this.sky = this.stage.addSky();
     this.drawGround();
     this.drawPonds();
     this.drawLandmarks();
@@ -43,7 +43,7 @@ class View3D extends View {
     this.now += dt;
     this.stage.uniforms.time.value = this.now;
     this.stage.changed = true;
-    if (this.arena.over) return;
+    if (this.arena.over) { this.lens.end(); return; }
     this.floor.clear(); this.signs.clear();
     this.moveCamera();
     this.drawLight();
@@ -60,40 +60,38 @@ class View3D extends View {
 
   // ----- the camera -----
   moveCamera() {
-    const { arena, focus, stage: { camera } } = this, p = arena.player;
+    const { arena, focus, lens, stage: { camera } } = this, p = arena.player, { follow } = lens;
     this.zoom += ((arena.seesFar(p) ? CFG.HILLS_ZOOM : CFG.ZOOM) - this.zoom) * 0.03; // high ground: you see farther
-    focus.x += (p.x / UNIT - focus.x) * 0.1;
-    focus.y += (0.5 + this.groundAt(p) - focus.y) * 0.1;
-    focus.z += (p.y / UNIT - focus.z) * 0.1;
-    const far = CAMERA.far * (CFG.ZOOM / this.zoom), shake = this.shaking && this.now < this.shaking.until ? this.shaking.by : 0;
+    focus.x += (p.x / UNIT - focus.x) * follow;
+    focus.y += (0.5 + lens.heightOf(p) - focus.y) * follow;
+    focus.z += (p.y / UNIT - focus.z) * follow;
+    const shake = this.shaking && this.now < this.shaking.until ? this.shaking.by : 0;
     const jolt = () => (Math.random() - 0.5) * 2 * shake;
-    camera.position.set(focus.x + jolt(), focus.y + Math.sin(CAMERA.tilt) * far, focus.z + Math.cos(CAMERA.tilt) * far + jolt());
     camera.up.set(0, 1, 0);
-    camera.lookAt(focus);
+    lens.place(camera, focus, CFG.ZOOM / this.zoom);
+    camera.position.x += jolt(); camera.position.z += jolt();
     if (arena.isEnvenomed(p)) camera.rotateZ(Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY); // your head swims
     camera.updateMatrixWorld();
+    if (this.sky) this.sky.position.copy(camera.position);
   }
   shake(ms, by) { this.shaking = { until: this.now + ms / 1000, by }; }
-  // Where in the arena the pointer is: on the level of a tribute's chest, so pointing at someone aims at them.
-  aim() {
-    const { x, y } = this.arena.input.activePointer, ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
-    ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, this.stage.camera);
-    ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -CAMERA.aimHeight - this.groundAt(this.arena.player)), spot);
-    return { x: spot.x * UNIT, y: spot.z * UNIT };
-  }
+  aim() { return this.lens.aim(this.stage.camera); }
+  heading() { return this.lens.heading(); }
   shows(point) {
-    if (Math.hypot(point.x / UNIT - this.focus.x, point.y / UNIT - this.focus.z) > NEAR) return false;
+    if (!this.isNear(point, this.lens.sight)) return false;
     const { x, y } = this.toScreen(point);
     return x >= 0 && y >= 0 && x <= CFG.WIDTH && y <= CFG.HEIGHT;
   }
   // `up` is how many units off the ground. Somewhere far off comes out at the screen's edge or past it, in the right direction.
   toScreen({ x, y }, up = 0) {
-    const spot = new THREE.Vector3(x / UNIT - this.focus.x, 0, y / UNIT - this.focus.z).clampLength(0, NEAR);
-    spot.set(spot.x + this.focus.x, up, spot.z + this.focus.z).project(this.stage.camera);
+    const spot = new THREE.Vector3(x / UNIT - this.focus.x, 0, y / UNIT - this.focus.z).clampLength(0, this.lens.reach), { camera } = this.stage;
+    spot.set(spot.x + this.focus.x, up, spot.z + this.focus.z).applyMatrix4(camera.matrixWorldInverse);
+    if (spot.z > -camera.near) return { x: CFG.WIDTH / 2 + spot.x * 1000, y: CFG.HEIGHT / 2 + (spot.z + 1) * 1000 }; // behind the camera
+    spot.applyMatrix4(camera.projectionMatrix);
     return { x: ((spot.x + 1) / 2) * CFG.WIDTH, y: ((1 - spot.y) / 2) * CFG.HEIGHT };
   }
   get scale() { return this.zoom; }
-  isNear({ x, y }) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < NEAR; }
+  isNear({ x, y }, reach = this.lens.reach) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < reach; }
 
   // ----- light -----
   drawLight() {
@@ -103,6 +101,7 @@ class View3D extends View {
     const rain = arena.weather('rain');
     tint(sky.color, 'sky'); tint(sky.groundColor, 'ground'); tint(sun.color, 'sun');
     sky.intensity = mix('skyPower') * (1 - 0.15 * rain);
+    uniforms.hazeColor.value.copy(sky.color).multiplyScalar(0.8).convertLinearToSRGB();
     sun.intensity = mix('sunPower') * (1 - 0.6 * Math.max(rain, arena.weather('mist')));
     const [x, y, z] = from.from.map((v, axis) => v + (to.from[axis] - v) * k);
     // the shadows' grid moves in whole steps, or their edges would shimmer as you walk
@@ -293,7 +292,7 @@ class View3D extends View {
     const show = (name, thing, more = {}) => {
       const place = { x: thing.x, y: thing.y, up: this.groundAt(thing), turn: thing.turn, scale: thing.scale, tint: thing.ruinedBy ? HAZARDS[thing.ruinedBy].scenery : thing.tint, ...more };
       (shown[name] = shown[name] || []).push(place);
-      if (hasTop(name)) (shown[`${name}:top`] = shown[`${name}:top`] || []).push(place);
+      if (hasTop(name) && !this.lens.clears(thing)) (shown[`${name}:top`] = shown[`${name}:top`] || []).push(place);
     };
     const near = (things) => things.filter((thing) => this.isNear(thing));
     near(arena.trees).forEach((tr) => show(tr.art, tr));
@@ -334,10 +333,10 @@ class View3D extends View {
     const covered = (o) => (arena.inCave(o) && !inside) || arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
     const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && arena.treeOf(t) && this.shows(t));
-    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, MAX_CUTS);
+    const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, this.lens.opensFor);
     uniforms.cutCount.value = show.length;
     show.forEach((o, i) => {
-      const at = this.figureAt(o), spot = new THREE.Vector3(at.x / UNIT, at.lift + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? 1.9 : o.kind ? 0.9 : 1.25;
+      const at = this.figureAt(o), spot = new THREE.Vector3(at.x / UNIT, at.lift + 0.8, at.y / UNIT), away = spot.distanceTo(camera.position), reach = o === p ? this.lens.opening : o.kind ? 0.9 : 1.25;
       spot.project(camera);
       uniforms.cuts.value[i].set(((spot.x + 1) / 2) * size.x, ((spot.y + 1) / 2) * size.y, (reach * camera.projectionMatrix.elements[5] * size.y) / 2 / away, (spot.z + 1) / 2);
     });
@@ -394,7 +393,7 @@ class View3D extends View {
       const mesh = this.add(this.stage.scenery(roost.tree.art.startsWith('pine') ? 'roost1' : 'roost0'), roost);
       mesh.scale.setScalar(roost.tree.scale);
       return { mesh };
-    }, ({ mesh }, roost) => { mesh.visible = this.isNear(roost); });
+    }, ({ mesh }, roost) => { mesh.visible = this.isNear(roost) && !this.lens.clears(roost.tree); });
     this.draw('jays', arena.jays, (jay) => {
       const mesh = this.add(this.stage.scenery('mockingjay'), jay);
       mesh.position.copy(perch(jay));
@@ -442,7 +441,7 @@ class View3D extends View {
     const { arena, floor, signs } = this, now = arena.time.now, figure = root.userData.figure, unseen = arena.isUnseen(t), speed = t.body.velocity.length();
     const perch = this.moveFigure(t, dt);
     figure.shown += ((unseen ? 0 : 1) - figure.shown) * 0.15;
-    root.visible = this.isNear(t) && figure.shown > 0.02;
+    root.visible = this.isNear(t, this.lens.sight) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
     if (t.guarding) this.drawGuard(t);
     if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
@@ -538,7 +537,7 @@ class View3D extends View {
   }
   drawAnimal(figure, a, dt) {
     const now = this.arena.time.now, { pounce } = a.def;
-    figure.root.visible = this.isNear(a);
+    figure.root.visible = this.isNear(a, this.lens.sight);
     figure.pose({ x: a.x, y: a.y, rotation: a.rotation, dt, now: this.now, speed: a.body.velocity.length() / UNIT, crouching: a.crouchUntil > now, pawing: a.mode === 'warn' });
     if (a.mode === 'warn' && Math.random() < 0.12) this.motes.burst('dust', { x: a.x + Math.cos(a.rotation) * 12, y: a.y + Math.sin(a.rotation) * 12 }, 1, 0.1);
     if (a.crouchUntil <= now) return;

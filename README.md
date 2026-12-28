@@ -254,6 +254,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 - `?autoplay`: skip the title screen and countdown
 - `?view=3d` or `?view=2d`: choose the view for this visit
+- `?view=behind`: a trial of full 3D, with the camera close over your shoulder. The mouse looks around, W walks where you look, and Esc gives the pointer back and pauses
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
@@ -319,13 +320,15 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/map.js`: the arena map (corner and full size)
 - `js/view.js`: the choice of 2D or 3D, and what both share. A view reads the arena's state and draws it; the rules never draw
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
-- `js/view3d.js`: draws the arena in 3D, and runs that camera
+- `js/view3d.js`: draws the arena in 3D
+- `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and the trial one behind you
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
+- `tools/single-file.mjs`: packs the game into one HTML file that opens without a server
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
 - `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`

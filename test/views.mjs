@@ -10,7 +10,7 @@ const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${
 // What the rules and the HUD call on the view.
 const folder = new URL('../js/', import.meta.url), asked = new Set();
 for (const file of await readdir(folder)) {
-  if (/^(view|stage3d|models|figures)/.test(file)) continue;
+  if (/^(view|cameras3d|stage3d|models|figures)/.test(file)) continue;
   for (const [, name] of (await readFile(new URL(file, folder), 'utf8')).matchAll(/\bview\.(\w+)/g)) asked.add(name);
 }
 
@@ -24,7 +24,7 @@ function play({ seed, seconds }) {
   run(); run();
   const a = window.__arena, p = a.player;
   // the two cameras see a little more or less of the arena, so here both look alike
-  Object.assign(a.view, { aim: () => ({ x: p.x + Math.cos(t / 900) * 100, y: p.y + Math.sin(t / 900) * 100 }), shows: (o) => dist(o, p) < 260 });
+  Object.assign(a.view, { aim: () => ({ x: p.x + Math.cos(t / 900) * 100, y: p.y + Math.sin(t / 900) * 100 }), shows: (o) => dist(o, p) < 260, heading: () => 0 });
   p.setRotation(a.aimAngle(p));
   for (let i = 0; i < seconds * 60 && !a.over; i++) {
     const turn = Math.floor(i / 110) % 4;
@@ -86,17 +86,35 @@ function spearStrays() {
   return strays;
 }
 
+// Runs in the page: turns the camera behind you each way, holds W, and says how far your path and your aim stray from where it looks, in degrees.
+function walksAhead() {
+  const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60;
+  let t = 1e6;
+  game.loop.stop();
+  a.isUnseen = () => true; // or your aim would settle on them
+  return [0, 1.5, 3, -1.5].flatMap((yaw) => {
+    p.body.reset(CENTER, CENTER + 260);
+    a.view.lens.yaw = yaw;
+    a.keys.W.isDown = true;
+    for (let i = 0; i < 40; i++) { t += step; p.hp = 100; game.headlessStep(t, step); }
+    const { x, y } = p.effort;
+    return [Math.atan2(y, x), p.rotation].map((angle) => Math.round(Phaser.Math.RadToDeg(Math.abs(Phaser.Math.Angle.Wrap(angle - yaw)))));
+  });
+}
+
 await Promise.all(SEEDS.map(async (seed) => {
-  const [flat, deep] = await Promise.all(['2d', '3d'].map(async (view) => {
+  const [flat, ...deep] = await Promise.all(['2d', '3d', 'behind'].map(async (view) => {
     const { page, errors } = await openArena(seed, { view }), result = await page.evaluate(play, { seed, seconds: SECONDS });
     const missing = await page.evaluate((names) => names.filter((name) => !(name in window.__arena.view)), [...asked]);
     await page.close();
     if (seed === SEEDS[0]) report(`${view} answers all ${asked.size} things the game asks of a view`, missing.length && `no ${missing.join(', ')}`);
-    report(`${seed} in ${view} plays without errors`, errors[0] || (result.is3D !== (view === '3d') && 'the wrong view was drawn'));
+    report(`${seed} in ${view} plays without errors`, errors[0] || (result.is3D !== (view !== '2d') && 'the wrong view was drawn'));
     return result;
   }));
-  const parted = flat.story.findIndex((line, i) => line !== deep.story[i]);
-  report(`${seed} plays out the same in 2D and 3D`, (parted >= 0 || flat.story.length !== deep.story.length) && `they part ways by second ${parted * 5}`);
+  deep.forEach(({ story }, i) => {
+    const parted = flat.story.findIndex((line, n) => line !== story[n]);
+    report(`${seed} plays out the same in 2D and ${['3D', 'from behind'][i]}`, (parted >= 0 || flat.story.length !== story.length) && `they part ways by second ${parted * 5}`);
+  });
 }));
 {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), closing = await page.evaluate(shadersWhileClosing);
@@ -107,6 +125,11 @@ await Promise.all(SEEDS.map(async (seed) => {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), strays = await page.evaluate(spearStrays);
   await page.close();
   report('a spear points ahead, not sideways, in 3D', errors[0] || (!Object.values(strays).every((by) => by <= 30) && JSON.stringify(strays)));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: 'behind' }), off = await page.evaluate(walksAhead);
+  await page.close();
+  report('from behind, W walks and you face the way the camera looks', errors[0] || (off.some((by) => by > 5) && `off by ${off} degrees`));
 }
 await close();
 process.exitCode = failed ? 1 : 0;

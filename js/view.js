@@ -14,6 +14,9 @@ class View {
   // Does it draw dusk, the dark and the weather itself? If not, the HUD lays them over the picture.
   get hasOwnLight() { return false; }
 
+  // How far round from north the way ahead is, for the keys that move you. Only a camera that turns with you has any.
+  heading() { return 0; }
+
   // Draws every thing on a list: make() when it first appears, update() each frame, and gone once it leaves the list.
   draw(layer, things, make, update = () => {}) {
     const drawn = (this.drawings[layer] = this.drawings[layer] || new Map()), here = new Set(things);
@@ -88,12 +91,15 @@ const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces ? 0x6fc8ff : 0xffa
 // A stab or a throw, not a swing.
 const isThrust = (w) => !!w.thrown || w.arc < 0.5;
 
-// 2D or 3D, as chosen in the menu and remembered in this browser. ?view=3d chooses for one visit.
+// 2D or 3D, as chosen in the menu and remembered in this browser. ?view=3d chooses for one visit, and only ?view=behind gives the trial camera behind you.
 const Look = {
   KEY: 'arena-view',
-  get is3D() {
-    try { return (params.get('view') || localStorage.getItem(this.KEY)) === '3d'; } catch (e) { return false; }
+  get chosen() {
+    try { return params.get('view') || localStorage.getItem(this.KEY); } catch (e) { return '2d'; }
   },
+  get isBehind() { return this.chosen === 'behind'; },
+  get is3D() { return this.chosen === '3d' || this.isBehind; },
+  get label() { return this.isBehind ? 'Behind' : this.is3D ? '3D' : '2D'; },
   choose(is3D) {
     params.delete('view');
     try { localStorage.setItem(this.KEY, is3D ? '3d' : '2d'); } catch (e) { /* private window: it lasts until you leave */ params.set('view', is3D ? '3d' : '2d'); }
@@ -102,7 +108,7 @@ const Look = {
   preload(scene) { if (this.is3D && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
   createView(arena) {
     if (this.is3D) {
-      try { return new View3D(arena); } catch (e) {
+      try { return new View3D(arena, this.isBehind ? FollowCamera : TiltedCamera); } catch (e) {
         console.error(e);
         arena.log('3D could not start in this browser, so this is the 2D version.');
       }

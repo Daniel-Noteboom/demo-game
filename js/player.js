@@ -25,9 +25,9 @@ const PlayerMixin = {
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
     if (k.W.isDown || k.UP.isDown) vy -= 1;
     if (k.S.isDown || k.DOWN.isDown) vy += 1;
-    this.steering = vx || vy ? Math.atan2(vy, vx) : null; // the way you're pressing, even if something holds you back
+    this.steering = vx || vy ? Math.atan2(vy, vx) + this.view.heading() : null; // the way you're pressing, even if something holds you back
     p.sneaking = k.SHIFT.isDown && !p.down;
-    this.updateStance(p, vx, vy);
+    this.updateStance(p);
     p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
     this.updateClimbing(p, !!(vx || vy));
     const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
