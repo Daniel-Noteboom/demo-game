@@ -1,7 +1,7 @@
 // Training, before the Games: share out points, pick one skill, decide what to show the judges, see everyone's scores, then hear what waits in the arena and at the Cornucopia.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
-  ['strength', 'Strength', `Harder blows, quicker pulls. ${CFG.REACH_UP_STRENGTH} reaches into trees`],
+  ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
   ['speed', 'Speed', 'Faster on your feet, for longer'],
   ['stealth', 'Stealth', 'Spotted from less far'],
   ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
