@@ -19,6 +19,7 @@ class GameScene extends Phaser.Scene {
     castGames(this.seed);
     this.over = false;
     this.frozen = !this.saved && CFG.COUNTDOWN > 0;
+    this.countdown = null; // while it runs: ms left, when it was last looked at, the number last called
     this.day = 1;
     this.elapsed = 0;
     this.fallen = [];
@@ -66,6 +67,7 @@ class GameScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupScore();
+    Announcer.hush(); // whatever was being said in the game before this one
     this.setupPartner();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
@@ -210,23 +212,29 @@ class GameScene extends Phaser.Scene {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
     this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
-    Announcer.say(`count-${n}`);
-    this.time.addEvent({
-      delay: 1000, repeat: n, callback: () => {
-        n -= 1;
-        if (n > 0) {
-          this.centerText = String(n);
-          Announcer.say(`count-${n}`);
-        }
-        else if (n === 0) {
-          this.centerText = 'GO';
-          this.centerSub = '';
-          this.frozen = false;
-          SFX.cannon();
-          this.log('The gong sounds. The Games begin.');
-        } else this.centerText = '';
-      },
-    });
+    this.countdown = { left: n * 1000, at: null, said: null };
+  }
+  // Called each frame until the gong. It keeps real time, because the game's own clock lags while a new arena's first frames are slow to draw.
+  updateCountdown(time) {
+    const count = this.countdown;
+    if (count.at !== null) { // the first frame hasn't been seen yet
+      count.left -= Math.min(time - count.at, CFG.COUNTDOWN_FRAME_MS);
+      const n = Math.max(0, Math.ceil(count.left / 1000));
+      if (n !== count.said) this.countTo(n);
+      count.said = n;
+    }
+    count.at = time;
+  }
+  countTo(n) {
+    if (n) {
+      this.centerText = String(n);
+      Announcer.say(`count-${n}`);
+      return;
+    }
+    Object.assign(this, { centerText: 'GO', centerSub: '', frozen: false });
+    this.time.delayedCall(1000, () => { if (this.centerText === 'GO') this.centerText = ''; });
+    SFX.cannon();
+    this.log('The gong sounds. The Games begin.');
   }
 
   announceDawn() {
@@ -297,6 +305,7 @@ class GameScene extends Phaser.Scene {
   play(time, dt) {
     this.aliveTributes().forEach((t) => this.sway(t));
     if (this.frozen) {
+      if (this.countdown) this.updateCountdown(time);
       this.tributes.forEach((t) => t.body && t.setVelocity(0, 0));
       this.view.controls.turn(this.player, dt);
       return;

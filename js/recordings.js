@@ -68,6 +68,7 @@ const Music = {
 const Announcer = {
   LINES: ['feast', 'fallen', 'victor', ...[1, 2, 3, 4, 5].map((n) => `count-${n}`), ...Array.from({ length: 12 }, (_, i) => `district-${i + 1}`)],
   ECHO: 1.5, // seconds at the end of each line that the next may speak over
+  LATE_MS: 500, // a line whose recording takes longer than this to load is better left unsaid
   output: null, freeAt: 0, speaking: [], turn: 0,
 
   open(output) {
@@ -77,8 +78,8 @@ const Announcer = {
   // One line after another, following whatever is being said.
   async say(...lines) {
     if (!this.output) return;
-    const { turn } = this, clips = await Promise.all(lines.map((line) => Recordings.load(`voice/${line}`)));
-    if (turn !== this.turn) return; // hushed before it could begin
+    const { turn } = this, asked = performance.now(), clips = await Promise.all(lines.map((line) => Recordings.load(`voice/${line}`)));
+    if (turn !== this.turn || performance.now() - asked > this.LATE_MS) return; // hushed before it could begin, or too late
     clips.filter(Boolean).forEach((clip) => {
       const source = Recordings.source(clip, this.output), at = Math.max(audioCtx.currentTime, this.freeAt);
       source.start(at);

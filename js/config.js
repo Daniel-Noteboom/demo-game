@@ -9,6 +9,7 @@ const CFG = {
   ZOOM: 1.45, // camera zoom: bigger, more detailed characters
   DAY_SECONDS: Number(params.get('day')) || 150, // one in-arena day
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
+  COUNTDOWN_FRAME_MS: 250, // the most one frame counts for, so a hitch or a pause doesn't skip a number
   START_RADIUS: 360,
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
