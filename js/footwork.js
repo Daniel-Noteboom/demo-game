@@ -38,7 +38,7 @@ const FootworkMixin = {
 
   updateAI(t, dt) {
     const now = this.time.now;
-    if (now >= t.thinkAt) { this.think(t); t.thinkAt = now + 300; }
+    if (now >= t.thinkAt) { this.think(t); t.thinkAt = this.isStaring(t) ? t.stareUntil : now + 300; }
     const { during } = MODES[t.mode];
     if (during) during(this, t, dt);
 
@@ -52,10 +52,14 @@ const FootworkMixin = {
     const [x, y, speed] = this.headingOf(t, dt);
     t.running = this.wantsToRun(t);
     if (this.isDodging(t)) this.dodgeVelocity(t);
-    else if (!(t.knockUntil && now < t.knockUntil)) this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
-    if (now < t.listenUntil && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
+    else if (t.knockUntil && now < t.knockUntil) { /* thrown back */ }
+    else if (this.isStaring(t)) this.stareAt(t, t.staringAt);
+    else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
+    if (now < t.listenUntil && !this.isStaring(t) && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
     if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
   },
+
+  stareAt(t, o) { t.setVelocity(0, 0).setRotation(Phaser.Math.Angle.RotateTo(t.rotation, Phaser.Math.Angle.Between(t.x, t.y, o.x, o.y), 0.15)); },
 
   // Where they're making for right now, and how fast: [x, y, speed].
   headingOf(t, dt) {

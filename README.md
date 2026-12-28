@@ -131,7 +131,7 @@ The corner map shows you (the arrow, pointing where you aim), your shelter, pond
 
 ## Hiding
 
-Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view and build up suspicion before attacking. Nothing on screen tells you they have noticed: watch for one who turns and walks your way. They search where they last saw you, then give up. They use cover too.
+Tree canopies and tall grass are cover. Keep still or sneak in cover and rivals only notice you up close; running or attacking gives you away. Rivals have a field of view and build up suspicion before attacking. Someone who half sees you starts, stops and stares for 0.6 seconds before they're sure. Freeze in cover and they may let it go; run and they won't. No mark appears over them, and at arm's length they don't hesitate. They search where they last saw you, then give up. They use cover too.
 
 Ponds are for drinking from the bank: you can't attack in water, and standing in it chills, slows and then hurts you.
 

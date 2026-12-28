@@ -35,15 +35,33 @@ const RivalMixin = {
       const was = t.notice[o.index] || 0;
       const range = this.spotRange(t, o), d = dist(t, o);
       if (d > range && !this.isBloodbath() && !this.hazardAt(o) && this.hears(t, o)) { this.notices(t, o); return false; }
-      if (d > range || this.hazardAt(o)) { if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); return false; } // searchers don't forget
-      t.notice[o.index] = this.isBloodbath() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
+      if (d > range || this.hazardAt(o)) {
+        if (t.lost !== o) t.notice[o.index] = Math.max(0, was - 0.07); // searchers don't forget
+        if (t.staringAt === o) t.staringAt = null; // whoever it was, they're gone
+        return false;
+      }
+      const notice = this.isBloodbath() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
+      t.notice[o.index] = this.secondLook(t, o, was, notice);
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
       if (t.notice[o.index] >= 1) this.remember(t, o);
       return t.notice[o.index] >= 1;
     });
   },
 
+  // The double take: half sure they've seen someone, they stop and stare, which is your sign that they have. It gives whoever they
+  // glimpsed a moment to freeze in cover, run or strike. If they can still see them when it passes, they're sure.
+  // Returns how sure they are of someone in sight, given how sure they were and would otherwise be now.
+  secondLook(t, o, was, notice) {
+    const now = this.time.now;
+    if (t.staringAt === o && !this.isStaring(t)) { t.staringAt = null; return 1; }
+    if (was < CFG.STARE_FROM && notice >= CFG.STARE_FROM && now > t.stareUntil + CFG.STARE_REST_MS && dist(t, o) > CFG.STARE_CLEARANCE
+      && t.lost !== o && !t.up && !this.isAlly(t) && !this.isPartner(t, o) && !this.isBloodbath() && !this.isHardPressed(t)) Object.assign(t, { staringAt: o, stareUntil: now + CFG.STARE_MS });
+    return this.isStaring(t) && t.staringAt === o ? Math.min(notice, CFG.ALMOST_SURE) : notice;
+  },
+  isStaring(t) { return !!t.staringAt && this.time.now < t.stareUntil; },
+
   provoke(t, src) {
+    if (this.isStaring(t)) Object.assign(t, { stareUntil: this.time.now, staringAt: null, thinkAt: 0 });
     if (t.aggro !== src) t.chaseUntil = this.time.now + CFG.CHASE_MS;
     t.aggro = src;
     if (src.isAnimal) return;

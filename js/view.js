@@ -25,6 +25,8 @@ class View {
       update(drawn.get(thing), thing);
     });
   }
+  // How far someone has started up, from 0 to 1, as they begin to stare at whoever they half saw.
+  startle(t) { const k = (this.arena.time.now - t.stareUntil + CFG.STARE_MS) / 260; return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
   // Where to draw a tribute: { x, y, rotation, height, climbing }. The rules leave a climber standing by the tree, so here they go to the trunk,

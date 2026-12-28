@@ -63,9 +63,9 @@ class Person extends Figure {
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
     lean.rotation.x = fold.tip * (Math.PI / 2);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
-    hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006;
+    hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006 + now.startled * 0.16;
     hips.rotation.set(fold.stoop, 0, now.limping ? 0.05 + Math.max(0, swing) * 0.22 : 0);
-    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0), 0, 0);
+    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0) - now.startled * 0.3, 0, 0);
     legs.forEach(({ joint, bend }, i) => {
       const side = i ? -1 : 1, bent = fold.crouch * 0.75;
       joint.rotation.x = now.up ? -1.35 : side * swing * 0.75 - bent - fold.stoop * 0.5;
