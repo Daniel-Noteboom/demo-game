@@ -1,7 +1,7 @@
-// Training, before the Games: share out points, pick one skill, decide what to show the judges, then see everyone's scores.
+// Training, before the Games: share out points, pick one skill, decide what to show the judges, see everyone's scores, then hear what waits at the Cornucopia.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
-  ['strength', 'Strength', 'Harder blows with anything you swing'],
+  ['strength', 'Strength', 'Harder blows, and weapons pulled free sooner'],
   ['speed', 'Speed', 'Faster on your feet, for longer'],
   ['stealth', 'Stealth', 'Spotted from less far'],
   ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
@@ -20,7 +20,7 @@ class TrainingScene extends Phaser.Scene {
     this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
     this.page = [];
     this.showChoices();
-    this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) (this.scores ? this.enter() : this.showScores()); });
+    this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.advance(); });
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
@@ -62,32 +62,36 @@ class TrainingScene extends Phaser.Scene {
     this.put(this.add.image(755, 192, `${me.key}_portrait`));
     this.text(755, 250, 'District 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
 
-    this.text(110, 296, 'One skill you bring with you', textStyle(16, false, UI.gold));
+    this.text(110, 290, 'One skill you bring with you', textStyle(16, false, UI.gold));
     Object.entries(TALENTS).forEach(([id, { label, icon, about }], i) => {
-      const x = 110 + i * 188;
-      this.option(x, 324, 176, 116, () => me.talent === id, () => { me.talent = id; });
-      const art = this.put(this.add.image(x + 24, 344, icon));
+      const x = 110 + i * 150;
+      this.option(x, 314, 142, 134, () => me.talent === id, () => { me.talent = id; });
+      const art = this.put(this.add.image(x + 22, 332, icon));
       art.setScale(26 / Math.max(art.width, art.height));
-      this.text(x + 46, 344, label, textStyle(17, false, UI.cream)).setOrigin(0, 0.5);
-      this.text(x + 12, 364, about, { ...textStyle(12, false, UI.muted), lineSpacing: 2, wordWrap: { width: 154 } });
+      this.text(x + 42, 332, label, textStyle(16, false, UI.cream)).setOrigin(0, 0.5);
+      this.text(x + 10, 348, about, { ...textStyle(12, false, UI.muted), lineSpacing: 1, wordWrap: { width: 126 } });
     });
 
-    this.text(110, 452, 'What the judges see, and everyone hears', textStyle(16, false, UI.gold));
+    this.text(110, 457, 'What the judges see, and everyone hears', textStyle(16, false, UI.gold));
     SESSIONS.forEach(({ label, score, about }, i) => {
       const x = 110 + i * 251;
       this.option(x, 480, 238, 58, () => me.score === score, () => { me.score = score; });
       this.text(x + 12, 495, `${label} (score ${score})`, textStyle(15, false, UI.cream)).setOrigin(0, 0.5);
       this.text(x + 12, 518, about, textStyle(12, false, UI.muted)).setOrigin(0, 0.5).setWordWrapWidth(220);
     });
-    this.put(button(this, CFG.WIDTH / 2, 574, 'Hear the scores', () => this.showScores(), { width: 260, height: 44, size: 19, primary: true }));
+    this.put(button(this, CFG.WIDTH / 2, 574, 'Hear the scores', () => this.advance(), { width: 260, height: 44, size: 19, primary: true }));
     this.refresh();
   }
 
-  showScores() {
-    this.scores = true;
+  turnPage(title, advance) {
+    this.advance = advance;
     this.page.forEach((o) => o.destroy());
     this.page = [];
-    this.title.setText('The scores are in');
+    this.title.setText(title);
+  }
+
+  showScores() {
+    this.turnPage('The scores are in', () => this.showCornucopia());
     this.text(CFG.WIDTH / 2, 98, 'Out of 12. It is all anyone will tell you about them.', textStyle(15, true, UI.muted)).setOrigin(0.5);
     ALL_TRIBUTES.toSorted((a, b) => a.district - b.district).forEach((info, i) => {
       const x = 130 + (i % 8) * 100, y = 160 + Math.floor(i / 8) * 128, mine = info === PLAYER_INFO;
@@ -96,7 +100,13 @@ class TrainingScene extends Phaser.Scene {
       const score = this.text(x + 16, y, String(info.score), { fontFamily: UI.font, fontSize: '26px', color: info.score >= 8 ? '#ff8a6b' : mine ? UI.gold : UI.cream }).setOrigin(0, 0.5);
       this.tweens.add({ targets: [face, name, score], alpha: { from: 0, to: 1 }, duration: 260, delay: 60 * i });
     });
-    this.put(button(this, CFG.WIDTH / 2, 560, 'Enter the Arena', () => this.enter(), { width: 260, height: 48, size: 20, primary: true }));
+    this.put(button(this, CFG.WIDTH / 2, 560, 'What awaits you', () => this.advance(), { width: 260, height: 48, size: 20, primary: true }));
+  }
+
+  showCornucopia() {
+    this.turnPage('The Cornucopia', () => this.enter());
+    drawBriefing(this, (...objects) => this.put(...objects));
+    this.put(button(this, CFG.WIDTH / 2, 560, 'Enter the Arena', () => this.advance(), { width: 260, height: 48, size: 20, primary: true }));
   }
 
   enter() {
@@ -105,5 +115,5 @@ class TrainingScene extends Phaser.Scene {
     this.cameras.main.fadeOut(350, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: this.seed }));
   }
-  init() { this.scores = this.leaving = false; }
+  init() { this.leaving = false; this.advance = () => this.showScores(); }
 }

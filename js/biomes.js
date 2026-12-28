@@ -94,7 +94,7 @@ const BiomeMixin = {
     const found = [within(this.herbs, 36), within(this.trees.filter((t) => t.canopy), 34), within(this.trees.filter((t) => !t.canopy), 42), within(this.grass, 34)].filter(Boolean);
     return found.find((s) => p.pack.room(s.gives)) || found[0];
   },
-  gatherTime(p, source) { return CFG.GATHER_SECONDS[source.gives] * (source.gives === 'wood' && p.weapon === 'axe' ? 0.5 : 1); },
+  gatherTime(p, source) { return CFG.GATHER_SECONDS[source.gives] * (source.gives === 'wood' && p.weapon === 'axe' ? 0.5 : 1) * (this.knows(p, 'hands') ? 0.5 : 1); },
   gatherHint(p, source) {
     const name = ITEMS[source.gives].label.toLowerCase();
     if (!p.pack.room(source.gives)) return `No room for ${name}`;

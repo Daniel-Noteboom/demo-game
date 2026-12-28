@@ -5,10 +5,10 @@ const BloodbathMixin = {
   isRush() { return this.day === 1 && this.elapsed < CFG.BLOODBATH_RUSH; }, // the sprint off the plates
 
   // ----- the pile -----
-  // Every weapon is wedged in the pile, and pulling one free takes a moment with your back turned. Those who came to fight know how, and strength helps.
+  // Every weapon is wedged in the pile, and pulling one free takes a moment with your back turned.
   pullSeconds(t, item) {
     if (!this.isBloodbath() || !WEAPONS[item.kind] || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
-    return CFG.PULL_SECONDS[t.info.type === 'hunter' ? 'fighter' : 'other'] / this.ability(t, 'strength', CFG.STRENGTH_PULL);
+    return this.gripSeconds(t);
   },
   // yours: E takes it, or starts pulling
   reachFor(item) {

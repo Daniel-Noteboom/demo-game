@@ -170,7 +170,7 @@ const RULES = {
   'every Games deals different rivals, and the same ones on a retry'() {
     params.delete('cast'); const cast = (seed) => { castGames(seed); return AI_ROSTER.map(({ name, type, stats, talent, score }) => ({ name, type, stats: { ...stats }, talent, score })); }, first = cast('a'), games = Array.from({ length: 30 }, (_, i) => cast(`g-${i}`)), hunts = new Set();
     equal(JSON.stringify(cast('a')), JSON.stringify(first), 'the same on a retry'); ok(JSON.stringify(cast('b')) !== JSON.stringify(first), 'different next time');
-    games.forEach((g) => { equal(g.filter((r) => r.type === 'hunter').length, 10, 'hunters'); equal(new Set(g.map((r) => r.talent)).size, 4, 'skills'); ok(new Set(g.map((r) => JSON.stringify([r.stats, r.talent]))).size >= 16, 'different people'); g.forEach((r) => { ok(Object.values(r.stats).every((n) => n >= 1 && n <= 5) && r.score >= 3 && r.score <= 10, 'within bounds'); if (r.type === 'hunter') hunts.add(r.name); }); });
+    games.forEach((g) => { equal(g.filter((r) => r.type === 'hunter').length, 10, 'hunters'); equal(new Set(g.map((r) => r.talent)).size, Object.keys(TALENTS).length, 'skills'); ok(new Set(g.map((r) => JSON.stringify([r.stats, r.talent]))).size >= 16, 'different people'); g.forEach((r) => { ok(Object.values(r.stats).every((n) => n >= 1 && n <= 5) && r.score >= 3 && r.score <= 10, 'within bounds'); if (r.type === 'hunter') hunts.add(r.name); }); });
     ok(hunts.size >= 18, `${hunts.size} people have hunted`);
   },
   'some berries are nightlock: they look different, and can kill'() {
@@ -368,7 +368,19 @@ const RULES = {
     const it = s.items.find((i) => i.kind === 'knife'), t = rival('Pia'); away(); s.elapsed = 5; s.bloodbathOver = false; s.aliveTributes().forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); put(p, it.x, it.y); s.items.filter((i) => i !== it && dist(i, it) < 60).forEach((i) => s.removeItem(i)); run(0.05);
     const press = () => { keys.E._justDown = true; run(0.05); }; press(); ok(!p.weapon && s.isPulling(p), 'not at once'); s.damage(p, 1, t, 0); ok(!s.isPulling(p), 'a blow stops it'); run(0.3); press(); run(CFG.PULL_SECONDS.other + 0.2); equal(p.weapon, 'knife', 'then it is yours');
     const lost = s.addItem('axe', CENTER + 100, CENTER); s.reachFor(lost); ok(s.isPulling(p), 'reaching for another'); s.pickUp(t, lost); ok(!s.isPulling(p), 'and someone quicker can take it from under you');
-    const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1.5, 'fighters are quicker'); s.elapsed = CFG.BLOODBATH_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
+    const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1, 'fighters are quicker'); s.elapsed = CFG.BLOODBATH_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
+  },
+  // ----- "can you get the skill to pick up a spear faster?" -----
+  'quick hands pull a weapon free sooner, but never as fast as a hunter, and gather in half the time'() {
+    s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), wood = { gives: 'wood' }, t = rival('Pia'), times = (who) => [s.pullSeconds(who, spear), s.gatherTime(who, wood)];
+    [p, t].forEach((who) => { who.info.talent = 'fire'; const [pull, gather] = times(who); who.info.talent = 'hands'; const [quickPull, quickGather] = times(who); ok(quickPull < pull, `${quickPull} seconds, not ${pull}`); equal(quickGather, gather / 2, 'gathering'); });
+    equal(s.pullSeconds(p, spear), 0.75, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); p.info.talent = 'hands'; p.info.stats.strength = 5; ok(s.pullSeconds(p, spear) > CFG.PULL_SECONDS.fighter, 'a hunter is still faster');
+  },
+  // ----- "other opponents should dash towards the cornucopia (some with top speed)" -----
+  'most rivals dash for the Cornucopia, and a few get there before you could'() {
+    params.delete('cast'); castGames('dash'); s.scene.restart({ seed: 'dash' }); run(0.1); const { player } = s, rivals = s.tributes.filter((o) => o !== player), sprinters = rivals.filter((o) => o.sprints);
+    ok(rivals.filter((o) => o.rushes).length > rivals.length * 0.75, 'most of them'); equal(sprinters.length, CFG.SPRINTERS, 'sprinters');
+    run(1.5); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {
@@ -425,8 +437,9 @@ async function playGames() {
   expect('"other players aren\'t using all the mechanics": rivals outside the Career pack with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
   expect('...and different things they make or do in two days, of 14', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 14);
   expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 6, 11);
-  expect('"you can run in and out without a scratch": dashes for a weapon that end unhurt', raids.filter((r) => r.alive && !r.blows).length / raids.length, 0, 0.55);
-  expect('...and that end in death', raids.filter((r) => !r.alive).length / raids.length, 0.15, 0.5);
+  // the later "0.5, 0.75 and 1.25 seconds" to pull a weapon free made the dash far safer: what holds it in check is how many others want the same weapons
+  expect('"you can run in and out without a scratch": untrained dashes that end unhurt and with a weapon', raids.filter((r) => r.alive && r.weapon && !r.blows).length / raids.length, 0, 0.7);
+  expect('...and that end without one', raids.filter((r) => !r.weapon).length / raids.length, 0.2, 0.6);
   expect('"games ended before night": a careful player reaches the first night', reachedNight(careful), 0.6, 1);
   expect('"you could win by standing in water": a camper reaches the first night', reachedNight(camper), 0, 0.25);
   expect('...and wins', wins(camper), 0, 0);

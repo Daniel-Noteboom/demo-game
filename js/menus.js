@@ -89,7 +89,7 @@ const HOWTO_PAGES = [
         ...Object.values(TALENTS).map(({ label, about }) => [label, about]),
       ];
       rows.forEach(([label, about], i) => {
-        const y = 174 + i * 35 + (i >= TRAINED_STATS.length ? 12 : 0);
+        const y = 170 + i * 32 + (i >= TRAINED_STATS.length ? 12 : 0);
         add(s.add.text(130, y, label, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(240, y, about, textStyle(14)).setOrigin(0, 0.5));
       });
@@ -124,6 +124,7 @@ const HOWTO_PAGES = [
       add(s.add.text(730, y + 36, 'Pond', textStyle(14, true)).setOrigin(0.5, 0));
     },
   },
+  { title: 'The Cornucopia', draw: drawBriefing },
   {
     title: 'Weapons',
     draw(s, add) {
@@ -499,6 +500,29 @@ const HOWTO_PAGES = [
     },
   },
 ];
+
+// The rules of the first minute, with the weapons. Shown before every Games as well as here.
+function drawBriefing(s, add) {
+  const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
+  add(s.add.text(480, 122, 'Every weapon is wedged in the pile. Stand still to pull one free.', textStyle(16, true, UI.cream)).setOrigin(0.5));
+  [['Hunters', fighter, UI.cream], [`With ${TALENTS.hands.label.toLowerCase()}`, trained, UI.cream], ['Without', other, UI.cream], ['You', yours, UI.gold]].forEach(([who, seconds, color], i) => {
+    const x = 210 + i * 180;
+    add(s.add.text(x, 172, secondsText(seconds), { fontFamily: UI.font, fontSize: '28px', color }).setOrigin(0.5), s.add.text(x, 200, who, textStyle(14, true, color)).setOrigin(0.5));
+  });
+  [['knife', 1.6, -0.5], ['spear', 1, -0.3], ['axe', 1.4, -0.3], ['bow', 1, 0.6]].forEach(([kind, scale, turn], i) => {
+    const x = 210 + i * 180, { label, blurb, damage } = WEAPONS[kind];
+    add(s.add.image(x, 256, kind).setScale(scale).setRotation(turn), s.add.text(x, 292, label, textStyle(17, true, UI.gold)).setOrigin(0.5));
+    add(s.add.text(x, 326, `${blurb}\n${Math.ceil(100 / damage)} clean hits kill`, textStyle(13, true)).setOrigin(0.5));
+  });
+  [
+    'Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.',
+    'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.',
+    'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
+  ].forEach((line, i) => add(s.add.text(480, 390 + i * 34, line, textStyle(14, true, i === 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+}
+
+// 0.5 s, 0.75 s
+function secondsText(seconds) { return `${Number(seconds.toFixed(2))} s`; }
 
 function textStyle(size, center = false, color = UI.cream) {
   return { fontFamily: UI.sans, fontSize: `${size}px`, color, align: center ? 'center' : 'left', lineSpacing: 5 };
