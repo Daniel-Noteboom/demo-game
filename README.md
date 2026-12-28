@@ -125,9 +125,9 @@ Rivals do all of this by the same rules. The code is in `js/crags.js`; tuning is
 
 ## The show
 
-- **Gamemakers:** after 50 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
+- **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Sponsors:** fights, kills, robbing a sleeper, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
-- **The feast:** once, when eight are left, weapons and supplies are laid out at the Cornucopia with 45 seconds' notice. Fighters and the desperate will come.
+- **The feast:** once, when eight are left, weapons and supplies are laid out at the Cornucopia with 30 seconds' notice. Fighters and the desperate will come.
 
 The code is in `js/show.js`; tuning is under `the show` in `js/config.js`.
 
@@ -211,7 +211,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 ## Rivals
 
 - **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
-- **Your partner:** from your district, known on sight from farther off. Before the gong you agree on a pond to meet at, and they wait in cover beside it by day until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **Your partner:** from your district, known on sight from farther off. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
@@ -252,7 +252,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?autoplay`: skip the title screen and countdown
 - `?view=3d` or `?view=2d`: choose the view for this visit
 - `?seed=abc`: use a fixed arena layout
-- `?day=60`: set the day length in seconds (default 240)
+- `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
 - `?cast=roster`: keep every rival as written in `AI_ROSTER`, for scripted tests
 - `?howto`: open the How to Play guide directly

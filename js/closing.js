@@ -35,12 +35,12 @@ const ClosingMixin = {
   // Seconds of daylight since the Games began. It stands still at night.
   clock() { return (this.day - 1) * CFG.DAY_SECONDS + Math.min(this.elapsed, CFG.DAY_SECONDS); },
   // The signs start now, and the fire or poison follows.
-  closeZone(z) { z.at = this.clock() + CFG.CLOSE_SIGNS * CFG.DAY_SECONDS; },
+  closeZone(z) { z.at = this.clock() + CFG.CLOSE_SIGNS; },
   // The nearest ground to someone that can close: far zones before the near ones behind them, and never the last near one.
   zoneToClose(near) {
-    const spent = (z) => z.at !== null, sweep = CFG.CLOSE_SWEEP * CFG.DAY_SECONDS;
+    const spent = (z) => z.at !== null;
     const inner = this.zones.filter((z) => !z.outer && !spent(z)), outer = this.zones.filter((z) => z.outer);
-    const ready = [...outer.filter((z) => !spent(z)), ...(inner.length > 1 ? inner.filter((z) => this.zoneAge(outer[z.wedge]) > sweep) : [])];
+    const ready = [...outer.filter((z) => !spent(z)), ...(inner.length > 1 ? inner.filter((z) => this.zoneAge(outer[z.wedge]) > CFG.CLOSE_SWEEP) : [])];
     if (ready.includes(this.zoneAt(near))) return this.zoneAt(near);
     const middle = (z) => { const r = (z.inner + CFG.CLOSE_MID + (z.outer ? 300 : 0)) / 2, a = z.wedge * WEDGE_ANGLE; return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
     return ready.reduce((a, b) => (!a || dist(middle(b), near) < dist(middle(a), near) ? b : a), null);
@@ -49,7 +49,7 @@ const ClosingMixin = {
   zoneAge(z) { return z.at === null ? -Infinity : this.clock() - z.at; },
   // Fire and poison sweep in from the rim. Beyond this distance from the centre, the zone is deadly.
   zoneFront(z) {
-    const swept = clamp(this.zoneAge(z) / (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS), 0, 1);
+    const swept = clamp(this.zoneAge(z) / CFG.CLOSE_SWEEP, 0, 1);
     return z.rim - (z.rim - z.inner) * swept;
   },
   // The zone this point belongs to, whatever state it's in. The centre belongs to none.
@@ -67,7 +67,7 @@ const ClosingMixin = {
   // The zone at this point if it's closed, closing or about to: no place to be heading.
   doomedAt(point) {
     const z = this.zoneAt(point);
-    return z && this.zoneAge(z) >= -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? z : null;
+    return z && this.zoneAge(z) >= -CFG.CLOSE_SIGNS ? z : null;
   },
   // A point of this zone within r of someone (where they stand, if they're in it), or undefined.
   zoneNear(z, { x, y }, r) {
@@ -91,7 +91,7 @@ const ClosingMixin = {
   updateClosing() {
     for (const z of this.zones) {
       const age = this.zoneAge(z);
-      z.stage = age < -CFG.CLOSE_SIGNS * CFG.DAY_SECONDS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP * CFG.DAY_SECONDS ? 'sweeping' : 'closed';
+      z.stage = age < -CFG.CLOSE_SIGNS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP ? 'sweeping' : 'closed';
       if (z.stage === 'signs' || z.stage === 'sweeping') this.showSigns(z);
       if (age >= 0 && z.scenery.length) {
         const front = this.zoneFront(z);
@@ -141,7 +141,7 @@ const ClosingMixin = {
     const z = this.doomedAt(who);
     if (!z) return null;
     const nerve = who.isAnimal ? 1 : 0.35 + ((who.index * 0.37) % 0.6);
-    if (this.zoneAge(z) < -nerve * CFG.CLOSE_SIGNS * CFG.DAY_SECONDS) return null;
+    if (this.zoneAge(z) < -nerve * CFG.CLOSE_SIGNS) return null;
     const a = Math.atan2(who.y - CENTER, who.x - CENTER), r = z.inner - 70;
     return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r };
   },
@@ -160,6 +160,6 @@ const ClosingMixin = {
     if (here) return { kind: here.kind, burning: true, strength: 1, text: here.kind === 'fire' ? 'You are in the fire. Get out!' : 'You are breathing poison. Get out!' };
     const z = this.doomedAt(this.player);
     if (!z) return null;
-    return { kind: z.kind, burning: false, strength: clamp(1 + this.zoneAge(z) / (CFG.CLOSE_SIGNS * CFG.DAY_SECONDS), 0, 1), text: '' };
+    return { kind: z.kind, burning: false, strength: clamp(1 + this.zoneAge(z) / CFG.CLOSE_SIGNS, 0, 1), text: '' };
   },
 };

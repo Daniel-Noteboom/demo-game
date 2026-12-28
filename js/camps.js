@@ -75,7 +75,7 @@ const CampMixin = {
       if (!camp) return this.setMode(t, 'follow', null, { x: leader.x + 30, y: leader.y + 20 });
       camp.by.push(t);
     }
-    if (this.thinkChores(t, { only: (chore) => chore.evening, range: camp ? CFG.EVENING_RANGE : Infinity })) return;
+    if (!t.asleep && this.thinkChores(t, { only: (chore) => chore.evening, range: camp ? CFG.EVENING_RANGE : Infinity })) return;
     if (!camp) return this.hide(t);
     const i = camp.by.indexOf(t);
     this.setMode(t, 'camp', null, { x: camp.x + [0, 24, -22][i % 3], y: camp.y + [4, 14, 16][i % 3] });

@@ -23,7 +23,7 @@ const OPTIONS = {
   },
   trap: (s, t, c) => s.partInTrap(t, c),
   meet: (s, t, c) => s.meeting(t, c),
-  settle: (s, t, c) => !c.near && s.isCampTime(t) && s.campOf(t) && t.thirst > 25 && t.hunger > 15 && { score: 1, act: () => s.thinkCamp(t) },
+  settle: (s, t, c) => !c.near && !s.isWaiting(t) && s.isCampTime(t) && s.campOf(t) && t.thirst > 25 && t.hunger > 15 && { score: 1, act: () => s.thinkCamp(t) },
   gift: (s, t) => t.gift && { score: 1, act: () => s.fetchGift(t) },
   feast: (s, t) => t.feasting && { score: 1, act: () => s.thinkFeast(t) },
   drink(s, t) {

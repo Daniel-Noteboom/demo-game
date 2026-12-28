@@ -9,8 +9,9 @@ const WeatherMixin = {
     if (this.forecast.day !== this.day) {
       const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-weather-${this.day}`]), spells = [];
       Object.entries(WEATHER).forEach(([kind, { chance, start, lasts }]) => {
-        const comes = rnd.frac() < chance, from = rnd.realInRange(...start) * CFG.DAY_SECONDS, to = from + rnd.realInRange(...lasts) * CFG.DAY_SECONDS;
-        if (comes) spells.push({ kind, from: this.day === 1 ? Math.max(from, CFG.BLOODBATH_SECONDS) : from, to }); // the Gamemakers want a clear view of the bloodbath
+        const comes = rnd.frac() < chance, earliest = this.day === 1 ? CFG.BLOODBATH_SECONDS : 0; // the Gamemakers want a clear view of the bloodbath
+        const from = Math.max(earliest, rnd.realInRange(...start) * CFG.DAY_SECONDS), to = from + rnd.realInRange(...lasts) * CFG.DAY_SECONDS;
+        if (comes) spells.push({ kind, from, to });
       });
       this.forecast = { day: this.day, spells };
     }
