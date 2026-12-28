@@ -10,7 +10,7 @@ const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${
 // What the rules and the HUD call on the view.
 const folder = new URL('../js/', import.meta.url), asked = new Set();
 for (const file of await readdir(folder)) {
-  if (/^(view|cameras3d|controls|stage3d|models|figures)/.test(file)) continue;
+  if (/^(view|cameras3d|mouselook|controls|stage3d|models|figures)/.test(file)) continue;
   for (const [, name] of (await readFile(new URL(file, folder), 'utf8')).matchAll(/\bview\.(\w+)/g)) asked.add(name);
 }
 
@@ -94,7 +94,7 @@ function facesTheWayYouGo() {
   let t = 1e6;
   game.loop.stop();
   a.isUnseen = () => true; // or your aim would settle on them
-  const run = (n) => { for (let i = 0; i < n; i++) { t += step; p.hp = 100; game.headlessStep(t, step); } };
+  const run = (n) => { for (let i = 0; i < n; i++) { t += step; p.hp = 100; lens.mouse.movedAt = a.time.now; game.headlessStep(t, step); } }; // a busy mouse, so the camera stays put
   const off = (angle, from) => Math.round(Phaser.Math.RadToDeg(Math.abs(Phaser.Math.Angle.Wrap(angle - from))));
   return [0, 2, -1.5].flatMap((yaw) => [['W', 0], ['D', Math.PI / 2], ['S', Math.PI], ['A', -Math.PI / 2]].map(([key, way]) => {
     p.body.reset(CENTER, CENTER + 260);
@@ -110,6 +110,49 @@ function facesTheWayYouGo() {
     a.keys[key].isDown = false;
     return { key, path, face, blow };
   }));
+}
+
+// Runs in the page: in full 3D, walks each way for two seconds without touching the mouse, and says how far the camera swung round, in degrees.
+function trails() {
+  const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, { lens } = a.view;
+  let t = 1e6;
+  game.loop.stop();
+  return Object.fromEntries(['W', 'D', 'S', 'A'].map((key) => {
+    p.body.reset(CENTER, CENTER + 260);
+    Object.assign(lens, { yaw: 1 });
+    lens.mouse.movedAt = a.time.now;
+    a.keys[key].isDown = true;
+    for (let i = 0; i < 120; i++) { t += step; p.hp = 100; game.headlessStep(t, step); }
+    a.keys[key].isDown = false;
+    return [key, Math.round(Phaser.Math.RadToDeg(Phaser.Math.Angle.Wrap(lens.yaw - 1)))];
+  }));
+}
+
+// In full 3D, played for real: does the mouse still turn the camera after everything that lets go of it?
+async function mouseStopsAfter(page) {
+  const stops = [], ready = () => page.waitForFunction(() => { const a = window.__arena; return a.scene.isActive() && !a.over && document.pointerLockElement; }, null, { timeout: 8000 });
+  const tries = async (after, between) => {
+    try {
+      await between();
+      await ready();
+      const yaw = () => page.evaluate(() => window.__arena.view.lens.yaw), before = await yaw();
+      await page.mouse.move(300, 300); await page.mouse.move(420, 300, { steps: 4 });
+      await page.waitForTimeout(100);
+      if (await yaw() === before) stops.push(after);
+    } catch (e) { stops.push(`${after} (${e.message.split('\n')[0]})`); }
+  };
+  const nightfall = () => page.evaluate(() => { const a = window.__arena; Object.assign(a.player, { hp: 100, hunger: 100, thirst: 100 }); a.endDay('nightfall'); });
+  const asleep = () => page.waitForFunction(() => window.game.scene.isActive('dayEnd')), go = (what) => page.evaluate((name) => { window.game.scene.stop('dayEnd'); window.__arena[name](); }, what);
+  await tries('the start', async () => {});
+  await tries('a pause', async () => {
+    await page.keyboard.press('p');
+    await page.waitForFunction(() => window.game.scene.isActive('pause'));
+    await page.evaluate(() => window.game.scene.getScene('pause').resumeGame());
+  });
+  await tries('a night asleep', async () => { await nightfall(); await asleep(); await go('nextDay'); });
+  await tries('choosing to stay awake', async () => { await nightfall(); await asleep(); await go('stayAwake'); });
+  await tries('a night awake', () => page.evaluate(() => window.__arena.dawn()));
+  return stops;
 }
 
 // Runs in the page: the countdown, with everyone on their plates. Which words run into each other?
@@ -154,6 +197,16 @@ await Promise.all(SEEDS.map(async (seed) => {
   await page.close();
   const astray = walks.filter(({ path, face, blow }) => !(path <= 5 && face <= 5 && blow <= 5));
   report('in full 3D you face the way you walk, and strike where the camera aims', errors[0] || (astray.length && JSON.stringify(astray)));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: 'full' }), { W, D, S, A } = await page.evaluate(trails);
+  await page.close();
+  report('in full 3D the camera swings round behind you when the mouse is still', errors[0] || (!(Math.abs(W) < 5 && Math.abs(S) < 5 && D > 40 && A < -40) && JSON.stringify({ W, D, S, A })));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: 'full' }), stops = await mouseStopsAfter(page);
+  await page.close();
+  report('in full 3D the mouse turns the camera again after every pause and night', errors[0] || stops.join(', '));
 }
 for (const view of ['2d', 'full']) {
   const { page, errors } = await openArena('arena-1', { view }), collisions = await page.evaluate(wordsCollide);

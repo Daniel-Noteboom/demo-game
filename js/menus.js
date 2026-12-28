@@ -1,11 +1,11 @@
 // Title screen, How to Play, Pause and end-of-day screens.
 
-// Each steps its sound down, off, and round again.
-function volumeButtons(scene, place, look) {
-  Object.values(Volumes).forEach((volume, i) => {
-    const toggle = button(scene, ...place(i), volume.label, () => { volume.next(); toggle.label.setText(volume.label); }, look);
-  });
+// Steps a setting round.
+function settingButton(scene, x, y, setting, look) {
+  const toggle = button(scene, x, y, setting.label, () => { setting.next(); toggle.label.setText(setting.label); }, look);
+  return toggle;
 }
+function volumeButtons(scene, place, look) { Object.values(Volumes).forEach((volume, i) => settingButton(scene, ...place(i), volume, look)); }
 
 class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
@@ -39,9 +39,10 @@ class TitleScene extends Phaser.Scene {
     }
     const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, viewLabel = () => `View: ${Look.label}`;
     button(this, cx - 77.5, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
-    const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.next(); toggle.label.setText(viewLabel()); }, small);
+    const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.next(); toggle.label.setText(viewLabel()); mouse.setVisible(Look.turnsWithMouse); }, small);
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
     volumeButtons(this, (i) => [890, 34 + i * 38], { width: 120, height: 32, size: 14 });
+    const mouse = settingButton(this, 890, 34 + 3 * 38, MouseSpeed, { width: 120, height: 32, size: 14 }).setVisible(Look.turnsWithMouse);
     Music.play('anthem');
 
     this.input.keyboard.once('keydown-ENTER', main);
@@ -662,6 +663,7 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], { width: 116, height: 32, size: 14 });
+    if (Look.turnsWithMouse) settingButton(this, cx, 546, MouseSpeed, { width: 116, height: 32, size: 14 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });

@@ -2,6 +2,7 @@
 //   follow   how quickly it catches up with you, as a share of the way each frame
 //   reach    how far out the land is drawn, in units
 //   sight    how far out people and animals are drawn
+//   update   called every frame, also once the day is over
 //   widest   how much farther it can see from high ground
 //   crowds   whether people stand in front of each other, so that names need spacing out
 //   opening  how wide leaves in front of you open, and opensFor how many they open for: you come first
@@ -44,45 +45,40 @@ class TiltedCamera {
     });
   }
   clears() { return false; }
+  update() {}
   end() {}
 }
 
-// Close over your right shoulder at eye level, turned by the mouse. The browser hides the pointer and hands over its movements while you play; Esc gives it back, which pauses.
+// Close over your right shoulder at eye level, turned by the mouse (js/mouselook.js).
 class FollowCamera {
   static BACK = 2.5; // units behind you
   static SIDE = 0.62; // to your right, so that you don't stand in front of what you aim at
   static OVER = 1.15; // above the middle of your body
   static AIM_FAR = 12; // where your aim and the middle of the screen meet when there's nobody there
-  static TURN = 0.0024; // radians for each pixel the mouse moves
+  static TRAIL = 1.5; // radians a second, at most, that it swings round behind you
+  static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
+  static TRAIL_EASE = 500; // picking up speed over this long
   static PITCH = [-0.6, 0.95]; // from looking up to looking down
   constructor(arena, view) {
     Object.assign(this, { arena, view, fov: 62, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, opensFor: 1, yaw: arena.player.rotation, pitch: 0.08, back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
-    const { canvas } = arena.game, middle = [CFG.WIDTH / 2, CFG.HEIGHT / 2];
-    this.crosshair = arena.add.circle(...middle, 2.5, 0xffffff, 0.85).setStrokeStyle(1.5, 0x000000, 0.5);
-    this.prompt = arena.add.text(middle[0], 150, 'Click to look around with the mouse', { fontFamily: UI.sans, fontSize: '16px', fontStyle: 'bold', color: UI.gold, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-    const holds = () => document.pointerLockElement === canvas;
-    const take = () => { if (!holds() && !arena.over) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); }; // refused until you click: the prompt says so
-    const release = () => { if (holds()) document.exitPointerLock(); };
-    const look = ({ movementX, movementY }) => {
-      if (!holds() || !arena.scene.isActive()) return;
-      this.yaw = Phaser.Math.Angle.Wrap(this.yaw + movementX * FollowCamera.TURN);
-      this.pitch = clamp(this.pitch + movementY * FollowCamera.TURN, ...FollowCamera.PITCH);
-    };
-    const changed = () => { this.prompt.setVisible(!holds()); if (!holds()) arena.pauseGame(); };
-    document.addEventListener('mousemove', look);
-    document.addEventListener('pointerlockchange', changed);
-    arena.input.on('pointerdown', take);
-    arena.events.on('pause', release).on('resume', take);
-    this.prompt.setVisible(!holds());
-    take();
-    this.end = () => {
-      [this.crosshair, this.prompt].forEach((sign) => sign.setVisible(false));
-      document.removeEventListener('mousemove', look);
-      document.removeEventListener('pointerlockchange', changed);
-      arena.events.off('pause', release).off('resume', take);
-      release();
-    };
+    this.mouse = new MouseLook(arena, (across, down) => {
+      this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across);
+      this.pitch = clamp(this.pitch + down, ...FollowCamera.PITCH);
+    });
   }
+  update(dt) {
+    const { arena } = this;
+    this.mouse.hold(!arena.over);
+    if (!arena.over) this.trail(arena.player, dt);
+  }
+  // While you walk and leave the mouse alone, it swings round behind you, so the keys alone can steer. Not when you walk straight at it, nor
+  // in the middle of a blow or behind a guard, which go where it looks.
+  trail(p, dt) {
+    const { TRAIL, TRAIL_AFTER, TRAIL_EASE } = FollowCamera, { steering } = this.arena, ease = clamp((this.mouse.stillFor - TRAIL_AFTER) / TRAIL_EASE, 0, 1);
+    if (steering === null || steering === undefined || this.arena.frozen || p.up || p.guarding || p.windupUntil) return;
+    this.yaw = Phaser.Math.Angle.Wrap(this.yaw + Math.sin(steering - this.yaw) * TRAIL * ease * dt);
+  }
+  end() { this.mouse.end(); }
   heightOf(p) { return this.view.figureAt(p).lift; } // up a tree with you
   place(camera, focus) {
     const { BACK, SIDE, OVER } = FollowCamera, level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);

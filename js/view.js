@@ -93,7 +93,7 @@ const isThrust = (w) => !!w.thrown || w.arc < 0.5;
 const VIEWS = {
   '2d': { label: '2D', start: (arena) => new View2D(arena) },
   '3d': { label: '3D', start: (arena) => new View3D(arena, TiltedCamera) },
-  full: { label: 'Full 3D', start: (arena) => new View3D(arena, FollowCamera) },
+  full: { label: 'Full 3D', turnsWithMouse: true, start: (arena) => new View3D(arena, FollowCamera) },
 };
 // Which of them is chosen: in the menu, remembered in this browser, or by ?view= for one visit.
 const Look = {
@@ -104,6 +104,7 @@ const Look = {
     return id in VIEWS ? id : '2d';
   },
   get label() { return VIEWS[this.chosen].label; },
+  get turnsWithMouse() { return !!VIEWS[this.chosen].turnsWithMouse; },
   next() {
     const ids = Object.keys(VIEWS), id = ids[(ids.indexOf(this.chosen) + 1) % ids.length];
     params.delete('view');
