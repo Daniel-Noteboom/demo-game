@@ -39,13 +39,13 @@ const FootworkMixin = {
 
   updateAI(t, dt) {
     const now = this.time.now;
-    if (now >= t.thinkAt) { this.think(t); t.thinkAt = this.isStaring(t) ? t.stareUntil : now + 300; }
+    if (now >= t.thinkAt) { this.think(t); t.slipping = this.slipsAway(t); t.thinkAt = this.isStaring(t) ? t.stareUntil : now + 300; }
     const { during } = MODES[t.mode];
     if (during) during(this, t, dt);
 
-    this.updateBinding(t, t.mode === 'bind', dt);
     this.updateJob(t, dt);
-    t.sneaking = this.isCreeping(t);
+    t.sneaking = t.slipping || this.isCreeping(t);
+    this.updateBinding(t, t.mode === 'bind' || t.slipping, dt);
     if (t.mode !== 'camp') t.asleep = false;
     this.updatePerch(t, dt);
 
@@ -74,7 +74,7 @@ const FootworkMixin = {
       if (t.target.isAnimal && this.apart(t, t.target)) return [t.x, t.y, speed]; // it can't get up here
       if (t.refuge && (t.refuge.high || dist(t, t.target) > 90)) return [t.refuge.x, t.refuge.y, speed];
       const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
-      return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed];
+      return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed * (t.sneaking ? CFG.SNEAK : 1)];
     }
     if (!t.dest || (t.mode === 'drink' && this.atWater(t))) return [t.x, t.y, speed];
     const left = dist(t, t.dest);

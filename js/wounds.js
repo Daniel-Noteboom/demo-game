@@ -86,15 +86,23 @@ const WoundMixin = {
     return true;
   },
   canBind(t) { return this.isBleeding(t) && !this.inPond(t.x, t.y); },
-  // Binding takes a few seconds of standing still. Moving, attacking or being hit starts it over.
+  // Binding takes a few seconds of standing still. Sneaking, you can keep a hand pressed on the wound: it leaves no trail, and closes
+  // half as fast. Any other step, an attack or a blow starts it over.
   updateBinding(t, trying, dt) {
-    const w = t.wounds;
-    if (!trying || !this.canBind(t) || t.body.velocity.length() > 15) { w.binding = 0; return; }
-    w.binding += dt;
+    const w = t.wounds, still = t.body.velocity.length() <= CFG.STRIDE;
+    t.pressing = trying && this.canBind(t) && !still && t.sneaking;
+    if (!trying || !this.canBind(t) || !(still || t.pressing)) { w.binding = 0; return; }
+    w.binding += dt * (still ? 1 : CFG.PRESS_PACE);
     if (w.binding < this.bindSeconds(t)) return;
     w.binding = 0;
     this.bindWound(t);
     if (t.isPlayer) this.log('You bind the wound. It will close in a while.');
+  },
+
+  // Rivals do it as they slip away, once nobody has them in sight.
+  slipsAway(t) {
+    return this.canBind(t) && ['hide', 'flee'].includes(t.mode) && !this.wantsToRun(t)
+      && !this.aliveTributes().some((o) => o !== t && !o.asleep && !this.packmates(o, t) && dist(o, t) <= this.spotRange(o, t));
   },
 
   updateWounds(t, dt) {
@@ -107,7 +115,7 @@ const WoundMixin = {
       if (t.isPlayer) this.log('Your wound has closed.');
       return;
     }
-    if (!bleed.bound && (!bleed.drop || dist(bleed.drop, t) > CFG.BLOOD_GAP)) bleed.drop = this.dropBlood(t);
+    if (!bleed.bound && !t.pressing && (!bleed.drop || dist(bleed.drop, t) > CFG.BLOOD_GAP)) bleed.drop = this.dropBlood(t);
     this.harm(t, (bleed.bound ? CFG.SEEP_DPS : CFG.BLEED_DPS) * bleed.severity * dt, 'bleeding', 'bled to death', bleed.by);
   },
 
@@ -138,7 +146,7 @@ const WoundMixin = {
   // ----- for the HUD -----
   woundText(t) {
     const parts = [];
-    if (t.wounds.bleed) parts.push(t.wounds.bleed.bound ? 'Wound bound' : 'Bleeding: hold F to bind');
+    if (t.wounds.bleed) parts.push(t.wounds.bleed.bound ? 'Wound bound' : 'Bleeding: hold F to bind, or sneak and press it');
     if (this.isLame(t)) parts.push('Leg hurt');
     if (this.isEnvenomed(t)) parts.push('Venom');
     if (this.isPoisoned(t)) parts.push('Poisoned: salve or a bandage stops it');

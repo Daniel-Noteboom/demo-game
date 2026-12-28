@@ -73,6 +73,7 @@ const CFG = {
   SEEP_DPS: 0.1, // once bound
   BOUND_SECONDS: 60, // a bound wound closes after this
   BIND_SECONDS: 3, // hold F, standing still
+  PRESS_PACE: 0.5, // or sneaking with a hand on the wound: slower, but no trail
   SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
   BLEED_RETREAT: 5, // bleeding rivals break off with this much more health left
   BIND_CLEARANCE: 260, // and stop to bind once nobody is this close

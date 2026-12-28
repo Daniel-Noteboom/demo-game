@@ -82,7 +82,7 @@ const PlayerMixin = {
     if (reach.length) return reach[0].hint;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down' : 'R  Climb the crag';
-    if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound';
+    if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;
     if (source && !(canBuild && !this.shelter)) return `${this.gatherHint(p, source)}${climbable ? '   ·   R  Climb' : ''}`;

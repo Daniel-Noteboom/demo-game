@@ -115,6 +115,7 @@ class Person extends Figure {
       set(right, -1.35 + (blow < 0 ? blow : 0) * over * 1.3 + Math.max(0, blow) * over * 0.5, -0.45 + blow * 0.35, -0.55 + Math.min(0, blow) * 0.5);
       this.hips.rotation.y = blow * 0.8;
     }
+    if (now.pressing) { set(left, -0.35, -0.5, -1.55); this.hips.rotation.z += 0.12; } // a hand on their side
     if (now.using) set(left, -1.35 + Math.sin(now.now * 14) * 0.12, -0.55, -1.75);
     if (!this.held) return;
     const arm = now.weapon === 'bow' ? left : right;

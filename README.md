@@ -27,7 +27,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Z | Sleep, once night has fallen |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
-| Hold F | Stand still and bind a bleeding wound |
+| Hold F | Stand still and bind a bleeding wound, or sneak with a hand pressed on it |
 | Hold right click, or X | Guard |
 | Tap Space | Dodge |
 | Hold Space | Run, until you tire |
@@ -198,7 +198,7 @@ What hits you decides the wound, and how it lands decides how bad it is. There a
 | Boar | Stagger | Bleeding and stagger |
 
 - **Graze:** the last few pixels of a swing, a spear thrust from too close, or an arrow from far off does 60% damage and leaves no wound.
-- **Bleeding:** drains health, stops healing, leaves a trail and can kill. Hold F to bind it, or rest in your shelter.
+- **Bleeding:** drains health, stops healing, leaves a trail and can kill. Hold F to bind it, or rest in your shelter. Held while you sneak, a hand on the wound stops the trail and binds it at half the pace. Rivals do the same as they slip out of sight.
 - **Leg:** slower for a while. **Stagger:** slow and unable to strike for a moment; it breaks a wind-up.
 - Rivals follow the same rules. They retreat sooner when bleeding, stop to bind once it's quiet, and can follow your blood if they're already hunting you.
 
