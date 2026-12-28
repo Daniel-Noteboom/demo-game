@@ -246,7 +246,7 @@ const HOWTO_PAGES = [
       add(s.add.image(250, 250, 'shelter').setScale(1.9));
       add(s.add.image(210, 400, 'ic_wood').setScale(1.8));
       add(s.add.text(250, 400, '× 6', textStyle(20, false, UI.gold)).setOrigin(0, 0.5));
-      add(s.add.text(470, 170, 'Each day lasts 4 minutes. Then night falls.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 170, `Each day lasts ${clockText(CFG.DAY_SECONDS)}. Then night falls.`, textStyle(18, false, UI.gold)));
       add(s.add.text(470, 210, [
         'Hold E at a tree trunk to gather wood.',
         'An axe gathers twice as fast.',
@@ -403,7 +403,7 @@ const HOWTO_PAGES = [
         ['ic_fist', 1.2, 'Boldness wins sponsors', 'Fights, kills, robbing a sleeper and shaking off a hunter all count. So does your training score.'],
         ['parachute', 0.85, 'Gifts', 'Once they like you, sponsors send what you need when you are hurt, parched, starving or unarmed.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
-        ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 45 seconds\' notice.'],
+        ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
         const y = 196 + i * 62;
@@ -578,6 +578,8 @@ function drawArenaRules(s, add) {
   });
 }
 
+// 2:30
+function clockText(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`; }
 // 0.5 s, 0.75 s
 function secondsText(seconds) { return `${Number(seconds.toFixed(2))} s`; }
 
@@ -651,7 +653,7 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     soundButton(this, cx + 130, 140, { width: 100, height: 26, size: 12 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });

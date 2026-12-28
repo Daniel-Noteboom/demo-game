@@ -7,7 +7,7 @@ const CFG = {
   WORLD: 2600,
   BORDER: 420, // forest nobody can enter, all round the arena: half a screen from high ground, so you stay mid-screen at the edge
   ZOOM: 1.45, // camera zoom: bigger, more detailed characters
-  DAY_SECONDS: Number(params.get('day')) || 240, // one in-arena day
+  DAY_SECONDS: Number(params.get('day')) || 150, // one in-arena day
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
   START_RADIUS: 360,
   PLAYER_SPEED: 140,
@@ -15,13 +15,13 @@ const CFG = {
   QUIET_SPEED: 80, // slower than this counts as sneaking or resting
   SNEAK: 0.5, // share of full speed while holding Shift
   HP_REGEN_PER_SEC: 0.6, // when fed and watered
-  HUNGER_PER_MIN: 15,
-  THIRST_PER_MIN: 22,
+  HUNGER_PER_DAY: 60, // from dawn to nightfall; the night is NIGHT_DRAIN
+  THIRST_PER_DAY: 88,
   STARVE_DPS: 1.5,
   AI_APPETITE: 0.5, // rivals need less food and water than you, so scarcity doesn't empty the arena
   // food is scarce: a day costs about 75 hunger with the night, a handful of berries gives back 18
   BERRIES_PER_BUSH: 2,
-  BERRY_REGROW_SECONDS: 190, // per handful; one more grows back overnight
+  BERRY_REGROW_SECONDS: 120, // per handful; one more grows back overnight
   FOOD_VALUE: { berries: 18, food: 45, cooked: 35, meat: 15 },
   BOTTLE_VALUE: 50,
   // AI fights against you are sharp; AI fights among themselves are cagey, so the field lasts
@@ -66,7 +66,7 @@ const CFG = {
   TRAIL_SECONDS: 70,
   FLANK: 0.9, // radians to either side when closing in with a friend
   TRUST_SECONDS: 8, // two strangers keeping their distance this long may team up
-  TREACHERY: 0.0015, // chance per second that someone with no loyalty turns on a healthy partner, with twelve left
+  TREACHERY: 0.0024, // chance per second that someone with no loyalty turns on a healthy partner, with twelve left
 
   // wounds (js/wounds.js)
   BLEED_DPS: 0.35, // until bound, with no healing meanwhile
@@ -215,7 +215,7 @@ const CFG = {
   WEATHER_FADE: 8, // seconds to set in, and to pass
   RAIN_MUFFLE: 0.5, // share of its usual distance a sound carries
   WASH_MS: 6000, // blood and footprints in the rain
-  WET_SECONDS: 50, // the ground stays soft after it
+  WET_SECONDS: 30, // the ground stays soft after it
   MIST_SIGHT: 0.55, // share of the usual distance
   MIST_SEE: 185, // how far you see, in px
 
@@ -290,10 +290,10 @@ const CFG = {
   LOYALTY_RESCUE: 25, // extra if you saved them from an attacker
   LOYALTY_SHARE: 20,
   LOYALTY_KILL: 12, // for each kill either of you makes
-  LOYALTY_DRAIN: 3, // per minute
-  LOYALTY_DRAIN_FIELD: 3, // more per minute for every tribute below LOYALTY_FIELD
+  LOYALTY_DRAIN: 5, // per minute
+  LOYALTY_DRAIN_FIELD: 5, // more per minute for every tribute below LOYALTY_FIELD
   LOYALTY_FIELD: 9,
-  LOYALTY_DRAIN_STARVING: 12,
+  LOYALTY_DRAIN_STARVING: 19,
   LOYALTY_CAP: 10, // most loyalty possible, per tribute still alive: late on, trust can't be bought
   LOYALTY_UNEASY: 50,
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
@@ -310,7 +310,7 @@ const CFG = {
   ALLY_SIGHT: 1.5, // allies keep watch
 
   // the show (js/show.js)
-  SHOW_QUIET: 50, // seconds without a death before the Gamemakers step in
+  SHOW_QUIET: 30, // seconds without a death before the Gamemakers step in
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
   CLOSE_BY: 0.62, // something closes each day, quiet or not, while there is ground to close
@@ -326,16 +326,16 @@ const CFG = {
   GIFT_CHIME: 700, // you hear one this far off
   GIFT_HEARD: 480, // and hunters come to look
   FEAST_AT: 8, // when this few are left
-  FEAST_BEFORE: 0.5, // share of the day: too late, and it waits for morning
-  FEAST_NOTICE: 45,
+  FEAST_BEFORE: 0.45, // share of the day: any later and night would cut it short, so it waits for morning
+  FEAST_NOTICE: 30,
   FEAST_LASTS: 50,
   FEAST_WAIT: 380,
   FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'salve', 'food', 'food', 'water'], // besides one thing for each
 
-  // the arena closes in (js/closing.js). Times are shares of the day.
-  CLOSE_SIGNS: 0.042, // smoke, sound and fleeing animals before each one (10 seconds). Nothing else gives it away.
+  // the arena closes in (js/closing.js)
+  CLOSE_SIGNS: 10, // seconds of smoke, sound and fleeing animals before each one. Nothing else gives it away.
   CLOSE_SIGNS_RANGE: 260, // you notice them this close to the zone
-  CLOSE_SWEEP: 0.1, // time for the fire or poison to cross the zone
+  CLOSE_SWEEP: 24, // seconds for the fire or poison to cross the zone
   CLOSE_CORE: 560, // the centre never closes
   CLOSE_MID: 1100, // boundary between inner and outer zones
   FIRE_DPS: 14,

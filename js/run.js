@@ -4,19 +4,26 @@ const Run = {
   read(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } },
   write(key, value) { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch (e) { /* private window or full disk: play on without saving */ } },
 
-  // { seed, snapshot, retries, day, underway, trained: { stats, talent, score } } or null
+  // { seed, snapshot, retries, day, underway, trained: { stats, talent, score }, daySeconds } or null
   load() {
     const run = this.inTodaysWords(this.read(this.KEYS.run, null)), whole = run && run.seed && run.day > 0 && run.trained && run.trained.stats && (!run.snapshot || run.snapshot.tributes);
-    return whole ? run : null;
+    return whole ? this.inTodaysDays(run) : null;
   },
   // Runs saved before the code took up the glossary's words.
   inTodaysWords(run) {
     return JSON.parse(JSON.stringify(run).replaceAll('"contenders":', '"tributes":').replaceAll('"vanguard"', '"careers"').replace(/"region (\d+)"/g, '"district $1"'));
   },
+  // Closings and the feast are kept by the clock, so a run saved when days were longer or shorter needs them moved along with it.
+  inTodaysDays({ daySeconds = 240, ...run }) { // the first saves didn't say
+    const now = CFG.DAY_SECONDS, scale = now / daySeconds, { zones, show } = run.snapshot || {};
+    if (scale !== 1 && zones) run.snapshot.zones = zones.map((at) => (at === null ? null : at * scale));
+    if (scale !== 1 && show && show.feast) show.feast.at *= scale;
+    return { ...run, daySeconds: now };
+  },
   save({ seed, snapshot, retries, day }) {
     if (params.has('autoplay')) return;
     const { stats, talent, score } = PLAYER_INFO;
-    this.write(this.KEYS.run, { seed, snapshot, retries, day, underway: false, trained: { stats, talent, score } });
+    this.write(this.KEYS.run, { seed, snapshot, retries, day, underway: false, trained: { stats, talent, score }, daySeconds: CFG.DAY_SECONDS });
   },
   // Once the day is under way, coming back to its dawn is a second chance at it.
   markUnderway() { const run = this.load(); if (run && !params.has('autoplay')) this.write(this.KEYS.run, { ...run, underway: true }); },

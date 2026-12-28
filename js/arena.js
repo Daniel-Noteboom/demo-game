@@ -318,9 +318,9 @@ class GameScene extends Phaser.Scene {
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
-      const appetite = t.isPlayer ? 1 : CFG.AI_APPETITE;
-      t.hunger = Math.max(0, t.hunger - (CFG.HUNGER_PER_MIN / 60) * appetite * dt);
-      t.thirst = Math.max(0, t.thirst - (CFG.THIRST_PER_MIN / 60) * appetite * dt);
+      const appetite = (t.isPlayer ? 1 : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does
+      t.hunger = Math.max(0, t.hunger - (night || CFG.HUNGER_PER_DAY / CFG.DAY_SECONDS) * appetite);
+      t.thirst = Math.max(0, t.thirst - (night || CFG.THIRST_PER_DAY / CFG.DAY_SECONDS) * appetite);
       if (t.hunger <= 0 || t.thirst <= 0) {
         if (t.thirst <= 0) this.harm(t, CFG.STARVE_DPS * dt, 'thirst', 'died of thirst');
         else this.harm(t, CFG.STARVE_DPS * dt, 'hunger', 'starved');

@@ -17,7 +17,7 @@ const PartnerMixin = {
 
   // You haven't found each other yet, and neither has given up on the other.
   stillToMeet() { return this.isPartner(this.partner, this.player) && !this.story.allies.some(({ name }) => name === this.partner.info.name); },
-  isWaiting(t) { return t === this.partner && !this.pact && this.stillToMeet() && !this.isCampTime(t) && !!this.meetingPond(); },
+  isWaiting(t) { return t === this.partner && !this.pact && this.stillToMeet() && !this.isDusk() && !!this.meetingPond(); },
   isBeside(at, pond) { return dist(at, pond) < CFG.PARTNER_STRAYS; },
   // Out of sight a little way from the water, where others come to drink, or in the shelter they build there. They step out once they see it's you.
   waitForYou(t) {

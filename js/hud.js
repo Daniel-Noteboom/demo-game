@@ -119,7 +119,7 @@ class HudScene extends Phaser.Scene {
     const px = this.px;
     const progress = Phaser.Math.Clamp(a.elapsed / CFG.DAY_SECONDS, 0, 1);
     const left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - a.elapsed);
-    this.dayClock.setText(`${night ? 'dawn' : 'nightfall'} in ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`);
+    this.dayClock.setText(`${night ? 'dawn' : 'nightfall'} in ${clockText(left)}`);
     const d = this.dayBar;
     d.clear();
     d.fillStyle(0x000000, 0.6).fillRoundedRect(px + 38, 51, 174, 10, 5);

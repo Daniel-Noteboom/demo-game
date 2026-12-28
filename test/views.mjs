@@ -49,7 +49,7 @@ function shadersWhileClosing() {
   const frames = (n) => { for (let i = 0; i < n; i++) { t += step; a.player.hp = 100; game.headlessStep(t, step); stage.renderer.render(stage.scene, stage.camera); } };
   return ['fire', 'poison'].map((kind) => {
     const zone = a.zones.find((z) => z.kind === kind), angle = zone.wedge * WEDGE_ANGLE, r = (zone.inner + zone.rim) / 2;
-    zone.at = a.clock() - (CFG.CLOSE_SWEEP * CFG.DAY_SECONDS) / 2; // half way across
+    zone.at = a.clock() - CFG.CLOSE_SWEEP / 2; // half way across
     a.player.body.reset(CENTER + Math.cos(angle) * r, CENTER + Math.sin(angle) * r);
     focus.set(a.player.x / UNIT, focus.y, a.player.y / UNIT);
     frames(5);
