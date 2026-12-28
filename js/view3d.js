@@ -122,7 +122,7 @@ class View3D extends View {
     uniforms.inPond.value = arena.inPond(p.x, p.y) ? 1 : 0;
     this.seeds.show((1 - grey) * (1 - clamp((hour - 0.75) / 0.15, 0, 1)) * 0.6, this.focus);
     this.fireflies.show((1 - rain) * clamp((hour - 0.78) / 0.14, 0, 1), this.focus);
-    this.drawGlows([...fires.slice(0, MAX_FIRES).map((f) => ({ ...f, x: f.x, y: f.y, up: 0.7, size: 5.5, power: 0.16 + 0.3 * hour })), ...lamps.filter((l) => l.r === CFG.TORCH_LIGHT).map((l) => ({ x: l.x, y: l.y, up: 1, size: 3.2, power: 0.28 }))]);
+    this.drawGlows([...fires.slice(0, MAX_FIRES).map((f) => ({ x: f.x, y: f.y, up: 0.7, size: 5.5, power: 0.16 + 0.3 * hour })), ...lamps.filter((l) => l.r === CFG.TORCH_LIGHT).map((l) => ({ x: l.x, y: l.y, up: 1, size: 3.2, power: 0.28 }))]);
     this.rain.visible = rain > 0;
     this.rain.material.uniforms.strength.value = rain;
     this.rain.position.set(this.focus.x, 0, this.focus.z);
@@ -142,7 +142,7 @@ class View3D extends View {
       if (!light) return;
       glow.position.set(light.x / UNIT, light.up, light.y / UNIT);
       glow.scale.setScalar(light.size * (1 + 0.04 * Math.sin(this.now * 9 + i * 2)));
-      glow.material.opacity = light.power * (1 + 0.1 * Math.sin(this.now * 13 + i));
+      glow.material.opacity = light.power * this.stage.clearness(light) * (1 + 0.1 * Math.sin(this.now * 13 + i)); // the mist hides it like the fire itself
     });
   }
   halo() {
