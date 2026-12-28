@@ -140,7 +140,8 @@ export function play({ botName, days }) {
       }
       if (needs()) return;
       if (!s.shelter && p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) { const t = s.nearest(s.trees.filter((x) => x.canopy && x.left > 0 && !x.nest && !s.doomedAt(x) && Math.hypot(x.x - CENTER, x.y - CENTER) > 700), p); if (!t) return move(null); move(t, 28); k.E.isDown = dist(p, t) < 34; return; }
-      if (!s.shelter) s.buildShelter();
+      k.B.isDown = !s.shelter;
+      if (!s.shelter) { move(null); return s.buildShelter(); }
       move(s.shelter, 10);
     },
     // the hider, but uses the day: makes a knife against wolves, forages, sets snares by berry bushes, cooks the catch and treats wounds

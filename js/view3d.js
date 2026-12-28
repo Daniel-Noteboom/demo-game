@@ -367,9 +367,10 @@ class View3D extends View {
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const parts = { frame: this.add(this.stage.scenery('shelter'), s), roof: this.add(this.stage.scenery('shelter:top'), s) };
       if (s !== arena.shelter) Object.values(parts).forEach((mesh) => { mesh.material = this.stage.material({ defines: mesh.material.defines, color: 0xd8cfae }); mesh.userData.own = [mesh.material]; });
-      else Object.values(parts).forEach((mesh) => arena.tweens.add({ targets: mesh.scale, x: { from: 0.2, to: 1 }, y: { from: 0.2, to: 1 }, z: { from: 0.2, to: 1 }, duration: 450, ease: 'Back.out' }));
       return parts;
     });
+    // rising, one pole at a time
+    this.draw('sites', arena.sites(), (s) => ({ frame: this.add(this.stage.scenery('shelter'), s), roof: this.add(this.stage.scenery('shelter:top'), s) }), ({ roof }, { progress }) => roof.scale.setX(Math.max(0.01, Math.ceil(progress * POLES) / POLES)));
     this.draw('fires', arena.fires(), (f) => ({ mesh: this.add(this.stage.scenery('fire'), f) }), (parts, f) => {
       if (!this.isNear(f)) return;
       if (often(26)) this.motes.burst('flame', f, 1, 0.3, 0.22);
@@ -461,7 +462,7 @@ class View3D extends View {
       ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
-      guarding: t.guarding, asleep: t.asleep, down: !!t.down, kneeling: arena.isKneeling(t), up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
+      guarding: t.guarding, asleep: t.asleep, down: !!t.down, kneeling: arena.isKneeling(t), using: arena.usingNow(t), up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
       startled: this.startle(t),
       limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.inPond(t.x, t.y, 0.95),

@@ -28,11 +28,11 @@ const CHECKS = {
   },
   'things with no use are not spent'() {
     give({ food: 1, bandage: 1, herbs: 1 }); p.hp = p.hunger = 100;
-    [0, 1, 2].forEach((i) => s.useItem(i)); run(2);
+    [0, 1, 2].forEach((i) => { s.useItem(i); run(CFG.USE_SECONDS + 0.1); }); run(1);
     equal(p.pack.count('food') + p.pack.count('bandage') + p.pack.count('herbs'), 3, 'items kept');
   },
   'one bottle: drink, refill at the bank, never two'() {
-    s.pickUp(p, s.addItem('water', p.x, p.y)); p.thirst = 30; s.useItem(0);
+    s.pickUp(p, s.addItem('water', p.x, p.y)); p.thirst = 30; s.useItem(0); run(CFG.USE_SECONDS + 0.1);
     ok(p.thirst > 75, 'drank'); ok(!p.pack.bottle.full, 'emptied');
     const bank = s.nearestPondPoint(p); p.body.reset(bank.x, bank.y); p.thirst = 100; keys.E.isDown = true; run(2); keys.E.isDown = false;
     ok(p.pack.bottle.full, 'refilled'); p.thirst = 100;

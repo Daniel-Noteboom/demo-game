@@ -95,7 +95,9 @@ const CraftingMixin = {
   useItem(i) {
     const p = this.player, { pack } = p, slot = pack.slots[i];
     if (!slot || !p.alive) return;
-    const { kind } = slot, spend = () => pack.removeAt(i);
+    const { kind } = slot, holding = p.action && p.action.uses;
+    if (holding) return; // one thing at a time
+    const use = (label, act) => this.startAction(label, CFG.USE_SECONDS, () => { pack.remove(kind); act(); }, { uses: kind, walks: true });
     if (WEAPONS[kind]) {
       [slot.kind, p.weapon] = [p.weapon, kind];
       if (!slot.kind) pack.slots[i] = null;
@@ -103,19 +105,15 @@ const CraftingMixin = {
       SFX.click();
     } else if (FOODS.includes(kind)) {
       if (p.hunger >= 99) return this.log("You aren't hungry.");
-      spend();
-      this.eat(p, kind);
-      SFX.pickup();
+      use('Eating', () => this.eat(p, kind));
     } else if (kind === 'water') {
       if (!slot.full) return this.log('Your bottle is empty. Hold E by water to fill it.');
       if (p.thirst >= 99) return this.log("You aren't thirsty.");
-      slot.full = false;
-      this.drinkBottle(p);
+      this.startAction('Drinking', CFG.USE_SECONDS, () => { pack.bottle.full = false; this.drinkBottle(p); }, { uses: kind, walks: true });
       SFX.gulp();
     } else if (kind === 'herbs') {
-      if (!this.bindWound(p)) return this.log('Herbs bind a cut, and you have none open.');
-      spend();
-      this.log('You press herbs into the cut. The bleeding slows.');
+      if (!this.isBleeding(p)) return this.log('Herbs bind a cut, and you have none open.');
+      use('Pressing herbs into the cut', () => { this.bindWound(p); this.log('You press herbs into the cut. The bleeding slows.'); });
     } else if (kind === 'bandage') {
       if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
       this.startAction('Bandaging', CFG.BANDAGE_SECONDS, () => {
@@ -123,27 +121,47 @@ const CraftingMixin = {
         this.healWounds(p);
         p.hp = Math.min(100, p.hp + CFG.BANDAGE_HEAL * (this.knows(p, 'healing') ? 2 : 1));
         this.log('You bandage your wounds.');
-      });
+      }, { uses: kind, kneels: true });
     } else if (kind === 'salve') {
       if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
-      spend();
-      this.healWounds(p);
-      p.mending = CFG.SALVE_HEAL * (this.knows(p, 'healing') ? 2 : 1);
-      this.log('The salve closes your wounds and begins to work.');
+      use('Rubbing in salve', () => {
+        this.healWounds(p);
+        p.mending = CFG.SALVE_HEAL * (this.knows(p, 'healing') ? 2 : 1);
+        this.log('The salve closes your wounds and begins to work.');
+      });
     } else if (kind === 'snare') this.startSnare();
     else this.log(`${ITEMS[kind].label}: ${ITEMS[kind].about}`);
   },
 
-  // Something that takes a moment of standing still. Moving, attacking or being hit stops it, and costs nothing.
-  startAction(label, seconds, done) {
-    if (this.inPond(this.player.x, this.player.y)) return this.log("You can't do that in the water.");
-    this.player.action = { label, seconds, time: 0, done };
+  // Something that takes a moment. Moving, attacking or being hit stops it, and costs nothing. `how` says more about it:
+  // uses (what is in their hands), walks (only running stops it), kneels, held (the key to keep down), site (what is being built).
+  startAction(label, seconds, done, how = {}) {
+    if (!how.walks && this.inPond(this.player.x, this.player.y)) return this.log("You can't do that in the water.");
+    this.player.action = { label, seconds, time: 0, done, ...how };
   },
+  // Rivals use what they carry in the same time, and lose nothing if they're stopped.
+  startUse(t, kind, seconds, act) {
+    t.action = { uses: kind, seconds, time: 0, walks: seconds === CFG.USE_SECONDS, kneels: seconds !== CFG.USE_SECONDS, done: () => { if (!t.bag.count(kind)) return; if (kind !== 'water') t.bag.remove(kind); act(); } };
+  },
+  updateUse(t, dt) {
+    const { action } = t;
+    if (!action || !action.uses) return;
+    if (t.running || this.isDodging(t) || t.windupUntil) { t.action = null; return; }
+    if (!action.walks) t.setVelocity(0, 0);
+    action.time += dt;
+    if (action.time < action.seconds) return;
+    t.action = null;
+    action.done();
+  },
+  // What someone has in their hands to eat, drink or patch themselves up with.
+  usingNow(t) { return (t.action && t.action.uses) || null; },
   updateAction(dt) {
     const p = this.player, { action } = p;
     if (!action) return;
-    if (p.body.velocity.length() > 5 || p.wounds.binding > 0) { this.slipOff(p); p.action = null; return; }
+    const moved = action.walks ? p.running || this.isDodging(p) : p.body.velocity.length() > 5, released = action.held && !this.keys[action.held].isDown;
+    if (moved || released || p.wounds.binding > 0) { this.slipOff(p); p.action = null; return; }
     action.time += dt;
+    if (action.site) action.site.progress = action.time / action.seconds;
     if (action.time < action.seconds) return;
     p.action = null;
     action.done();

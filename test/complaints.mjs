@@ -216,6 +216,14 @@ const RULES = {
     const t = rival('Sable'), { x, y } = p; meet(120); place(t, 0, 0); p.body.reset(CENTER, CENTER); p.setPosition(CENTER, CENTER); Object.assign(t, { nature: { ...t.nature, bold: 1 }, notice: {}, aggro: null, thinkAt: 0 }); run(0.1); equal(t.mode, 'backoff', 'the steady walk away');
     for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, 'and it lets them go');
   },
+  'using the pack takes a moment, for you and for them, and a shelter goes up pole by pole'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'); give({ food: 2, wood: 6 }); p.hunger = 30; press(p.pack.find('food') + 1); equal(s.usingNow(p), 'food', 'in your hands'); run(0.3); ok(p.hunger < 31, 'not at once'); s.keys.D.isDown = true; run(0.7); s.keys.D.isDown = false; ok(p.hunger > 50 && p.pack.count('food') === 1, 'done at a walk');
+    p.hunger = 30; press(p.pack.find('food') + 1); run(0.2); s.keys.D.isDown = s.keys.SPACE.isDown = true; run(1); s.keys.D.isDown = s.keys.SPACE.isDown = false; ok(p.hunger < 31 && p.pack.count('food') === 1, 'running stops it, and nothing is spent'); press(p.pack.find('food') + 1); run(0.2); s.damage(p, 1, t, 0); run(1); equal(p.pack.count('food'), 1, 'so does a blow'); away();
+    s.keys.B.isDown = true; s.buildShelter(); run(1); ok(!s.shelter && s.sites().length === 1 && s.sites()[0].progress > 0.2, 'rising'); s.keys.B.isDown = false; run(0.1); ok(!s.sites().length && p.pack.count('wood') === 6, 'let go and you keep the wood'); s.keys.B.isDown = true; s.buildShelter(); run(CFG.BUILD_SECONDS + 0.2); s.keys.B.isDown = false; ok(s.shelter && !p.pack.count('wood'), 'built');
+    // theirs
+    place(t, 600, 0); Object.assign(t, { bag: new Pack(), hp: 40, aggro: null, notice: {}, hunger: 90, thirst: 90, mode: 'wander', action: null }); t.bag.add('bandage'); s.useBag(t, null); equal(s.usingNow(t), 'bandage', 'in their hands'); ok(s.isKneeling(t), 'on their knees'); s.updateUse(t, 1); ok(t.hp < 41 && t.bag.count('bandage'), 'not at once'); s.updateUse(t, 0.6); ok(t.hp > 41 && !t.bag.count('bandage'), 'then patched up');
+    t.hunger = 20; t.bag.add('food'); s.useBag(t, null); s.damage(t, 1, p, 0); ok(!s.usingNow(t) && t.bag.count('food') === 1, 'you can stop them, and they keep it');
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');
@@ -373,7 +381,7 @@ const RULES = {
   },
   'rivals make bandages and arrows, and refill their bottles'() {
     away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'bow', arrows: 0, bag: Pack.load(['water']) }); ['wood', 'stone', 'fibre'].forEach((kind) => t.bag.add(kind)); run(5); equal(t.arrows, 2, 'arrows');
-    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
+    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst < 80, 'not at once'); run(1); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
   },
   'rivals set snares where rabbits feed, and come back for the catch'() {
     away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), bush = s.bushes.find((b) => Math.hypot(b.x - CENTER, b.y - CENTER) > 700 && s.canPlace({ x: b.x + 22, y: b.y }) && !s.trees.some((o) => Math.hypot(o.x - b.x, o.y - b.y) < 60)); put(t, bush.x + 60, bush.y); Object.assign(t, { weapon: 'axe', bag: Pack.load(['snare', 'bandage']) });

@@ -158,7 +158,6 @@ const CFG = {
   CAMP_FROM: 0.68, // share of the day
   CAMP_CLEAR: 640, // no camps this close to the centre
   CAMP_FIRE_CHANCE: 0.35,
-  AI_BUILD_SECONDS: 2, // on top of gathering the wood
   WATCH_SECONDS: 20,
   SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
   WAKE_MS: 20000,
@@ -372,7 +371,10 @@ const CFG = {
   SOURCE_YIELD: { wood: 3, stone: 2, fibre: 2, herbs: 1 }, // pieces per tree, rock, clump of tall grass, plant
   HERBS_REGROW: 3, // plants that come back each dawn
   BOTTLE_FILL_SECONDS: 1.5,
-  BANDAGE_SECONDS: 1.5,
+  PECKISH: 45, // rivals open their pack below this
+  BANDAGE_SECONDS: 1.5, // standing still
+  USE_SECONDS: 0.8, // eating, drinking or anything else from the pack: at a walk or slower
+  BUILD_SECONDS: 3, // holding B, standing still
   BANDAGE_HEAL: 10,
   SALVE_HEAL: 30,
   SALVE_SECONDS: 10,
