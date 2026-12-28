@@ -4,6 +4,8 @@ The arena is flat to the rules: positions are x and y, and physics has no height
 
 We chose this over a height for every spot, which every rule about sight, reach, walking and arrows would have to weigh, and over a level kept on each tribute, which can come to disagree with where they stand. With place alone nothing is saved, and a run saved before crags loads as it was.
 
+A double crag is a crag on a crag: the upper one names its `base`, and `cragAt` gives the highest one you're over.
+
 ## Consequences
 
 - Ask `beyondReach` before letting a blade, a bite or a hand touch someone. It covers trees and crags.

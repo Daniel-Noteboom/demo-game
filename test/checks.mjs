@@ -16,6 +16,7 @@ function runCheck(source) {
     recipe: (id) => RECIPES.find((r) => r.id === id),
     craft(id) { s.craft(recipe(id)); run(recipe(id).seconds + 0.1); },
     press(n, { craft = false } = {}) { s.craftOpen = craft; s.input.keyboard.emit('keydown', { code: `Digit${n}` }); },
+    single: (n) => s.crags.filter((c) => !c.base && !s.crags.some((o) => o.base === c))[n], // crags of the ordinary height: the first is in the hills
     rival: (name) => s.tributes.find((o) => o.info.name === name),
     place(o, dx, dy) { o.body.reset(p.x + dx, p.y + dy); o.setPosition(p.x + dx, p.y + dy); },
     put(o, x, y) { o.body.reset(x, y); o.setPosition(x, y); },

@@ -60,7 +60,7 @@ class Person extends Figure {
   }
 
   pose(now) {
-    const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down;
+    const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down || now.lying;
     this.hold(now.weapon || null, now.climbing);
     this.place(now, now.wading && !now.lift ? -0.22 : now.lift);
     this.take(now.using || null);
@@ -69,13 +69,13 @@ class Person extends Figure {
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
     fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
     fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + (now.roll ? 1.1 : 0) + amount * 0.13, k);
-    fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
+    fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : now.lying * 0.97, dt ? 0.12 : 1);
     lean.rotation.set(fold.tip * (Math.PI / 2), 0, 0);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
     if (now.roll) this.tumble(now.roll);
     hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006 + now.startled * 0.16;
     hips.rotation.set(fold.stoop, 0, now.limping ? 0.05 + Math.max(0, swing) * 0.22 : 0);
-    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0) - now.startled * 0.3, 0, 0);
+    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : now.lying * 0.6) - now.startled * 0.3, 0, 0);
     legs.forEach(({ joint, bend }, i) => {
       const side = i ? -1 : 1, bent = fold.crouch * 0.75;
       joint.rotation.x = now.up ? -1.35 : now.leaping ? (i ? -1.1 : 0.25) : side * swing * 0.75 - bent - fold.stoop * 0.5;

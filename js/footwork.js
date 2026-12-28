@@ -20,6 +20,7 @@ const MODES = {
   trail: { pace: 0.8 },
   backoff: { pace: 0.6 },
   investigate: { there: lookAround },
+  watch: { pace: 0.6 }, // from the top of a crag
   camp: { there(s, t, dt) { if (!t.asleep) t.rotation += dt * 1.1; } }, // on watch, all the way round
   work: { stop: (t) => t.job.reach - 10 },
   bind: {},
@@ -51,6 +52,8 @@ const FootworkMixin = {
 
     if (t.leap) return this.leapVelocity(t);
     if (t.climbing && t.climbing.crag) return t.setVelocity(0, 0);
+    t.liesDown = this.wantsToLie(t);
+    if (this.settle(t, dt)) { this.dropWindup(t); this.lowerGuard(t); if (t.mode === 'watch') lookAround(this, t); return t.setVelocity(0, 0); }
 
     if (t.mode !== 'fight' || !t.target) { this.dropWindup(t); this.lowerGuard(t); }
     const [x, y, speed] = this.headingOf(t, dt);

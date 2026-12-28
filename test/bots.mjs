@@ -12,8 +12,10 @@ export function play({ botName, days }) {
   const k = s.keys;
   const move = (to, stop = 12) => {
     if (p.leap || (p.action && p.action.crag)) to = null; // hands full
-    const rock = to && s.apart(p, to) && (s.cragAt(p) || s.cragAt(to)), edge = rock && s.edgeOf(rock, s.cragAt(p) ? to : p).at(s.cragAt(p) ? -CFG.CRAG_STEP : CFG.CRAG_STEP);
-    if (rock && !(s.isLame(p) && !s.cragAt(p))) { if (dist(p, edge) < 14) { s.tryCrag(p); to = null; } else [to, stop] = [edge, 6]; }
+    if (to && s.apart(p, to)) {
+      const mine = s.cragAt(p), up = s.cragToClimb(mine, s.cragAt(to)), rock = up || mine, edge = s.edgeOf(rock, up ? p : to).at(up ? CFG.CRAG_STEP : -CFG.CRAG_STEP);
+      if (!(up && s.isLame(p))) { if (dist(p, edge) < 14) { s.tryCrag(p); to = null; } else [to, stop] = [edge, 6]; }
+    }
     const far = !!to && dist(p, to) > stop, straight = far && Math.atan2(to.y - p.y, to.x - p.x), next = far && { x: p.x + Math.cos(straight) * Math.min(45, dist(p, to)), y: p.y + Math.sin(straight) * Math.min(45, dist(p, to)) };
     const ang = far ? s.skirtHazard(p, s.roundCrag(p, straight, next) ?? straight) : 0;
     const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;

@@ -1,7 +1,7 @@
 // Draws the arena in 3D: the same places and the same signs as js/view2d.js, seen from a tilted camera, with models from js/models.js on the stage in
 // js/stage3d.js. Phaser still draws names and words, above it.
 const CAMERA = { tilt: 0.995, far: 27.7, aimHeight: 0.5 }; // radians down from level, units away, and the height the pointer aims at
-const NEAR = 21; // how far out the land is drawn, in units: just past the corners of the screen
+const NEAR = 21; // how far out the land is drawn from the ground or a hill, in units: just past the corners of the screen. From higher up, see `reach`
 // The light through the day: sky, ground, sun, and where the sun stands. js/hud.js tints the 2D picture at the same hours.
 const LIGHT = [
   [0.5, { sky: '#e8f2ff', ground: '#77804f', skyPower: 1.9, sun: '#fff1d6', sunPower: 2.9, from: [9, 20, 7] }],
@@ -61,7 +61,7 @@ class View3D extends View {
   // ----- the camera -----
   moveCamera() {
     const { arena, focus, stage: { camera } } = this, p = arena.player;
-    this.zoom += ((arena.seesFar(p) ? CFG.HILLS_ZOOM : CFG.ZOOM) - this.zoom) * 0.03; // high ground: you see farther
+    this.zoom += (CFG.ZOOM / arena.farther(p) - this.zoom) * 0.03; // high ground: you see farther
     focus.x += (p.x / UNIT - focus.x) * 0.1;
     focus.y += (0.5 + this.groundAt(p) - focus.y) * 0.1;
     focus.z += (p.y / UNIT - focus.z) * 0.1;
@@ -73,6 +73,9 @@ class View3D extends View {
     if (arena.isEnvenomed(p)) camera.rotateZ(Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY); // your head swims
     camera.updateMatrixWorld();
   }
+  // How far out things are drawn, and how much farther that is than usual.
+  get reach() { return NEAR * this.wider; }
+  get wider() { return Math.max(1, CFG.ZOOM / CFG.HILLS_VIEW / this.zoom); }
   shake(ms, by) { this.shaking = { until: this.now + ms / 1000, by }; }
   // Where in the arena the pointer is: on the level of a tribute's chest, so pointing at someone aims at them.
   aim() {
@@ -82,18 +85,18 @@ class View3D extends View {
     return { x: spot.x * UNIT, y: spot.z * UNIT };
   }
   shows(point) {
-    if (Math.hypot(point.x / UNIT - this.focus.x, point.y / UNIT - this.focus.z) > NEAR) return false;
+    if (Math.hypot(point.x / UNIT - this.focus.x, point.y / UNIT - this.focus.z) > this.reach) return false;
     const { x, y } = this.toScreen(point);
     return x >= 0 && y >= 0 && x <= CFG.WIDTH && y <= CFG.HEIGHT;
   }
   // `up` is how many units off the ground. Somewhere far off comes out at the screen's edge or past it, in the right direction.
   toScreen({ x, y }, up = 0) {
-    const spot = new THREE.Vector3(x / UNIT - this.focus.x, 0, y / UNIT - this.focus.z).clampLength(0, NEAR);
+    const spot = new THREE.Vector3(x / UNIT - this.focus.x, 0, y / UNIT - this.focus.z).clampLength(0, this.reach);
     spot.set(spot.x + this.focus.x, up, spot.z + this.focus.z).project(this.stage.camera);
     return { x: ((spot.x + 1) / 2) * CFG.WIDTH, y: ((1 - spot.y) / 2) * CFG.HEIGHT };
   }
   get scale() { return this.zoom; }
-  isNear({ x, y }) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < NEAR; }
+  isNear({ x, y }) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < this.reach; }
 
   // ----- light -----
   drawLight() {
@@ -106,9 +109,10 @@ class View3D extends View {
     sun.intensity = mix('sunPower') * (1 - 0.6 * Math.max(rain, arena.weather('mist')));
     const [x, y, z] = from.from.map((v, axis) => v + (to.from[axis] - v) * k);
     // the shadows' grid moves in whole steps, or their edges would shimmer as you walk
-    const snap = (v) => Math.round(v * 13.5) / 13.5;
+    this.stage.widenShadows(this.wider);
+    const dots = 13.5 / this.wider, snap = (v) => Math.round(v * dots) / dots;
     sun.target.position.set(snap(this.focus.x), 0, snap(this.focus.z - 1.5));
-    sun.position.set(x, y, z).add(sun.target.position);
+    sun.position.set(x, y, z).multiplyScalar(this.wider).add(sun.target.position);
 
     const night = arena.isNight(), flicker = 1 + 0.03 * Math.sin(this.now * 11);
     uniforms.dark.value = night ? 0.93 * Math.min(1, (arena.elapsed - CFG.DAY_SECONDS) / 2 + 0.5) : 0;
@@ -231,7 +235,7 @@ class View3D extends View {
     this.cave.forEach((mesh) => this.caveStone(mesh));
     this.crags = this.arena.crags.map((crag, i) => {
       const mesh = this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening);
-      mesh.position.set(crag.x / UNIT, 0, crag.y / UNIT);
+      mesh.position.set(crag.x / UNIT, (crag.tier - 1) * CRAG_HEIGHT, crag.y / UNIT);
       mesh.userData.own = [mesh.geometry];
       this.stage.scene.add(mesh);
       return { mesh, crag };
@@ -266,20 +270,20 @@ class View3D extends View {
     for (let i = 0; i < 48000; i++) {
       const x = rnd.between(0, CFG.WORLD), y = rnd.between(0, CFG.WORLD), turn = rnd.next() * 6, scale = rnd.between(0.7, 1.35), kind = rnd.next();
       const [r, g, b] = groundAt(x, y), green = g - (r + b) / 2;
-      if (green < rnd.between(6, 34) || arena.inPond(x, y, 1.2) || arena.mud.some((m) => arena.pondValue(m, x, y) < 1.1) || arena.plates.some((plate) => dist(plate, { x, y }) < 26)) continue;
+      if (green < rnd.between(6, 34) || arena.inPond(x, y, 1.2) || arena.mud.some((m) => arena.pondValue(m, x, y) < 1.1) || arena.plates.some((plate) => dist(plate, { x, y }) < 26) || (kind > 0.12 && arena.cragAt({ x, y }))) continue; // little takes root on rock
       if (kind < 0.025) this.tufts.push({ x, y, turn, scale, art: 'flower', tint: rnd.pick([0xffffff, 0xf4d75e, 0xe995b4, 0xc9b8f0]) });
       else { const light = rnd.between(1.1, 1.5), part = (v, warm) => Math.min(255, v * light * warm); this.tufts.push({ x, y, turn, scale, art: 'tuft', tint: (part(r, 1) << 16) | (part(g, 1.08) << 8) | part(b, 0.8) }); }
     }
   }
 
   plantsNear() {
-    const size = 5 * UNIT, reach = NEAR + 1.5, key = (i, j) => i * 1000 + j, x = this.focus.x * UNIT, y = this.focus.z * UNIT, r = reach * UNIT, found = [];
+    const size = 5 * UNIT, reach = this.reach + 1.5, full = (NEAR + 1.5) * UNIT, key = (i, j) => i * 1000 + j, x = this.focus.x * UNIT, y = this.focus.z * UNIT, r = reach * UNIT, found = [];
     if (!this.beds) {
       this.beds = new Map();
       this.tufts.forEach((plant) => { const k = key(Math.floor(plant.x / size), Math.floor(plant.y / size)); if (!this.beds.has(k)) this.beds.set(k, []); this.beds.get(k).push(plant); });
     }
     for (let i = Math.floor((x - r) / size); i <= (x + r) / size; i++) {
-      for (let j = Math.floor((y - r) / size); j <= (y + r) / size; j++) (this.beds.get(key(i, j)) || []).forEach((plant) => { if (Math.hypot(plant.x - x, plant.y - y) < r) found.push(plant); });
+      for (let j = Math.floor((y - r) / size); j <= (y + r) / size; j++) (this.beds.get(key(i, j)) || []).forEach((plant) => { const d = Math.hypot(plant.x - x, plant.y - y); if (d < r && (d < full || plant.turn / 6 < (full / d) ** 2)) found.push(plant); }); // thinner far off
     }
     return found;
   }
@@ -298,8 +302,8 @@ class View3D extends View {
     const near = (things) => things.filter((thing) => this.isNear(thing));
     near(arena.trees).forEach((tr) => show(tr.art, tr));
     // The small plants are many, so they are looked up by where they are, and only when you've moved or the ground is being taken.
-    const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5, taking = arena.zones.some((z) => z.stage === 'sweeping'), replant = moved || taking;
-    if (replant) this.plantedAt = this.focus.clone();
+    const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5 || Math.abs(this.plantedWide - this.wider) > 0.04, taking = arena.zones.some((z) => z.stage === 'sweeping'), replant = moved || taking;
+    if (replant) Object.assign(this, { plantedAt: this.focus.clone(), plantedWide: this.wider });
     [...near(this.forest), ...(replant ? this.plantsNear() : [])].forEach((plant) => {
       plant.ruinedBy = plant.ruinedBy || (arena.hazardAt(plant) || {}).kind;
       show(plant.art, plant);
@@ -316,7 +320,7 @@ class View3D extends View {
     });
     // it opens where it would hide someone behind it, but not under your own feet
     this.crags.forEach(({ mesh, crag }) => {
-      const { opening, solid } = this.stage.materials, yours = arena.cragAt(arena.player) === crag;
+      const { opening, solid } = this.stage.materials, yours = arena.isOver(crag, arena.player);
       if (crag.ruinedBy && !mesh.userData.burnt) mesh.userData.burnt = [opening, solid].map(({ defines }) => this.stage.material({ defines, color: HAZARDS[crag.ruinedBy].scenery }));
       mesh.material = (mesh.userData.burnt || [opening, solid])[yours ? 1 : 0];
     });
@@ -462,7 +466,7 @@ class View3D extends View {
       ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
-      guarding: t.guarding, asleep: t.asleep, down: !!t.down, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
+      guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
       startled: this.startle(t),

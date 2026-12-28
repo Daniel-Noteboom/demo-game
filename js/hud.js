@@ -106,7 +106,7 @@ class HudScene extends Phaser.Scene {
     this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
     recolor(this.weaponText, p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {
-      hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
+      hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], flat: ['Lying flat', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
     recolor(this.stealthText.setText(`${label}${p.winded ? ' · winded' : p.tired ? ' · tired' : ''}`), color);
     const mood = a.pact && a.loyaltyMood();

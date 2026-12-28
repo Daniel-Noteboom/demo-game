@@ -10,28 +10,35 @@ const CragMixin = {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-crags`]);
     this.crags = [];
     this.rims = this.physics.add.staticGroup();
-    CRAGS.forEach(({ biome, holds }) => {
+    CRAGS.forEach(({ biome, holds, double = false }) => {
+      const [long, short] = double ? [CFG.DOUBLE_LONG, CFG.DOUBLE_SHORT] : [CFG.CRAG_LONG, CFG.CRAG_SHORT];
       let best = null, least = Infinity;
       for (let tries = 0; tries < 240; tries++) {
-        const crag = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...CFG.CRAG_LONG), ry: rnd.between(...CFG.CRAG_SHORT), holds };
+        const crag = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...long), ry: rnd.between(...short), tier: 1, base: null };
         if (!this.cragFits(crag)) continue;
         const crowd = this.trees.filter((tr) => this.pondValue({ ...crag, rx: crag.rx + CFG.CRAG_CLEAR, ry: crag.ry + CFG.CRAG_CLEAR }, tr.x, tr.y) < 1).length;
         if (crowd < least) { best = crag; least = crowd; }
       }
-      if (best) this.raiseCrag(best);
+      if (!best) return;
+      this.raiseCrag(best);
+      const top = double ? { ...best, rx: best.rx - CFG.DOUBLE_LEDGE, ry: best.ry - CFG.DOUBLE_LEDGE, tier: 2, base: best } : best;
+      if (double) this.raiseCrag(top);
+      this.addItem(holds, top.x, top.y);
     });
   },
   cragFits(crag) {
-    const reach = crag.rx + CFG.CRAG_CLEAR;
-    if (Math.min(crag.x, crag.y) < reach + 60 || Math.max(crag.x, crag.y) > CFG.WORLD - reach - 60 || dist(crag, { x: CENTER, y: CENTER }) < CFG.CLOSE_CORE + reach) return false;
+    const reach = crag.rx + CFG.CRAG_CLEAR, inland = reach + 60;
+    if (Math.min(crag.x, crag.y) < inland || Math.max(crag.x, crag.y) > CFG.WORLD - inland || dist(crag, { x: CENTER, y: CENTER }) < CFG.CLOSE_CORE + reach) return false;
     if (this.crags.some((o) => dist(o, crag) < reach + o.rx + CFG.CRAG_CLEAR) || [this.cave, this.cache, ...this.walls].some((o) => dist(o, crag) < reach + 60)) return false;
     return ![...this.ponds, ...this.mud].some((p) => dist(p, crag) < reach + p.rx);
   },
   raiseCrag(crag) {
+    const bare = crag.rx > CFG.CRAG_LONG[1];
     this.crags.push(crag);
-    // nothing solid may stand where people climb: it goes to the foot of the rock
-    this.trees.forEach((tr) => { if (Math.abs(this.edgeOf(crag, tr).gap) < CFG.CRAG_CLEAR) this.moveTo(tr, this.edgeOf(crag, tr).at(CFG.CRAG_CLEAR)); });
-    [...this.bushes, ...this.herbs, ...this.grass].forEach((o) => { if (Math.abs(this.edgeOf(crag, o).gap) < CFG.CRAG_STEP) this.moveTo(o, this.edgeOf(crag, o).at(CFG.CRAG_STEP)); });
+    // nothing solid may stand where people climb, nor anything on a double crag's walkway: it goes to the foot of the rock
+    const clear = (things, room) => things.forEach((o) => { const { gap, at } = this.edgeOf(crag, o); if (gap < room && (bare || gap > -room)) this.moveTo(o, at(room)); });
+    clear(this.trees, CFG.CRAG_CLEAR);
+    clear([...this.bushes, ...this.herbs, ...this.grass], CFG.CRAG_STEP);
     const n = Math.ceil((Math.PI * (crag.rx + crag.ry)) / CFG.RIM_GAP);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, zone = this.add.zone(crag.x + Math.cos(a) * crag.rx, crag.y + Math.sin(a) * crag.ry, CFG.RIM * 2, CFG.RIM * 2);
@@ -40,7 +47,6 @@ const CragMixin = {
       zone.crag = crag;
       this.rims.add(zone);
     }
-    this.addItem(crag.holds, crag.x, crag.y);
   },
   moveTo(thing, { x, y }) {
     Object.assign(thing, { x, y });
@@ -51,14 +57,17 @@ const CragMixin = {
     this.physics.add.collider(this.animalGroup, this.rims);
     // Arrows clear the edge, but one shot up from below stops at the far side of the top.
     this.physics.add.overlap(this.arrowGroup, this.rims, (arrow) => this.arrowStuck(arrow), (arrow, { crag }) => {
-      if (this.cragAt(arrow.from) === crag) return false;
+      if (this.isOver(crag, arrow.from)) return false;
       const { gap, out } = this.edgeOf(crag, arrow);
       return Math.abs(gap) < 10 && Math.cos(arrow.rotation) * out.x + Math.sin(arrow.rotation) * out.y > 0;
     });
   },
 
   // ----- how high -----
-  cragAt({ x, y }) { return this.crags.find((c) => this.pondValue(c, x, y) < 1) || null; },
+  // The rock under their feet: on a double crag, the upper half where they're on it, and otherwise the lower. Null on the ground.
+  cragAt(point) { return this.crags.filter((c) => this.isOver(c, point)).at(-1) || null; }, // an upper half always comes after its base
+  isOver(crag, { x, y }) { return this.pondValue(crag, x, y) < 1; },
+  tierAt(point) { const crag = this.cragAt(point); return crag ? crag.tier : 0; },
   // One on a crag and the other not, or on different ones. Blades, teeth and hands don't reach.
   apart(a, b) { return this.cragAt(a) !== this.cragAt(b); },
   canTouch(t, thing, reach) { return dist(t, thing) <= reach && !this.apart(t, thing); },
@@ -68,17 +77,16 @@ const CragMixin = {
     const climb = this.climbOf(t);
     return this.apart(a, t) && !(climb && climb.crag && climb.crag === this.cragAt(a));
   },
-  // From up here you see farther, and you're plain to see.
-  isLookout(t) { return !!t.up || !!this.cragAt(t); },
-  seesFar(t) { return this.isLookout(t) || this.isIn(t, 'hills'); },
   // Bare rock, and the ground right beneath it: nothing can be built or set there.
   onRock(spot) { return this.crags.some((c) => this.edgeOf(c, spot).gap < CFG.CRAG_STEP); },
-  // A crag stands between two people on the ground.
+  // A crag higher than either of them stands between two people. From a height you see over the lower ones.
   cragBetween(a, b) {
+    const eyes = Math.max(this.tierAt(a), this.tierAt(b));
     return this.crags.some((c) => {
+      if (c.tier <= eyes) return false;
       const ax = (a.x - c.x) / c.rx, ay = (a.y - c.y) / c.ry, dx = (b.x - a.x) / c.rx, dy = (b.y - a.y) / c.ry;
       const k = clamp(-(ax * dx + ay * dy) / (dx * dx + dy * dy || 1), 0, 1);
-      return Math.hypot(ax + dx * k, ay + dy * k) < 0.9 && this.cragAt(a) !== c && this.cragAt(b) !== c;
+      return Math.hypot(ax + dx * k, ay + dy * k) < 0.9;
     });
   },
   // The nearest bit of a crag's edge: { gap, out, at(px) }. gap is how far outside it someone is (below 0 on top), out points
@@ -89,7 +97,10 @@ const CragMixin = {
     return { out, gap: (x - edge.x) * out.x + (y - edge.y) * out.y, at: (px) => ({ x: edge.x + out.x * px, y: edge.y + out.y * px }) };
   },
   // The crag whose edge is close enough to climb, from either side.
-  cragInReach(t) { return this.crags.find((c) => Math.abs(this.edgeOf(c, t).gap) < CFG.CRAG_REACH) || null; },
+  cragInReach(t) {
+    const near = (c) => Math.abs(this.edgeOf(c, t).gap), inReach = this.crags.filter((c) => near(c) < CFG.CRAG_REACH);
+    return inReach.sort((a, b) => near(a) - near(b))[0] || null;
+  },
 
   // ----- climbing -----
   cragSeconds(t) { return CFG.CRAG_SECONDS * (this.knows(t, 'climbing') ? 0.5 : 1); },
@@ -97,7 +108,8 @@ const CragMixin = {
   climbDown(t, crag) { this.leap(t, 'lower', this.edgeOf(crag, t).at(CFG.CRAG_STEP), crag); },
   mantle(t, crag) {
     this.leap(t, 'mantle', this.edgeOf(crag, t).at(-CFG.CRAG_STEP), crag);
-    if (t.isPlayer) this.explain('crag', 'A crag. You see farther from up here, and are seen from farther. Wolves can\'t follow, but people can.');
+    if (t.isPlayer) this.explain('crag', 'A crag. You see farther from up here, and are seen from farther. H lies flat, to be harder to spot. Wolves can\'t follow, but people can.');
+    else this.beginWatch(t);
   },
   // R at a crag, for you. True if there was one.
   tryCrag(p) {
@@ -117,10 +129,11 @@ const CragMixin = {
   // The way they're going, as far as their pace carries them, or a little farther if they'd land on something.
   jump(t, angle) {
     if (!this.canJump(t)) return false;
-    const speed = t.body.velocity.length(), base = speed > CFG.QUIET_SPEED * 2 ? CFG.JUMP_RUN : CFG.JUMP_WALK, crag = this.cragAt(t);
+    const speed = t.body.velocity.length(), base = speed > CFG.QUIET_SPEED * 2 ? CFG.JUMP_RUN : CFG.JUMP_WALK, crag = this.cragAt(t), under = crag && crag.base;
     const to = (px) => ({ x: clamp(t.x + Math.cos(angle) * px, 14, CFG.WORLD - 14), y: clamp(t.y + Math.sin(angle) * px, 14, CFG.WORLD - 14) });
-    const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; });
-    const far = Array.from({ length: 11 }, (_, i) => base + i * 6).find((px) => clear(to(px))) || base, land = to(far);
+    const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
+    const far = Array.from({ length: 11 }, (_, i) => base + i * 6).find((px) => clear(to(px))), blocked = !far && crag && this.isOver(crag, to(base)), land = far ? to(far) : crag ? this.edgeOf(crag, to(base)).at(CFG.CRAG_STEP) : to(base);
+    if (blocked) return false; // straight into the upper half of a double crag
     this.leap(t, 'jump', land, crag && this.cragAt(land) !== crag ? crag : null);
     Object.assign(t, { stamina: t.stamina - CFG.JUMP_STAMINA, ranAt: this.time.now, jumpReadyAt: this.time.now + CFG.JUMP_REST_MS });
     return true;
@@ -177,30 +190,34 @@ const CragMixin = {
   // Whether getting to a point means changing level first. If so, takes the next step of that: returns where to walk, as [x, y],
   // or true once they're climbing or leaping. Null if they can simply walk.
   crossLevels(t, to) {
-    const mine = this.cragAt(t), theirs = this.cragAt(to);
-    if (mine === theirs || !this.meansToCross(t, mine, theirs)) return null;
-    if (mine) {
+    const mine = this.cragAt(t), theirs = this.cragAt(to), up = this.cragToClimb(mine, theirs);
+    if (mine === theirs || !this.meansToCross(t, mine, theirs, up)) return null;
+    if (!up) {
       const edge = this.edgeOf(mine, to).at(-CFG.CRAG_STEP);
       if (dist(t, edge) > 16) return [edge.x, edge.y];
       const { out } = this.edgeOf(mine, t), hurry = t.running || this.isHardPressed(t);
       if (!hurry || !this.jump(t, Math.atan2(out.y, out.x))) this.climbDown(t, mine);
       return true;
     }
-    const foot = this.footOf(t, theirs);
+    const foot = this.footOf(t, up);
     if (dist(t, foot) > 14) return [foot.x, foot.y];
-    t.climbing = { crag: theirs, time: 0, seconds: this.cragSeconds(t) };
+    t.climbing = { crag: up, time: 0, seconds: this.cragSeconds(t) };
     return true;
   },
+  // The next crag to climb on the way from one rock to another, or null if the way there starts by going down.
+  cragToClimb(mine, theirs) {
+    if (!theirs || mine === theirs) return null;
+    return theirs.base === mine ? theirs : mine ? null : theirs.base;
+  },
   // Circling in a fight or bolting from one, people don't go up or down a rock face by accident.
-  meansToCross(t, mine, theirs) {
-    if (theirs && this.isLame(t)) return false;
+  meansToCross(t, mine, theirs, up) {
+    if (up && this.isLame(t)) return false;
     if (t.mode === 'fight') return this.apart(t, t.target) && this.cragAt(t.target) === theirs;
     return !!mine || t.mode !== 'flee' || !!(t.refuge && t.refuge.high);
   },
-  // Which way to go round the crag ahead of someone on the ground, or null if none is in the way. `ahead` is where they'd be.
+  // Which way to go round the crag ahead of someone below it, or null if none is in the way. `ahead` is where they'd be.
   roundCrag(t, ang, ahead) {
-    if (this.cragAt(t)) return null;
-    const crag = this.crags.find((c) => this.edgeOf(c, ahead).gap < CFG.CRAG_STEP - 4);
+    const crag = this.crags.find((c) => !this.isOver(c, t) && this.edgeOf(c, ahead).gap < CFG.CRAG_STEP - 4);
     if (!crag) return null;
     const { out } = this.edgeOf(crag, t), away = Math.atan2(out.y, out.x), off = Phaser.Math.Angle.Wrap(ang - away);
     if (Math.abs(off) < Math.PI / 2) return null; // already leaving it
@@ -227,6 +244,7 @@ const CragMixin = {
   highRefuge(t, beast) {
     if (this.isLame(t)) return null;
     const crag = this.nearest(this.crags.filter((c) => {
+      if (c.base) return false;
       const foot = this.edgeOf(c, t).at(CFG.CRAG_STEP);
       return !this.doomedAt(c) && dist(foot, t) < CFG.CRAG_REFUGE && dist(foot, t) / CFG.AI_SPEED + this.cragSeconds(t) < dist(foot, beast) / (beast.def.chase || beast.def.charge);
     }), t);

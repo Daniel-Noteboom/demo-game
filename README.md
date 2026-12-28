@@ -35,6 +35,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Q | Your weapon's heavy move |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
+| H | Lie flat on top of a crag, and get up again |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
@@ -119,11 +120,14 @@ The best ground is mostly in the far zones, where each stretch of closing starts
 
 Six crags stand above the land: two in the hills, one in each other biome, each with something useful on top. Anyone can climb one, which takes 1.6 seconds of standing still, and any blow meanwhile breaks your grip.
 
-- **On top** you see a quarter farther, and are spotted from 30% farther. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
+- **Double crags:** the first in the hills and the one in the meadow have a second crag on top of the first, with a ledge between. Climb twice.
+- **The view:** a crag widens your view by a quarter, and the top of a double one by 60%. In the hills that comes on top of the wider view you already have. People, smoke and land show on your map from much farther, out to 750 px, or 1150 from a double top. The map keeps people and smoke for 25 seconds after you last saw them. Cover, trees and higher rock hide people from you.
+- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You're spotted from about a third as far, but can do nothing else.
+- **On top** you are spotted from 30% farther, or 50% from a double top. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters who climb one keep watch from it for a while, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
 
 ## The show
 
@@ -141,7 +145,7 @@ Fire kills in seconds. Poison builds up, so a short dash is survivable and shake
 
 ## Map
 
-The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals are never shown. While your shelter is out of view, an arrow at the edge of the screen points to it.
+The corner map shows you (the arrow, pointing where you aim), your shelter, ponds, trees, tall grass and the Cornucopia. Press M for the full-size map; the Games keep running while it is open. It starts dark and fills in where you have been. Closed ground is marked only once you have seen it, and rivals show only where you last saw them from a crag, for 25 seconds. While your shelter is out of view, an arrow at the edge of the screen points to it.
 
 ## Hiding
 
@@ -271,6 +275,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
+- `js/lookout.js`: what you see from high ground, who it puts on your map, and lying flat
 - `js/rivals.js`: what rivals see, and their reflexes (js/choices.js weighs up the rest)
 - `js/footwork.js`: how rivals carry out what they decided, with one entry for each thing they can be doing
 - `js/days.js`: how days end and begin, and the Retry Day snapshot

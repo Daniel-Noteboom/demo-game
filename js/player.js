@@ -10,7 +10,7 @@ const PlayerMixin = {
     this.updateBinding(p, this.keys.F.isDown && !p.up, dt);
     this.setHint(this.hintFor(p, near, talk));
     p.eyeing = p.up || p.down || !near.reach.length ? null : near.reach[0].item || null;
-    if (!p.up && !p.down) this.useSurroundings(p, near, dt);
+    if (!p.up && !p.down && this.isOnFeet(p)) this.useSurroundings(p, near, dt);
   },
 
   aimAngle(p) { const aim = this.view.aim(); return Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y); },
@@ -26,6 +26,8 @@ const PlayerMixin = {
     if (k.W.isDown || k.UP.isDown) vy -= 1;
     if (k.S.isDown || k.DOWN.isDown) vy += 1;
     this.steering = vx || vy ? Math.atan2(vy, vx) : null; // the way you're pressing, even if something holds you back
+    if (this.steering !== null || k.SPACE.isDown) p.liesDown = false;
+    if (this.settle(p, dt)) { Object.assign(p, { sneaking: false, running: false }); return this.propel(p, p.rotation, 0, dt); }
     p.sneaking = k.SHIFT.isDown && !p.down;
     this.updateStance(p, vx, vy);
     p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
@@ -39,7 +41,11 @@ const PlayerMixin = {
 
   // ----- what you can make out of others -----
   // You judge a rival by how they move, bleed and what they hold. Names, districts and scores show only up close, and someone hiding gives nothing away.
-  isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
+  isUnseen(t) {
+    if (t.isPlayer || this.isAlly(t)) return false;
+    const away = dist(t, this.player), overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
+    return (t.concealed || overEdge) && away > (t.up ? CFG.CLIMB_REACH : 100);
+  },
   knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
 
   // ----- what is around you -----
@@ -75,6 +81,7 @@ const PlayerMixin = {
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
     if (p.up) return 'Up a tree. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
+    if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
     if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
     if (p.gather && source && !(this.talkHeld > 0)) return this.gatherHint(p, source);
@@ -83,7 +90,8 @@ const PlayerMixin = {
     if (p.action) return this.actionHint();
     if (reach.length) return reach[0].hint;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
-    if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down' : 'R  Climb the crag';
+    if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
+    if (this.tierAt(p)) return 'H  Lie flat, to be harder to spot';
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;
