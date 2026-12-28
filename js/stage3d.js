@@ -20,6 +20,8 @@ const VEIL = {
     size: { value: new THREE.Vector2(1, 1) },
     cuts: { value: Array.from({ length: MAX_CUTS }, () => new THREE.Vector4()) }, // on-screen x, y, reach and depth of whoever mustn't be hidden by leaves
     cutCount: { value: 0 },
+    haze: { value: new THREE.Vector2() }, // how far off the land starts to fade into the sky and is gone, in units; none while both are 0
+    hazeColor: { value: new THREE.Color() },
     inPond: { value: 0 }, // 1 while you wade, for the rings round you
   }),
   vertex: `
@@ -37,7 +39,7 @@ const VEIL = {
       return at;
     }`,
   fragment: `
-    uniform float time, dark, mist, clouds; uniform vec2 you, size; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+    uniform float time, dark, mist, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
     float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
     float cloudAt(vec2 at) {
       vec2 p = at * 0.085 + vec2(time * 0.035, time * 0.02); p += 0.7 * sin(p.yx * 1.9 + 1.3);
@@ -45,7 +47,8 @@ const VEIL = {
     }
     vec3 veiled(vec3 color) {
       if (clouds > 0.0) color *= 1.0 - clouds * cloudAt(vPlace.xz) * vec3(0.26, 0.23, 0.17);
-      float d = distance(vPlace.xz, you) / MIST;
+      float far = distance(vPlace.xz, you), d = far / MIST;
+      if (haze.y > 0.0) color = mix(color, hazeColor, smoothstep(haze.x, haze.y, far));
       color = mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
       return mix(color, vec3(0.016, 0.027, 0.1), dark * (1.0 - lampAt(vPlace.xz)));
     }
@@ -124,7 +127,7 @@ class Stage {
     this.fireSpot = new THREE.Vector3();
     this.fineness = new Fineness();
     this.fires = []; // { at, power }: at most MAX_FIRES
-    this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT, 4, 130);
+    this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT); // each lens in js/cameras3d.js sets its own angle
     this.materials = {
       opening: this.material({ defines: { CUT: 1 } }),
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
@@ -133,8 +136,10 @@ class Stage {
   }
 
   // Beneath the game's own canvas while an arena is on, and empty of the last one.
-  begin(game) {
+  begin(game, { fov, near, far, haze = [0, 0] }) {
     this.game = game;
+    Object.assign(this.camera, { fov, near, far }).updateProjectionMatrix();
+    this.uniforms.haze.value.set(...haze);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#101c12');
     this.sky = new THREE.HemisphereLight();
@@ -149,6 +154,20 @@ class Stage {
     game.canvas.style.background = 'radial-gradient(circle closest-side, transparent 70%, rgba(0, 0, 0, 0.38) 186%)'; // the HUD's vignette, between the two canvases
     this.onRender = (renderer) => { if (renderer) this.render(); }; // none when a test steps the game without drawing
     game.events.on('prerender', this.onRender);
+  }
+  // For a camera that sees the horizon: the colour the land fades into, deepening overhead, under the same mist and dark.
+  addSky() {
+    const geometry = new THREE.SphereGeometry(100, 24, 12), material = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, uniforms: this.uniforms,
+      vertexShader: 'varying float vUp; void main() { vUp = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 hazeColor; uniform float mist, dark; varying float vUp;
+        void main() { vec3 color = hazeColor * mix(vec3(1.0), vec3(0.5, 0.68, 0.92), smoothstep(0.05, 0.6, vUp)); gl_FragColor = vec4(mix(mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist), vec3(0.016, 0.027, 0.1), dark), 1.0); }`,
+    });
+    const sky = new THREE.Mesh(geometry, material);
+    Object.assign(sky, { frustumCulled: false, renderOrder: -1 });
+    sky.userData.own = [geometry, material];
+    this.scene.add(sky);
+    return sky;
   }
   end() {
     this.game.events.off('prerender', this.onRender);

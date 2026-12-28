@@ -1,6 +1,6 @@
 # Demo Game — The Arena
 
-A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or in 3D with [three.js](https://threejs.org): **View** on the title screen switches between them. It is the same game either way, down to the saved run.
+A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: **View** on the title screen switches between them. It is the same game either way, down to the saved run.
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
@@ -40,6 +40,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
+
+In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Esc gives the pointer back and pauses.
 
 ## Training
 
@@ -254,14 +256,14 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/tune.mjs` looks for better weights for the rivals' options, by letting them play against each other, and says whether they win on new arenas. `--fights` checks that looking ahead picks better fights than comparing strength.
 
-`node test/views.mjs` checks that 2D and 3D are one game: the same seed plays out the same in both.
+`node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
 ## Debug URL options
 
 - `?autoplay`: skip the title screen and countdown
-- `?view=3d` or `?view=2d`: choose the view for this visit
+- `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
@@ -328,9 +330,11 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
 - `js/map.js`: the arena map (corner and full size)
-- `js/view.js`: the choice of 2D or 3D, and what both share. A view reads the arena's state and draws it; the rules never draw
+- `js/view.js`: the choice of view, and what they all share. A view reads the arena's state and draws it; the rules never draw
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
-- `js/view3d.js`: draws the arena in 3D, and runs that camera
+- `js/view3d.js`: draws the arena in 3D
+- `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and close over your shoulder for full 3D
+- `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/figures.js`: how people and animals move in 3D

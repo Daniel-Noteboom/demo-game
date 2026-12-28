@@ -13,29 +13,24 @@ const PlayerMixin = {
     if (!p.up && !p.down && this.isOnFeet(p)) this.useSurroundings(p, near, dt);
   },
 
-  aimAngle(p) { const aim = this.view.aim(); return Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y); },
-  // You face the mouse, or the way you run.
+  // You run the way you face. Otherwise your controls say which way that is (js/controls.js).
   movePlayer(p, dt) {
-    const k = this.keys;
-    if (!p.running) this.turnTo(p, this.aimAngle(p), dt);
+    const k = this.keys, { controls } = this.view;
+    if (!p.running) controls.turn(p, dt);
     if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
-    let vx = 0, vy = 0;
-    if (k.A.isDown || k.LEFT.isDown) vx -= 1;
-    if (k.D.isDown || k.RIGHT.isDown) vx += 1;
-    if (k.W.isDown || k.UP.isDown) vy -= 1;
-    if (k.S.isDown || k.DOWN.isDown) vy += 1;
-    this.steering = vx || vy ? Math.atan2(vy, vx) : null; // the way you're pressing, even if something holds you back
-    if (this.steering !== null || k.SPACE.isDown) p.liesDown = false;
+    this.steering = controls.steering(); // the way you're pressing, even if something holds you back
+    const moving = this.steering !== null;
+    if (moving || k.SPACE.isDown) p.liesDown = false;
     if (this.settle(p, dt)) { Object.assign(p, { sneaking: false, running: false }); return this.propel(p, p.rotation, 0, dt); }
     p.sneaking = k.SHIFT.isDown && !p.down;
-    this.updateStance(p, vx, vy);
-    p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
-    this.updateClimbing(p, !!(vx || vy));
+    this.updateStance(p);
+    p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && moving && !p.sneaking && !p.winded && !p.down;
+    this.updateClimbing(p, moving);
     const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
     if (p.leap) this.leapVelocity(p);
     else if (this.isDodging(p)) this.dodgeVelocity(p);
-    else this.propel(p, this.steering ?? p.rotation, this.steering === null ? 0 : speed, dt);
+    else this.propel(p, this.steering ?? p.rotation, moving ? speed : 0, dt);
     if (p.running && !p.leap) this.turnTo(p, this.steering, dt);
   },
 

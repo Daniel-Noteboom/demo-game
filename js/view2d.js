@@ -4,6 +4,7 @@
 class View2D extends View {
   constructor(arena) {
     super(arena);
+    this.controls = new PointerControls(arena, this);
     this.add = arena.add;
     this.tweens = arena.tweens;
     this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);

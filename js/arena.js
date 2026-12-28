@@ -297,7 +297,7 @@ class GameScene extends Phaser.Scene {
     this.aliveTributes().forEach((t) => this.sway(t));
     if (this.frozen) {
       this.tributes.forEach((t) => t.body && t.setVelocity(0, 0));
-      this.player.setRotation(this.aimAngle(this.player));
+      this.view.controls.turn(this.player, dt);
       return;
     }
 
