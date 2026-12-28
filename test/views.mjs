@@ -60,6 +60,32 @@ function shadersWhileClosing() {
   });
 }
 
+// Runs in the page: carries a spear in 3D, slashes, thrusts and guards with it, and says how far its point strays from straight ahead, in degrees.
+function spearStrays() {
+  const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, strays = {};
+  let t = 1e6;
+  game.loop.stop();
+  const run = () => { t += step; p.hp = 100; game.headlessStep(t, step); };
+  Object.assign(a, { frozen: false });
+  a.view.aim = () => ({ x: p.x + 100, y: p.y });
+  p.weapon = 'spear';
+  for (const act of ['carry', 'slash', 'thrust', 'guard']) {
+    a.keys.X.isDown = act === 'thrust' || act === 'guard';
+    for (let i = 0; i < 90; i++) run();
+    if (act === 'slash' || act === 'thrust') a.startSwing(p);
+    if (act !== 'carry' && !(act === 'guard' ? p.guarding : p.windupUntil)) return { [act]: 'never happened' };
+    strays[act] = 0;
+    for (let i = 0; i < 45; i++) {
+      run();
+      const { held, root } = a.view.figureOf(p);
+      root.updateWorldMatrix(true, true);
+      const { x, z } = new THREE.Vector3(0, 0, 1).transformDirection(held.matrixWorld);
+      strays[act] = Math.max(strays[act], Math.round(Phaser.Math.RadToDeg(Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(z, x) - p.rotation)))));
+    }
+  }
+  return strays;
+}
+
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, deep] = await Promise.all(['2d', '3d'].map(async (view) => {
     const { page, errors } = await openArena(seed, { view }), result = await page.evaluate(play, { seed, seconds: SECONDS });
@@ -76,6 +102,11 @@ await Promise.all(SEEDS.map(async (seed) => {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), closing = await page.evaluate(shadersWhileClosing);
   await page.close();
   closing.forEach(({ kind, built, stage }) => report(`${kind} closes in without building shaders as it goes`, errors[0] || (stage !== 'sweeping' && `the zone was ${stage}`) || (built && `${built} in 20 frames`)));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: '3d' }), strays = await page.evaluate(spearStrays);
+  await page.close();
+  report('a spear points ahead, not sideways, in 3D', errors[0] || (!Object.values(strays).every((by) => by <= 30) && JSON.stringify(strays)));
 }
 await close();
 process.exitCode = failed ? 1 : 0;
