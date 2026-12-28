@@ -418,7 +418,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const rows = [
         ['rabbit', 2.2, 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
-        ['boar', 1.6, 'Boars', 'Get close or hit one and it paws the ground, then charges in a straight line. Step aside.'],
+        ['boar', 1.6, 'Boars', 'One that snorts and paws the ground is warning you. Back away. Run or come closer and it charges.'],
         ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. They crouch before a leap. Sprint away, or kill one and the rest run.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
@@ -565,6 +565,7 @@ const ARENA_RULES = [
   ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
+  ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
 ];
 function drawArenaRules(s, add) {
   const row = Math.min(54, 396 / ARENA_RULES.length);

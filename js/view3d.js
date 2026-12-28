@@ -537,7 +537,8 @@ class View3D extends View {
   drawAnimal(figure, a, dt) {
     const now = this.arena.time.now, { pounce } = a.def;
     figure.root.visible = this.isNear(a);
-    figure.pose({ x: a.x, y: a.y, rotation: a.rotation, dt, now: this.now, speed: a.body.velocity.length() / UNIT, crouching: a.crouchUntil > now });
+    figure.pose({ x: a.x, y: a.y, rotation: a.rotation, dt, now: this.now, speed: a.body.velocity.length() / UNIT, crouching: a.crouchUntil > now, pawing: a.mode === 'warn' });
+    if (a.mode === 'warn' && Math.random() < 0.12) this.motes.burst('dust', { x: a.x + Math.cos(a.rotation) * 12, y: a.y + Math.sin(a.rotation) * 12 }, 1, 0.1);
     if (a.crouchUntil <= now) return;
     // the ground they're about to cross
     const length = (pounce.speed * pounce.ms) / 1000, part = 1 - (a.crouchUntil - now) / pounce.crouch;

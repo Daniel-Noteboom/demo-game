@@ -207,6 +207,15 @@ const RULES = {
     t.winded = true; t.body.velocity.set(0, 0); t.lastAttack = -1e9; t.mode = 'wander'; equal(s.loudness(t), CFG.NOISE.pant, 'panting carries'); t.winded = false; equal(s.loudness(t), 0, 'and stops with their breath');
     p.gather = 1; const herb = s.herbs.find((h) => h.left > 0); p.setPosition(herb.x, herb.y); ok(!s.isWorking(p), 'picking herbs is quiet'); p.gather = 0;
   },
+  'a boar warns you before it charges, and settles if you back away'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const a = s.aliveAnimals().find((o) => o.kind === 'boar'), meet = (dx) => { s.aliveAnimals().forEach((o) => o.body.reset(CFG.WORLD - 60, 60)); a.body.reset(p.x + dx, p.y); a.setPosition(p.x + dx, p.y); Object.assign(a, { aggro: null, mode: 'wander', dest: null, calmUntil: 0, crouchUntil: 0, thinkAt: 0 }); };
+    meet(130); run(0.1); equal(a.mode, 'warn', 'at 130 px'); run(3); equal(a.mode, 'warn', 'as long as you stand there'); ok(a.body.velocity.length() < 1 && p.hp === 100, 'standing its ground');
+    a.body.reset(p.x + 175, p.y); a.setPosition(p.x + 175, p.y); run(0.5); ok(a.mode === 'wander' && !a.aggro, 'you back away, it settles');
+    meet(130); run(1); p.running = true; a.thinkAt = 0; s.thinkAnimal(a); equal(a.mode, 'charge', 'you run'); p.running = false; meet(80); run(0.2); equal(a.mode, 'warn', 'a warning comes first'); run(1); ok(a.aggro === p, 'come too close');
+    // theirs
+    const t = rival('Sable'), { x, y } = p; meet(120); place(t, 0, 0); p.body.reset(CENTER, CENTER); p.setPosition(CENTER, CENTER); Object.assign(t, { nature: { ...t.nature, bold: 1 }, notice: {}, aggro: null, thinkAt: 0 }); run(0.1); equal(t.mode, 'backoff', 'the steady walk away');
+    for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, 'and it lets them go');
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');

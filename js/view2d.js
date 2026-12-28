@@ -360,6 +360,11 @@ class View2D extends View {
       if (v > 12) { sprite.anims.play(`${this.sheet(a)}_walk`, true); sprite.anims.timeScale = clamp(v / (speed * 1.3), 0.6, 2); }
       else { sprite.anims.stop(); sprite.setFrame('w0'); }
     }
+    if (a.mode === 'warn') { // it paws the ground
+      sprite.anims.play(`${this.sheet(a)}_walk`, true).anims.timeScale = 0.8;
+      sprite.x += Math.cos(a.rotation) * Math.sin(now / 90) * 1.6; sprite.y += Math.sin(a.rotation) * Math.sin(now / 90) * 1.6;
+      if (Math.random() < 0.12) this.before(a, 14, this.fx.dust, 1);
+    }
     this.castShadow(shadow, sprite, a, a.kind === 'rabbit' ? 3 : 7);
     path.clear();
     if (a.crouchUntil <= now) return;

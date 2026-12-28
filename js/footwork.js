@@ -18,6 +18,7 @@ const MODES = {
   hide: { pace: (left) => (left < 90 ? 0.6 : 0.85), there: lookAround },
   search: { pace: 0.8, there: lookAround },
   trail: { pace: 0.8 },
+  backoff: { pace: 0.6 },
   investigate: { there: lookAround },
   camp: { there(s, t, dt) { if (!t.asleep) t.rotation += dt * 1.1; } }, // on watch, all the way round
   work: { stop: (t) => t.job.reach - 10 },
