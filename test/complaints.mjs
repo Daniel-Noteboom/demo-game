@@ -68,7 +68,7 @@ const RULES = {
     pointer.buttons = 0; run(1); ok(!p.guarding, 'guard down'); keys.X.isDown = true; run(0.05); ok(p.guarding, 'X guards too');
   },
   'a guard raised at the last moment parries'() {
-    away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(0.05); Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); equal(p.hp, 100, 'health'); ok(s.isStaggered(t), 'they stagger');
+    away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 0 }); run(0.5); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(0.05); Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); equal(p.hp, 100, 'health'); ok(s.isStaggered(t), 'they stagger');
   },
   'enough blows break a guard, and a winded fighter has none'() {
     away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(1); p.stamina = 20; Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); ok(p.winded && s.isStaggered(p), 'broken'); run(1); ok(!p.guarding, 'no guard while winded'); ok(!s.dodge(p, 0), 'nor a dodge');
@@ -92,6 +92,17 @@ const RULES = {
     thrustAt(1); ok(p.hp < 75, `a held guard does nothing: ${p.hp}`); ok(p.wounds.bleed, 'and it wounds'); thrustAt(0.05, 30); equal(p.hp, 100, 'health after a sidestep'); const t = thrustAt(0.05); equal(p.hp, 100, 'health after a parry'); ok(s.isStaggered(t) && p.riposteUntil > s.time.now, 'and it is your turn');
     pointer.buttons = 0; t.hp = 100; run(0.02); p.setRotation(0); place(t, 40, 0); s.startSwing(p); ok(p.windupUntil - s.time.now <= CFG.PLAYER_WINDUP, 'a riposte is quick'); run(0.02); const { hp } = t; for (let i = 0; i < 8 && t.hp === hp; i++) { place(t, 40, 0); run(0.02); } ok(hp - t.hp > WEAPONS.knife.damage * 1.3, `and hits harder: ${hp - t.hp}`); equal(p.riposteUntil, 0, 'once');
   },
+  // ----- "you shouldn't be able to run away so easily at top speed when in the midst of battle since that would involve turning around" -----
+  'running away means turning round and picking up speed, for you and for rivals'() {
+    s.quiet = -1e6; const pointer = s.input.activePointer, v = (t) => t.body.velocity; s.obstacles.clear(); s.view.aim = () => ({ x: p.x + 100, y: p.y });
+    const dash = (key, secs) => { away(); Object.assign(p, { stamina: 100, winded: false }); p.setVelocity(0, 0); run(0.5); keys.SPACE.isDown = keys[key].isDown = true; const by = []; for (let i = 0; i < 60 * secs; i++) { run(1 / 60); by.push(Math.abs(v(p).x)); } keys.SPACE.isDown = keys[key].isDown = false; run(0.3); return by.findIndex((n) => n > CFG.PLAYER_RUN * 0.9) / 60; };
+    const ahead = dash('D', 1.2), back = dash('A', 1.2); ok(ahead > 0.25 && ahead < 0.65, `${ahead} s to top speed`); ok(back > ahead + 0.1, `and ${back} s with your back to it`); near(v(p).x, 0, 'then you stop');
+    const t = rival('Sable'); away(); place(t, 300, 0); t.setRotation(Math.PI); t.setVelocity(-100, 0); t.effort.at = -Infinity; t.running = true; s.propel(t, 0, 170, 1 / 60); ok(v(t).x < -60, 'they cannot turn on the spot either');
+  },
+  'in a fight Space rolls at once, and getting up takes a moment'() {
+    away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(p, { stamina: 100, winded: false }); place(t, 90, 0); t.notice[p.index] = 1; s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; keys.W.isDown = keys.SPACE.isDown = true; run(0.03); ok(s.isRolling(p), 'rolling'); run(0.33); ok(!s.isDodging(p) && !p.running, 'on the way up'); s.startSwing(p); ok(!p.windupUntil, 'no blow yet'); run(0.3); ok(p.running, 'then running'); keys.W.isDown = keys.SPACE.isDown = false;
+    away(); s.kill(t, 'x', null, true); Object.assign(p, { stamina: 100, winded: false }); run(1); keys.D.isDown = keys.SPACE.isDown = true; run(0.5); ok(p.running && !s.isRolling(p), 'with nobody after you, it runs'); keys.D.isDown = keys.SPACE.isDown = false;
+  },
   'rivals thrust, parry and sidestep too'() {
     s.quiet = -1e6; const t = rival('Sable'), pointer = s.input.activePointer; let thrusts = 0, past = 0, parried = 0, dodged = 0; for (let i = 0; i < 200; i++) thrusts += s.wantsThrust(t, p) ? 1 : 0; p.guarding = true; for (let i = 0; i < 200; i++) past += s.wantsThrust(t, p) ? 1 : 0; p.guarding = false; ok(thrusts > 10 && thrusts < 55 && past > 120, `${thrusts} of 200 blows are thrusts, ${past} at a guard`);
     for (let i = 0; i < 40; i++) { away(); Object.assign(p, { hp: 100, stamina: 100, weapon: 'knife', lastAttack: -9999, attackingUntil: 0, openUntil: 0, wounds: s.freshWounds(), dodgeUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'knife', wounds: s.freshWounds(), openUntil: 0, attackingUntil: 0, windupUntil: 0, move: null, dodgeReadyAt: 0, dodgeUntil: 0, guardDownAt: -Infinity, guarding: false, guardsNext: false, coverUntil: 0, facedAt: s.time.now, lastAttack: s.time.now, riposteUntil: 0 }); place(t, 45, 0); t.notice[p.index] = 1; t.setRotation(Math.PI); s.setMode(t, 'fight', p); t.aggro = p; t.thinkAt = Infinity; pointer.worldX = p.x + 100; pointer.worldY = p.y; pointer.buttons = 2; s.startSwing(p); for (let k = 0; k < 22; k++) { if (!s.isDodging(t)) place(t, 45, 0); run(0.02); } if (t.riposteUntil > s.time.now) parried += 1; else if (t.dodgeReadyAt > s.time.now) dodged += 1; }
@@ -104,10 +115,10 @@ const RULES = {
   'clicking without defending no longer beats the best'() {
     s.obstacles.clear(true, true); s.trees = []; // open ground: a trunk to stand behind decides fights
     let lost = 0; const pointer = s.input.activePointer, { kill } = s; s.quiet = -1e6; s.goesDown = () => false; s.kill = (t, ...rest) => { if (t !== p) kill.call(s, t, ...rest); }; // losing one fight doesn't end the rest
-    const loners = s.tributes.filter((o) => o.info.type === 'hunter' && !o.info.pack); [...loners, ...loners, ...loners].forEach((t) => { away(); Object.assign(t, { alive: true, foresaw: null, openUntil: 0, lastAttack: -9999 }); t.body.enable = true; Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
+    const loners = s.tributes.filter((o) => o.info.type === 'hunter' && !o.info.pack); Array(5).fill(loners).flat().forEach((t) => { away(); Object.assign(t, { alive: true, foresaw: null, openUntil: 0, lastAttack: -9999 }); t.body.enable = true; Object.assign(p, { hp: 100, stamina: 100, winded: false, weapon: 'axe', wounds: s.freshWounds(), knockUntil: 0, windupUntil: 0 }); Object.assign(t, { hp: 100, stamina: 100, winded: false, weapon: 'axe', restUntil: 0, chaseUntil: s.time.now + 60000, wounds: s.freshWounds() }); place(t, 120, 0); t.notice[p.index] = 1; s.provoke(t, p);
       for (let i = 0; i < 60 * 30 && p.hp > 25 && t.alive && t.mode !== 'flee'; i++) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy), go = d > 45; keys.A.isDown = go && dx < -8; keys.D.isDown = go && dx > 8; keys.W.isDown = go && dy < -8; keys.S.isDown = go && dy > 8; pointer.worldX = t.x; pointer.worldY = t.y; if (d < 60) s.startSwing(p); run(0.016); }
       if (p.hp <= 40) lost += 1; s.kill(t, 'x', null, true); });
-    ok(lost >= 6, `badly hurt in ${lost} of 12`); // over three rounds, because one is mostly luck
+    ok(lost >= 9, `badly hurt in ${lost} of 20`); // over five rounds, because a few fights are mostly luck
   },
   // ----- "All the players have the same abilities" -----
   'everyone is built differently, and it matters'() {
@@ -162,7 +173,7 @@ const RULES = {
   'rivals hear you close by, some better than others, and sneaking is silent'() {
     away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), { frac } = s.rnd; Object.assign(t, { restUntil: 0, weapon: 'knife', ears: 3 }); s.rnd.frac = () => 0.5; p.body.velocity.set(140, 0);
     place(t, 60, 0); ok(s.hears(t, p), 'footsteps at 60 px'); place(t, 130, 0); ok(!s.hears(t, p), 'less surely at 130'); t.ears = 5; ok(s.hears(t, p), 'better ears'); t.ears = 3; p.running = true; ok(s.hears(t, p), 'running carries'); p.running = false; p.sneaking = true; place(t, 30, 0); ok(!s.hears(t, p), 'sneaking does not'); p.sneaking = false;
-    ok(new Set(s.tributes.map((o) => o.ears)).size >= 4, 'ears differ'); s.rnd.frac = () => 0; keys.D.isDown = true; place(t, 110, 0); t.setRotation(0); t.notice = {}; t.thinkAt = 0; run(0.6); s.rnd.frac = frac;
+    ok(new Set(s.tributes.map((o) => o.ears)).size >= 4, 'ears differ'); s.rnd.frac = () => 0; keys.D.isDown = true; place(t, 400, 0); run(0.4); place(t, 110, 0); t.setRotation(0); t.notice = {}; t.thinkAt = 0; t.heard = null; run(0.6); s.rnd.frac = frac;
     ok(Math.abs(Phaser.Math.Angle.Wrap(t.rotation)) > 1, `they turn toward you: ${t.rotation}`); ok(t.heard && t.heard.who === p, 'and remember where');
   },
   'you hear what you cannot see'() {
@@ -368,7 +379,7 @@ const RULES = {
     s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7; t.body.reset(tree.x + 60, tree.y); Object.assign(t, { bag: Pack.load(['food', 'bandage']), weapon: 'axe', arrows: 0, thinkAt: 0 }); for (let i = 0; i < 50 && !t.asleep; i++) run(1);
     const camp = s.campOf(t); ok(camp, 'a camp'); ok(t.asleep, 'asleep'); p.body.reset(t.x + 30, t.y); p.setPosition(t.x + 30, t.y); run(0.05); equal(s.helplessInReach(p), t, 'within reach');
     s.startRobbing(t); run(CFG.ROB_SECONDS + 0.2); equal(t.weapon, null, 'their weapon'); equal(p.weapon, 'axe', 'yours'); ok(p.pack.count('food') === 1 && !t.bag.slots.some(Boolean), 'the rest too'); ok(t.asleep, 'still asleep');
-    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; t.ears = 3; run(0.35); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
+    place(p, 0, 0); p.body.reset(t.x + 80, t.y); keys.A.isDown = true; { const { frac } = s.rnd; s.rnd.frac = () => 0; t.ears = 3; run(0.6); s.rnd.frac = frac; } ok(!t.asleep, 'footsteps wake them'); keys.A.isDown = false;
     s.kill(t, 'x'); p.body.reset(camp.x, camp.y + 20); p.setPosition(camp.x, camp.y + 20); run(0.05); equal(s.emptyCamp(p), camp, 'an empty camp'); s.claimCamp(camp); ok(s.shelter && !s.camps.length, 'is yours to take');
   },
   // ----- "other players aren't using all the mechanics, like making a shelter" -----
@@ -407,7 +418,7 @@ const RULES = {
     const [a, b] = Object.keys(s.packs).filter((name) => name !== 'careers').map((name) => s.membersOf(name)).find(([x]) => x.info.type === 'hider'); away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * 0.7;
     const spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.inPond(o.x, o.y, 2.5)), camp = s.placeCamp({ x: spot.x + 60, y: spot.y }, [a, b]); [a, b].forEach((t) => { t.body.reset(camp.x, camp.y); t.setPosition(camp.x, camp.y); t.thinkAt = 0; }); run(1.5);
     const sleeper = [a, b].find((t) => t.asleep), watch = [a, b].find((t) => !t.asleep); ok(sleeper && watch, 'one sleeps, one watches');
-    const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(4); ok(!sleeper.asleep, 'roused');
+    const { x, y } = watch; p.body.reset(x + 50, y); p.setPosition(x + 50, y); run(6); ok(!sleeper.asleep, 'roused'); // long enough to look all the way round
   },
   // ----- "night should be more than a screen" -----
   'you can stay up for a minute of dark, and it costs you'() {
@@ -526,7 +537,7 @@ const RULES = {
   'most rivals dash for the Cornucopia, and a few get there before you could'() {
     params.delete('cast'); castGames('dash'); s.scene.restart({ seed: 'dash' }); run(0.1); const { player } = s, rivals = s.tributes.filter((o) => o !== player), sprinters = rivals.filter((o) => o.sprints);
     ok(rivals.filter((o) => o.rushes).length > rivals.length * 0.75, 'most of them'); equal(sprinters.length, CFG.SPRINTERS, 'sprinters');
-    run(1.5); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
+    run(1.9); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {

@@ -29,7 +29,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold E by water | Drink |
 | Hold F | Stand still and bind a bleeding wound, or sneak with a hand pressed on it |
 | Hold right click, or X | Guard |
-| Tap Space | Dodge |
+| Tap Space | Roll out of the way |
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
@@ -178,7 +178,8 @@ Six things decide a fight, and rivals use them all by the same rules.
 - **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
 - **Guard:** stops 85% of a slash from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
 - **Parry:** a guard raised in the last 0.15 seconds turns a slash or thrust aside, costs nothing and staggers them. Strike within a second and it's a riposte: quick, and 50% harder.
-- **Dodge:** a short dash for a little stamina. You're safe because you've moved, not because blows pass through you.
+- **Roll:** Space, the way you're moving, for a little stamina. You're safe because you've moved, not because blows pass through you, and getting back up takes a quarter of a second.
+- **Weight:** nobody turns or reaches full speed at once. You can only run the way you face, so breaking away from a fight means turning your back first, which takes about half a second.
 
 Rivals wind up longer than you, showing the area they will hit in the colour of its answer: red for a slash (guard), blue for a thrust (parry or step aside), orange for a heavy move (dodge). They thrust more at someone who guards a lot.
 

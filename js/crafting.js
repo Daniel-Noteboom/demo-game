@@ -158,7 +158,7 @@ const CraftingMixin = {
   updateAction(dt) {
     const p = this.player, { action } = p;
     if (!action) return;
-    const moved = action.walks ? p.running || this.isDodging(p) : p.body.velocity.length() > 5, released = action.held && !this.keys[action.held].isDown;
+    const moved = action.walks ? p.running || this.isDodging(p) : this.steering !== null || this.isDodging(p), released = action.held && !this.keys[action.held].isDown;
     if (moved || released || p.wounds.binding > 0) { this.slipOff(p); p.action = null; return; }
     action.time += dt;
     if (action.site) action.site.progress = action.time / action.seconds;

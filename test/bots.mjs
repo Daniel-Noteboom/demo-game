@@ -372,7 +372,7 @@ export function chase({ policy, foes, gap, stamina, wounds = [], seed }) {
       else { k.SHIFT.isDown = true; go(Math.atan2(spot.y - p.y, spot.x - p.x), dist(p, spot) > 8); }
     }
     t += 1000 / 60; game.headlessStep(t, 1000 / 60);
-    if (after()) { quitAt = null; left = Math.min(left, p.stamina); } else quitAt = quitAt ?? ms;
+    if (after()) { quitAt = null; left = Math.min(left, p.stamina); } else if (ms > 500) quitAt = quitAt ?? ms; // they need a moment to start
   }
   return { escaped: !hits && quitAt !== null, left };
 }

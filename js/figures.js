@@ -68,10 +68,11 @@ class Person extends Figure {
     this.stride += now.speed * dt * 3.2;
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
     fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
-    fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + amount * 0.13, k);
+    fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + (now.roll ? 1.1 : 0) + amount * 0.13, k);
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
-    lean.rotation.x = fold.tip * (Math.PI / 2);
+    lean.rotation.set(fold.tip * (Math.PI / 2), 0, 0);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
+    if (now.roll) this.tumble(now.roll);
     hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006 + now.startled * 0.16;
     hips.rotation.set(fold.stoop, 0, now.limping ? 0.05 + Math.max(0, swing) * 0.22 : 0);
     head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0) - now.startled * 0.3, 0, 0);
@@ -91,6 +92,13 @@ class Person extends Figure {
     this.head.rotation.set(-0.45, 0, 0);
     this.arms.forEach(({ joint, bend }, i) => { const up = i ? reach : -reach; joint.rotation.set(-2.15 - up * 0.6, 0, i ? 0.12 : -0.12); bend.rotation.x = -0.6 + up * 0.5; });
     this.legs.forEach(({ joint, bend }, i) => { const up = i ? -reach : reach; joint.rotation.x = -0.95 - up * 0.55; bend.rotation.x = 1.35 + up * 0.5; });
+  }
+
+  // Head over heels, round the middle of the body. `towards` is the way they roll, from the way they face.
+  tumble({ progress, towards }) {
+    const { lean } = this, middle = new THREE.Vector3(0, 0.5, 0);
+    lean.quaternion.setFromAxisAngle(new THREE.Vector3(Math.cos(towards), 0, Math.sin(towards)), progress * Math.PI * 2);
+    lean.position.copy(middle).sub(middle.clone().applyQuaternion(lean.quaternion)).y -= 0.12 * Math.sin(progress * Math.PI);
   }
 
   // The arms, and the turn of the body behind a blow. `blow` runs from -1, drawn right back, through 0, at rest, to 1, at full stretch.

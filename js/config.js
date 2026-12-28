@@ -106,9 +106,13 @@ const CFG = {
   THRUST_AT_GUARD: 0.75, // at a raised guard
   GUARDER_MS: 6000,
   GUARD_REST_MS: 600, // down at least this long before it can parry again
-  DODGE_MS: 160,
-  DODGE_SPEED: 500,
-  DODGE_REST_MS: 700,
+  DODGE_MS: 280, // a roll
+  DODGE_REACH: 95, // px
+  DODGE_UP_MS: 260, // getting back on your feet: no running, guarding or striking
+  DODGE_PACE: 0.5,
+  DODGE_REST_MS: 900,
+  TAP_MS: 200, // Space let go sooner than this is a roll, not a run
+  PRESSED_RANGE: 220, // but with someone this close and after you, it rolls the moment you press
   DODGE_STAMINA: 15,
   GUARD_WAIT_MS: [500, 1300], // how long rivals hold a guard once they could strike
   SIZE_UP_MS: 4000, // out of reach this long, and it's a new fight
@@ -117,6 +121,14 @@ const CFG = {
   MOVE_THINK_MS: 1200, // how often rivals consider theirs
   HEAVY_MISREAD: 0.25, // how much likelier they are to be caught by yours
   REACT_MS: 250, // how long a rival takes to read a wind-up
+
+  // weight: nobody stops, turns or gets going at once (propel in js/footwork.js)
+  ACCELERATION: 560, // px per second, each second
+  BRAKING: 1100,
+  TURN_RATE: 10, // radians per second
+  RUN_TURN_RATE: 6, // while running
+  RUN_FACING: 1, // nobody runs until they've turned this close to where they're going (radians)
+  TURNING_PACE: 0.45, // share of their speed until then
 
   // running (js/stamina.js). Stamina runs 0 to 100.
   PLAYER_RUN: 205,
@@ -514,7 +526,7 @@ const DEEP_LEG = { kind: 'leg', secs: 12 };
 
 // solid = the wound from a clean hit. running = the wound if they were running from it. stagger = breaks a wind-up.
 // Heavy moves change what the weapon does for one blow. rest = ms before the next. breaks = no guard stops it.
-const LUNGE = { id: 'lunge', label: 'Lunge', windup: 320, rest: 6000, damage: 42, range: 120, arc: 0.3, dash: 70, breaks: true };
+const LUNGE = { id: 'lunge', label: 'Lunge', windup: 320, rest: 6000, damage: 42, range: 120, arc: 0.3, dash: 70, dashMs: 140, breaks: true };
 const THROW = { id: 'throw', label: 'Throw', windup: 450, rest: 1000, damage: 50, range: 300, speed: 480, ranged: true, thrown: true, tooClose: 0 };
 
 // A thrust: narrow, longer than a slash, and it goes past a raised guard. Only a parry or a step aside answers it.

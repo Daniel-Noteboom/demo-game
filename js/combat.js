@@ -2,7 +2,7 @@
 // A blow is judged in js/wounds.js first; `defend` then says what a raised guard makes of it.
 // Mixed into GameScene, like the animals.
 const CombatMixin = {
-  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
+  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, risenAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
   // ----- what they fight with -----
   skill(t) { return SKILLS[t.info.pack ? 'careers' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
@@ -13,17 +13,17 @@ const CombatMixin = {
   // What something on the ground would be worth in their hands: an empty bow is no use without arrows.
   rankFor(t, item) { return !WEAPONS[item.kind] || (item.kind === 'bow' && t.arrows + this.arrowsWith(item) <= 0) ? 0 : WEAPONS[item.kind].rank; },
 
-  // mid-swing, or knocked open by a guard: no guarding, dodging or striking until it's over
-  isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil); },
+  // mid-swing, getting up from a roll, or knocked open by a guard: no guarding, dodging or striking until it's over
+  isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil, t.risenAt); },
   isDodging(t) { return this.time.now < t.dodgeUntil; },
   canDefend(t) { return !this.isCommitted(t) && !this.isDodging(t) && !this.isStaggered(t) && !t.winded && !t.up && !t.down && !t.climbing && !t.leap && !this.inPond(t.x, t.y); },
   // share of full speed; part of moveScale. A rival's lunge has its own pace.
-  stancePace(t) { return t.move && t.move.rooted ? 0 : t.guarding ? CFG.GUARD_PACE : this.isCommitted(t) && (t.isPlayer || !t.windupUntil) ? CFG.SWING_PACE : 1; },
+  stancePace(t) { return t.move && t.move.rooted ? 0 : t.guarding ? CFG.GUARD_PACE : this.time.now < t.risenAt ? CFG.DODGE_PACE : this.isCommitted(t) && (t.isPlayer || !t.windupUntil) ? CFG.SWING_PACE : 1; },
 
   // ----- striking -----
   // Your click: a slash, or a thrust from behind your guard. A short wind-up, then `attack` lands it. Rivals wind up in fightMove.
   startSwing(p) { if (this.canStrike(p)) this.windUp(p, this.wantsGuard() ? this.stats(p).thrust : null); },
-  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= t.openUntil && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap; },
+  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= Math.max(t.openUntil, t.risenAt) && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap; },
   windUp(t, move = null) {
     this.lowerGuard(t);
     Object.assign(t, { move, action: null });
@@ -39,7 +39,7 @@ const CombatMixin = {
     this.dropWindup(t);
     if (!heavy) return this.attack(t, foe, w);
     t.moveReadyAt = this.time.now + w.rest;
-    if (w.dash) this.rush(t, t.rotation, w.dash);
+    if (w.dash) this.rush(t, t.rotation, w.dash, w.dashMs);
     return w.thrown ? this.throwWeapon(t, w) : this.attack(t, foe, w);
   },
   dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null }); },
@@ -204,29 +204,47 @@ const CombatMixin = {
   faces(t, o, arc) { return Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(t.x, t.y, o.x, o.y) - t.rotation)) < arc; },
 
   // ----- dodge -----
-  // A short dash. You're safe because you've left the spot, not because blows pass through you.
+  // A roll, and a moment to get up from it. You're safe because you've left the spot, not because blows pass through you.
   dodge(t, angle) {
     const now = this.time.now;
     if (!this.canDefend(t) || this.isHeld(t) || now < t.dodgeReadyAt || t.stamina < CFG.DODGE_STAMINA) return false;
     this.lowerGuard(t);
-    this.rush(t, angle, CFG.DODGE_SPEED * CFG.DODGE_MS / 1000);
-    Object.assign(t, { dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
+    this.rush(t, angle, CFG.DODGE_REACH, CFG.DODGE_MS);
+    Object.assign(t, { risenAt: t.dodgeUntil + CFG.DODGE_UP_MS, dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
     t.wounds.binding = 0;
     this.view.dodged(t);
     if (dist(t, this.player) < 450) SFX.dash();
     return true;
   },
-  rush(t, angle, px) { Object.assign(t, { dodgeAngle: angle, dodgeUntil: this.time.now + px / CFG.DODGE_SPEED * 1000 }); },
-  dodgeVelocity(t) { t.setVelocity(Math.cos(t.dodgeAngle) * CFG.DODGE_SPEED, Math.sin(t.dodgeAngle) * CFG.DODGE_SPEED); },
+  rush(t, angle, px, ms) { Object.assign(t, { dodgeAngle: angle, dodgeMs: ms, dodgePace: (px / ms) * 1000, dodgeUntil: this.time.now + ms }); },
+  dodgeProgress(t) { return clamp(1 - (t.dodgeUntil - this.time.now) / t.dodgeMs, 0, 1); },
+  isRolling(t) { return this.isDodging(t) && t.risenAt > t.dodgeUntil; }, // not lunging
+  // fast at first, slower as it ends
+  dodgeVelocity(t) {
+    const speed = t.dodgePace * (1.5 - this.dodgeProgress(t));
+    t.setVelocity(Math.cos(t.dodgeAngle) * speed, Math.sin(t.dodgeAngle) * speed);
+  },
 
-  // Yours: Space dashes the way you're moving, or back from where you aim; keep holding it to run on.
+  // Yours: Space rolls the way you're moving, or back from where you aim; keep holding it to run on.
   updateStance(p, vx, vy) {
-    const k = this.keys, dash = k.SPACE.isDown && !this.spaceHeld, heavy = k.Q.isDown && !this.moveHeld;
-    Object.assign(this, { spaceHeld: k.SPACE.isDown, moveHeld: k.Q.isDown });
+    const k = this.keys, dash = this.wantsRoll(p), heavy = k.Q.isDown && !this.moveHeld;
+    this.moveHeld = k.Q.isDown;
     if (p.windupUntil && this.time.now >= p.windupUntil) this.landBlow(p);
     if (heavy) this.startMove(p);
     if (dash && !p.sneaking) this.dodge(p, vx || vy ? Math.atan2(vy, vx) : p.rotation + Math.PI);
     this.setGuard(p, !p.action && this.wantsGuard());
+  },
+  // In a fight Space rolls at once. Otherwise only a tap does, so that holding it starts a run.
+  wantsRoll(p) {
+    const now = this.time.now, down = this.keys.SPACE.isDown, since = this.spaceSince || 0;
+    this.spaceSince = down ? since || now : 0;
+    if (down === !!since) return false;
+    if (down) { this.spaceSpent = this.isPressed(p); return this.spaceSpent; }
+    return !this.spaceSpent && now - since < CFG.TAP_MS;
+  },
+  isPressed(p) {
+    const near = (o) => dist(o, p) < CFG.PRESSED_RANGE;
+    return this.aliveTributes().some((t) => t.mode === 'fight' && t.target === p && near(t)) || this.aliveAnimals().some((a) => a.aggro === p && near(a));
   },
   wantsGuard() { return this.keys.X.isDown || !!(this.input.activePointer.buttons & 2); },
 

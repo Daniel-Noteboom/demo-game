@@ -25,6 +25,7 @@ function play({ seed, seconds }) {
   const a = window.__arena, p = a.player;
   // the two cameras see a little more or less of the arena, so here both look alike
   Object.assign(a.view, { aim: () => ({ x: p.x + Math.cos(t / 900) * 100, y: p.y + Math.sin(t / 900) * 100 }), shows: (o) => dist(o, p) < 260 });
+  p.setRotation(a.aimAngle(p));
   for (let i = 0; i < seconds * 60 && !a.over; i++) {
     const turn = Math.floor(i / 110) % 4;
     ['W', 'D', 'S', 'A'].forEach((key, n) => { a.keys[key].isDown = turn === n; });

@@ -71,7 +71,7 @@ const HOWTO_PAGES = [
 
       add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
       add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
-      add(s.add.text(340, 336, 'Tap to dodge, hold to run', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 336, 'Tap to roll, hold to run', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
       add(s.add.text(340, 376, 'Hold to sneak: harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 416, 'B'));
@@ -165,7 +165,7 @@ const HOWTO_PAGES = [
         ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
         ['Guard', 'Hold right click, or X', 'Stops most of a slash from the front, and its wound. Each one costs stamina.'],
         ['Parry', 'Guard at the last moment', 'Turns a slash or thrust aside and staggers them. Strike within a second to hit 50% harder.'],
-        ['Dodge', 'Space', 'A dash the way you\'re moving, for a little stamina. Keep holding to run.'],
+        ['Roll', 'Space', 'Out of the way, the way you\'re moving. It takes a moment to get up, so roll past them.'],
       ];
       rows.forEach(([name, control, text], i) => {
         const y = 176 + i * 48;
@@ -173,7 +173,7 @@ const HOWTO_PAGES = [
         add(s.add.text(270, y - 9, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
         add(s.add.text(150, y + 10, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 474, 'Rivals show where they will hit. Red slash: guard. Blue thrust: parry or step aside. Orange, heavy: dodge.\nWinded, you can neither guard nor dodge. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 474, 'Rivals show where they will hit. Red slash: guard. Blue thrust: parry or step aside. Orange, heavy: roll.\nWinded, you can neither guard nor roll. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -226,7 +226,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 160, 'You can outrun a hunter once. Then you have to lose them.', textStyle(20, true, UI.gold)).setOrigin(0.5));
       const steps = [
-        ['Get a lead', 'A full bar is 5 seconds of running. Rivals tire too, but most last longer than you.'],
+        ['Get a lead', 'Go early: turning your back and getting up to speed takes half a second. You can run for 5.'],
         ['Stop before you\'re empty', 'Run out and you\'re winded: slow, unable to run, and panting loud enough to hear close by.'],
         ['Then get into cover', 'Stop running first, because runners are seen even in cover. Tall grass hides you best.'],
         ['Move off the spot', 'They search where you vanished, follow any blood, then try the next cover. Sneak off, keep still.'],
@@ -564,6 +564,7 @@ const ARENA_RULES = [
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
   ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
+  ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
   ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
