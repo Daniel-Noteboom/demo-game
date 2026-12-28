@@ -187,6 +187,8 @@ const CFG = {
   HEARING_ERROR: 0.25, // how far off they place it, as a share of the distance
 
   // mockingjays (js/mockingjays.js)
+  CAUSES_MS: 20000, // how far back the death screen looks
+  ALREADY_HURT: 50, // health below which a fight was half lost before it began
   JAYS: 6,
   JAYS_APART: 450,
   JAY_DELAY_MS: [1500, 4000], // from the sound to the echo

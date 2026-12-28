@@ -658,7 +658,7 @@ class DayEndScene extends Phaser.Scene {
   init(data) { this.info = data; }
   create() {
     layOut(this);
-    const { reason, fallen, remaining, seed, day, night, trouble, snapshot, retries, story } = this.info;
+    const { reason, how, fallen, remaining, seed, day, night, trouble, snapshot, retries, story } = this.info;
     const cx = CFG.WIDTH / 2;
     const bg = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x050818, 0).setOrigin(0);
     bg.setInteractive();
@@ -684,15 +684,21 @@ class DayEndScene extends Phaser.Scene {
       const nt = this.add.text(cx, 154, trouble || night.text, { fontFamily: UI.sans, fontSize: '16px', color: night.sheltered && !trouble ? '#9fd68a' : '#e8a35a' }).setOrigin(0.5).setAlpha(0);
       fade.push(nt);
     }
+    const told = reason === 'dead' ? how : [];
+    told.forEach((line, i) => {
+      const said = this.add.text(cx, 153 + i * 20, line, { fontFamily: UI.sans, fontSize: '15px', color: '#e8a35a' }).setOrigin(0.5).setAlpha(0);
+      this.tweens.add({ targets: said, alpha: 1, duration: 600, delay: 900 + i * 500 });
+    });
     this.tweens.add({ targets: fade, alpha: 1, duration: 900, delay: 300 });
 
+    const down = told.length > 1 ? 20 : 0; // room for how it happened
     const shown = fallen.filter((f) => !(f.isPlayer && reason === 'dead'));
     const label = reason === 'nightfall' ? (shown.length ? 'Fallen today, projected in the sky' : 'No cannons sounded today') : (shown.length ? 'The fallen' : '');
-    const cap = this.add.text(cx, 196, label, { fontFamily: UI.sans, fontSize: '15px', color: '#9fb3d1' }).setOrigin(0.5).setAlpha(0);
+    const cap = this.add.text(cx, 196 + down, label, { fontFamily: UI.sans, fontSize: '15px', color: '#9fb3d1' }).setOrigin(0.5).setAlpha(0);
     this.tweens.add({ targets: cap, alpha: 1, duration: 800, delay: 900 });
     // smaller and more to a row when there are many
     const small = shown.length > 6, many = shown.length > 12;
-    const [perRow, spacing, scale, rowH, top] = many ? [8, 104, 0.46, 86, 238] : small ? [6, 118, 0.62, 118, 258] : [6, 150, 0.95, 0, 290];
+    const [perRow, spacing, scale, rowH, top] = many ? [8, 104, 0.46, 86 - down / 2, 238 + down] : small ? [6, 118, 0.62, 118, 258 + down] : [6, 150, 0.95, 0, 290 + down];
     const beat = Math.min(350, 4000 / shown.length);
     shown.forEach((f, i) => {
       const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);

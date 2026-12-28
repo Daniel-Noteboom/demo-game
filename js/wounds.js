@@ -36,7 +36,7 @@ const WoundMixin = {
     const v = t.body.velocity;
     const running = v.length() > CFG.RUNNING && !(this.time.now < t.knockUntil)
       && Math.abs(Phaser.Math.Angle.Wrap(v.angle() - angle)) < CFG.RUNNING_ARC;
-    return running ? { ...solid, wound: def.running } : solid;
+    return running ? { ...solid, running, wound: def.running } : solid;
   },
 
   // Wounds refresh, they never stack. severity scales how fast it bleeds and how far it stops healing.
@@ -129,6 +129,7 @@ const WoundMixin = {
     const drop = this.freshSign(seen.x, seen.y, CFG.TRAIL_RANGE, foe);
     if (!drop || drop.at <= (seen.at || 0)) return false;
     t.lastSeen[foe.index] = { x: drop.x, y: drop.y, at: drop.at };
+    if (foe.isPlayer) this.noteTrail(t, drop);
     return true;
   },
 

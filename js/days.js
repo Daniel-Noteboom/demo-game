@@ -12,7 +12,7 @@ const DayMixin = {
     this.time.delayedCall(reason === 'nightfall' ? 200 : 1200, () => {
       if (reason === 'nightfall') this.scene.pause();
       this.scene.launch('dayEnd', {
-        reason, seed: this.seed, day: this.day, night, trouble: night && this.sleepTrouble(), snapshot: this.snapshot, retries: this.retries, story: this.story,
+        reason, how: this.how || [], seed: this.seed, day: this.day, night, trouble: night && this.sleepTrouble(), snapshot: this.snapshot, retries: this.retries, story: this.story,
         fallen: this.fallen.filter((f) => reason !== 'nightfall' || f.day === this.day)
           .map((f) => ({ key: f.info.key, name: f.info.name, district: f.info.district, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
         remaining: this.aliveTributes().length,

@@ -40,6 +40,7 @@ const HearingMixin = {
   // A rival hears someone they can't see: they turn to look, and remember roughly where it came from.
   // `from` is where the sound was, if it wasn't them: a mockingjay's echo.
   notices(t, o, from = o) {
+    if (o.isPlayer) this.noteHeard(t, from);
     const now = this.time.now, off = dist(t, from) * CFG.HEARING_ERROR;
     const at = { x: from.x + this.rnd.realInRange(-off, off), y: from.y + this.rnd.realInRange(-off, off), at: now };
     t.heard = { ...at, who: o };

@@ -151,6 +151,14 @@ const RULES = {
     body.bag.add('hide'); s.elapsed = body.liftAt + 1; run(0.1); ok(s.items.some((i) => i.kind === 'hide') && s.bodies.length === 1, 'what nobody took is left'); ok(!s.searchable(o).length, 'too late'); run(CFG.LIFT_SECONDS); equal(s.bodies.length, 0, 'gone');
     s.day = 1; s.elapsed = 20; s.bloodbathOver = false; o.bag.add('food'); s.kill(o, 'starved'); ok(s.items.some((i) => i.kind === 'food') && s.liftOf(s.bodies[0]) < -100, 'in the bloodbath their things scatter, and they lie there'); s.elapsed = CFG.BLOODBATH_SECONDS + 1; run(CFG.LIFT_SECONDS + 2); equal(s.bodies.length, 0, 'until the cannons');
   },
+  'the death screen says how it happened, and only what did'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'), o = rival('Pia'), hit = { scale: 1 }; Object.assign(t, { weapon: 'knife' });
+    s.causes.clear(); equal(s.howItHappened(null).length, 0, 'nothing to tell yet'); p.running = true; s.notices(t, p); p.running = false; s.notices(o, p); run(0.1);
+    ok(s.howItHappened(t).join() === '' || !s.howItHappened(t).join().includes('Pia'), 'nobody else\'s part in it'); s.causes.clear(); p.running = true; s.notices(t, p); p.running = false;
+    run(0.2); s.dropBlood(p); place(t, 20, 0); t.lastSeen[p.index] = { x: t.x, y: t.y, at: 0 }; ok(s.followTrail(t, p), 'a trail to follow'); run(0.2); p.winded = true; p.stamina = 0; p.setRotation(0); s.damage(p, 400, t, 0, null);
+    ok(!p.alive, 'dead'); const told = s.how.join(' '); ok(/Sable heard you running\. Sable followed your blood\. You were out of breath\./.test(told), told);
+    run(3); const end = game.scene.getScene('dayEnd'); ok(end.scene.isActive() && end.children.list.some((c) => c.text === 'You were out of breath.'), 'on the screen');
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 100; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');

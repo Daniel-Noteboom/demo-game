@@ -9,6 +9,7 @@ const HarmMixin = {
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
+    if (t.isPlayer && src) this.noteStruck(src, hit);
     const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isBloodbath() ? 1 : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
     if (stopped) this.showDefence(t, hit, src);
@@ -68,6 +69,7 @@ const HarmMixin = {
     this.view.died(t);
     if (t.weapon) this.dropWeapon(t);
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
+    if (t.isPlayer) this.how = this.howItHappened(src);
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;
     if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, CFG.FAVOR.kill);

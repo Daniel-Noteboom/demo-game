@@ -43,6 +43,7 @@ const RivalMixin = {
       const notice = this.isBloodbath() ? 1 : Math.min(1, was + 0.3 / (0.2 + 1.2 * (d / range))); // in the bloodbath everyone is on edge
       t.notice[o.index] = this.secondLook(t, o, was, notice);
       t.lastSeen[o.index] = { x: o.x, y: o.y, at: this.time.now };
+      if (o.isPlayer && was < 1 && t.notice[o.index] >= 1) this.noteSeen(t);
       if (t.notice[o.index] >= 1) this.remember(t, o);
       return t.notice[o.index] >= 1;
     });
