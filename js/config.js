@@ -73,6 +73,7 @@ const CFG = {
   SEEP_DPS: 0.1, // once bound
   BOUND_SECONDS: 60, // a bound wound closes after this
   BIND_SECONDS: 3, // hold F, standing still
+  PRESS_PACE: 0.5, // or sneaking with a hand on the wound: slower, but no trail
   SHELTER_MEND_SECONDS: 10, // or rest this long in your shelter
   BLEED_RETREAT: 5, // bleeding rivals break off with this much more health left
   BIND_CLEARANCE: 260, // and stop to bind once nobody is this close
@@ -158,7 +159,6 @@ const CFG = {
   CAMP_FROM: 0.68, // share of the day
   CAMP_CLEAR: 640, // no camps this close to the centre
   CAMP_FIRE_CHANCE: 0.35,
-  AI_BUILD_SECONDS: 2, // on top of gathering the wood
   WATCH_SECONDS: 20,
   SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
   WAKE_MS: 20000,
@@ -185,7 +185,7 @@ const CFG = {
   REVEAL_MS: 2500, // attacking gives away your cover
 
   // hearing (js/hearing.js): how far each noise carries to ordinary ears, in px
-  NOISE: { walk: 140, work: 180, run: 280, fight: 340 },
+  NOISE: { pant: 80, walk: 140, work: 180, run: 280, fight: 340 },
   NOISE_FIGHT_MS: 400,
   FOOTSTEPS: 60, // slower than this makes no sound
   HEARING_STEP: 0.2, // for each point above or below 3
@@ -196,6 +196,15 @@ const CFG = {
   // mockingjays (js/mockingjays.js)
   CAUSES_MS: 20000, // how far back the death screen looks
   ALREADY_HURT: 50, // health below which a fight was half lost before it began
+  ROOSTS: 20, // trees with a flock in them, others each day
+  ROOSTS_APART: 260,
+  ROOST_STARTLE: 75, // running or fighting this close puts them up
+  ROOST_REST_MS: 40000, // before they settle again
+  ROOST_EVERY_MS: 200,
+  FLOCK_HEARD: 500, // farther than anything a tribute does
+  SNORT_HEARD: 320,
+  BOAR_NERVE: 0.35, // rivals bolder than this back away from a boar at a walk; the rest run, which is a mistake
+  HUSH_MS: 9000, // how long the birds keep quiet after a fight or a flock
   JAYS: 6,
   JAYS_APART: 450,
   JAY_DELAY_MS: [1500, 4000], // from the sound to the echo
@@ -363,7 +372,10 @@ const CFG = {
   SOURCE_YIELD: { wood: 3, stone: 2, fibre: 2, herbs: 1 }, // pieces per tree, rock, clump of tall grass, plant
   HERBS_REGROW: 3, // plants that come back each dawn
   BOTTLE_FILL_SECONDS: 1.5,
-  BANDAGE_SECONDS: 1.5,
+  PECKISH: 45, // rivals open their pack below this
+  BANDAGE_SECONDS: 1.5, // standing still
+  USE_SECONDS: 0.8, // eating, drinking or anything else from the pack: at a walk or slower
+  BUILD_SECONDS: 3, // holding B, standing still
   BANDAGE_HEAL: 10,
   SALVE_HEAL: 30,
   SALVE_SECONDS: 10,
@@ -579,6 +591,6 @@ const WEATHER = {
 // Wild animals
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };

@@ -78,8 +78,8 @@ const AnimalMixin = {
       if (threat || a.aggro) return this.setMode(a, 'flee', threat || a.aggro);
     } else if (a.kind === 'boar') {
       if (a.aggro) return this.setMode(a, 'charge', a.aggro);
-      const close = now > a.calmUntil && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
-      if (close) { a.aggro = close; a.aggroUntil = now + 4000; a.calmUntil = now + 14000; return this.setMode(a, 'charge', close); }
+      const near = now > a.calmUntil && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.warns)), a);
+      if (near) return this.faceDown(a, near);
     } else if (a.kind === 'wolf') {
       const pack = this.wolfPacks[a.pack];
       if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
@@ -113,6 +113,20 @@ const AnimalMixin = {
     }
   },
 
+  // A boar snorts and paws the ground at whoever comes near. Back away and it settles. Come closer or run, and it charges.
+  faceDown(a, t) {
+    const now = this.time.now;
+    if (a.mode !== 'warn' || a.target !== t) {
+      a.warnedAt = now;
+      if (dist(a, this.player) < CFG.SNORT_HEARD) SFX.snort(1 - dist(a, this.player) / CFG.SNORT_HEARD);
+      if (t.isPlayer) this.explain('boar', 'The boar snorts and paws the ground. Back away slowly and it will settle. Run or come closer and it charges.');
+      return this.setMode(a, 'warn', t);
+    }
+    if (now < a.warnedAt + a.def.warning || !(t.running || this.animalSees(a, t, a.def.sight))) return;
+    Object.assign(a, { aggro: t, aggroUntil: now + 4000, calmUntil: now + 14000 });
+    this.setMode(a, 'charge', t);
+  },
+
   updateAnimal(a) {
     const now = this.time.now;
     const def = a.def;
@@ -131,7 +145,8 @@ const AnimalMixin = {
         a.crouchUntil = now + def.pounce.crouch;
         a.setRotation(Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y)); // the line is set now, so stepping off it works
       }
-    } else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
+    } else if (a.mode === 'warn') a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y), 0.12));
+    else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
       tx = a.dest.x; ty = a.dest.y;
       if (a.mode === 'follow') speed = def.speed * 1.2;
       if (a.mode === 'evacuate') speed = def.flee || def.chase || def.charge;

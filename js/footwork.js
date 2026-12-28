@@ -18,6 +18,7 @@ const MODES = {
   hide: { pace: (left) => (left < 90 ? 0.6 : 0.85), there: lookAround },
   search: { pace: 0.8, there: lookAround },
   trail: { pace: 0.8 },
+  backoff: { pace: 0.6 },
   investigate: { there: lookAround },
   camp: { there(s, t, dt) { if (!t.asleep) t.rotation += dt * 1.1; } }, // on watch, all the way round
   work: { stop: (t) => t.job.reach - 10 },
@@ -38,13 +39,13 @@ const FootworkMixin = {
 
   updateAI(t, dt) {
     const now = this.time.now;
-    if (now >= t.thinkAt) { this.think(t); t.thinkAt = this.isStaring(t) ? t.stareUntil : now + 300; }
+    if (now >= t.thinkAt) { this.think(t); t.slipping = this.slipsAway(t); t.thinkAt = this.isStaring(t) ? t.stareUntil : now + 300; }
     const { during } = MODES[t.mode];
     if (during) during(this, t, dt);
 
-    this.updateBinding(t, t.mode === 'bind', dt);
     this.updateJob(t, dt);
-    t.sneaking = this.isCreeping(t);
+    t.sneaking = t.slipping || this.isCreeping(t);
+    this.updateBinding(t, t.mode === 'bind' || t.slipping, dt);
     if (t.mode !== 'camp') t.asleep = false;
     this.updatePerch(t, dt);
 
@@ -59,6 +60,7 @@ const FootworkMixin = {
     else if (this.isStaring(t)) this.stareAt(t, t.staringAt);
     else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
     if (now < t.listenUntil && !this.isStaring(t) && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
+    this.updateUse(t, dt);
     if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
   },
 
@@ -72,7 +74,7 @@ const FootworkMixin = {
       if (t.target.isAnimal && this.apart(t, t.target)) return [t.x, t.y, speed]; // it can't get up here
       if (t.refuge && (t.refuge.high || dist(t, t.target) > 90)) return [t.refuge.x, t.refuge.y, speed];
       const a = Phaser.Math.Angle.Between(t.target.x, t.target.y, t.x, t.y);
-      return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed];
+      return [t.x + Math.cos(a) * 200, t.y + Math.sin(a) * 200, speed * (t.sneaking ? CFG.SNEAK : 1)];
     }
     if (!t.dest || (t.mode === 'drink' && this.atWater(t))) return [t.x, t.y, speed];
     const left = dist(t, t.dest);

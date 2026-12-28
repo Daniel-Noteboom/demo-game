@@ -82,14 +82,14 @@ const PlayerMixin = {
     if (reach.length) return reach[0].hint;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down' : 'R  Climb the crag';
-    if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound';
+    if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;
     if (source && !(canBuild && !this.shelter)) return `${this.gatherHint(p, source)}${climbable ? '   ·   R  Climb' : ''}`;
     if (packFull) return `Your pack is full. 1-${CFG.PACK_SLOTS} uses something, G and a number drops it.`;
-    if (canBuild && !this.shelter) return `B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
+    if (canBuild && !this.shelter) return `Hold B  Build a shelter (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (climbable && !p.sheltered) return 'R  Climb out of reach';
-    if (canBuild) return `B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
+    if (canBuild) return `Hold B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (talk) return talk.text;
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
@@ -124,16 +124,19 @@ const PlayerMixin = {
 
   buildShelter() {
     const p = this.player;
-    if (this.over || this.frozen || !p.alive || this.handsFull()) return;
+    if (this.over || this.frozen || !p.alive || this.handsFull() || (p.action && p.action.site)) return;
     const wood = p.pack.count('wood');
     if (wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${wood}. Hold E at a tree.`); return; }
     const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
     if (!this.canPlace({ x, y }, CFG.CORNUCOPIA_CLEAR)) { this.log("You can't build here."); return; }
-    if (this.shelter) { this.removeShelter(); this.log('You take down your old shelter and build a new one here.'); }
-    else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
-    p.pack.remove('wood', CFG.WOOD_FOR_SHELTER);
-    this.placeShelter(x, y);
-    this.view.shelterBuilt({ x, y });
-    SFX.pickup();
+    const site = { x, y, progress: 0 };
+    this.startAction('Building a shelter', CFG.BUILD_SECONDS, () => {
+      if (p.pack.count('wood') < CFG.WOOD_FOR_SHELTER) return;
+      if (this.shelter) this.log('You leave your old shelter for a new one here.');
+      else this.log('You build a lean-to shelter. Sleep in it at nightfall.');
+      p.pack.remove('wood', CFG.WOOD_FOR_SHELTER);
+      this.placeShelter(x, y);
+      this.view.shelterBuilt(site);
+    }, { held: 'B', site });
   },
 };

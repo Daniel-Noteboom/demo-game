@@ -18,11 +18,13 @@ const HearingMixin = {
     const speed = o.body.velocity.length();
     if (o.isAnimal) return speed > CFG.FOOTSTEPS && o.kind !== 'rabbit' ? CFG.NOISE.walk : 0;
     if (this.isWorking(o)) return CFG.NOISE.work;
-    return speed > CFG.FOOTSTEPS && !o.sneaking ? CFG.NOISE.walk : 0;
+    if (speed > CFG.FOOTSTEPS && !o.sneaking) return CFG.NOISE.walk;
+    return this.isPanting(o) ? CFG.NOISE.pant : 0;
   },
-  // Chopping, breaking rock, building and forcing the cache can be heard. Tying knots and robbing sleepers can't.
+  isPanting(t) { return !!t.winded && !t.isAnimal; }, // however still they keep
+  // Chopping, breaking rock, building and forcing the cache can be heard. Tying knots, picking grass or herbs and robbing sleepers can't.
   isWorking(o) {
-    if (o.isPlayer) return o.gather > 0;
+    if (o.isPlayer) return o.gather > 0 && ['wood', 'stone'].includes((this.nearSource(o) || {}).gives);
     const { job } = o;
     return o.mode === 'work' && !!job && job.time > 0 && (['shelter', 'cache'].includes(job.key) || ['wood', 'stone'].includes(job.key.gives));
   },
@@ -33,7 +35,10 @@ const HearingMixin = {
   },
   // Close by, a sound is certain to be heard. Farther off it's a matter of luck, down to none at the edge.
   hears(t, o, rnd = this.rnd) {
-    const range = this.noise(o) * this.keenness(t), d = dist(t, o);
+    return this.carriesTo(t, o, this.noise(o), rnd);
+  },
+  carriesTo(t, at, carries, rnd) {
+    const range = carries * this.keenness(t), d = dist(t, at);
     return d < range && rnd.frac() < 2 * (1 - d / range);
   },
 
@@ -64,7 +69,7 @@ const HearingMixin = {
   },
 
   // ----- your own ears -----
-  // Ripples beside you, toward what you can hear but not see.
+  // Ripples beside you, toward what you can hear but not see: how loud it is to you, and from which side.
   updateHearing() {
     const p = this.player, now = this.time.now;
     if (now < this.listenAt || this.isBloodbath()) return; // the bloodbath drowns everything out
@@ -72,10 +77,13 @@ const HearingMixin = {
     const seen = (o) => this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
     [...this.aliveTributes(), ...this.aliveAnimals()].forEach((o) => {
       if (o === p || this.isAlly(o) || seen(o) || !this.hears(p, o, this.luck)) return;
-      const off = CFG.HEARING_ERROR, angle = Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y) + this.luck.realInRange(-off, off);
-      const loud = clamp(1 - dist(p, o) / (this.noise(o) * this.keenness(p)), 0.25, 1);
-      this.view.heard(angle, loud);
-      SFX.steps(loud, Math.cos(angle));
+      this.hearFrom(o, this.noise(o), this.loudness(o) === CFG.NOISE.pant ? SFX.pant : SFX.steps, CFG.HEARING_ERROR);
     });
+  },
+  hearFrom(at, carries, sound, off = 0) {
+    const p = this.player, angle = Phaser.Math.Angle.Between(p.x, p.y, at.x, at.y) + this.luck.realInRange(-off, off);
+    const loud = clamp(1 - dist(p, at) / (carries * this.keenness(p)), 0.25, 1);
+    this.view.heard(angle, loud);
+    sound(loud, Math.cos(angle));
   },
 };

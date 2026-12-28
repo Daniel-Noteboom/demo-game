@@ -197,6 +197,39 @@ const RULES = {
     ok(!p.alive, 'dead'); const told = s.how.join(' '); ok(/Sable heard you running\. Sable followed your blood\. You were out of breath\./.test(told), told);
     run(3); const end = game.scene.getScene('dayEnd'); ok(end.scene.isActive() && end.children.list.some((c) => c.text === 'You were out of breath.'), 'on the screen');
   },
+  'birds go up over whoever runs or fights beneath them, and everyone near notices'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; run(0.3); ok(s.roosts.length >= 15 && s.roosts.length <= CFG.ROOSTS, `${s.roosts.length} roosts`); const places = JSON.stringify(s.roosts.map((r) => r.x));
+    const roost = s.roosts.find((r) => !s.inPond(r.x, r.y, 3)), t = rival('Sable'), at = (o, dx) => { o.body.reset(roost.x + dx, roost.y + 30); o.setPosition(roost.x + dx, roost.y + 30); }, sits = () => s.roosting().includes(roost); s.jays = []; s.animals.forEach((a) => { a.alive = false; });
+    s.rnd.frac = () => 0; at(p, 30); run(0.4); ok(sits(), 'they stay for someone standing there'); s.keys.D.isDown = true; run(0.3); s.keys.D.isDown = false; ok(sits(), 'or walking'); at(p, 30); s.climb(p, roost.tree); run(3); ok(sits() && p.up, 'or climbing'); p.up = null; p.action = null;
+    at(p, 30); at(t, 260); Object.assign(t, { heard: null, notice: {}, aggro: null, mode: 'wander', ears: 3 }); p.lastAttack = s.time.now; s.roostsAt = 0; s.updateRoosts(); ok(!sits(), 'a fight sends them up'); ok(t.heard && t.heard.who === p, 'and a rival heard it'); ok(Math.hypot(t.heard.x - roost.x, t.heard.y - roost.y) < 140, 'from there');
+    p.lastAttack = -1e9; run(0.2); roost.backAt = 0; at(t, 20); t.running = true; s.roostsAt = 0; s.updateRoosts(); ok(!sits(), 'rivals set them off too'); t.running = false;
+    s.settleRoosts(); equal(JSON.stringify(s.roosts.map((r) => r.x)), places, 'the same all day'); s.day += 1; s.settleRoosts(); ok(JSON.stringify(s.roosts.map((r) => r.x)) !== places, 'others the next');
+    t.winded = true; t.body.velocity.set(0, 0); t.lastAttack = -1e9; t.mode = 'wander'; equal(s.loudness(t), CFG.NOISE.pant, 'panting carries'); t.winded = false; equal(s.loudness(t), 0, 'and stops with their breath');
+    p.gather = 1; const herb = s.herbs.find((h) => h.left > 0); p.setPosition(herb.x, herb.y); ok(!s.isWorking(p), 'picking herbs is quiet'); p.gather = 0;
+  },
+  'a boar warns you before it charges, and settles if you back away'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const a = s.aliveAnimals().find((o) => o.kind === 'boar'), meet = (dx) => { s.aliveAnimals().forEach((o) => o.body.reset(CFG.WORLD - 60, 60)); a.body.reset(p.x + dx, p.y); a.setPosition(p.x + dx, p.y); Object.assign(a, { aggro: null, mode: 'wander', dest: null, calmUntil: 0, crouchUntil: 0, thinkAt: 0 }); };
+    meet(130); run(0.1); equal(a.mode, 'warn', 'at 130 px'); run(3); equal(a.mode, 'warn', 'as long as you stand there'); ok(a.body.velocity.length() < 1 && p.hp === 100, 'standing its ground');
+    a.body.reset(p.x + 175, p.y); a.setPosition(p.x + 175, p.y); run(0.5); ok(a.mode === 'wander' && !a.aggro, 'you back away, it settles');
+    meet(130); run(1); p.running = true; a.thinkAt = 0; s.thinkAnimal(a); equal(a.mode, 'charge', 'you run'); p.running = false; meet(80); run(0.2); equal(a.mode, 'warn', 'a warning comes first'); run(1); ok(a.aggro === p, 'come too close');
+    // theirs
+    const t = rival('Sable'), { x, y } = p; meet(120); place(t, 0, 0); p.body.reset(CENTER, CENTER); p.setPosition(CENTER, CENTER); Object.assign(t, { nature: { ...t.nature, bold: 1 }, notice: {}, aggro: null, thinkAt: 0 }); run(0.1); equal(t.mode, 'backoff', 'the steady walk away');
+    for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, 'and it lets them go');
+  },
+  'using the pack takes a moment, for you and for them, and a shelter goes up pole by pole'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'); give({ food: 2, wood: 6 }); p.hunger = 30; press(p.pack.find('food') + 1); equal(s.usingNow(p), 'food', 'in your hands'); run(0.3); ok(p.hunger < 31, 'not at once'); s.keys.D.isDown = true; run(0.7); s.keys.D.isDown = false; ok(p.hunger > 50 && p.pack.count('food') === 1, 'done at a walk');
+    p.hunger = 30; press(p.pack.find('food') + 1); run(0.2); s.keys.D.isDown = s.keys.SPACE.isDown = true; run(1); s.keys.D.isDown = s.keys.SPACE.isDown = false; ok(p.hunger < 31 && p.pack.count('food') === 1, 'running stops it, and nothing is spent'); press(p.pack.find('food') + 1); run(0.2); s.damage(p, 1, t, 0); run(1); equal(p.pack.count('food'), 1, 'so does a blow'); away();
+    s.keys.B.isDown = true; s.buildShelter(); run(1); ok(!s.shelter && s.sites().length === 1 && s.sites()[0].progress > 0.2, 'rising'); s.keys.B.isDown = false; run(0.1); ok(!s.sites().length && p.pack.count('wood') === 6, 'let go and you keep the wood'); s.keys.B.isDown = true; s.buildShelter(); run(CFG.BUILD_SECONDS + 0.2); s.keys.B.isDown = false; ok(s.shelter && !p.pack.count('wood'), 'built');
+    // theirs
+    place(t, 600, 0); Object.assign(t, { bag: new Pack(), hp: 40, aggro: null, notice: {}, hunger: 90, thirst: 90, mode: 'wander', action: null }); t.bag.add('bandage'); s.useBag(t, null); equal(s.usingNow(t), 'bandage', 'in their hands'); ok(s.isKneeling(t), 'on their knees'); s.updateUse(t, 1); ok(t.hp < 41 && t.bag.count('bandage'), 'not at once'); s.updateUse(t, 0.6); ok(t.hp > 41 && !t.bag.count('bandage'), 'then patched up');
+    t.hunger = 20; t.bag.add('food'); s.useBag(t, null); s.damage(t, 1, p, 0); ok(!s.usingNow(t) && t.bag.count('food') === 1, 'you can stop them, and they keep it');
+  },
+  'a hand on the wound leaves no trail, at half the pace'() {
+    away(); s.quiet = -1e6; s.elapsed = 100; const { keys } = s, t = rival('Sable'), cut = (o) => { o.wounds = s.freshWounds(); s.wound(o, { kind: 'bleed' }, null); s.blood = []; }, drops = (o) => s.blood.filter((d) => d.who === o).length, walk = (secs) => { keys.D.isDown = true; run(secs); keys.D.isDown = false; };
+    cut(p); walk(1.5); ok(drops(p) > 1, 'walking leaves a trail'); cut(p); keys.F.isDown = keys.SHIFT.isDown = true; walk(3.2); ok(p.pressing || p.wounds.binding > 0, 'a hand on it'); equal(drops(p), 0, 'drops while pressing'); ok(!p.wounds.bleed.bound, 'slower than standing still'); walk(CFG.BIND_SECONDS * 2 - 3); ok(p.wounds.bleed.bound > 0, 'bound'); keys.F.isDown = keys.SHIFT.isDown = false;
+    // theirs
+    away(); place(t, 0, 0); p.body.reset(p.x + 700, p.y); cut(t); Object.assign(t, { hp: 60, aggro: null, notice: {}, target: p }); s.setMode(t, 'hide', null, { x: t.x + 300, y: t.y }); s.spotRange = () => 0; ok(s.slipsAway(t), 'out of sight, they do the same'); t.thinkAt = Infinity; t.slipping = true; run(0.2); s.blood = []; run(1); ok(t.pressing && t.sneaking && !drops(t), 'and leave nothing'); s.spotRange = () => 1e4; ok(!s.slipsAway(t), 'but not under your eyes'); delete s.spotRange;
+  },
   // ----- "tracker jackers randomly in three trees" -----
   'tracker jackers nest in three trees, and come for whoever disturbs them'() {
     away(); s.quiet = -1e6; s.elapsed = 70; equal(s.nests.length, 3, 'nests'); const places = JSON.stringify(s.nests.map((n) => [n.x, n.y])), nest = s.nests.find((n) => !s.inPond(n.x, n.y, 3)), { tree } = nest; ok(tree.canopy, 'in a tree');
@@ -354,7 +387,7 @@ const RULES = {
   },
   'rivals make bandages and arrows, and refill their bottles'() {
     away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'bow', arrows: 0, bag: Pack.load(['water']) }); ['wood', 'stone', 'fibre'].forEach((kind) => t.bag.add(kind)); run(5); equal(t.arrows, 2, 'arrows');
-    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
+    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst < 80, 'not at once'); run(1); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
   },
   'rivals set snares where rabbits feed, and come back for the catch'() {
     away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), bush = s.bushes.find((b) => Math.hypot(b.x - CENTER, b.y - CENTER) > 700 && s.canPlace({ x: b.x + 22, y: b.y }) && !s.trees.some((o) => Math.hypot(o.x - b.x, o.y - b.y) < 60)); put(t, bush.x + 60, bush.y); Object.assign(t, { weapon: 'axe', bag: Pack.load(['snare', 'bandage']) });

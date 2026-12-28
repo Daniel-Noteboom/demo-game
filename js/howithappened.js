@@ -1,6 +1,6 @@
 // How it happened: what led up to your death, for the screen that follows it. Each cause is noted at the moment it happens and never
 // worked out afterwards, so it can only say what is true. It changes nothing in the Games. Mixed into GameScene.
-const DOING = { [CFG.NOISE.walk]: 'walking', [CFG.NOISE.work]: 'at work', [CFG.NOISE.run]: 'running', [CFG.NOISE.fight]: 'fighting' };
+const DOING = { [CFG.NOISE.pant]: 'catching your breath', [CFG.NOISE.walk]: 'walking', [CFG.NOISE.work]: 'at work', [CFG.NOISE.run]: 'running', [CFG.NOISE.fight]: 'fighting' };
 const COUNTED = ['', '', 'Two', 'Three', 'Four', 'Five'];
 
 const HowItHappenedMixin = {
@@ -10,7 +10,7 @@ const HowItHappenedMixin = {
   nameOf(who) { return who.isAnimal ? `The ${who.def.label.toLowerCase()}` : who.info.name; },
 
   noteHeard(t, from) {
-    const what = from === this.player ? `heard you ${DOING[this.loudness(from)] || 'close by'}` : 'heard a mockingjay repeat you';
+    const what = from === this.player ? `heard you ${DOING[this.loudness(from)] || 'close by'}` : this.roosts.includes(from) ? 'saw the birds go up over you' : 'heard a mockingjay repeat you';
     this.noteCause('heard', 2, `${this.nameOf(t)} ${what}.`, t);
   },
   noteSeen(t) { this.noteCause('seen', 1, `${this.nameOf(t)} saw you${this.player.running ? ' running' : ''}.`, t); },

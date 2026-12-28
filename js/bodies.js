@@ -67,9 +67,11 @@ const BodyMixin = {
       if (this.liftOf(body) < 0) this.takeUseful(t, body);
     }, 34);
   },
-  // On their knees over someone's things, with their back to everything else.
+  // On their knees: over someone's things, at the water's edge, or seeing to a wound.
   isKneeling(t) {
-    if (t.isPlayer) return !!t.action && !!t.action.kneels;
+    if ((t.action && t.action.kneels) || (t.wounds.binding > 0 && !t.pressing)) return true;
+    if (t.isPlayer) return t.filling > 0;
+    if (t.mode === 'drink' && this.atWater(t) && t.body.velocity.length() < CFG.STRIDE) return true;
     return t.mode === 'work' && !!t.job && !!t.job.key.bag && this.canTouch(t, t.dest, t.job.reach);
   },
 };

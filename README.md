@@ -27,7 +27,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Z | Sleep, once night has fallen |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
-| Hold F | Stand still and bind a bleeding wound |
+| Hold F | Stand still and bind a bleeding wound, or sneak with a hand pressed on it |
 | Hold right click, or X | Guard |
 | Tap Space | Dodge |
 | Hold Space | Run, until you tire |
@@ -60,10 +60,10 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 ## Survival
 
-- **Shelter:** hold E at a tree for wood (twice as fast with an axe), then press B with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
+- **Shelter:** hold E at a tree for wood (twice as fast with an axe), then hold B for 3 seconds with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
 - **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
-- **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; both crouch, then go in a straight line you can step off; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
+- **Animals:** rabbits flee and drop meat; boars snort and paw the ground from 150 px, settle if you back away, and charge if you run, hit them or come within 90; a boar or wolf crouches, then goes in a straight line you can step off; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
 - **The dead:** a body lies for 40 seconds with its pack on, then a hovercraft lifts it away and leaves what nobody took. Up close you see who it was. Searching takes 2.5 seconds on your knees, for you and for rivals: the greedy come, and the careful only when they're starving.
 - **Dawn:** each bush regrows one handful, rabbits and a few herbs return, and grass that wasn't stripped bare thickens again.
 
@@ -71,13 +71,15 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
 
-By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Standing still is part of the price: moving, attacking or being hit stops the work, at no cost.
+By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
 
 A campfire smokes after 5 seconds, and one party of hunters comes to look. Snares catch rabbits by berry bushes and hold a rival for a moment, unless they saw you set it.
 
 ## Hearing
 
 Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
+
+Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. The sound can be turned down or off on the title and pause screens.
 
 ## Tracker jackers
 
@@ -196,7 +198,7 @@ What hits you decides the wound, and how it lands decides how bad it is. There a
 | Boar | Stagger | Bleeding and stagger |
 
 - **Graze:** the last few pixels of a swing, a spear thrust from too close, or an arrow from far off does 60% damage and leaves no wound.
-- **Bleeding:** drains health, stops healing, leaves a trail and can kill. Hold F to bind it, or rest in your shelter.
+- **Bleeding:** drains health, stops healing, leaves a trail and can kill. Hold F to bind it, or rest in your shelter. Held while you sneak, a hand on the wound stops the trail and binds it at half the pace. Rivals do the same as they slip out of sight.
 - **Leg:** slower for a while. **Stagger:** slow and unable to strike for a moment; it breaks a wind-up.
 - Rivals follow the same rules. They retreat sooner when bleeding, stop to bind once it's quiet, and can follow your blood if they're already hunting you.
 
@@ -300,6 +302,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds
 - `js/howithappened.js`: what led to your death, noted as it happens, for the screen after it
+- `js/roosts.js`: flocks that go up when someone runs or fights beneath them
+- `js/soundscape.js`: your own steps and breath, birds and insects
 - `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy

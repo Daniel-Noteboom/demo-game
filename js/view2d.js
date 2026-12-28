@@ -166,13 +166,17 @@ class View2D extends View {
     // yours and theirs
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const sprite = this.add.image(s.x, s.y, 'shelter').setDepth(21);
-      if (s === arena.shelter) this.tweens.add({ targets: sprite.setScale(0.2), scale: 1, duration: 450, ease: 'Back.out' });
       return { shadow: this.shadowOf(sprite, 2), sprite };
     }, ({ sprite, shadow }, s) => {
       this.castShadow(shadow, sprite, s, 14);
       const yours = s === arena.shelter;
       sprite.setTint(yours ? 0xffffff : 0xd8cfae);
       this.fade(sprite, (yours ? p.sheltered : dist(s, p) < 40) ? 0.5 : 1);
+    });
+    // rising, one pole at a time
+    this.draw('sites', arena.sites(), ({ x, y }) => ({ sprite: this.add.image(x, y, 'shelter').setDepth(9) }), ({ sprite }, { progress }) => {
+      const { realWidth: w, realHeight: h } = sprite.frame;
+      sprite.setCrop(0, 0, w * Math.ceil(progress * POLES) / POLES, h);
     });
     this.draw('fires', arena.fires(), (f) => this.makeFire(f), (parts, f) => {
       parts.light.setAlpha((0.05 + 0.15 * clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1)) * (1 + 0.1 * Math.sin(now / 90) + 0.06 * Math.sin(now / 57)));
@@ -190,6 +194,15 @@ class View2D extends View {
     this.draw('swarms', arena.swarms, () => ({
       cloud: this.add.particles(0, 0, 'jacker', { x: { min: -16, max: 16 }, y: { min: -16, max: 16 }, speed: { min: 20, max: 70 }, lifespan: 260, rotate: { min: 0, max: 360 }, frequency: 14 }).setDepth(27),
     }), ({ cloud }, w) => cloud.setPosition(w.x, w.y));
+    this.draw('roosts', arena.roosting(), () => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, this.add.image(0, 0, 'starling').setDepth(23).setRotation(i * 2.1)])), (birds, roost) => {
+      const { sprite: crown } = this.drawingOf('trees', roost.tree) || {}; // it leans, and they sit on it
+      if (!crown) return;
+      Object.values(birds).forEach((bird, i) => {
+        const a = roost.x + i * 2.4, r = 9 + i * 4;
+        bird.setPosition(crown.x + Math.cos(a) * r, crown.y + Math.sin(a) * r).setAlpha(crown.alpha);
+        if (Math.random() < 0.004) bird.rotation += i % 2 ? 0.7 : -0.7;
+      });
+    });
     this.draw('jays', arena.jays, ({ x, y }) => ({ sprite: this.add.image(x, y, 'mockingjay').setDepth(23).setData('perch', x) }), ({ sprite }, jay) => {
       if (sprite.getData('perch') === jay.x) return;
       sprite.setData('perch', jay.x).setRotation(Phaser.Math.Angle.Between(sprite.x, sprite.y, jay.x, jay.y));
@@ -233,7 +246,7 @@ class View2D extends View {
 
   makePerson(t) {
     const sprite = this.makeFigure(t, FRAME), parts = {
-      sprite, shadow: this.shadowOf(sprite, 9),
+      sprite, inHand: this.add.image(t.x, t.y, 'food').setDepth(11).setVisible(false), shadow: this.shadowOf(sprite, 9),
       signs: this.add.graphics().setDepth(30), // their guard, and the reach of a blow they're winding up
     };
     if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
@@ -248,7 +261,16 @@ class View2D extends View {
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
     this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
+    const using = arena.usingNow(t), { inHand } = parts;
+    if (inHand.setVisible(!!using && !unseen).visible) {
+      const reach = 15 + Math.sin(now / 70) * 2;
+      inHand.setTexture(using).setScale(0.75).setRotation(perch.rotation).setPosition(perch.x + Math.cos(perch.rotation) * reach, perch.y + Math.sin(perch.rotation) * reach);
+    }
     signs.clear();
+    if (t.pressing && !unseen) { // a hand on their side
+      const at = (on, side) => [perch.x + Math.cos(perch.rotation) * on - Math.sin(perch.rotation) * side, perch.y + Math.sin(perch.rotation) * on + Math.cos(perch.rotation) * side];
+      signs.lineStyle(5, t.info.look.shirt).lineBetween(...at(1, -12), ...at(9, -8)).fillStyle(0x8a1c1c).fillCircle(...at(7, -4), 4).fillStyle(t.info.look.skin).fillCircle(...at(8, -5), 3.2);
+    }
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
@@ -351,6 +373,11 @@ class View2D extends View {
       if (v > 12) { sprite.anims.play(`${this.sheet(a)}_walk`, true); sprite.anims.timeScale = clamp(v / (speed * 1.3), 0.6, 2); }
       else { sprite.anims.stop(); sprite.setFrame('w0'); }
     }
+    if (a.mode === 'warn') { // it paws the ground
+      sprite.anims.play(`${this.sheet(a)}_walk`, true).anims.timeScale = 0.8;
+      sprite.x += Math.cos(a.rotation) * Math.sin(now / 90) * 1.6; sprite.y += Math.sin(a.rotation) * Math.sin(now / 90) * 1.6;
+      if (Math.random() < 0.12) this.before(a, 14, this.fx.dust, 1);
+    }
     this.castShadow(shadow, sprite, a, a.kind === 'rabbit' ? 3 : 7);
     path.clear();
     if (a.crouchUntil <= now) return;
@@ -435,10 +462,20 @@ class View2D extends View {
     for (let i = 0; i < 4; i++) {
       const side = (Math.random() - 0.5) * 420, back = 380 + Math.random() * 120;
       const from = { x: near.x - Math.cos(inward) * back - Math.sin(inward) * side, y: near.y - Math.sin(inward) * back + Math.cos(inward) * side };
-      const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(inward).setScale(0.8 + Math.random() * 0.4);
-      this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
-      this.tweens.add({ targets: bird, x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000, duration: 2600 + Math.random() * 700, delay: i * 90, onComplete: () => this.remove(bird) });
+      this.flyBird(from, { x: from.x + Math.cos(inward) * 1000, y: from.y + Math.sin(inward) * 1000 }, 2600, i * 90);
     }
+  }
+  // A flock bursts out of its tree, every way at once.
+  flockRose(roost) {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + Math.random() * 0.5, from = { x: roost.x + Math.cos(a) * 18, y: roost.y + Math.sin(a) * 18 }, far = 520 + Math.random() * 260;
+      this.flyBird(from, { x: roost.x + Math.cos(a) * far, y: roost.y + Math.sin(a) * far }, 1700, i * 35);
+    }
+  }
+  flyBird(from, to, ms, delay) {
+    const bird = this.add.image(from.x, from.y, 'bird').setDepth(28).setRotation(Phaser.Math.Angle.Between(from.x, from.y, to.x, to.y)).setScale(0.8 + Math.random() * 0.4);
+    this.tweens.add({ targets: bird, scaleY: bird.scaleY * 0.35, duration: 110 + Math.random() * 40, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: bird, ...to, duration: ms + Math.random() * 700, delay, onComplete: () => this.remove(bird) });
   }
   // You heard something, this way: a ripple beside you.
   heard(angle, loud) {
