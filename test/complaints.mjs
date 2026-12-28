@@ -30,6 +30,17 @@ const RULES = {
     }));
     put(p, 20, CENTER); keys.A.isDown = true; run(1); keys.A.isDown = false; ok(p.x > 0, 'the walkable area ends where it did');
   },
+  // ----- "the announcer 5,4,3,2,1 got delayed on my retry game" -----
+  'the countdown keeps real time through slow frames, and the voice keeps to it'() {
+    const { say, hush } = Announcer, said = []; let hushed = 0, now = 5000;
+    Announcer.say = (line) => said.push([line, now]); Announcer.hush = () => { hushed += 1; };
+    try {
+      CFG.COUNTDOWN = 5; game.scene.stop('game'); game.scene.start('game', { seed: 'crafting', retries: 1 });
+      for (; now < 11500 && !(window.__arena !== s && !window.__arena.frozen && said.length); now += 200) game.headlessStep(now, 16); // the clock Phaser smooths says 16 ms, the wall says 200
+      equal(hushed > 0, true, 'nothing left over from the last game'); equal(said.map(([line]) => line).join(), 'count-5,count-4,count-3,count-2,count-1', 'what is said');
+      said.slice(1).forEach(([line, at], i) => ok(Math.abs(at - said[i][1] - 1000) <= 200, `${line} came ${at - said[i][1]} ms after the one before`));
+    } finally { Object.assign(Announcer, { say, hush }); }
+  },
   // ----- "soft background music, more tense when someone is approaching, battle music, special Cornucopia" -----
   'the music follows what you can see and hear, and nothing else'() {
     const t = rival('Rowan'); let pace = 0;
