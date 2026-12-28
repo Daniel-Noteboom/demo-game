@@ -166,13 +166,17 @@ class View2D extends View {
     // yours and theirs
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const sprite = this.add.image(s.x, s.y, 'shelter').setDepth(21);
-      if (s === arena.shelter) this.tweens.add({ targets: sprite.setScale(0.2), scale: 1, duration: 450, ease: 'Back.out' });
       return { shadow: this.shadowOf(sprite, 2), sprite };
     }, ({ sprite, shadow }, s) => {
       this.castShadow(shadow, sprite, s, 14);
       const yours = s === arena.shelter;
       sprite.setTint(yours ? 0xffffff : 0xd8cfae);
       this.fade(sprite, (yours ? p.sheltered : dist(s, p) < 40) ? 0.5 : 1);
+    });
+    // rising, one pole at a time
+    this.draw('sites', arena.sites(), ({ x, y }) => ({ sprite: this.add.image(x, y, 'shelter').setDepth(9) }), ({ sprite }, { progress }) => {
+      const { realWidth: w, realHeight: h } = sprite.frame;
+      sprite.setCrop(0, 0, w * Math.ceil(progress * POLES) / POLES, h);
     });
     this.draw('fires', arena.fires(), (f) => this.makeFire(f), (parts, f) => {
       parts.light.setAlpha((0.05 + 0.15 * clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1)) * (1 + 0.1 * Math.sin(now / 90) + 0.06 * Math.sin(now / 57)));
@@ -242,7 +246,7 @@ class View2D extends View {
 
   makePerson(t) {
     const sprite = this.makeFigure(t, FRAME), parts = {
-      sprite, shadow: this.shadowOf(sprite, 9),
+      sprite, inHand: this.add.image(t.x, t.y, 'food').setDepth(11).setVisible(false), shadow: this.shadowOf(sprite, 9),
       signs: this.add.graphics().setDepth(30), // their guard, and the reach of a blow they're winding up
     };
     if (t.isPlayer) return { ...parts, ring: this.add.circle(t.x, t.y, 17).setStrokeStyle(2, 0xffd166, 0.7).setDepth(9), stamina: this.add.graphics().setDepth(9) };
@@ -257,6 +261,11 @@ class View2D extends View {
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
     this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
+    const using = arena.usingNow(t), { inHand } = parts;
+    if (inHand.setVisible(!!using && !unseen).visible) {
+      const reach = 15 + Math.sin(now / 70) * 2;
+      inHand.setTexture(using).setScale(0.75).setRotation(perch.rotation).setPosition(perch.x + Math.cos(perch.rotation) * reach, perch.y + Math.sin(perch.rotation) * reach);
+    }
     signs.clear();
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back

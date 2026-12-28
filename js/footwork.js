@@ -60,6 +60,7 @@ const FootworkMixin = {
     else if (this.isStaring(t)) this.stareAt(t, t.staringAt);
     else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
     if (now < t.listenUntil && !this.isStaring(t) && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
+    this.updateUse(t, dt);
     if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
   },
 

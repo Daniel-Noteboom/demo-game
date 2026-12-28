@@ -75,7 +75,7 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
       add(s.add.text(340, 376, 'Hold to sneak: harder to spot', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 416, 'B'));
-      add(s.add.text(340, 416, 'Build a shelter (needs 6 wood)', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 416, `Hold for ${CFG.BUILD_SECONDS} seconds to build a shelter (6 wood)`, textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 456, 'M'));
       add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
@@ -566,6 +566,7 @@ const ARENA_RULES = [
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
+  ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
 ];
 function drawArenaRules(s, add) {
   const row = Math.min(54, 396 / ARENA_RULES.length);

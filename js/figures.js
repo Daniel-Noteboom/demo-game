@@ -51,10 +51,19 @@ class Person extends Figure {
     if (this.held && slung) { this.held.position.set(0, 0.3, -0.38); this.held.rotation.set(-1.2, 0, 0.5, 'ZXY'); }
   }
 
+  // Food, water or medicine in the left hand, up to the mouth or at the wound.
+  take(thing) {
+    if (thing === this.taken) return;
+    this.taken = thing;
+    if (this.thing) this.thing.removeFromParent();
+    this.thing = thing && this.part(this.arms[1].grip, gear(thing));
+  }
+
   pose(now) {
     const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down;
     this.hold(now.weapon || null, now.climbing);
     this.place(now, now.wading && !now.lift ? -0.22 : now.lift);
+    this.take(now.using || null);
 
     this.stride += now.speed * dt * 3.2;
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
@@ -106,6 +115,7 @@ class Person extends Figure {
       set(right, -1.35 + (blow < 0 ? blow : 0) * over * 1.3 + Math.max(0, blow) * over * 0.5, -0.45 + blow * 0.35, -0.55 + Math.min(0, blow) * 0.5);
       this.hips.rotation.y = blow * 0.8;
     }
+    if (now.using) set(left, -1.35 + Math.sin(now.now * 14) * 0.12, -0.55, -1.75);
     if (!this.held) return;
     const arm = now.weapon === 'bow' ? left : right;
     this.held.rotation.set(-arm.joint.rotation.x - arm.bend.rotation.x - this.hips.rotation.x, across, 0); // level, whatever the arm does

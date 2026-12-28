@@ -52,9 +52,9 @@ const ChoreMixin = {
 
   // ----- work -----
   // Something done standing still at a spot. It starts over if they're called away.
-  startJob(t, key, at, seconds, done, reach = 44) {
+  startJob(t, key, at, seconds, done, reach = 44, site = null) {
     const working = t.mode === 'work' && t.job && t.job.key === key;
-    if (!working) t.job = { key, seconds, done, reach, time: 0 };
+    if (!working) t.job = { key, seconds, done, reach, site, time: 0 };
     this.setMode(t, 'work', null, working ? t.dest : at);
     return true;
   },
@@ -63,6 +63,7 @@ const ChoreMixin = {
     const { job } = t;
     if (!this.canTouch(t, t.dest, job.reach)) return;
     job.time += dt;
+    if (job.site) job.site.progress = job.time / job.seconds;
     this.workFx(t, t.dest);
     if (job.time < job.seconds) return;
     Object.assign(t, { job: null, mode: 'wander', dest: null, thinkAt: 0 });

@@ -1,3 +1,4 @@
+const POLES = 8; // in a shelter's roof
 const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
 const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
 const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down

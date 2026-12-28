@@ -31,17 +31,22 @@ const CampMixin = {
     t.bag.removeAt(i);
     return kind;
   },
-  // Eat, drink or patch up from the bag before going to look for anything.
+  // Eat, drink or patch up from the bag before going to look for anything. It takes them as long as it takes you.
   useBag(t, near) {
-    const { bottle } = t.bag;
-    if (t.hunger < 45) { const food = this.takeFromBag(t, ...FOODS); if (food) this.eat(t, food); }
-    if (t.thirst < 45 && bottle && bottle.full) { bottle.full = false; this.drinkBottle(t); }
+    if (this.usingNow(t)) return;
+    const { bag } = t, has = (...kinds) => (bag.find(...kinds) < 0 ? null : bag.slots[bag.find(...kinds)].kind);
+    const food = t.hunger < CFG.PECKISH && has(...FOODS);
+    if (food) return this.startUse(t, food, CFG.USE_SECONDS, () => this.eat(t, food));
+    if (t.thirst < CFG.PECKISH && bag.bottle && bag.bottle.full) return this.startUse(t, 'water', CFG.USE_SECONDS, () => { if (bag.bottle) bag.bottle.full = false; this.drinkBottle(t); });
     if (near || t.aggro || !(this.isBleeding(t) || t.hp < 55)) return;
-    const cure = this.takeFromBag(t, 'salve', 'bandage');
+    const cure = has('salve', 'bandage'), skill = this.knows(t, 'healing') ? 2 : 1;
     if (cure) {
-      this.healWounds(t);
-      t.hp = Math.min(100, t.hp + (cure === 'salve' ? CFG.SALVE_HEAL : CFG.BANDAGE_HEAL) * (this.knows(t, 'healing') ? 2 : 1));
-    } else if (this.isBleeding(t) && this.takeFromBag(t, 'herbs')) this.bindWound(t);
+      return this.startUse(t, cure, cure === 'salve' ? CFG.USE_SECONDS : CFG.BANDAGE_SECONDS, () => {
+        this.healWounds(t);
+        t.hp = Math.min(100, t.hp + (cure === 'salve' ? CFG.SALVE_HEAL : CFG.BANDAGE_HEAL) * skill);
+      });
+    }
+    if (this.isBleeding(t) && has('herbs')) this.startUse(t, 'herbs', CFG.USE_SECONDS, () => this.bindWound(t));
   },
   // Something close by worth having, whether they need it yet or not.
   spareSupply(t, items, range) { return this.nearest(items.filter((i) => this.hasRoomFor(t, i.kind) && i.count !== 0), t, range); },
@@ -87,18 +92,20 @@ const CampMixin = {
   buildCamp(t) {
     const spot = this.nearest(this.trees.filter((tr) => tr.canopy && !this.doomedAt(tr) && !this.shuns(t, tr) && dist(tr, { x: CENTER, y: CENTER }) > CFG.CAMP_CLEAR && !this.camps.some((c) => dist(c, tr) < 260)), t);
     if (!spot) return false;
-    return this.startJob(t, 'shelter', spot, CFG.AI_BUILD_SECONDS, () => {
+    const a = Phaser.Math.Angle.Between(spot.x, spot.y, t.x, t.y), site = { x: spot.x + Math.cos(a) * 48, y: spot.y + Math.sin(a) * 48, progress: 0 };
+    return this.startJob(t, 'shelter', spot, CFG.BUILD_SECONDS, () => {
       this.stirNest(spot.nest, t);
-      const a = Phaser.Math.Angle.Between(spot.x, spot.y, t.x, t.y);
       t.bag.pay({ wood: CFG.WOOD_FOR_SHELTER });
-      this.placeCamp({ x: spot.x + Math.cos(a) * 48, y: spot.y + Math.sin(a) * 48 }, [t]);
-    });
+      this.placeCamp(site, [t]);
+    }, 44, site);
   },
   // Nobody is coming back for an empty one.
   takeOverCamp(t) {
     const camp = this.nearest(this.camps.filter((c) => !c.by.some((o) => o.alive) && !this.doomedAt(c)), t, CFG.CHORE_RANGE);
     return !!camp && this.startJob(t, camp, camp, 1, () => { if (this.camps.includes(camp) && !camp.by.some((o) => o.alive)) camp.by = [t]; });
   },
+  // Going up, pole by pole: yours and theirs.
+  sites() { return this.aliveTributes().map((t) => (t.isPlayer ? t.action : t.job)).filter((work) => work && work.site && work.time > 0).map((work) => work.site); },
   placeCamp({ x, y }, by) {
     const camp = { x, y, by, fire: null };
     this.camps.push(camp);
