@@ -38,7 +38,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you = scene.add.graphics();
     this.you.fillStyle(0x10140f, 1).fillTriangle(17, 0, -10, -10, -10, 10);
     this.you.fillStyle(0xffd166, 1).fillTriangle(12, 0, -7, -6.5, -7, 6.5);
-    this.caption = scene.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0);
+    this.caption = scene.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream, stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5, 0);
     this.labels = arena.biomes.map((biome, i) => scene.add.text(0, 0, BIOMES[biome].label, { fontFamily: UI.font, fontSize: '15px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)
       .setPosition((CENTER + Math.cos(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD), (CENTER + Math.sin(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD)));
     this.add([this.frame, this.terrain, this.fog, this.areas, ...this.labels, this.shelter, this.you, this.caption]);
@@ -51,7 +51,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.open = open;
     const size = open ? MAP_LARGE : MAP_SMALL;
     this.unit = size / CFG.WORLD; // map pixels per world pixel
-    if (open) this.setPosition(315, 78);
+    if (open) this.setPosition(315, 62);
     else this.setPosition(CFG.WIDTH - size - 16, CFG.HEIGHT - size - 40);
     this.terrain.setDisplaySize(size, size);
     this.areas.setScale(this.unit);
@@ -60,8 +60,8 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.caption.setPosition(size / 2, size + 5).setVisible(open);
     this.fog.setDisplaySize(size, size);
     this.frame.clear();
-    this.frame.fillStyle(0x0c100b, 0.85).fillRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
-    this.frame.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(-6, -6, size + 12, size + (open ? 34 : 12), 8);
+    this.frame.fillStyle(0x0c100b, 0.85).fillRoundedRect(-6, -6, size + 12, size + (open ? 50 : 12), 8);
+    this.frame.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(-6, -6, size + 12, size + (open ? 50 : 12), 8);
   }
 
   // Put a marker at a spot in the arena.
@@ -91,17 +91,30 @@ class ArenaMap extends Phaser.GameObjects.Container {
     if (fire) spot(fire, 0xff8a3c, 20);
   }
 
+  // People and smoke you made out from a crag, where you last saw them, fading as that gets older.
+  drawSightings() {
+    const { sightings, time } = this.arena;
+    sightings.forEach(({ x, y, at, smoke }) => {
+      const fresh = 1 - (time.now - at) / CFG.SIGHTING_MS;
+      if (fresh <= 0) return;
+      this.areas.fillStyle(0x10140f, fresh).fillCircle(x, y, 27);
+      if (smoke) this.areas.fillStyle(0xd8d4cc, fresh).fillCircle(x, y, 20).fillCircle(x + 14, y - 22, 14).fillCircle(x + 24, y - 40, 9);
+      else this.areas.fillStyle(0xff5a4f, fresh).fillCircle(x, y, 20);
+    });
+  }
+
   refresh() {
     const { player, shelter, known, exploreCount } = this.arena;
     this.areas.clear();
     if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
     this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
     this.drawSpots();
+    this.drawSightings();
     this.place(this.you, player);
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).join('   ·   '));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people seen from a crag', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
     this.caption.setScale(Math.min(1, MAP_LARGE / this.caption.width));
   }
 }

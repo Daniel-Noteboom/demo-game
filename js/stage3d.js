@@ -124,7 +124,7 @@ class Stage {
     this.fireSpot = new THREE.Vector3();
     this.fineness = new Fineness();
     this.fires = []; // { at, power }: at most MAX_FIRES
-    this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT, 4, 80);
+    this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT, 4, 130);
     this.materials = {
       opening: this.material({ defines: { CUT: 1 } }),
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
@@ -156,6 +156,14 @@ class Stage {
     this.game.canvas.style.background = '';
     this.scene.traverse((o) => o.userData.own && o.userData.own.forEach((thing) => thing.dispose()));
     this.sun.dispose();
+  }
+
+  // Shadows reach this many times farther than usual, for when the camera pulls back.
+  widenShadows(times) {
+    const { camera } = this.sun.shadow, side = 19 * times;
+    if (camera.right === side) return;
+    Object.assign(camera, { left: -side, right: side, top: side, bottom: -side, far: 70 * times });
+    camera.updateProjectionMatrix();
   }
 
   // Draws only if something changed, so a paused game leaves the graphics card alone.

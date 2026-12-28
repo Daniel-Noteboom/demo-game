@@ -443,8 +443,22 @@ const CFG = {
   RIM: 13, // the edge is a ring of these
   RIM_GAP: 18,
   CRAG_SECONDS: 1.6, // half for climbers
-  CRAG_EXPOSED: 1.3, // spotted from this much farther
-  LOOKOUT_SIGHT: 1.25, // and seeing this much farther
+  DOUBLE_LONG: [186, 206], // the foot of a double crag
+  DOUBLE_SHORT: [162, 178],
+  DOUBLE_LEDGE: 88, // the walkway round its upper half
+  // what each height does, on the ground, on a crag and on the upper half of a double one
+  CRAG_EXPOSED: [1, 1.3, 1.5], // spotted from this much farther
+  LOOKOUT_SIGHT: [1, 1.25, 1.5], // rivals see this much farther
+  CRAG_VIEW: [1, 1.26, 1.6], // your view is this much wider
+  LOOKOUT_RANGE: [0, 750, 1150], // px: how far off you make out people, smoke and the lie of the land
+  SCAN_MS: 500,
+  SIGHTING_MS: 25000, // your map keeps what you saw this long
+  LYING_EXPOSED: 0.35, // flat on the rock you're spotted from this share of the distance
+  LIE_SECONDS: 0.8,
+  RISE_SECONDS: 1,
+  WATCH_MS: 14000, // how long hunters keep watch up there
+  WATCH_REACH: 600, // how far they'd go out of their way for it, in px
+  WATCH_EVERY_MS: 45000, // and how long before they want another look
   CRAG_WATCHED: 90, // a rival climbs the other side if you wait this close above them
   CRAG_REFUGE: 260, // how far a rival will run to climb out of an animal's reach
   CRAG_KNOCK: 230, // a blow this hard, near the edge, sends you over it: spear, axe and shove
@@ -461,7 +475,7 @@ const CFG = {
   WALLS: 7,
   CAVE_RADIUS: 44, // inside, you're out of sight and out of the wind
   CAVE_WALL: { r: 62, stone: 17, from: Math.PI * 0.72, to: Math.PI * 2.28, stones: 13 }, // boulders in a ring, solid all round but for a mouth to the south
-  HILLS_ZOOM: 1.15,
+  HILLS_VIEW: 1.26, // you see this much farther there
 };
 
 const CENTER = CFG.WORLD / 2;
@@ -595,10 +609,10 @@ const BIOMES = {
   meadow: { label: 'Meadow', sight: 1, rule: 'Berries and rabbits. Wolves come at dusk.', trees: 12, rocks: 2, bushes: 8, grass: 14, herbs: 2, far: ['bushes', 'grass'], ground: ['#a3a352', '#94a04c', '#b0a75a', '#869a48'] },
   ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
 };
-// One crag in each of these, and what lies on top. Hills are mostly rock.
+// The crags: where each stands, and what lies on top. A double one has a second crag on the first. They need the most room, so they come first.
 const CRAGS = [
-  { biome: 'hills', holds: 'salve' }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
-  { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' }, { biome: 'meadow', holds: 'snare' },
+  { biome: 'hills', holds: 'salve', double: true }, { biome: 'meadow', holds: 'snare', double: true }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
+  { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' },
 ];
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
 

@@ -75,17 +75,18 @@ const AbilityMixin = {
     if (t.isPlayer) this.log('You lose your grip and drop back down.');
     Object.assign(t, { climbing: null, action: null });
   },
-  // Says so, and returns true, if you can't use your hands: up a tree, or on the ground.
+  // Says so, and returns true, if you can't use your hands: up a tree, lying flat, or on the ground.
   handsFull() {
-    if (!this.player.up && !this.player.down) return false;
-    this.log(this.player.down ? 'It is all you can do to crawl.' : 'You need both hands to hold on. Climb down first.');
+    const { up, down } = this.player;
+    if (!up && !down && this.isOnFeet(this.player)) return false;
+    this.log(down ? 'It is all you can do to crawl.' : !up ? 'Get up first, with H or any step.' : 'You need both hands to hold on. Climb down first.');
     return true;
   },
   // R goes up a tree or a crag, and back down. In a tree, any step comes down too. `moving` is whether you're pressing a direction.
   updateClimbing(p, moving) {
     const pressed = Phaser.Input.Keyboard.JustDown(this.keys.R);
     if (p.up) { if (pressed || moving) this.climb(p, null); return; }
-    if (!pressed || p.action || p.leap || this.isHeld(p) || p.down) return;
+    if (!pressed || p.action || p.leap || this.isHeld(p) || p.down || !this.isOnFeet(p)) return;
     const tree = this.treeInReach(p);
     if (!(tree && this.knows(p, 'climbing')) && this.tryCrag(p)) return;
     if (!this.knows(p, 'climbing')) this.log("You never learned to climb. That was a choice you made in training.");

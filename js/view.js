@@ -32,7 +32,7 @@ class View {
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
   // How high the ground is, in units of 32 px.
-  groundAt(point) { return this.arena.cragAt(point) ? CRAG_HEIGHT : 0; }
+  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT; }
 
   // Where to draw a tribute: { x, y, rotation, lift, perched, climbing, leaping }. The rules leave a climber standing at the foot of the
   // tree or crag, so here they go to it and up it hand over hand. lift is how high they are, in units, and perched how far up a tree, from 0 to 1.
@@ -42,7 +42,7 @@ class View {
     if (t.leap) now.lift = this.leapHeight(t.leap);
     else if (climb && climb.crag) {
       const { out, at } = arena.edgeOf(climb.crag, t), k = arena.heightUp(t), hold = Math.min(1, k * 6), face = at(TRUNK_SIDE);
-      Object.assign(now, { x: t.x + (face.x - t.x) * hold, y: t.y + (face.y - t.y) * hold, rotation: Math.atan2(-out.y, -out.x), lift: k * (CRAG_HEIGHT - 0.35), climbing: true });
+      Object.assign(now, { x: t.x + (face.x - t.x) * hold, y: t.y + (face.y - t.y) * hold, rotation: Math.atan2(-out.y, -out.x), lift: ground + k * (CRAG_HEIGHT - 0.35), climbing: true });
     } else if (tree || (was && was.tree)) {
       const to = arena.heightUp(t), from = was ? was.perched : 0, perched = to > from ? Math.min(to, from + (dt * 1000) / SCRAMBLE_MS) : Math.max(to, from - (dt * 1000) / LEAP_MS);
       if (tree || perched) {
@@ -58,7 +58,7 @@ class View {
   leapHeight({ kind, from, to, at, ms }) {
     const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
     if (kind === 'mantle') return end - 0.35 * (1 - k);
-    if (kind === 'lower') return start * (1 - clamp((k - 0.45) / 0.55, 0, 1)); // over the edge first, then down
+    if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
   }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }

@@ -16,14 +16,14 @@ const CombatMixin = {
   // mid-swing, getting up from a roll, or knocked open by a guard: no guarding, dodging or striking until it's over
   isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil, t.risenAt); },
   isDodging(t) { return this.time.now < t.dodgeUntil; },
-  canDefend(t) { return !this.isCommitted(t) && !this.isDodging(t) && !this.isStaggered(t) && !t.winded && !t.up && !t.down && !t.climbing && !t.leap && !this.inPond(t.x, t.y); },
+  canDefend(t) { return !this.isCommitted(t) && !this.isDodging(t) && !this.isStaggered(t) && !t.winded && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t) && !this.inPond(t.x, t.y); },
   // share of full speed; part of moveScale. A rival's lunge has its own pace.
   stancePace(t) { return t.move && t.move.rooted ? 0 : t.guarding ? CFG.GUARD_PACE : this.time.now < t.risenAt ? CFG.DODGE_PACE : this.isCommitted(t) && (t.isPlayer || !t.windupUntil) ? CFG.SWING_PACE : 1; },
 
   // ----- striking -----
   // Your click: a slash, or a thrust from behind your guard. A short wind-up, then `attack` lands it. Rivals wind up in fightMove.
   startSwing(p) { if (this.canStrike(p)) this.windUp(p, this.wantsGuard() ? this.stats(p).thrust : null); },
-  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= Math.max(t.openUntil, t.risenAt) && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap; },
+  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= Math.max(t.openUntil, t.risenAt) && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t); },
   windUp(t, move = null) {
     this.lowerGuard(t);
     Object.assign(t, { move, action: null });

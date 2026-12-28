@@ -543,18 +543,19 @@ function drawHighGround(s, add) {
   const crag = { rx: 105, ry: 62 };
   canvasTex(s, 'guide_crag', 260, 174, (ctx) => drawCrag(ctx, 130, 87, crag, BIOMES.hills.ground, 0));
   add(s.add.image(210, 230, 'guide_crag'));
-  add(s.add.text(480, 140, 'Six crags stand above the land. Anyone can climb them, and each has something on top.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+  add(s.add.text(480, 140, 'Six crags stand above the land. Climb one to see who is where. Two are double: climb twice for the widest view.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   const rows = [
     ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
     ['V', 'Jump', 'Over a rock or a snare, or off a crag. Leaping off leaves you off\nbalance for a moment, unless you trained in climbing.'],
+    ['H', 'Lie flat, on top', `You're spotted from a third as far, but getting down and up takes\nabout a second each, and you can do nothing else meanwhile.`],
   ];
   rows.forEach(([key, name, text], i) => {
-    const y = 200 + i * 82;
+    const y = 184 + i * 68;
     add(...keyCap(s, 380, y, key));
     add(s.add.text(420, y - 14, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
     add(s.add.text(420, y + 18, text, textStyle(14)).setOrigin(0, 0.5));
   });
-  add(s.add.text(480, 402, `You see farther from the top, and are seen from farther. Wolves and boars can't follow you up, but people can.\nBlades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(15, true), lineSpacing: 8 }).setOrigin(0.5));
+  add(s.add.text(480, 420, `The people and smoke you make out from the top stay on your map (M) for ${CFG.SIGHTING_MS / 1000} seconds. You're easier to spot, too.\nWolves and boars can't follow you up, but people can. Blades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(14, true), lineSpacing: 7 }).setOrigin(0.5));
   add(s.add.text(480, 484, 'On a hurt leg you can climb down, but not up, and you can\'t jump.', textStyle(14, true, UI.gold)).setOrigin(0.5));
 }
 
@@ -562,8 +563,8 @@ function drawHighGround(s, add) {
 const ARENA_RULES = [
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
-  ['Crags', `R climbs these six rocks. It takes ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. A blow stops you.`],
-  ['On top', 'You see farther, and are seen from farther. Wolves can\'t follow, but people can. Heavy blows throw you off.'],
+  ['Crags', `R climbs these six rocks, in ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. Two are double.`],
+  ['On top', 'People and smoke you see from there stay on your map for a while. You are easy to spot, so lie flat with H.'],
   ['Up a tree', 'Only trained climbers can go up, and no animal follows. Stand beneath them and any weapon reaches.'],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
   ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],

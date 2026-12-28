@@ -24,7 +24,7 @@ const RULES = {
   // ----- "when you get to the edge of the map the different components don't allow you to see yourself" -----
   'you stay mid-screen at the edge of the arena, clear of the panels'() {
     const cam = s.cameras.main, far = CFG.WORLD - 20;
-    [CFG.ZOOM, CFG.HILLS_ZOOM].forEach((zoom) => [[20, 20], [far, 20], [20, far], [far, far], [20, CENTER], [far, CENTER], [CENTER, 20], [CENTER, far]].forEach(([x, y]) => {
+    [CFG.ZOOM, CFG.ZOOM / CFG.HILLS_VIEW].forEach((zoom) => [[20, 20], [far, 20], [20, far], [far, far], [20, CENTER], [far, CENTER], [CENTER, 20], [CENTER, far]].forEach(([x, y]) => {
       put(p, x, y); cam.setZoom(zoom * DOTS); cam.centerOn(x, y); cam.preRender(); const view = cam.worldView;
       ok(Math.abs(view.centerX - x) < 3 && Math.abs(view.centerY - y) < 3, `off centre at ${x}, ${y}, zoom ${zoom}`);
     }));
@@ -288,35 +288,65 @@ const RULES = {
   },
   // ----- "the ability to climb the landscape/jump" -----
   'you climb a crag, see farther from it, and wolves cannot follow'() {
-    away(); const crag = s.crags[0], foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); equal(s.crags.length, 6, 'crags'); p.info.talent = 'healing'; put(p, foot.x, foot.y); run(0.05);
+    away(); const crag = single(0), foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); equal(s.crags.length, 8, 'six crags, two of them double'); p.info.talent = 'healing'; put(p, foot.x, foot.y); run(0.05);
     keys.W.isDown = true; run(1); keys.W.isDown = false; ok(!s.cragAt(p), 'you cannot walk up'); put(p, foot.x, foot.y); run(0.05);
-    keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2); const lift = s.view.figureAt(p).lift; ok(lift > 0.3 && lift < 1.2, `seen halfway up, at ${lift}`); run(CFG.CRAG_SECONDS / 2 + 0.5); ok(s.cragAt(p) === crag && !p.leap, 'on top'); ok(s.seesFar(p), 'a lookout');
+    keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2); const lift = s.view.figureAt(p).lift; ok(lift > 0.3 && lift < 1.2, `seen halfway up, at ${lift}`); run(CFG.CRAG_SECONDS / 2 + 0.5); ok(s.cragAt(p) === crag && !p.leap, 'on top'); ok(s.farther(p) > 1, 'a lookout');
     const wolf = s.animals.find((a) => a.kind === 'wolf'); put(wolf, foot.x, foot.y + 30); wolf.setRotation(-Math.PI / 2); wolf.thinkAt = 0; run(4); ok(!s.cragAt(wolf) && p.hp === 100 && wolf.mode !== 'chase', `the wolf gives up, not ${wolf.mode}`);
     keys.S.isDown = true; run(1); ok(s.cragAt(p) === crag, 'you cannot walk off by accident'); s.tryJump(p); run(0.6); keys.S.isDown = false; ok(!s.cragAt(p) && p.hp === 100 && s.isStaggered(p), 'leaping off costs a moment');
   },
   'climbers go up in half the time and land on their feet'() {
-    away(); const crag = s.crags[1], foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); p.info.talent = 'climbing'; put(p, foot.x, foot.y); run(0.05); keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2 + 0.4); ok(s.cragAt(p) === crag, 'up already');
+    away(); const crag = single(1), foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); p.info.talent = 'climbing'; put(p, foot.x, foot.y); run(0.05); keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2 + 0.4); ok(s.cragAt(p) === crag, 'up already');
     s.jump(p, Math.PI / 2); run(0.5); ok(!s.cragAt(p) && !s.isStaggered(p), 'and lands well');
   },
   'a hard blow near the edge sends you over it, and blades do not reach between levels'() {
-    away(); const crag = s.crags[0], t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, ...Object.values(top.at(-28))); put(t, ...Object.values(top.at(-70))); t.weapon = 'axe'; p.hp = 100;
+    away(); const crag = single(0), t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, ...Object.values(top.at(-28))); put(t, ...Object.values(top.at(-70))); t.weapon = 'axe'; p.hp = 100;
     s.damage(p, 5, t, 380); run(0.6); ok(!s.cragAt(p), 'over the edge'); ok(Math.abs(p.hp - (100 - 5 - CFG.FALL_DAMAGE)) < 0.5, `health ${p.hp}`); t.setRotation(Math.PI / 2); put(t, ...Object.values(top.at(-26))); put(p, ...Object.values(top.at(26))); run(0.05); ok(s.beyondReach(t, p) && s.beyondReach(p, t), 'out of reach either way'); const edge = top.at(-6); s.addItem('bandage', edge.x, edge.y); ok(!s.withinReach(p).some(({ hint }) => /andage/.test(hint)), 'nor do hands');
   },
   'you jump over a rock and a snare'() {
-    away(); const rock = s.trees.find((o) => !o.canopy && !o.wall && !s.trees.some((q) => q !== o && dist(q, o) < 130) && !s.onRock(o) && !s.crags.some((c) => Math.abs(s.edgeOf(c, o).gap) < 160) && !s.inPond(o.x, o.y, 3)); ok(rock, 'a rock'); p.info.talent = 'healing';
+    away(); const rock = s.trees.find((o) => !o.canopy && !o.wall && !s.trees.some((q) => q !== o && dist(q, o) < 130) && !s.onRock(o) && !s.crags.some((c) => Math.abs(s.edgeOf(c, o).gap) < 160) && !s.inPond(o.x, o.y, 3) && o.x < CFG.WORLD - 300); ok(rock, 'a rock'); p.info.talent = 'healing';
     put(p, rock.x - 60, rock.y); keys.D.isDown = true; keys.SPACE.isDown = true; run(0.12); p.jumpReadyAt = 0; put(p, rock.x - 40, rock.y); run(0.04); s.tryJump(p); ok(p.leap, 'off the ground'); run(0.5); keys.D.isDown = keys.SPACE.isDown = false; ok(p.x > rock.x + 20, `past it, not ${Math.round(p.x - rock.x)}`);
     s.placeSnare(p.x + 40, p.y, [], rival('Rowan')); p.stamina = 100; p.dodgeUntil = 0; run(1); s.jump(p, 0); run(0.5); ok(!s.isHeld(p) && s.snares.length, 'over the snare');
   },
   'rivals climb after you, take the far side if you wait above them, and leap down'() {
-    away(); s.quiet = -1e6; const crag = s.crags[0], t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, crag.x, crag.y); p.hp = 1e4; put(t, ...Object.values(top.at(70))); Object.assign(t, { restUntil: 0, weapon: 'knife', stamina: 100 }); s.provoke(t, p);
+    away(); s.quiet = -1e6; const crag = single(0), t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, crag.x, crag.y); p.hp = 1e4; put(t, ...Object.values(top.at(70))); Object.assign(t, { restUntil: 0, weapon: 'knife', stamina: 100 }); s.provoke(t, p);
     for (let i = 0; i < 80 && !s.cragAt(t); i++) run(0.1); ok(s.cragAt(t) === crag, `Rowan is up, not ${t.mode} at ${Math.round(dist(t, crag))}`);
     const below = top.at(60); put(p, below.x, below.y); s.provoke(t, p); for (let i = 0; i < 60 && s.cragAt(t); i++) run(0.1); ok(!s.cragAt(t), 'and down again');
     put(p, ...Object.values(top.at(-30))); put(t, ...Object.values(top.at(70))); s.setMode(t, 'fight', p); const foot = s.footOf(t, crag); ok(foot.y < crag.y, 'the other side');
   },
   'rivals climb out of reach of wolves, and go up for what lies there'() {
-    away(); s.quiet = -1e6; const crag = s.crags[0], t = loneHider(), foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }), wolf = s.animals.find((a) => a.kind === 'wolf'); put(t, ...Object.values(foot.at(80))); put(wolf, ...Object.values(foot.at(480))); Object.assign(t, { restUntil: 0, weapon: null }); s.provoke(t, wolf); wolf.aggro = t; wolf.aggroUntil = Infinity;
+    away(); s.quiet = -1e6; const crag = single(0), t = loneHider(), foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }), wolf = s.animals.find((a) => a.kind === 'wolf'); put(t, ...Object.values(foot.at(80))); put(wolf, ...Object.values(foot.at(480))); Object.assign(t, { restUntil: 0, weapon: null }); s.provoke(t, wolf); wolf.aggro = t; wolf.aggroUntil = Infinity;
     for (let i = 0; i < 60 && !s.cragAt(t); i++) run(0.1); ok(s.cragAt(t) === crag, `up on the crag, not ${t.mode}`);
-    const m = rival('Mira'), item = s.items.find((o) => s.cragAt(o) === s.crags[1]), at = s.edgeOf(s.crags[1], { x: s.crags[1].x + 300, y: s.crags[1].y }).at(60); put(m, at.x, at.y); Object.assign(m, { thinkAt: Infinity, restUntil: 0 }); s.setMode(m, 'goto', null, item); run(7); ok(!s.items.includes(item), `Mira fetches it, not ${m.mode}`);
+    const m = rival('Mira'), item = s.items.find((o) => s.cragAt(o) === single(1)), at = s.edgeOf(single(1), { x: single(1).x + 300, y: single(1).y }).at(60); put(m, at.x, at.y); Object.assign(m, { thinkAt: Infinity, restUntil: 0 }); s.setMode(m, 'goto', null, item); run(7); ok(!s.items.includes(item), `Mira fetches it, not ${m.mode}`);
+  },
+  // ----- "in the hills the view should increase even further ... a couple double crags to see even farther ... lay down to be less visible" -----
+  'a crag in the hills sees farther than the hills, and a double crag farther still'() {
+    away(); const at = (spot) => { put(p, spot.x, spot.y); return s.farther(p); }, hill = single(0), tops = s.crags.filter((c) => c.tier === 2);
+    equal(s.biomeAt(hill), 'hills', 'a crag in the hills'); const hills = at(s.cave), up = at(hill), top = at(tops.find((c) => s.biomeAt(c) === 'hills')); ok(hills > 1 && up > hills * 1.2 && top > up * 1.2, `${hills}, ${up}, ${top}`); equal(tops.length, 2, 'double crags');
+  },
+  'a double crag is climbed in two goes, and its ledge is between'() {
+    away(); const top = s.crags.find((c) => c.tier === 2), foot = s.edgeOf(top.base, { x: top.x, y: top.y + 300 }); p.info.talent = 'healing'; put(p, ...Object.values(foot.at(26))); run(0.05);
+    const climb = () => { keys.R._justDown = true; run(CFG.CRAG_SECONDS + 0.4); }; climb(); equal(s.tierAt(p), 1, 'the ledge'); put(p, ...Object.values(s.edgeOf(top, { x: top.x, y: top.y + 300 }).at(26))); climb(); equal(s.tierAt(p), 2, 'the top');
+    put(p, ...Object.values(s.edgeOf(top, { x: top.x, y: top.y + 300 }).at(-20))); run(0.8); p.stamina = 100; s.jump(p, Math.PI / 2); run(0.6); equal(s.tierAt(p), 1, 'a leap from the top lands on the ledge');
+    const t = rival('Rowan'); put(p, top.x, top.y); p.hp = 1e4; put(t, ...Object.values(foot.at(70))); Object.assign(t, { restUntil: 0, weapon: 'knife', stamina: 100 }); s.quiet = -1e6; s.provoke(t, p); for (let i = 0; i < 150 && s.cragAt(t) !== top; i++) run(0.1); equal(s.tierAt(t), 2, 'they come all the way up');
+    put(p, ...Object.values(foot.at(60))); s.provoke(t, p); for (let i = 0; i < 150 && s.cragAt(t); i++) run(0.1); equal(s.tierAt(t), 0, 'and all the way down');
+  },
+  'lying flat on a crag makes you harder to spot, and takes time'() {
+    away(); const crag = single(0), t = rival('Rowan'); put(p, crag.x, crag.y); put(t, crag.x, crag.y + 400); t.setRotation(-Math.PI / 2); run(0.05); const seen = s.spotRange(t, p);
+    s.toggleLying(p); run(CFG.LIE_SECONDS / 2); ok(!s.isFlat(p), 'on the way down'); run(CFG.LIE_SECONDS); ok(s.isFlat(p), 'flat'); const from = p.x; near(s.spotRange(t, p) / seen, CFG.LYING_EXPOSED, 'how far off they spot you'); equal(s.stealth(), 'flat', 'and the panel says so');
+    s.startSwing(p); ok(!p.windupUntil, 'no striking from down there'); keys.D.isDown = true; run(CFG.RISE_SECONDS / 2); equal(p.x, from, 'still getting up'); run(1); keys.D.isDown = false; ok(p.x > from + 10, 'then off you go');
+    put(p, crag.x, crag.y + 400); s.toggleLying(p); ok(!p.liesDown, 'not on the ground');
+  },
+  'from a crag your map gains land, people and smoke, and forgets the people again'() {
+    away(); s.elapsed = 100; const crag = s.crags.find((c) => c.tier === 2), t = rival('Rowan'), angle = Math.atan2(CENTER - crag.y, CENTER - crag.x), far = { x: crag.x + Math.cos(angle) * 800, y: crag.y + Math.sin(angle) * 800 };
+    s.trees = []; put(t, far.x, far.y); t.thinkAt = Infinity; t.mode = 'wander'; t.dest = null; s.camps.push({ x: far.x, y: far.y + 60, by: [t], fire: { x: far.x, y: far.y + 60, lit: s.elapsed, smokeAfter: 0, smoking: true } }); run(0.6); ok(!s.sightings.size, 'nothing from the ground');
+    s.explored.fill(0); put(p, crag.x, crag.y); run(0.6); ok(s.sightings.has(t) && [...s.sightings.values()].some((o) => o.smoke), 'someone, and smoke'); ok(s.hasSeen(far), 'the land between');
+    t.x = 60; put(t, 60, 60); put(p, crag.x, crag.y + 500); run(1); ok(s.sightings.has(t) && Math.abs(s.sightings.get(t).x - far.x) < 5, 'where you last saw them'); s.quiet = -1e6; p.hp = 1e4; run(CFG.SIGHTING_MS / 1000 + 1); ok(!s.sightings.has(t), 'not for ever');
+  },
+  'hunters keep watch from a crag, lying flat'() {
+    away(); s.quiet = -1e6; const crag = single(0), t = rival('Thorne'); s.aliveTributes().forEach((o) => { if (o !== p && o !== t) s.kill(o, 'x', null, true); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
+    s.isFinale = () => false; s.doomedAt = () => false; Object.assign(t, { restUntil: 0, watchAgainAt: 0, hp: 100, hunger: 100, thirst: 100, weapon: 'knife' }); put(t, crag.x, crag.y + crag.ry + 60);
+    for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
+    s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; run(2); ok(s.isOnFeet(t), 'up again to fight'); delete s.isFinale; delete s.doomedAt;
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {

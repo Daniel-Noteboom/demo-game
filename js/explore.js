@@ -19,7 +19,7 @@ const ExploreMixin = {
     const closing = this.zones.some((z) => z.stage === 'sweeping');
     if (!closing && exploredAt && dist(p, exploredAt) < CFG.EXPLORE_CELL / 2) return;
     this.exploredAt = { x: p.x, y: p.y };
-    this.lookAround(p, this.seesFar(p) ? CFG.EXPLORE_RANGE * BIOMES.hills.sight : CFG.EXPLORE_RANGE);
+    this.lookAround(p, this.scanRange(p));
   },
 
   lookAround(from, range) {
