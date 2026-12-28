@@ -198,7 +198,7 @@ const RULES = {
     run(3); const end = game.scene.getScene('dayEnd'); ok(end.scene.isActive() && end.children.list.some((c) => c.text === 'You were out of breath.'), 'on the screen');
   },
   'birds go up over whoever runs or fights beneath them, and everyone near notices'() {
-    away(); s.quiet = -1e6; s.elapsed = 100; run(0.3); ok(s.roosts.length >= 15 && s.roosts.length <= CFG.ROOSTS, `${s.roosts.length} roosts`); const places = JSON.stringify(s.roosts.map((r) => r.x));
+    away(); s.quiet = -1e6; s.elapsed = 70; run(0.3); ok(s.roosts.length >= 15 && s.roosts.length <= CFG.ROOSTS, `${s.roosts.length} roosts`); const places = JSON.stringify(s.roosts.map((r) => r.x));
     const roost = s.roosts.find((r) => !s.inPond(r.x, r.y, 3)), t = rival('Sable'), at = (o, dx) => { o.body.reset(roost.x + dx, roost.y + 30); o.setPosition(roost.x + dx, roost.y + 30); }, sits = () => s.roosting().includes(roost); s.jays = []; s.animals.forEach((a) => { a.alive = false; });
     s.rnd.frac = () => 0; at(p, 30); run(0.4); ok(sits(), 'they stay for someone standing there'); s.keys.D.isDown = true; run(0.3); s.keys.D.isDown = false; ok(sits(), 'or walking'); at(p, 30); s.climb(p, roost.tree); run(3); ok(sits() && p.up, 'or climbing'); p.up = null; p.action = null;
     at(p, 30); at(t, 260); Object.assign(t, { heard: null, notice: {}, aggro: null, mode: 'wander', ears: 3 }); p.lastAttack = s.time.now; s.roostsAt = 0; s.updateRoosts(); ok(!sits(), 'a fight sends them up'); ok(t.heard && t.heard.who === p, 'and a rival heard it'); ok(Math.hypot(t.heard.x - roost.x, t.heard.y - roost.y) < 140, 'from there');
@@ -208,7 +208,7 @@ const RULES = {
     p.gather = 1; const herb = s.herbs.find((h) => h.left > 0); p.setPosition(herb.x, herb.y); ok(!s.isWorking(p), 'picking herbs is quiet'); p.gather = 0;
   },
   'a boar warns you before it charges, and settles if you back away'() {
-    away(); s.quiet = -1e6; s.elapsed = 100; const a = s.aliveAnimals().find((o) => o.kind === 'boar'), meet = (dx) => { s.aliveAnimals().forEach((o) => o.body.reset(CFG.WORLD - 60, 60)); a.body.reset(p.x + dx, p.y); a.setPosition(p.x + dx, p.y); Object.assign(a, { aggro: null, mode: 'wander', dest: null, calmUntil: 0, crouchUntil: 0, thinkAt: 0 }); };
+    away(); s.quiet = -1e6; s.elapsed = 70; const a = s.aliveAnimals().find((o) => o.kind === 'boar'), meet = (dx) => { s.aliveAnimals().forEach((o) => o.body.reset(CFG.WORLD - 60, 60)); a.body.reset(p.x + dx, p.y); a.setPosition(p.x + dx, p.y); Object.assign(a, { aggro: null, mode: 'wander', dest: null, calmUntil: 0, crouchUntil: 0, thinkAt: 0 }); };
     meet(130); run(0.1); equal(a.mode, 'warn', 'at 130 px'); run(3); equal(a.mode, 'warn', 'as long as you stand there'); ok(a.body.velocity.length() < 1 && p.hp === 100, 'standing its ground');
     a.body.reset(p.x + 175, p.y); a.setPosition(p.x + 175, p.y); run(0.5); ok(a.mode === 'wander' && !a.aggro, 'you back away, it settles');
     meet(130); run(1); p.running = true; a.thinkAt = 0; s.thinkAnimal(a); equal(a.mode, 'charge', 'you run'); p.running = false; meet(80); run(0.2); equal(a.mode, 'warn', 'a warning comes first'); run(1); ok(a.aggro === p, 'come too close');
@@ -217,7 +217,7 @@ const RULES = {
     for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, 'and it lets them go');
   },
   'using the pack takes a moment, for you and for them, and a shelter goes up pole by pole'() {
-    away(); s.quiet = -1e6; s.elapsed = 100; const t = rival('Sable'); give({ food: 2, wood: 6 }); p.hunger = 30; press(p.pack.find('food') + 1); equal(s.usingNow(p), 'food', 'in your hands'); run(0.3); ok(p.hunger < 31, 'not at once'); s.keys.D.isDown = true; run(0.7); s.keys.D.isDown = false; ok(p.hunger > 50 && p.pack.count('food') === 1, 'done at a walk');
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'); give({ food: 2, wood: 6 }); p.hunger = 30; press(p.pack.find('food') + 1); equal(s.usingNow(p), 'food', 'in your hands'); run(0.3); ok(p.hunger < 31, 'not at once'); s.keys.D.isDown = true; run(0.7); s.keys.D.isDown = false; ok(p.hunger > 50 && p.pack.count('food') === 1, 'done at a walk');
     p.hunger = 30; press(p.pack.find('food') + 1); run(0.2); s.keys.D.isDown = s.keys.SPACE.isDown = true; run(1); s.keys.D.isDown = s.keys.SPACE.isDown = false; ok(p.hunger < 31 && p.pack.count('food') === 1, 'running stops it, and nothing is spent'); press(p.pack.find('food') + 1); run(0.2); s.damage(p, 1, t, 0); run(1); equal(p.pack.count('food'), 1, 'so does a blow'); away();
     s.keys.B.isDown = true; s.buildShelter(); run(1); ok(!s.shelter && s.sites().length === 1 && s.sites()[0].progress > 0.2, 'rising'); s.keys.B.isDown = false; run(0.1); ok(!s.sites().length && p.pack.count('wood') === 6, 'let go and you keep the wood'); s.keys.B.isDown = true; s.buildShelter(); run(CFG.BUILD_SECONDS + 0.2); s.keys.B.isDown = false; ok(s.shelter && !p.pack.count('wood'), 'built');
     // theirs
@@ -225,7 +225,7 @@ const RULES = {
     t.hunger = 20; t.bag.add('food'); s.useBag(t, null); s.damage(t, 1, p, 0); ok(!s.usingNow(t) && t.bag.count('food') === 1, 'you can stop them, and they keep it');
   },
   'a hand on the wound leaves no trail, at half the pace'() {
-    away(); s.quiet = -1e6; s.elapsed = 100; const { keys } = s, t = rival('Sable'), cut = (o) => { o.wounds = s.freshWounds(); s.wound(o, { kind: 'bleed' }, null); s.blood = []; }, drops = (o) => s.blood.filter((d) => d.who === o).length, walk = (secs) => { keys.D.isDown = true; run(secs); keys.D.isDown = false; };
+    away(); s.quiet = -1e6; s.elapsed = 70; const { keys } = s, t = rival('Sable'), cut = (o) => { o.wounds = s.freshWounds(); s.wound(o, { kind: 'bleed' }, null); s.blood = []; }, drops = (o) => s.blood.filter((d) => d.who === o).length, walk = (secs) => { keys.D.isDown = true; run(secs); keys.D.isDown = false; };
     cut(p); walk(1.5); ok(drops(p) > 1, 'walking leaves a trail'); cut(p); keys.F.isDown = keys.SHIFT.isDown = true; walk(3.2); ok(p.pressing || p.wounds.binding > 0, 'a hand on it'); equal(drops(p), 0, 'drops while pressing'); ok(!p.wounds.bleed.bound, 'slower than standing still'); walk(CFG.BIND_SECONDS * 2 - 3); ok(p.wounds.bleed.bound > 0, 'bound'); keys.F.isDown = keys.SHIFT.isDown = false;
     // theirs
     away(); place(t, 0, 0); p.body.reset(p.x + 700, p.y); cut(t); Object.assign(t, { hp: 60, aggro: null, notice: {}, target: p }); s.setMode(t, 'hide', null, { x: t.x + 300, y: t.y }); s.spotRange = () => 0; ok(s.slipsAway(t), 'out of sight, they do the same'); t.thinkAt = Infinity; t.slipping = true; run(0.2); s.blood = []; run(1); ok(t.pressing && t.sneaking && !drops(t), 'and leave nothing'); s.spotRange = () => 1e4; ok(!s.slipsAway(t), 'but not under your eyes'); delete s.spotRange;
@@ -373,7 +373,7 @@ const RULES = {
   },
   // ----- "other players aren't using all the mechanics, like making a shelter" -----
   'hiders gather the wood for a shelter by day, live in it, and still have it the next morning'() {
-    away(); s.quiet = -1e6; s.elapsed = CFG.DAY_SECONDS * CFG.SHELTER_FROM + 1; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'knife', bag: Pack.load(['bandage', 'snare']) }); s.snares = [];
+    away(); s.quiet = -1e6; s.day = 2; s.elapsed = CFG.DAY_SECONDS * CFG.SHELTER_FROM + 1; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'knife', bag: Pack.load(['bandage', 'snare']) }); s.snares = [];
     const wood = () => s.trees.reduce((n, o) => n + (o.gives === 'wood' ? o.left : 0), 0), standing = wood(); let most = 0; for (let i = 0; i < 60 && !s.campOf(t); i++) { run(1); most = Math.max(most, t.bag.count('wood')); } ok(s.campOf(t), 'a shelter'); equal(most, CFG.WOOD_FOR_SHELTER, 'wood gathered'); equal(t.bag.count('wood'), 0, 'wood left'); ok(!s.isDusk(), 'by day'); ok(standing - wood() >= CFG.WOOD_FOR_SHELTER, 'from the trees');
     const { x, y } = s.campOf(t); s.elapsed = CFG.DAY_SECONDS; run(0.6); game.scene.stop('dayEnd'); s.nextDay(); run(0.1); equal(s.campOf(t).x, x, 'still there');
     const { seed, snapshot, retries } = s; s.scene.restart({ seed, snapshot, retries }); run(0.1); const again = s.campOf(s.tributes[t.index]); ok(again && again.x === x && again.y === y, 'and after a retry');
