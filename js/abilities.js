@@ -54,15 +54,15 @@ const AbilityMixin = {
     SFX.chop();
     this.log(tree ? 'You climb into the branches. Only arrows and fire can reach you here.' : 'You climb down.');
   },
-  // Halfway up is halfway safe. The climb under way, for you or a rival: { tree, time, seconds }, or null.
-  climbOf(t) { return t.isPlayer ? t.action && t.action.tree && t.action : t.climbing; },
+  // The climb under way, for you or a rival: { tree or crag, time, seconds }, or null. In a tree, halfway up is halfway safe.
+  climbOf(t) { return t.isPlayer ? t.action && (t.action.tree || t.action.crag) && t.action : t.climbing; },
   // The tree they're in or on the way up, and how far: 0 on the ground, 1 in the branches.
-  treeOf(t) { const climb = this.climbOf(t); return t.up || (climb ? climb.tree : null); },
+  treeOf(t) { const climb = this.climbOf(t); return t.up || (climb && climb.tree) || null; },
   heightUp(t) { const climb = this.climbOf(t); return t.up ? 1 : climb ? clamp(climb.time / climb.seconds, 0, 1) : 0; },
   // A blow from below lands, or they get their legs up in time. The higher they are, the likelier. True if they got away.
   pullsUp(t) {
     const climb = this.climbOf(t);
-    if (!climb) return false;
+    if (!climb || !climb.tree) return false;
     const [low, high] = CFG.CLIMB_ESCAPE;
     if (this.rnd.frac() >= low + (high - low) * this.heightUp(t)) return false;
     t.action = null;
@@ -81,12 +81,13 @@ const AbilityMixin = {
     this.log(this.player.down ? 'It is all you can do to crawl.' : 'You need both hands to hold on. Climb down first.');
     return true;
   },
-  // R goes up, and R or any step comes down. `moving` is whether you're pressing a direction.
+  // R goes up a tree or a crag, and back down. In a tree, any step comes down too. `moving` is whether you're pressing a direction.
   updateClimbing(p, moving) {
     const pressed = Phaser.Input.Keyboard.JustDown(this.keys.R);
     if (p.up) { if (pressed || moving) this.climb(p, null); return; }
-    if (!pressed || p.action || this.isHeld(p) || p.down) return;
+    if (!pressed || p.action || p.leap || this.isHeld(p) || p.down) return;
     const tree = this.treeInReach(p);
+    if (!(tree && this.knows(p, 'climbing')) && this.tryCrag(p)) return;
     if (!this.knows(p, 'climbing')) this.log("You never learned to climb. That was a choice you made in training.");
     else if (!tree) this.log('Stand by a trunk to climb it.');
     else if (this.isLame(p)) this.log("You can't climb on a hurt leg.");
@@ -97,7 +98,7 @@ const AbilityMixin = {
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
   updatePerch(t, dt) {
-    if (!this.knows(t, 'climbing')) return;
+    if (!this.knows(t, 'climbing') || t.leap || (t.climbing && t.climbing.crag)) return;
     const waiting = (t.mode === 'hide' && t.dest && dist(t, t.dest) < 16) || (t.mode === 'flee' && (t.up || t.climbing || (t.refuge && dist(t, t.refuge) < 20)));
     const tree = waiting && !this.isLame(t) && !this.doomedAt(t) && !this.isHeld(t) && !this.swarmNear(t) ? t.up || this.treeInReach(t) : null;
     if (t.up || !tree) { t.climbing = null; this.climb(t, tree); return; }

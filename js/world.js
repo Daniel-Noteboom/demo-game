@@ -29,6 +29,7 @@ const WorldMixin = {
     this.grow('bushes', (at) => (free(at.x, at.y, 320, 40) ? this.plantBush(at) : false));
     this.buildHerbs(free);
     this.buildGrass(free);
+    this.buildCrags();
 
     // Cornucopia supplies near the mouth, and a little food and water farther out
     const ring = (n, r0, r1, kind) => {
@@ -58,13 +59,13 @@ const WorldMixin = {
     this.physics.add.existing(zone, true);
     zone.body.setCircle(r);
     this.obstacles.add(zone);
+    return zone;
   },
 
   // Each plant and rock keeps how it looks (art, turn, scale), so it's the same every time this seed is played.
   plantRock({ x, y }) {
     const rnd = this.rnd;
-    this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), gives: 'stone', left: CFG.SOURCE_YIELD.stone });
-    this.addObstacle(x, y, 17);
+    this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), gives: 'stone', left: CFG.SOURCE_YIELD.stone, solid: Object.assign(this.addObstacle(x, y, 17), { low: true }) }); // low enough to jump
   },
 
   plantTree({ x, y }, biome) {
@@ -73,8 +74,7 @@ const WorldMixin = {
     const art = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
     const scale = rnd.realInRange(0.85, 1.2), turn = rnd.realInRange(0, Math.PI * 2);
     const sway = { by: rnd.realInRange(1.5, 3), ms: rnd.between(1800, 3400), delay: rnd.between(0, 2000) };
-    this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood });
-    this.addObstacle(x, y, 10); // only the trunk blocks movement; the canopy is overhead
+    this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood, solid: this.addObstacle(x, y, 10) }); // only the trunk blocks movement; the canopy is overhead
   },
 
   plantBush({ x, y }) { this.bushes.push({ x, y, turn: this.rnd.realInRange(0, 6), berries: CFG.BERRIES_PER_BUSH, regen: 0 }); },

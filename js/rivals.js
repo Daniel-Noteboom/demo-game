@@ -17,7 +17,7 @@ const RivalMixin = {
     else if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (!other.hidden && !other.sheltered) range *= this.exposure(other);
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
-    range *= this.clearness();
+    range *= this.clearness() * (this.isLookout(t) ? CFG.LOOKOUT_SIGHT : 1);
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
     if (Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
     return this.wallBetween(t, other) ? 0 : range;
@@ -106,7 +106,7 @@ const RivalMixin = {
 
   flee(t, threat) {
     const now = this.time.now;
-    if (t.mode !== 'flee' || now > (t.coverUntil || 0)) { t.refuge = this.findCover(t, threat); t.coverUntil = now + 2500; }
+    if (t.mode !== 'flee' || now > (t.coverUntil || 0)) { t.refuge = (threat.isAnimal && this.highRefuge(t, threat)) || this.findCover(t, threat); t.coverUntil = now + 2500; }
     this.setMode(t, 'flee', threat);
   },
 
@@ -215,7 +215,7 @@ const RivalMixin = {
     else if (camp) spot = { x: PACK_CAMP.x + this.rnd.between(-80, 80), y: PACK_CAMP.y + this.rnd.between(-25, 45) };
     else if (roll < 0.3) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
     else if (roll < 0.55) spot = this.rnd.pick(this.standingGrass());
-    else if (roll < 0.75) spot = this.rnd.pick([this.somewhereIn('forest', false), this.somewhereIn('forest', true), this.cave, this.cache]);
+    else if (roll < 0.75) spot = this.rnd.pick([this.somewhereIn('forest', false), this.somewhereIn('forest', true), this.cave, this.cache, ...this.crags]);
     else spot = { x: this.rnd.between(300, CFG.WORLD - 300), y: this.rnd.between(300, CFG.WORLD - 300) };
     if (this.doomedAt(spot)) spot = this.nearestPondPoint(t);
     this.setMode(t, 'wander', null, { x: spot.x, y: spot.y });

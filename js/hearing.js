@@ -14,7 +14,7 @@ const HearingMixin = {
   // Sneaking and keeping still are silent.
   loudness(o) {
     if (this.time.now - o.lastAttack < CFG.NOISE_FIGHT_MS) return CFG.NOISE.fight;
-    if (o.running) return CFG.NOISE.run;
+    if (o.running || this.time.now - o.landedAt < CFG.NOISE_LAND_MS) return CFG.NOISE.run;
     const speed = o.body.velocity.length();
     if (o.isAnimal) return speed > CFG.FOOTSTEPS && o.kind !== 'rabbit' ? CFG.NOISE.walk : 0;
     if (this.isWorking(o)) return CFG.NOISE.work;

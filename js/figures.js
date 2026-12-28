@@ -1,6 +1,5 @@
 // The tributes and animals of the 3D view: models from js/models.js with joints, and how they hold themselves.
 // They know nothing of the arena. The view tells them each frame what someone is doing, and they move towards it.
-const PERCH = 1.9; // how high in a tree a climber sits, in units
 const ease = (from, to, k) => from + (to - from) * k;
 const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles to the stage's
 
@@ -54,10 +53,10 @@ class Person extends Figure {
   pose(now) {
     const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down;
     this.hold(now.weapon || null, now.climbing);
-    this.place(now, now.height ? now.height * PERCH : now.wading ? -0.22 : 0);
+    this.place(now, now.wading && !now.lift ? -0.22 : now.lift);
 
     this.stride += now.speed * dt * 3.2;
-    const amount = lying || now.height ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
+    const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
     fold.crouch = ease(fold.crouch, now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
     fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.sneaking ? 0.45 : 0) + amount * 0.13, k);
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : 0, dt ? 0.12 : 1);
@@ -68,16 +67,16 @@ class Person extends Figure {
     head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : 0) - now.startled * 0.3, 0, 0);
     legs.forEach(({ joint, bend }, i) => {
       const side = i ? -1 : 1, bent = fold.crouch * 0.75;
-      joint.rotation.x = now.up ? -1.35 : side * swing * 0.75 - bent - fold.stoop * 0.5;
-      bend.rotation.x = now.up ? 1.3 : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
+      joint.rotation.x = now.up ? -1.35 : now.leaping ? (i ? -1.1 : 0.25) : side * swing * 0.75 - bent - fold.stoop * 0.5;
+      bend.rotation.x = now.up ? 1.3 : now.leaping ? (i ? 1.2 : 0.9) : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
     });
-    if (now.climbing) this.poseClimb(now.height); else this.poseArms(now, swing, amount);
+    if (now.climbing) this.poseClimb(now.lift); else this.poseArms(now, swing, amount);
     this.struck = Math.min(1, this.struck + dt / 0.3);
   }
 
   // Hand over hand: one side reaches up while the other pushes.
-  poseClimb(height) {
-    const reach = Math.sin(height * PERCH * 9);
+  poseClimb(lift) {
+    const reach = Math.sin(lift * 9);
     this.hips.rotation.set(-0.12, 0, reach * 0.12);
     this.head.rotation.set(-0.45, 0, 0);
     this.arms.forEach(({ joint, bend }, i) => { const up = i ? reach : -reach; joint.rotation.set(-2.15 - up * 0.6, 0, i ? 0.12 : -0.12); bend.rotation.x = -0.6 + up * 0.5; });

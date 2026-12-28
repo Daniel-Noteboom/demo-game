@@ -23,7 +23,7 @@ const ClosingMixin = {
     const first = rnd.between(0, 1);
     this.zones = [...ring(true), ...ring(false)].map((z, i) => ({ ...z, at: saved ? saved[i] : null, kind: (i + first) % 2 ? 'fire' : 'poison', stage: 'open', scenery: [] }));
 
-    for (const o of [...this.trees, ...this.grass, ...this.bushes, ...this.herbs, this.cave, this.cache]) {
+    for (const o of [...this.trees, ...this.grass, ...this.bushes, ...this.herbs, ...this.crags, this.cave, this.cache]) {
       const zone = this.zoneAt(o);
       if (zone) zone.scenery.push(o);
     }

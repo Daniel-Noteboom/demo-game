@@ -74,8 +74,10 @@ const HOWTO_PAGES = [
       add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
       add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(...keyCap(s, 620, 336, 'V'));
+      add(s.add.text(660, 336, 'Jump over rocks and snares', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 376, 'R'));
-      add(s.add.text(660, 376, 'Climb a tree, if trained', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(660, 376, 'Climb a crag, or a tree if trained', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 416, 'F'));
       add(s.add.text(660, 416, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
     },
@@ -326,6 +328,7 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 484, 'The richest ground is far out, and the far zones close first.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
+  { title: 'High ground', draw: drawHighGround },
   {
     title: 'Read the arena',
     draw(s, add) {
@@ -519,6 +522,26 @@ function drawBriefing(s, add) {
     'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.',
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
   ].forEach((line, i) => add(s.add.text(480, 390 + i * 34, line, textStyle(14, true, i === 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+}
+
+// Climbing and jumping. Shown before every Games as well as here.
+function drawHighGround(s, add) {
+  const crag = { rx: 105, ry: 62 };
+  canvasTex(s, 'guide_crag', 260, 174, (ctx) => drawCrag(ctx, 130, 87, crag, BIOMES.hills.ground, 0));
+  add(s.add.image(210, 230, 'guide_crag'));
+  add(s.add.text(480, 140, 'Six crags stand above the land. Anyone can climb them, and each has something on top.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+  const rows = [
+    ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
+    ['V', 'Jump', 'Over a rock or a snare, or off a crag. Leaping off leaves you off\nbalance for a moment, unless you trained in climbing.'],
+  ];
+  rows.forEach(([key, name, text], i) => {
+    const y = 200 + i * 82;
+    add(...keyCap(s, 380, y, key));
+    add(s.add.text(420, y - 14, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+    add(s.add.text(420, y + 18, text, textStyle(14)).setOrigin(0, 0.5));
+  });
+  add(s.add.text(480, 402, `You see farther from the top, and are seen from farther. Wolves and boars can't follow you up, but people can.\nBlades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(15, true), lineSpacing: 8 }).setOrigin(0.5));
+  add(s.add.text(480, 484, 'On a hurt leg you can climb down, but not up, and you can\'t jump.', textStyle(14, true, UI.gold)).setOrigin(0.5));
 }
 
 // 0.5 s, 0.75 s

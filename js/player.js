@@ -16,7 +16,7 @@ const PlayerMixin = {
   movePlayer(p) {
     const k = this.keys;
     this.faceAim(p);
-    if (p.knockUntil && this.time.now < p.knockUntil) return;
+    if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
     let vx = 0, vy = 0;
     if (k.A.isDown || k.LEFT.isDown) vx -= 1;
@@ -29,7 +29,8 @@ const PlayerMixin = {
     p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
     this.updateClimbing(p, !!(vx || vy));
     const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
-    if (this.isDodging(p)) this.dodgeVelocity(p);
+    if (p.leap) this.leapVelocity(p);
+    else if (this.isDodging(p)) this.dodgeVelocity(p);
     else p.setVelocity((vx / len) * speed, (vy / len) * speed);
   },
 
@@ -60,11 +61,12 @@ const PlayerMixin = {
       fire: this.nearOwnFire(p, 34),
       source: this.nearSource(p),
       climbable: this.knows(p, 'climbing') && !!this.treeInReach(p),
+      crag: this.cragInReach(p),
     };
   },
 
   // The one line that matters most right now.
-  hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable }, talk) {
+  hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
     if (p.up) return 'Up a tree. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
@@ -75,6 +77,7 @@ const PlayerMixin = {
     if (p.action) return this.actionHint();
     if (reach.length) return reach[0].hint;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
+    if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down' : 'R  Climb the crag';
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;

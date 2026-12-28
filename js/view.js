@@ -1,4 +1,5 @@
 const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
+const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
 const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down
 
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
@@ -7,7 +8,7 @@ class View {
     this.arena = arena;
     this.camera = arena.cameras.main;
     this.drawings = {}; // by layer: each thing drawn there, and its { name: whatever draws it }
-    this.perches = new WeakMap(); // whoever is off the ground: see perchOf
+    this.figures = new WeakMap(); // where each tribute was last drawn: see moveFigure
   }
   // Does it draw dusk, the dark and the weather itself? If not, the HUD lays them over the picture.
   get hasOwnLight() { return false; }
@@ -29,19 +30,37 @@ class View {
   startle(t) { const k = (this.arena.time.now - t.stareUntil + CFG.STARE_MS) / 260; return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
-  // Where to draw a tribute: { x, y, rotation, height, climbing }. The rules leave a climber standing by the tree, so here they go to the trunk,
-  // up it hand over hand, and leap down again. height runs from 0 on the ground to 1 in the branches.
-  moveOnTree(t, dt) {
-    const { arena } = this, tree = arena.treeOf(t), to = arena.heightUp(t), was = this.perches.get(t);
-    if (!tree && !was) return;
-    const from = was ? was.height : 0, height = to > from ? Math.min(to, from + (dt * 1000) / SCRAMBLE_MS) : Math.max(to, from - (dt * 1000) / LEAP_MS);
-    if (!tree && !height) { this.perches.delete(t); return; }
-    const at = tree || was.tree, side = Phaser.Math.Angle.Between(at.x, at.y, t.x, t.y), climbing = !!tree && height < 1;
-    const hold = tree ? Math.min(1, height * 6) : height; // they step up to the trunk, and leap clear of it
-    const mix = (a, b) => a + (b - a) * hold;
-    this.perches.set(t, { tree: at, height, climbing, x: mix(t.x, at.x + Math.cos(side) * TRUNK_SIDE), y: mix(t.y, at.y + Math.sin(side) * TRUNK_SIDE), rotation: climbing ? side + Math.PI : t.rotation });
+  // How high the ground is, in units of 32 px.
+  groundAt(point) { return this.arena.cragAt(point) ? CRAG_HEIGHT : 0; }
+
+  // Where to draw a tribute: { x, y, rotation, lift, perched, climbing, leaping }. The rules leave a climber standing at the foot of the
+  // tree or crag, so here they go to it and up it hand over hand. lift is how high they are, in units, and perched how far up a tree, from 0 to 1.
+  moveFigure(t, dt) {
+    const { arena } = this, tree = arena.treeOf(t), was = this.figures.get(t), climb = arena.climbOf(t), ground = this.groundAt(t);
+    const now = { x: t.x, y: t.y, rotation: t.rotation, lift: ground, perched: 0, climbing: false, leaping: !!t.leap, tree: null };
+    if (t.leap) now.lift = this.leapHeight(t.leap);
+    else if (climb && climb.crag) {
+      const { out, at } = arena.edgeOf(climb.crag, t), k = arena.heightUp(t), hold = Math.min(1, k * 6), face = at(TRUNK_SIDE);
+      Object.assign(now, { x: t.x + (face.x - t.x) * hold, y: t.y + (face.y - t.y) * hold, rotation: Math.atan2(-out.y, -out.x), lift: k * (CRAG_HEIGHT - 0.35), climbing: true });
+    } else if (tree || (was && was.tree)) {
+      const to = arena.heightUp(t), from = was ? was.perched : 0, perched = to > from ? Math.min(to, from + (dt * 1000) / SCRAMBLE_MS) : Math.max(to, from - (dt * 1000) / LEAP_MS);
+      if (tree || perched) {
+        const at = tree || was.tree, side = Phaser.Math.Angle.Between(at.x, at.y, t.x, t.y), climbing = !!tree && perched < 1;
+        const hold = tree ? Math.min(1, perched * 6) : perched, mix = (a, b) => a + (b - a) * hold; // they step up to the trunk, and leap clear of it
+        Object.assign(now, { tree: at, perched, climbing, lift: ground + perched * PERCH, x: mix(t.x, at.x + Math.cos(side) * TRUNK_SIDE), y: mix(t.y, at.y + Math.sin(side) * TRUNK_SIDE) });
+        if (climbing) now.rotation = side + Math.PI;
+      }
+    }
+    this.figures.set(t, now);
+    return now;
   }
-  perchOf(t) { return this.perches.get(t) || { x: t.x, y: t.y, rotation: t.rotation, height: 0, climbing: false }; }
+  leapHeight({ kind, from, to, at, ms }) {
+    const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
+    if (kind === 'mantle') return end - 0.35 * (1 - k);
+    if (kind === 'lower') return start * (1 - clamp((k - 0.45) / 0.55, 0, 1)); // over the edge first, then down
+    return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
+  }
+  figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
 
   // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.
   makeLabel({ info }, size) {

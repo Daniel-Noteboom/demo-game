@@ -149,9 +149,41 @@ const RULES = {
   },
   // ----- "more interesting tree climbs (showing user climbing up tree)" -----
   'a climber is seen going up the trunk, and leaping down'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), up = () => s.view.perchOf(p).height; away(); p.info.talent = 'climbing'; put(p, tree.x + 22, tree.y); run(0.05);
-    equal(up(), 0, 'on the ground'); keys.R._justDown = true; run(CFG.CLIMB_SECONDS / 2); const half = up(); ok(half > 0.4 && half < 0.6 && s.view.perchOf(p).climbing, `halfway up at half time, not ${half}`);
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), up = () => s.view.figureAt(p).perched; away(); p.info.talent = 'climbing'; put(p, tree.x + 22, tree.y); run(0.05);
+    equal(up(), 0, 'on the ground'); keys.R._justDown = true; run(CFG.CLIMB_SECONDS / 2); const half = up(); ok(half > 0.4 && half < 0.6 && s.view.figureAt(p).climbing, `halfway up at half time, not ${half}`);
     run(CFG.CLIMB_SECONDS / 2 + 0.1); ok(p.up === tree && up() === 1, 'in the branches'); s.climb(p, null); run(0.1); ok(up() > 0 && up() < 1, 'on the way down'); run(0.5); equal(up(), 0, 'back on the ground');
+  },
+  // ----- "the ability to climb the landscape/jump" -----
+  'you climb a crag, see farther from it, and wolves cannot follow'() {
+    away(); const crag = s.crags[0], foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); equal(s.crags.length, 6, 'crags'); p.info.talent = 'healing'; put(p, foot.x, foot.y); run(0.05);
+    keys.W.isDown = true; run(1); keys.W.isDown = false; ok(!s.cragAt(p), 'you cannot walk up'); put(p, foot.x, foot.y); run(0.05);
+    keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2); const lift = s.view.figureAt(p).lift; ok(lift > 0.3 && lift < 1.2, `seen halfway up, at ${lift}`); run(CFG.CRAG_SECONDS / 2 + 0.5); ok(s.cragAt(p) === crag && !p.leap, 'on top'); ok(s.seesFar(p), 'a lookout');
+    const wolf = s.animals.find((a) => a.kind === 'wolf'); put(wolf, foot.x, foot.y + 30); wolf.setRotation(-Math.PI / 2); wolf.thinkAt = 0; run(4); ok(!s.cragAt(wolf) && p.hp === 100 && wolf.mode !== 'chase', `the wolf gives up, not ${wolf.mode}`);
+    keys.S.isDown = true; run(1); ok(s.cragAt(p) === crag, 'you cannot walk off by accident'); s.tryJump(p); run(0.6); keys.S.isDown = false; ok(!s.cragAt(p) && p.hp === 100 && s.isStaggered(p), 'leaping off costs a moment');
+  },
+  'climbers go up in half the time and land on their feet'() {
+    away(); const crag = s.crags[1], foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }).at(26); p.info.talent = 'climbing'; put(p, foot.x, foot.y); run(0.05); keys.R._justDown = true; run(CFG.CRAG_SECONDS / 2 + 0.4); ok(s.cragAt(p) === crag, 'up already');
+    s.jump(p, Math.PI / 2); run(0.5); ok(!s.cragAt(p) && !s.isStaggered(p), 'and lands well');
+  },
+  'a hard blow near the edge sends you over it, and blades do not reach between levels'() {
+    away(); const crag = s.crags[0], t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, ...Object.values(top.at(-28))); put(t, ...Object.values(top.at(-70))); t.weapon = 'axe'; p.hp = 100;
+    s.damage(p, 5, t, 380); run(0.6); ok(!s.cragAt(p), 'over the edge'); ok(Math.abs(p.hp - (100 - 5 - CFG.FALL_DAMAGE)) < 0.5, `health ${p.hp}`); t.setRotation(Math.PI / 2); put(t, ...Object.values(top.at(-26))); put(p, ...Object.values(top.at(26))); run(0.05); ok(s.beyondReach(t, p) && s.beyondReach(p, t), 'out of reach either way');
+  },
+  'you jump over a rock and a snare'() {
+    away(); const rock = s.trees.find((o) => !o.canopy && !o.wall && !s.trees.some((q) => q !== o && dist(q, o) < 130) && !s.onRock(o) && !s.crags.some((c) => Math.abs(s.edgeOf(c, o).gap) < 160) && !s.inPond(o.x, o.y, 3)); ok(rock, 'a rock'); p.info.talent = 'healing';
+    put(p, rock.x - 60, rock.y); keys.D.isDown = true; keys.SPACE.isDown = true; run(0.12); p.jumpReadyAt = 0; put(p, rock.x - 40, rock.y); run(0.04); s.tryJump(p); ok(p.leap, 'off the ground'); run(0.5); keys.D.isDown = keys.SPACE.isDown = false; ok(p.x > rock.x + 20, `past it, not ${Math.round(p.x - rock.x)}`);
+    s.placeSnare(p.x + 40, p.y, [], rival('Rowan')); p.stamina = 100; p.dodgeUntil = 0; run(1); s.jump(p, 0); run(0.5); ok(!s.isHeld(p) && s.snares.length, 'over the snare');
+  },
+  'rivals climb after you, take the far side if you wait above them, and leap down'() {
+    away(); s.quiet = -1e6; const crag = s.crags[0], t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, crag.x, crag.y); p.hp = 1e4; put(t, ...Object.values(top.at(70))); Object.assign(t, { restUntil: 0, weapon: 'knife', stamina: 100 }); s.provoke(t, p);
+    for (let i = 0; i < 80 && !s.cragAt(t); i++) run(0.1); ok(s.cragAt(t) === crag, `Rowan is up, not ${t.mode} at ${Math.round(dist(t, crag))}`);
+    const below = top.at(60); put(p, below.x, below.y); s.provoke(t, p); for (let i = 0; i < 60 && s.cragAt(t); i++) run(0.1); ok(!s.cragAt(t), 'and down again');
+    put(p, ...Object.values(top.at(-30))); put(t, ...Object.values(top.at(70))); s.setMode(t, 'fight', p); const foot = s.footOf(t, crag); ok(foot.y < crag.y, 'the other side');
+  },
+  'rivals climb out of reach of wolves, and go up for what lies there'() {
+    away(); s.quiet = -1e6; const crag = s.crags[0], t = loneHider(), foot = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }), wolf = s.animals.find((a) => a.kind === 'wolf'); put(t, ...Object.values(foot.at(80))); put(wolf, ...Object.values(foot.at(480))); Object.assign(t, { restUntil: 0, weapon: null }); s.provoke(t, wolf); wolf.aggro = t; wolf.aggroUntil = Infinity;
+    for (let i = 0; i < 60 && !s.cragAt(t); i++) run(0.1); ok(s.cragAt(t) === crag, `up on the crag, not ${t.mode}`);
+    const m = rival('Mira'), item = s.items.find((o) => s.cragAt(o) === s.crags[1]), at = s.edgeOf(s.crags[1], { x: s.crags[1].x + 300, y: s.crags[1].y }).at(60); put(m, at.x, at.y); Object.assign(m, { thinkAt: Infinity, restUntil: 0 }); s.setMode(m, 'goto', null, item); run(7); ok(!s.items.includes(item), `Mira fetches it, not ${m.mode}`);
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {
@@ -435,8 +467,8 @@ function expect(what, value, low, high) {
 async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
-  const [careful, camper, ghost, skilled, idle, percher, escaped, raids] = await Promise.all([
-    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6),
+  const [careful, camper, ghost, skilled, idle, percher, cragger, escaped, raids] = await Promise.all([
+    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6), games('cragger', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
     Promise.all(Array.from({ length: 40 }, (_, i) => inArena(`raid-${i}`, (page) => page.evaluate(raid, { grabs: 1 })))),
   ]);
@@ -454,6 +486,7 @@ async function playGames() {
   expect('"games resolve too quickly": tributes left after two days', average(ghost.map(({ days }) => days.at(-1).alive)), 7, 15);
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
   expect('...and sitting in a tree is no way round it: a climber who only comes down to eat and drink wins', wins(percher), 0, 0.25);
+  expect('...nor is standing on a crag', wins(cragger), 0, 0.25);
   expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
   expect('"they pick you off easily": running and hiding from one of them works', escaped, 0.6, 1);
   expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);

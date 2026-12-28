@@ -9,6 +9,7 @@ function paintMap(scene, arena) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(scene.textures.get('ground').getSourceImage(), LAND.from, LAND.from);
     const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
+    arena.crags.forEach((c) => { ellipse(ctx, c.x, c.y, c.rx, c.ry); ctx.fillStyle = '#a5a091'; ctx.fill(); ctx.strokeStyle = '#4f4b40'; ctx.lineWidth = 12; ctx.stroke(); });
     dots(arena.grass, '#9aab55', (g) => g.r);
     dots(arena.trees.filter((t) => t.canopy), '#24401f', (t) => t.r);
     dots(arena.trees.filter((t) => !t.canopy), '#8c877a', () => 20);
@@ -100,6 +101,6 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', 'Dark: unexplored'].filter(Boolean).join('   ·   '));
   }
 }

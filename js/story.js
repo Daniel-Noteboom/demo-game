@@ -46,7 +46,7 @@ function interview({ kills, allies, low, armed, gifts, robbed, nights }, { day, 
 
   const from = {
     cold: 'The cold. Nobody warns you how quiet it is.', water: 'Standing in a pond because it was safer than the bank. Think about that.', hunger: 'Hunger. You stop being scared, and that\'s the frightening part.',
-    thirst: 'Thirst. I could hear water that wasn\'t there.', fire: 'Your fire. You sent it, so you tell me.', nightlock: 'Berries. A handful of berries. They were the wrong colour, and I was too hungry to look twice.', jackers: 'Tracker jackers. I still won\'t stand under a tree in summer.', poison: 'The fog. I held my breath, and it wasn\'t enough.', bleeding: 'A cut I should have bound an hour before.',
+    thirst: 'Thirst. I could hear water that wasn\'t there.', fire: 'Your fire. You sent it, so you tell me.', nightlock: 'Berries. A handful of berries. They were the wrong colour, and I was too hungry to look twice.', jackers: 'Tracker jackers. I still won\'t stand under a tree in summer.', fall: 'The drop. I looked at the one in front of me when I should have looked at my feet.', poison: 'The fog. I held my breath, and it wasn\'t enough.', bleeding: 'A cut I should have bound an hour before.',
     wolf: 'Wolves. I still hear them when it\'s windy.', boar: 'A boar. Go ahead and laugh. I did, later.',
   };
   if (low.hp < 40) said.push([`Your closest call, on day ${low.day}. We thought we had lost you.`, from[low.by] || (low.by ? `${low.by}. A hand's width to the left and you'd be talking to ${low.by}.` : 'So did I.')]);

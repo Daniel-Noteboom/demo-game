@@ -385,6 +385,28 @@ const CFG = {
   SIGHT_CLIMBED: 30,
   SCORE_APPEAL: 0.07, // the Careers look this much farther for you per point of score above 7
 
+  // crags and jumping (js/crags.js)
+  CRAG_LONG: [105, 145], // half a crag's length, in px
+  CRAG_SHORT: [75, 105],
+  CRAG_CLEAR: 54, // no trunks or rocks this close to the edge, on either side
+  CRAG_STEP: 26, // how far from the edge people stand to climb it, and end up
+  CRAG_REACH: 40,
+  RIM: 13, // the edge is a ring of these
+  RIM_GAP: 18,
+  CRAG_SECONDS: 1.6, // half for climbers
+  CRAG_EXPOSED: 1.3, // spotted from this much farther
+  LOOKOUT_SIGHT: 1.25, // and seeing this much farther
+  CRAG_WATCHED: 90, // a rival climbs the other side if you wait this close above them
+  CRAG_REFUGE: 260, // how far a rival will run to climb out of an animal's reach
+  CRAG_KNOCK: 230, // a blow this hard, near the edge, sends you over it: spear, axe and shove
+  FALL_DAMAGE: 12,
+  JUMP_WALK: 62, // px
+  JUMP_RUN: 96,
+  JUMP_STAMINA: 12,
+  JUMP_REST_MS: 700,
+  LEAP_MS: { jump: 420, mantle: 260, lower: 800, fall: 380 },
+  NOISE_LAND_MS: 300,
+
   // terrain (js/biomes.js)
   MUD_SLOW: 0.7,
   WALLS: 7,
@@ -442,7 +464,7 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up. Blades and wolves can\'t follow, if you get there in time.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up, out of reach. You climb crags twice as fast, and land on your feet.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
@@ -520,6 +542,11 @@ const BIOMES = {
   meadow: { label: 'Meadow', sight: 1, rule: 'Berries and rabbits. Wolves come at dusk.', trees: 12, rocks: 2, bushes: 8, grass: 14, herbs: 2, far: ['bushes', 'grass'], ground: ['#a3a352', '#94a04c', '#b0a75a', '#869a48'] },
   ruins: { label: 'Ruins', sight: 1, rule: 'Old walls block sight and arrows. Search for what was left behind.', trees: 16, rocks: 4, bushes: 1, grass: 3, herbs: 0, far: [], ground: ['#7c7a70', '#6b6f5e', '#87826f', '#5f6a4c'] },
 };
+// One crag in each of these, and what lies on top. Hills are mostly rock.
+const CRAGS = [
+  { biome: 'hills', holds: 'salve' }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
+  { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' }, { biome: 'meadow', holds: 'snare' },
+];
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
 
 // When the weather comes, if it does that day, and for how long, in shares of the day.

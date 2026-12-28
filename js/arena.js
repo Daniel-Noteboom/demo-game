@@ -57,7 +57,8 @@ class GameScene extends Phaser.Scene {
     this.setupClosing(saved.zones);
     this.setupExploring(saved.explored);
     this.setupAnimals(saved.animals);
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
+    this.setupRims();
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
@@ -78,6 +79,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
     this.input.keyboard.on('keydown-B', () => this.buildShelter());
+    this.input.keyboard.on('keydown-V', () => this.tryJump(this.player));
     this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
@@ -134,7 +136,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, landedAt: -Infinity, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, stareUntil: -Infinity, staringAt: null, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         ...this.freshStance(), down: null, track: null, grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,
@@ -153,7 +155,7 @@ class GameScene extends Phaser.Scene {
     this.arrowGroup = this.physics.add.group();
     this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
-    this.physics.add.collider(this.tributeGroup, this.obstacles);
+    this.physics.add.collider(this.tributeGroup, this.obstacles, null, (t, solid) => !(t.leap && solid.low));
     this.physics.add.collider(this.tributeGroup, this.tributeGroup);
   }
 
@@ -320,6 +322,7 @@ class GameScene extends Phaser.Scene {
       if (t.alive) this.updateHazard(t, dt);
       if (t.alive) this.updateWounds(t, dt);
       if (t.alive) this.updatePoison(t, dt);
+      if (t.alive) this.updateHeights(t, dt);
       if (t.alive && t.down) this.updateDowned(t);
       else if (t.alive && !t.isPlayer) this.updateAI(t, dt);
       if (t.alive) this.updateStamina(t, dt);
@@ -358,4 +361,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, RivalMixin, FootworkMixin, DayMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin);

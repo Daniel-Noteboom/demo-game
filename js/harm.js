@@ -32,6 +32,7 @@ const HarmMixin = {
         t.body.velocity.x += Math.cos(ang) * knock;
         t.body.velocity.y += Math.sin(ang) * knock;
         t.knockUntil = this.time.now + 120;
+        this.knockOff(t, src, ang, knock);
       }
       if (!stopped && (src.isPlayer || t.isPlayer || dist(t, this.player) < 450)) (hit.graze ? SFX.graze : SFX.hit)();
       if (!t.isPlayer) {

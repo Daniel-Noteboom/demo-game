@@ -91,6 +91,34 @@ function paintMud(ctx, mud, rnd) {
 }
 
 // ---------- landmarks, plants and items ----------
+// A crag from above: a skirt of steep rock round a worn, level top, brightest where the sun strikes the edge.
+function drawCrag(ctx, cx, cy, { rx, ry }, ground, seed) {
+  const rnd = new Phaser.Math.RandomDataGenerator([`crag-${seed}`]), sides = 34, turn = rnd.frac() * 6;
+  const wobble = Array.from({ length: sides }, (_, i) => { const a = (i / sides) * Math.PI * 2; return 5 * Math.sin(a * 3 + turn) + 3 * Math.sin(a * 5 + turn * 2) + rnd.realInRange(-2.5, 2.5); });
+  const corner = (i, grow) => { const a = (i / sides) * Math.PI * 2, by = grow + wobble[i % sides], lean = grow > 0 ? 3 : -4; return [cx + Math.cos(a) * (rx + by) + lean, cy + Math.sin(a) * (ry + by) + lean * 1.4]; }; // the foot shows most on the shaded side
+  const outline = (grow) => { ctx.beginPath(); for (let i = 0; i < sides; i++) ctx.lineTo(...corner(i, grow)); ctx.closePath(); };
+  for (let i = 0; i < sides; i++) { // the rock face, a slab at a time
+    const a = ((i + 0.5) / sides) * Math.PI * 2, lit = -(Math.cos(a) + Math.sin(a)) * 0.22 + rnd.realInRange(-0.06, 0.06);
+    ctx.beginPath(); [[i, 13], [i + 1, 13], [i + 1, -8], [i, -8]].forEach(([n, grow]) => ctx.lineTo(...corner(n, grow))); ctx.closePath();
+    ctx.fillStyle = css(rnd.pick([0x8a8678, 0x7d7a6c, 0x949082]), 1, lit - 0.15); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,37,28,0.25)'; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+  outline(-8); ctx.fillStyle = radial(ctx, cx, cy, 10, rx, [[0, '#a8a390'], [1, '#8f8b7c']], -rx * 0.3, -ry * 0.3); ctx.fill();
+  ctx.save(); ctx.clip();
+  for (let i = 0; i < 40; i++) { // soil and moss, thickest in the middle
+    const a = rnd.frac() * Math.PI * 2, k = rnd.frac() * 0.75, r = rnd.between(14, 38), x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k, c = rnd.pick(ground);
+    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `${c}bb`], [1, `${c}00`]]); ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  ctx.strokeStyle = 'rgba(50,46,36,0.4)'; ctx.lineWidth = 1.3;
+  for (let i = 0; i < 9; i++) { // cracks running in from the edge
+    let [x, y] = corner(rnd.between(0, sides - 1), -8);
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let n = 0; n < 4; n++) { x += (cx - x) * 0.14 + rnd.between(-7, 7); y += (cy - y) * 0.14 + rnd.between(-7, 7); ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  outline(-8); ctx.strokeStyle = 'rgba(235,230,212,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+}
 function generateLandArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['land']);
   const shadow = (ctx, x, y, rx, ry = 3) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, x, y, rx, ry); ctx.fill(); };
