@@ -311,7 +311,7 @@ const CFG = {
   LOYALTY_WARN: 25, // below this they strike if you're weak, or leave in the night
   BETRAY_HP: 45,
   PARTNER_LOYALTY: 80, // your partner from home starts here
-  PARTNER_NAME_RANGE: 320, // and you'd know them anywhere
+  PARTNER_MEET_RANGE: 320, // and step out to you from here
   PARTNER_FROM_WATER: 60, // they wait in cover this far from the bank
   PARTNER_STRAYS: 420, // and go no farther from the pond than this
   WHISTLE_RANGE: 650, // you hear them from here, with ordinary ears
@@ -357,7 +357,8 @@ const CFG = {
   // what you can tell (js/explore.js)
   EXPLORE_CELL: 40, // px per square of the map
   EXPLORE_RANGE: 320, // you map what is this close
-  NAME_RANGE: 110, // close enough to know a face
+  NAME_RANGE: 320, // close enough to recognise someone: most of the screen
+  FACE_RANGE: 110, // close enough to see whose body it is, or hear them beg
   HURT_LOOK: 35, // below this health, rivals limp, and sway where they stand
   STRIDE: 15, // px per second: slower than this and they are standing still
 

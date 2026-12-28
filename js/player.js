@@ -38,9 +38,9 @@ const PlayerMixin = {
   },
 
   // ----- what you can make out of others -----
-  // You judge a rival by how they move, bleed and what they hold. Names, districts and scores show only up close, and someone hiding gives nothing away.
+  // You judge a rival by how they move, bleed and what they hold. You recognise anyone in plain sight nearby, but someone hiding, in the dark or lost in mist gives nothing away.
   isUnseen(t) { return !t.isPlayer && !this.isAlly(t) && t.concealed && dist(t, this.player) > (t.up ? CFG.CLIMB_REACH : 100); },
-  knowsName(t) { return this.frozen || this.isAlly(t) || (!this.isUnseen(t) && dist(t, this.player) < (this.isPartner(t, this.player) ? CFG.PARTNER_NAME_RANGE : CFG.NAME_RANGE)); },
+  knowsName(t) { return this.frozen || this.isAlly(t) || (dist(t, this.player) < CFG.NAME_RANGE && !this.isUnseen(t) && this.isLit(t) && !this.isLostInMist(t)); },
 
   // ----- what is around you -----
   // Everything E could do something with, most pressing first: { hint, act }. No act means it's only worth a warning.

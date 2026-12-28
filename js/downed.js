@@ -40,7 +40,7 @@ const DownedMixin = {
     const away = threat ? Phaser.Math.Angle.Between(threat.x, threat.y, t.x, t.y) : t.rotation;
     t.setVelocity(threat ? Math.cos(away) * CFG.CRAWL_SPEED : 0, threat ? Math.sin(away) * CFG.CRAWL_SPEED : 0);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, away, 0.06));
-    if (now > t.down.begAt && dist(t, this.player) < CFG.NAME_RANGE && !t.info.pack) {
+    if (now > t.down.begAt && dist(t, this.player) < CFG.FACE_RANGE && !t.info.pack) {
       t.down.begAt = now + 2600;
       this.view.word(t, BEGGING[(t.index + Math.floor(now / 2600)) % BEGGING.length], UI.cream);
     }
