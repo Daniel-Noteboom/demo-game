@@ -79,7 +79,11 @@ A campfire smokes after 5 seconds, and one party of hunters comes to look. Snare
 
 Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
 
-Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. The sound can be turned down or off on the title and pause screens.
+Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night.
+
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Sound, music and voice can each be turned down or off on the title and pause screens.
+
+The pieces are listed under `MUSIC` in `js/config.js`. The files in `sound/` are made by the scripts in `tools/sound`: original music, and a synthetic voice ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0).
 
 ## Tracker jackers
 
@@ -305,6 +309,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/howithappened.js`: what led to your death, noted as it happens, for the screen after it
 - `js/roosts.js`: flocks that go up when someone runs or fights beneath them
 - `js/soundscape.js`: your own steps and breath, birds and insects
+- `js/score.js`: which music plays, from what you can see and hear
+- `js/recordings.js`: plays the recorded music and the announcer
 - `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy

@@ -123,6 +123,7 @@ const ShowMixin = {
       this.quiet = 0;
       left.forEach((t) => { t.feasting = !t.isPlayer && this.willFeast(t); });
       SFX.fanfare();
+      this.time.delayedCall(1400, () => Announcer.say('feast'));
       this.announce('A feast', `At the Cornucopia, in ${CFG.FEAST_NOTICE} seconds. Something each of you needs.`);
       this.log(`A voice fills the sky: a feast, at the Cornucopia, in ${CFG.FEAST_NOTICE} seconds.`);
     } else if (!f.laid && now >= f.at) this.layFeast();

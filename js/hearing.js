@@ -74,16 +74,18 @@ const HearingMixin = {
     const p = this.player, now = this.time.now;
     if (now < this.listenAt || this.isBloodbath()) return; // the bloodbath drowns everything out
     this.listenAt = now + CFG.LISTEN_EVERY_MS;
-    const seen = (o) => this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal);
     [...this.aliveTributes(), ...this.aliveAnimals()].forEach((o) => {
-      if (o === p || this.isAlly(o) || seen(o) || !this.hears(p, o, this.luck)) return;
+      if (o === p || this.isAlly(o) || this.inPlainSight(o) || !this.hears(p, o, this.luck)) return;
       this.hearFrom(o, this.noise(o), this.loudness(o) === CFG.NOISE.pant ? SFX.pant : SFX.steps, CFG.HEARING_ERROR);
     });
   },
+  inPlainSight(o) { return this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal); },
   hearFrom(at, carries, sound, off = 0) {
     const p = this.player, angle = Phaser.Math.Angle.Between(p.x, p.y, at.x, at.y) + this.luck.realInRange(-off, off);
     const loud = clamp(1 - dist(p, at) / (carries * this.keenness(p)), 0.25, 1);
     this.view.heard(angle, loud);
     sound(loud, Math.cos(angle));
+    Music.duck(1);
+    this.stir('wary');
   },
 };

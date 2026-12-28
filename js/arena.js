@@ -64,6 +64,7 @@ class GameScene extends Phaser.Scene {
     this.setupRims();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
+    this.setupScore();
     this.setupPartner();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
@@ -111,6 +112,7 @@ class GameScene extends Phaser.Scene {
   pauseGame() {
     if (this.over || !this.scene.isActive()) return;
     this.scene.pause();
+    Music.play('calm');
     this.scene.launch('pause', { seed: this.seed });
     this.scene.bringToTop('pause');
   }
@@ -205,10 +207,14 @@ class GameScene extends Phaser.Scene {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
     this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
+    Announcer.say(`count-${n}`);
     this.time.addEvent({
       delay: 1000, repeat: n, callback: () => {
         n -= 1;
-        if (n > 0) this.centerText = String(n);
+        if (n > 0) {
+          this.centerText = String(n);
+          Announcer.say(`count-${n}`);
+        }
         else if (n === 0) {
           this.centerText = 'GO';
           this.centerSub = '';
@@ -313,6 +319,7 @@ class GameScene extends Phaser.Scene {
     this.updatePartner();
     this.updateRoosts();
     this.updateSoundscape(dt);
+    this.updateScore();
     this.updateJackers(dt);
     this.updateExploring();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
@@ -370,4 +377,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

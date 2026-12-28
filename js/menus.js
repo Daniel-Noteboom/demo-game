@@ -1,8 +1,10 @@
 // Title screen, How to Play, Pause and end-of-day screens.
 
-// Steps the sound down, off, and round again.
-function soundButton(scene, x, y, look) {
-  const toggle = button(scene, x, y, Volume.label, () => { Volume.next(); toggle.label.setText(Volume.label); }, look);
+// Each steps its sound down, off, and round again.
+function volumeButtons(scene, place, look) {
+  Object.values(Volumes).forEach((volume, i) => {
+    const toggle = button(scene, ...place(i), volume.label, () => { volume.next(); toggle.label.setText(volume.label); }, look);
+  });
 }
 
 class TitleScene extends Phaser.Scene {
@@ -39,7 +41,8 @@ class TitleScene extends Phaser.Scene {
     button(this, cx - 77.5, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
     const toggle = button(this, cx + 77.5, row, viewLabel(), () => { Look.choose(!Look.is3D); toggle.label.setText(viewLabel()); }, small);
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
-    soundButton(this, 890, 34, { width: 120, height: 32, size: 14 });
+    volumeButtons(this, (i) => [890, 34 + i * 38], { width: 120, height: 32, size: 14 });
+    Music.play('anthem');
 
     this.input.keyboard.once('keydown-ENTER', main);
     this.cameras.main.fadeIn(400, 0, 0, 0);
@@ -656,7 +659,7 @@ class PauseScene extends Phaser.Scene {
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    soundButton(this, cx + 130, 140, { width: 100, height: 26, size: 12 });
+    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], { width: 116, height: 32, size: 14 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
@@ -720,6 +723,11 @@ class DayEndScene extends Phaser.Scene {
     const small = shown.length > 6, many = shown.length > 12;
     const [perRow, spacing, scale, rowH, top] = many ? [8, 104, 0.46, 86 - down / 2, 238 + down] : small ? [6, 118, 0.62, 118, 258 + down] : [6, 150, 0.95, 0, 290 + down];
     const beat = Math.min(350, 4000 / shown.length);
+
+    Music.play(reason === 'dead' || (reason === 'nightfall' && !shown.length) ? 'night' : 'anthem');
+    if (reason === 'victory') Announcer.say('victor', `district-${PLAYER_INFO.district}`);
+    if (reason === 'nightfall' && shown.length) Announcer.say('fallen', ...new Set(shown.map((f) => `district-${f.district}`)));
+    this.events.once('shutdown', () => Announcer.hush());
     shown.forEach((f, i) => {
       const row = Math.floor(i / perRow), inRow = Math.min(perRow, shown.length - row * perRow);
       const x = cx - ((inRow - 1) * spacing) / 2 + (i % perRow) * spacing, y = top + row * rowH;
