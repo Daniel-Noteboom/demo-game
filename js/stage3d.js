@@ -76,8 +76,8 @@ class Fineness {
   static STEPS = [1, 0.875, 0.75, 0.625, 0.5];
   static SLOW = 19.5; // ms a frame, on average: below about 51 a second
   static SMOOTH = 17.6;
-  // `rest` and `wait` are in ms: how long to leave it alone, and how long to run smoothly before trying finer
-  constructor() { Object.assign(this, { step: 0, frames: 0, spent: 0, rest: 0, smooth: 0, wait: 8000, first: null }); }
+  // `wait` is how long to run smoothly before trying finer, in ms. `floor` is the pace that no sharpness betters, once found: a slow screen, a slow processor, or a browser saving power.
+  constructor() { Object.assign(this, { step: 0, frames: 0, spent: 0, floor: 0, smooth: 0, wait: 8000, first: null }); }
   get share() { return Fineness.STEPS[this.step]; }
   // Call with the time since the last frame. A long gap is a pause or another tab, not the graphics card.
   frame(ms) {
@@ -86,11 +86,11 @@ class Fineness {
     if (this.spent < 700) return;
     const pace = this.spent / this.frames, over = this.spent;
     this.frames = this.spent = 0;
-    if (this.rest > 0) this.rest -= over;
-    else if (pace > Fineness.SLOW) this.coarser(pace);
+    if (pace < this.floor * 0.85) this.floor = 0; // whatever held it back has gone
+    if (pace > Math.max(Fineness.SLOW, this.floor * 1.15)) this.coarser(pace);
     else {
       this.first = null;
-      this.smooth = pace < Fineness.SMOOTH ? this.smooth + over : 0;
+      this.smooth = pace < Math.max(Fineness.SMOOTH, this.floor * 1.05) ? this.smooth + over : 0;
       if (this.step && this.smooth > this.wait) { this.step -= 1; this.smooth = 0; this.tried = true; }
     }
   }
@@ -99,8 +99,9 @@ class Fineness {
     if (this.tried && this.smooth < 5000) this.wait = Math.min(this.wait * 2, 120000); // finer was too much
     this.tried = false;
     this.smooth = 0;
-    if (this.step < Fineness.STEPS.length - 1) this.step += 1;
-    else if (pace > this.first.pace * 0.9) Object.assign(this, { step: this.first.step, first: null, rest: 60000 }); // no help, so it isn't the card: a slow processor, or a browser saving power
+    if (this.step < Fineness.STEPS.length - 1) { this.step += 1; return; }
+    this.floor = pace;
+    if (pace > this.first.pace * 0.9) Object.assign(this, { step: this.first.step, first: null }); // no help, so it isn't the card
   }
 }
 
