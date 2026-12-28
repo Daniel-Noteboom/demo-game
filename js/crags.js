@@ -126,10 +126,9 @@ const CragMixin = {
     return true;
   },
   tryJump(p) {
-    const { x, y } = p.body.velocity;
     if (this.over || this.frozen || !p.alive || this.handsFull() || p.leap) return;
     if (this.isLame(p)) return this.log("You can't jump on a hurt leg.");
-    this.jump(p, Math.hypot(x, y) > CFG.STRIDE ? Math.atan2(y, x) : p.rotation);
+    this.jump(p, this.steering ?? p.rotation);
   },
   // `crag` is the one whose edge they cross on the way, if any.
   leap(t, kind, to, crag = null) {

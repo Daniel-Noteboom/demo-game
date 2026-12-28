@@ -258,6 +258,7 @@ class View2D extends View {
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
     const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + Math.max(0, perch.lift) * 0.11 + this.startle(t) * 0.14;
     sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(t.down ? 1.25 : size, t.down ? 0.8 : size);
+    if (arena.isRolling(t)) sprite.setRotation(t.dodgeAngle).setScale(1 - 0.4 * Math.sin(arena.dodgeProgress(t) * Math.PI * 2) ** 2, 0.85); // tucked, head over heels
     this.fade(sprite, unseen ? 0 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
     this.castShadow(shadow, sprite, perch, t.down || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);

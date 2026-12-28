@@ -3,7 +3,7 @@
 const PlayerMixin = {
   updatePlayer(dt) {
     const p = this.player;
-    this.movePlayer(p);
+    this.movePlayer(p, dt);
 
     const near = this.surroundings(p);
     const talk = p.up || p.down ? null : this.updateTalk(dt);
@@ -13,10 +13,11 @@ const PlayerMixin = {
     if (!p.up && !p.down) this.useSurroundings(p, near, dt);
   },
 
-  faceAim(p) { const aim = this.view.aim(); p.setRotation(Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y)); },
-  movePlayer(p) {
+  aimAngle(p) { const aim = this.view.aim(); return Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y); },
+  // You face the mouse, or the way you run.
+  movePlayer(p, dt) {
     const k = this.keys;
-    this.faceAim(p);
+    if (!p.running) this.turnTo(p, this.aimAngle(p), dt);
     if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
     let vx = 0, vy = 0;
@@ -24,7 +25,7 @@ const PlayerMixin = {
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
     if (k.W.isDown || k.UP.isDown) vy -= 1;
     if (k.S.isDown || k.DOWN.isDown) vy += 1;
-    const len = Math.hypot(vx, vy) || 1;
+    this.steering = vx || vy ? Math.atan2(vy, vx) : null; // the way you're pressing, even if something holds you back
     p.sneaking = k.SHIFT.isDown && !p.down;
     this.updateStance(p, vx, vy);
     p.running = k.SPACE.isDown && !p.guarding && !this.isCommitted(p) && (vx || vy) !== 0 && !p.sneaking && !p.winded && !p.down;
@@ -32,7 +33,8 @@ const PlayerMixin = {
     const speed = this.isHeld(p) || p.up ? 0 : p.down ? CFG.CRAWL_SPEED : (p.running ? this.runSpeed(p) : CFG.PLAYER_SPEED * (p.sneaking ? CFG.SNEAK : 1)) * this.moveScale(p);
     if (p.leap) this.leapVelocity(p);
     else if (this.isDodging(p)) this.dodgeVelocity(p);
-    else p.setVelocity((vx / len) * speed, (vy / len) * speed);
+    else this.propel(p, this.steering ?? p.rotation, this.steering === null ? 0 : speed, dt);
+    if (p.running && !p.leap) this.turnTo(p, this.steering, dt);
   },
 
   // ----- what you can make out of others -----

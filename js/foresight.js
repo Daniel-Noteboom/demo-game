@@ -5,6 +5,7 @@ const Foresight = {
   RUNS: 30,
   STEP: 0.5, // seconds
   LIMIT: 24, // seconds played forward
+  TURNING: 0.4, // seconds lost turning your back and getting up to speed
 
   // me and foe: { health, damage, every, reach, speed, wind, stops, ranged, friends }. damage is per hit, every is seconds between
   // blows, wind is seconds of running left, and stops is the share of blades they guard against or dodge. scene: { gap, cover, hidden, fierce }. gap and cover are distances in px, cover is null if there is none,
@@ -36,8 +37,10 @@ const Foresight = {
   playOut(plan, me, foe, { gap, cover, fierce }, random) {
     const start = me.health;
     let mine = me.health, theirs = foe.health, wind = me.wind, theirWind = foe.wind, ran = 0;
-    let myNext = 0, theirNext = me.every * 0.5, waiting = plan === 'wait', fleeing = plan === 'flee';
+    let myNext = 0, theirNext = me.every * 0.5, waiting = plan === 'wait', fleeing = false;
     const stands = random() < fierce, passes = random(); // someone who isn't looking for you may walk by
+    const turnTail = () => { fleeing = true; gap = Math.max(20, gap - foe.speed * this.TURNING); };
+    if (plan === 'flee') turnTail();
     if (waiting) {
       if (passes < 0.45) return 0;
       if (passes < 0.8) { gap = me.reach; theirs -= me.damage; theirNext = foe.every; } // they came to you, and you struck first
@@ -67,7 +70,7 @@ const Foresight = {
       }
       if (mine <= 0) return -1;
       if (theirs <= 0) return 1 + (mine - start) / 100;
-      if (!fleeing && mine < 25 && mine < theirs) fleeing = true; // nobody fights to the death if they can help it
+      if (!fleeing && mine < 25 && mine < theirs) turnTail(); // nobody fights to the death if they can help it
     }
     return (mine - start) / 100;
   },

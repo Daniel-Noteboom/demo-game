@@ -58,7 +58,7 @@ const FootworkMixin = {
     if (this.isDodging(t)) this.dodgeVelocity(t);
     else if (t.knockUntil && now < t.knockUntil) { /* thrown back */ }
     else if (this.isStaring(t)) this.stareAt(t, t.staringAt);
-    else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed);
+    else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed, dt);
     if (now < t.listenUntil && !this.isStaring(t) && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
     this.updateUse(t, dt);
     if (this.isHeld(t) || t.up || t.climbing) t.setVelocity(0, 0);
@@ -82,8 +82,25 @@ const FootworkMixin = {
     return [t.dest.x, t.dest.y, speed * (typeof pace === 'function' ? pace(left) : pace) * (t.sneaking ? CFG.SNEAK : 1)];
   },
 
+  // ----- weight -----
+  // Everyone moves through here. They pick up speed over a moment, brake faster than that, and run only the way they face,
+  // so breaking away from a fight means turning your back first.
+  propel(t, angle, speed, dt) {
+    if (t.running && Math.abs(Phaser.Math.Angle.Wrap(angle - t.rotation)) > CFG.RUN_FACING) speed *= CFG.TURNING_PACE;
+    const now = this.time.now;
+    // Their own effort carries on when something is in the way, or they'd stick to every tree they brush against.
+    let v = now - t.effort.at < 100 ? t.effort : t.body.velocity;
+    if (t.knockUntil) { t.knockUntil = 0; v = { x: 0, y: 0 }; } // a blow threw them this far, and no farther
+    const dx = Math.cos(angle) * speed - v.x, dy = Math.sin(angle) * speed - v.y, change = Math.hypot(dx, dy);
+    const most = (v.x * dx + v.y * dy < 0 ? CFG.BRAKING : CFG.ACCELERATION) * dt;
+    const share = change > most ? most / change : 1;
+    t.effort = { x: v.x + dx * share, y: v.y + dy * share, at: now };
+    t.setVelocity(t.effort.x, t.effort.y);
+  },
+  turnTo(t, angle, dt) { t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, angle, (t.running ? CFG.RUN_TURN_RATE : CFG.TURN_RATE) * dt)); },
+
   // One step toward a point, round whatever is in the way.
-  walkTo(t, x, y, speed) {
+  walkTo(t, x, y, speed, dt) {
     const step = this.crossLevels(t, { x, y });
     if (step === true) return;
     if (step) [x, y] = step;
@@ -99,11 +116,10 @@ const FootworkMixin = {
     if (now < t.detourUntil) ang += t.detourAngle;
     else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next))); // drinkers go right up to the bank
     ang = this.skirtHazard(t, ang);
-    if (!want) { t.setVelocity(0, 0); return; }
+    if (!want) return this.propel(t, ang, 0, dt);
     if (this.vaults(t, ang)) return;
-    const s = speed * this.moveScale(t);
-    t.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
-    if (t.mode !== 'fight' && now >= t.listenUntil) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, ang, 0.2));
+    this.propel(t, ang, speed * this.moveScale(t), dt);
+    if (t.mode !== 'fight' && now >= t.listenUntil) this.turnTo(t, ang, dt);
   },
   atWater(t) { return this.inPond(t.x, t.y, 1.35); },
   // too busy to listen out or creep
