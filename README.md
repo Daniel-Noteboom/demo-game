@@ -51,7 +51,7 @@ Before each Games you share twelve points between strength, speed, stealth and h
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
-| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, out of reach of blades and animals. Arrows and fire still reach you, and you can't do anything else with your hands. You also climb crags in half the time and land on your feet |
+| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, hidden and out of reach of animals. Arrows and fire still reach you, and so does the blade of anyone close enough beneath to see you. You can't strike back or do anything else with your hands. You also climb crags in half the time and land on your feet |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
@@ -131,7 +131,7 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules, and hunters who climb one keep watch from it for a while, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters outside the Career pack climb one now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
 
 ## The show
 

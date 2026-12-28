@@ -8,7 +8,7 @@ A double crag is a crag on a crag: the upper one names its `base`, and `cragAt` 
 
 ## Consequences
 
-- Ask `beyondReach` before letting a blade, a bite or a hand touch someone. It covers trees and crags.
+- Ask `beyondReach` before letting a blade, a bite or a hand touch someone. It covers trees and crags. A tree keeps you from animals, and from people only until they stand beneath it and see you.
 - A new way to move people must go round the edge or be a leap. Setting a velocity on `t` won't get them across.
 - Each crag is a trade, not a refuge: you see farther and wolves can't follow, but people can, you're seen from farther, and a hard blow near the edge throws you off. `cragger` in `test/bots.mjs` camps on one, to check that it doesn't win.
 - Anyone may climb a crag. The climbing skill makes it faster and lands you on your feet, and is still the only way up a tree.

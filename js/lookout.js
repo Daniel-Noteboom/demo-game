@@ -56,6 +56,16 @@ const LookoutMixin = {
   },
   // Rivals lie flat while they keep watch from a crag, or wait up there for an animal to lose interest.
   wantsToLie(t) { return !!this.tierAt(t) && (t.mode === 'watch' ? dist(t, t.dest) < 16 : t.mode === 'flee' && !!t.target && t.target.isAnimal && this.apart(t, t.target)); },
-  // A hunter who has climbed a crag stays a while to look around, the patient ones longest.
-  beginWatch(t) { if (t.info.type === 'hunter') t.watchUntil = this.time.now + CFG.WATCH_MS * (0.5 + t.nature.patient); },
+  // The crag a hunter would keep watch from: the one they've picked until they've had their look, then none for a while.
+  watchpost(t) {
+    const now = this.time.now;
+    if (t.post && now < t.watchUntil) return t.post;
+    if (t.post) Object.assign(t, { post: null, watchAgainAt: now + CFG.WATCH_EVERY_MS });
+    if (now < t.watchAgainAt || this.isLame(t) || this.isDusk() || this.isNight()) return null;
+    const post = this.nearest(this.crags.filter((c) => !this.crags.some((upper) => upper.base === c) && !this.doomedAt(c)), t, CFG.WATCH_REACH);
+    if (post) t.watchUntil = now + CFG.WATCH_EVERY_MS; // long enough to get there
+    return post;
+  },
+  // At the top. The patient stay longest.
+  beginWatch(t) { t.watchUntil = this.time.now + CFG.WATCH_MS * (0.5 + t.nature.patient); },
 };

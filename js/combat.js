@@ -134,7 +134,7 @@ const CombatMixin = {
   // When a rival thinks a heavy move is worth it. They think it over now and then, not every frame.
   wantsMove(t, foe, d) {
     const now = this.time.now, w = this.stats(t), move = w.move;
-    if (foe.isAnimal || now < t.moveThinkAt || !this.canMove(t)) return false;
+    if (foe.isAnimal || now < t.moveThinkAt || !this.canMove(t) || (!move.ranged && !w.ranged && this.beyondReach(t, foe))) return false;
     if (this.tributes.some((o) => o !== t && o.alive && this.isHeavy(o) && o.target === foe)) return false; // one heavy blow at a time, so you can dodge it
     const reach = move.range, crowd = this.aliveTributes().filter((o) => o !== t && !this.packmates(t, o) && dist(o, t) < reach).length;
     const chance = {
@@ -259,7 +259,7 @@ const CombatMixin = {
       }
       return this.setGuard(t, false);
     }
-    const w = this.blowOf(foe), threatened = d < w.range + CFG.GUARD_NEAR && !w.ranged;
+    const w = this.blowOf(foe), threatened = d < w.range + CFG.GUARD_NEAR && !w.ranged && !foe.up;
     if (threatened && now - t.facedAt > CFG.SIZE_UP_MS) this.planGuard(t); // a new fight
     if (threatened) t.facedAt = now;
     // a slow blow is read, a beat late, and met once: with a guard, a step aside, or not at all

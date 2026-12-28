@@ -99,8 +99,11 @@ const OPTIONS = {
     return step && { score: step.score, act: step.act };
   },
   hide: (s, t, c) => !c.careers && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil) && { score: 1, act: () => s.hide(t) },
-  // from the top of a crag, on a quiet look round
-  watch: (s, t, c) => s.time.now < t.watchUntil && !c.near && !!s.tierAt(t) && { score: 1.05, act: () => s.setMode(t, 'watch', null, t.mode === 'watch' ? t.dest : { x: t.x, y: t.y }) },
+  // up a crag for a look round, when there's nobody to go after
+  watch(s, t, c) {
+    const post = c.hunter && !c.careers && !c.near && !c.resting && s.watchpost(t);
+    return post && { score: 1.2, act: () => { t.post = post; s.setMode(t, 'watch', null, { x: post.x, y: post.y }); } };
+  },
   prowl: (s, t, c) => (c.careers || c.hunter) && { score: 0.9, act: () => s.prowl(t) },
 };
 

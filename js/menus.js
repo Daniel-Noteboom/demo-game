@@ -565,6 +565,7 @@ const ARENA_RULES = [
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
   ['Crags', `R climbs these six rocks, in ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. Two are double.`],
   ['On top', 'People and smoke you see from there stay on your map for a while. You are easy to spot, so lie flat with H.'],
+  ['Up a tree', 'Only trained climbers can go up, and no animal follows. Stand beneath them and any weapon reaches.'],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
   ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
   ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
