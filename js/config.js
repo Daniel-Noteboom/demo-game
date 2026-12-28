@@ -155,7 +155,11 @@ const CFG = {
   WATCH_SECONDS: 20,
   SMOKE_SEEN: 1100, // you notice a camp's smoke this far off
   WAKE_MS: 20000,
-  ROB_SECONDS: 2.5,
+  ROB_SECONDS: 2.5, // searching a body takes as long
+  BODY_SECONDS: 40, // how long the dead lie before the hovercraft comes
+  LIFT_SECONDS: 6, // from its coming to its going
+  HOVERCRAFT_HEARD: 500,
+  SEARCH_GREED: 0.4, // rivals less greedy than this leave the dead alone unless they're starving
 
   PACK_SHAKEN_MS: 10000, // they fall back from whoever killed one of them
 

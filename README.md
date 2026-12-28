@@ -63,6 +63,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 - **Night:** sleep if nobody hunting is close (the better hidden you are, the closer they can pass), or stay up for a minute of dark. You see only a few steps, and so do they. Most rivals sleep, so it's the time to rob, slip away or strike, but half the Careers hunt by torchlight. A fire keeps you warm and lights you up. Stay up all night and you tire sooner the next day. Press Z to sleep at any point: half a night costs or heals half as much. Tuning is under `the night` in `js/config.js`.
 - **Food:** scarce. Bushes hold two handfuls and regrow slowly, so plan routes and hunt.
 - **Animals:** rabbits flee and drop meat; boars charge if you get close or hit them; both crouch, then go in a straight line you can step off; wolves hunt in threes and see farther at dusk, but killing one drives the others off.
+- **The dead:** a body lies for 40 seconds with its pack on, then a hovercraft lifts it away and leaves what nobody took. Up close you see who it was. Searching takes 2.5 seconds on your knees, for you and for rivals: the greedy come, and the careful only when they're starving.
 - **Dawn:** each bush regrows one handful, rabbits and a few herbs return, and grass that wasn't stripped bare thickens again.
 
 ## Pack and crafting
@@ -283,6 +284,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds
+- `js/bodies.js`: the dead, searching them, and the hovercraft that takes them
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores

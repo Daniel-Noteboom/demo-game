@@ -44,7 +44,10 @@ const PlayerMixin = {
     const reach = [];
     const offer = (thing, describe) => { if (thing) reach.push(describe(thing)); };
     offer(this.helplessInReach(p), (t) => ({ hint: t.down ? `E  Take what ${t.info.name} has` : `E  Rob ${t.info.name} while they sleep`, act: () => this.startRobbing(t) }));
+    const body = this.bodyInReach(p), search = () => offer(body, () => ({ hint: `E  Search ${body.who.info.name}'s body`, act: () => this.startSearchingBody(body) }));
+    if (p.weapon) search(); // unarmed, the weapon beside them comes first
     offer(this.nearest(this.items.filter((i) => dist(i, p) < CFG.REACH && !this.itemAction(i).full), p), (item) => ({ hint: `E  ${this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
+    if (!p.weapon) search();
     offer(!this.cache.open && dist(p, this.cache) < 44, () => ({ hint: `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`, act: () => this.startCache() }));
     offer(this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), (bush) => (this.spotsNightlock(p, bush) ? { hint: 'Nightlock. One handful could kill you' } : { hint: 'E  Eat berries', act: () => this.eatBush(p, bush) }));
     offer(this.emptyCamp(p), (camp) => ({ hint: 'E  Take over this empty shelter', act: () => this.claimCamp(camp) }));
