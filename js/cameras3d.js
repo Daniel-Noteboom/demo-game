@@ -22,12 +22,26 @@ class TiltedCamera {
     camera.position.set(focus.x, focus.y + Math.sin(TILT) * FAR * zoom, focus.z + Math.cos(TILT) * FAR * zoom);
     camera.lookAt(focus);
   }
-  // Where in the arena the pointer is.
+  // Where in the arena the pointer is. Pointing at someone in a tree aims at them, unless someone on the ground is there too.
   aim(camera) {
-    const { x, y } = this.arena.input.activePointer, ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
+    const { x, y } = this.arena.input.activePointer, spot = this.groundUnder(camera, x, y), climber = this.climberAt(x / DOTS, y / DOTS);
+    const someone = climber && this.arena.aliveTributes().some((t) => !t.isPlayer && !t.up && dist(t, spot) < 24);
+    return climber && !someone ? { x: climber.x, y: climber.y } : spot;
+  }
+  groundUnder(camera, x, y) {
+    const ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
     ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, camera);
     ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TiltedCamera.AIM_HEIGHT - this.view.groundAt(this.arena.player)), spot);
     return { x: spot.x * UNIT, y: spot.z * UNIT };
+  }
+  // Whoever is drawn up a tree at a spot on screen. The ground behind them there is somewhere else.
+  climberAt(x, y) {
+    const { arena, view } = this;
+    return arena.aliveTributes().find((t) => {
+      if (t.isPlayer || !t.up || arena.isUnseen(t)) return false;
+      const at = view.figureAt(t), feet = view.toScreen(at, at.lift), head = view.toScreen(at, at.lift + 1.6), wide = Math.abs(feet.y - head.y) * 0.6;
+      return Math.abs(x - feet.x) < wide && y > head.y - wide * 0.5 && y < feet.y + wide * 0.5;
+    });
   }
   clears() { return false; }
   end() {}

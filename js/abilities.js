@@ -41,7 +41,7 @@ const AbilityMixin = {
   },
 
   // ----- up a tree -----
-  // Out of reach of animals and most eyes, but not of arrows, fire or a blade right beneath you. Up there you can only wait.
+  // Out of reach of animals, most eyes and most blades (see reachesUp), but not of arrows or fire. Up there you can only wait.
   treeInReach(t) { return this.nearest(this.trees.filter((tr) => tr.canopy && !this.shuns(t, tr)), t, CFG.CLIMB_REACH); },
   climb(t, tree) {
     if (t.up === tree) return;
@@ -52,7 +52,7 @@ const AbilityMixin = {
     if (!t.isPlayer) return;
     this.view.climbed(t);
     SFX.chop();
-    this.log(tree ? 'You climb into the branches. Animals can\'t reach you, but anyone who finds you can.' : 'You climb down.');
+    this.log(tree ? 'You climb into the branches. Only arrows, fire, the strong and other climbers can reach you here.' : 'You climb down.');
   },
   // The climb under way, for you or a rival: { tree or crag, time, seconds }, or null. In a tree, halfway up is halfway safe.
   climbOf(t) { return t.isPlayer ? t.action && (t.action.tree || t.action.crag) && t.action : t.climbing; },
@@ -99,10 +99,13 @@ const AbilityMixin = {
   },
   // Close enough under someone in a tree to see them up there: right below them, or by the trunk.
   isBeneath(a, t) { return Math.min(dist(a, t), dist(a, t.up)) <= CFG.CLIMB_REACH; },
-  // Whoever they're running from has found them and is right beneath: the tree is no refuge any more.
+  // Whether they could strike someone in the tree above them. Anyone's arrow gets there.
+  reachesUp(t) { return this.knows(t, 'climbing') || t.info.stats.strength >= CFG.REACH_UP_STRENGTH; },
+  isOverhead(a, t) { return !!t.up && this.isBeneath(a, t); },
+  // Whoever they're running from has found them, is right beneath and can hurt them: the tree is no refuge any more.
   isTreed(t) {
     const foe = t.mode === 'flee' && t.up && t.target;
-    return !!foe && !foe.isAnimal && (t.aggro === foe || foe.target === t) && dist(t, foe) < CFG.TREED;
+    return !!foe && !foe.isAnimal && (t.aggro === foe || foe.target === t) && dist(t, foe) < CFG.TREED && (this.reachesUp(foe) || !!this.stats(foe).ranged);
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
   updatePerch(t, dt) {

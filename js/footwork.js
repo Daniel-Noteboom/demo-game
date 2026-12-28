@@ -185,7 +185,7 @@ const FootworkMixin = {
     const close = w.range * CFG.STRIKE_FROM, reaches = !this.beyondReach(t, foe); // up a tree, they must be right beneath
     if (reaches && d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
     if (ready || foe.up) { // nobody backs off from someone who can't strike back
-      if (reaches && d <= close - 4) return [t.x, t.y, speed];
+      if (d <= (reaches ? close - 4 : CFG.CLIMB_REACH - 8)) return [t.x, t.y, speed];
       // weave while closing on an archer
       if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
       return [...this.approach(t, foe), speed * 1.1];

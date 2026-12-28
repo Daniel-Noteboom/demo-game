@@ -49,11 +49,11 @@ Before each Games you share twelve points between strength, speed, stealth and h
 
 | Ability | Effect |
 | --- | --- |
-| Strength | 10% more or less melee damage, and pulling a weapon from the pile 15% faster or slower, per point |
+| Strength | 10% more or less melee damage, and pulling a weapon from the pile 15% faster or slower, per point. At 4 you can strike someone up a tree from beneath |
 | Speed | 3.5% faster, and a 12% longer run, per point |
 | Stealth | Spotted from 10% less far per point |
 | Hearing | You hear, and rivals hear you, from 20% farther per point. Every rival's hearing is rolled anew each Games |
-| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, hidden and out of reach of animals. Arrows and fire still reach you, and so does the blade of anyone close enough beneath to see you. You can't strike back or do anything else with your hands. You also climb crags in half the time and land on your feet |
+| Climbing | Takes a moment of standing still. A blow that comes while you're climbing may miss: 10% likely at the first foothold, 90% at the last. Wait up a tree, hidden and out of reach of animals. Arrows and fire still reach you, and so does the blade of anyone who climbs or has strength 4 or more, once they're close enough beneath to see you. You can't strike back or do anything else with your hands. You also climb crags in half the time and land on your feet |
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |

@@ -163,7 +163,8 @@ class GameScene extends Phaser.Scene {
     this.tributes.filter((t) => t.rushes && !t.info.pack).sort((a, b) => b.info.stats.speed - a.info.stats.speed).slice(0, CFG.SPRINTERS).forEach((t) => { t.sprints = true; });
     this.arrowGroup = this.physics.add.group();
     this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
-    this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow));
+    this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow),
+      (arrow, solid) => !this.aliveTributes().some((t) => t.up && t.up.solid === solid && t !== arrow.owner)); // aimed up at someone in a tree, it clears the trunk
     this.blockTributes();
     this.physics.add.collider(this.tributeGroup, this.tributeGroup, null, (a, b) => this.jostle(a, b));
   }
