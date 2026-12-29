@@ -64,7 +64,7 @@ class GameScene extends Phaser.Scene {
     this.setupAnimals(saved.animals);
     this.setupRims();
     this.setupLookout();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,H,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupScore();
     Announcer.hush(); // whatever was being said in the game before this one
@@ -147,7 +147,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, post: null, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, hidden: false, concealed: false, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, stareUntil: -Infinity, staringAt: null, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, effort: { x: 0, y: 0, at: -Infinity }, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         ...this.freshStance(), down: null, track: null, grudge: false, owes: false, parleyUntil: -Infinity, truceUntil: 0,

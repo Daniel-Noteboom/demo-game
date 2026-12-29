@@ -59,7 +59,7 @@ class HudScene extends Phaser.Scene {
     this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
     this.hazardText = this.add.text(W / 2, 24, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 370 } }).setOrigin(0.5, 0);
     this.map = new ArenaMap(this, this.arena);
-    this.input.keyboard.on('keydown-M', () => { if (this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
+    this.input.keyboard.on('keydown-M', (e) => { if (!e.repeat && this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
 
     this.pack = new PackBar(this, this.arena);
     this.craftPanel = new CraftPanel(this, this.arena);
