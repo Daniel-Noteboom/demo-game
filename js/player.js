@@ -21,7 +21,8 @@ const PlayerMixin = {
 
     this.steering = controls.steering(); // the way you're pressing, even if something holds you back
     const moving = this.steering !== null;
-    if (moving || k.SPACE.isDown) p.liesDown = false;
+    if (!moving && !k.SPACE.isDown) p.haltsFirst = false;
+    else if (!p.haltsFirst) p.liesDown = false;
     if (this.settle(p, dt)) { Object.assign(p, { sneaking: false, running: false }); return this.propel(p, p.rotation, 0, dt); }
     p.sneaking = k.SHIFT.isDown && !p.down;
     this.updateStance(p);
