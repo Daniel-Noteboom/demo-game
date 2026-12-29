@@ -14,8 +14,10 @@ const CraftingMixin = {
       if (e.repeat || this.over || this.frozen) return;
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
-      if (!digit || this.handsFull()) return;
-      const i = Number(digit[1]) - 1;
+      if (!digit) return;
+      const i = Number(digit[1]) - 1, slot = p.pack.slots[i];
+      if (slot && slot.kind === 'binoculars' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleBinoculars(); // also up a tree, or lying flat
+      if (this.handsFull()) return;
       if (this.craftOpen) this.craft(RECIPES[i]);
       else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
     });
@@ -153,8 +155,8 @@ const CraftingMixin = {
     t.action = null;
     action.done();
   },
-  // What someone has in their hands to eat, drink or patch themselves up with.
-  usingNow(t) { return (t.action && t.action.uses) || null; },
+  // What someone has in their hands to eat, drink, patch themselves up with or look through.
+  usingNow(t) { return (t.action && t.action.uses) || (t.glassing ? 'binoculars' : null); },
   updateAction(dt) {
     const p = this.player, { action } = p;
     if (!action) return;
@@ -325,7 +327,7 @@ const CraftingMixin = {
     const p = this.player;
     this.stampOutFire();
     this.disturbances = [];
-    p.action = null;
+    Object.assign(p, { action: null, glassing: false });
     p.hp = Math.min(100, p.hp + p.mending);
     p.mending = 0;
     if (p.pack.count('meat')) this.log('The raw meat in your pack has spoiled.');

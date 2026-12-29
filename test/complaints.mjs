@@ -573,6 +573,23 @@ const RULES = {
     place(t, 35, 0); Object.assign(t, { hp: 1, bag: new Pack() }); s.damage(t, 5, p); p.favor += 25; p.hp = 30; run(0.6); ok(s.gifts.some((g) => g.to === p), 'a gift for a kill'); run(CFG.GIFT_FALL); const gift = s.items.find((i) => i.kind === 'bandage' && Math.hypot(i.x - p.x, i.y - p.y) < 250); ok(gift, 'what you need, close by');
     ok(s.disturbances.some((d) => Math.hypot(d.x - gift.x, d.y - gift.y) < 1), 'and heard'); const o = rival('Mira'); Object.assign(o, { favor: 80, thirst: 20, bag: new Pack() }); run(0.6); ok(s.gifts.some((g) => g.to === o), 'rivals get them too');
   },
+  // ----- "binoculars that sponsors give sometimes", to "see even hidden people in trees/grass" -----
+  'binoculars find people hiding in trees and grass, the way you look'() {
+    away(); s.quiet = -1e6; const g = s.grass.find((o) => !s.inPond(o.x, o.y, 2) && !s.wallBetween({ x: o.x - 300, y: o.y }, o) && !s.wallBetween({ x: o.x - 600, y: o.y }, o) && !s.inPond(o.x - 300, o.y, 1.5) && !s.tierAt({ x: o.x - 300, y: o.y }) && o.x > 800), t = rival('Pia'), look = { dx: 100 };
+    s.view.aim = () => ({ x: p.x + look.dx, y: p.y }); s.updateAI = () => {}; put(p, g.x - 300, g.y); put(t, g.x, g.y); p.setRotation(0); s.elapsed = 65; run(0.5); ok(t.concealed && s.isUnseen(t), 'hidden to the naked eye'); press(1); run(0.1); ok(!p.glassing, 'nothing to look through');
+    give({ binoculars: 1 }); press(1); run(0.2); ok(p.glassing && !s.isUnseen(t) && s.knowsName(t), 'found in the grass'); ok(s.sightings.has(t), 'and on the map'); ok(p.pack.count('binoculars'), 'they are not used up');
+    look.dx = -100; run(CFG.BINOCULARS_KEEP_MS / 1000 + 1); ok(p.glassing && s.isUnseen(t), 'not behind you');
+    look.dx = 100; t.up = s.trees.find((o) => o.canopy); run(1); ok(t.concealed && !s.isUnseen(t), 'found up a tree');
+    t.up = null; s.atCamp = (o) => o === t; run(0.1); ok(s.isUnseen(t), 'not under a roof'); delete s.atCamp;
+    keys.D.isDown = true; run(0.5); ok(p.glassing && p.body.velocity.length() < CFG.PLAYER_SPEED * 0.6, 'slowly'); keys.SPACE.isDown = true; run(0.1); ok(!p.glassing, 'not at a run'); keys.SPACE.isDown = keys.D.isDown = false; run(1);
+    press(1); ok(p.glassing, 'up again'); s.damage(p, 1, t); ok(!p.glassing, 'a blow puts them down'); run(1); p.up = s.trees[0]; press(1); ok(p.glassing, 'from up a tree too');
+  },
+  'a sponsor sends binoculars at most once, only with favor to spare, and never instead of help'() {
+    away(); s.quiet = -1e6; const sent = () => s.gifts.filter((g) => g.kind === 'binoculars').length, { BINOCULARS_CHANCE } = CFG, well = () => Object.assign(p, { hp: 100, hunger: 90, thirst: 90, weapon: 'knife' });
+    CFG.BINOCULARS_CHANCE = 1; well(); p.favor = s.giftPrice(); run(0.6); equal(sent(), 0, 'with nothing to spare'); p.favor = s.giftPrice() * 1.3; p.thirst = 20; run(0.6); equal(sent(), 0, 'when you need water'); equal(s.gifts.length, 1, 'help comes first');
+    CFG.BINOCULARS_CHANCE = 0; well(); p.favor = s.giftPrice() * 1.3; run(0.6); equal(sent(), 0, 'not every day'); CFG.BINOCULARS_CHANCE = 1; run(0.6); equal(sent(), 1, 'sent'); ok(p.favor >= s.giftPrice(), 'and you can still get help');
+    p.favor = s.giftPrice() * 2; run(1.2); equal(sent(), 1, 'once'); ok(s.showSnapshot().binocularsSent, 'remembered at dawn'); run(CFG.GIFT_FALL); ok(s.items.some((i) => i.kind === 'binoculars' && dist(i, p) < 250), 'beside you'); CFG.BINOCULARS_CHANCE = BINOCULARS_CHANCE;
+  },
   'a feast draws them in once few are left'() {
     away(); s.day = 3; s.elapsed = 20; s.quiet = -1e6; const keep = ['Rowan', 'Sable', 'Thorne', 'Pia', 'Mira', 'Cole', 'Marlo'].map(rival); s.aliveTributes().forEach((o) => { if (o !== p && !keep.includes(o)) s.kill(o, 'x', null, true); });
     run(0.2); ok(s.feast && !s.feast.laid, 'announced'); ok(/feast/i.test(s.centerText + s.logLines.join()), 'to everyone'); ok(keep.filter((o) => o.feasting).length >= 3, 'several mean to go'); s.items.slice().forEach((i) => s.removeItem(i));

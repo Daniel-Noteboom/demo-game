@@ -37,12 +37,12 @@ const PlayerMixin = {
   // ----- what you can make out of others -----
   // You judge a rival by how they move, bleed and what they hold. You recognise anyone in plain sight nearby, but someone hiding, in the dark or lost in mist gives nothing away.
   isUnseen(t) {
-    if (t.isPlayer || this.isAlly(t)) return false;
+    if (t.isPlayer || this.isAlly(t) || this.isFound(t)) return false;
     if (t.up) return t.concealed && !this.isBeneath(this.player, t);
     const overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
     return (t.concealed || overEdge) && dist(t, this.player) > 100;
   },
-  knowsName(t) { return this.frozen || this.isAlly(t) || (dist(t, this.player) < CFG.NAME_RANGE && !this.isUnseen(t) && this.isLit(t) && !this.isLostInMist(t)); },
+  knowsName(t) { return this.frozen || this.isAlly(t) || ((dist(t, this.player) < CFG.NAME_RANGE || this.isFound(t)) && !this.isUnseen(t) && this.isLit(t) && (this.isFound(t) || !this.isLostInMist(t))); },
 
   // ----- what is around you -----
   // Everything E could do something with, most pressing first: { hint, act }. No act means it's only worth a warning.
@@ -75,6 +75,7 @@ const PlayerMixin = {
 
   // The one line that matters most right now.
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
+    if (p.glassing) return `Look around for anyone hiding. ${p.pack.find('binoculars') + 1} puts the binoculars away`;
     if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';

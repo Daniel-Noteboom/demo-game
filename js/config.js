@@ -341,6 +341,8 @@ const CFG = {
   FAVOR: { hit: 2, kill: 25, robbed: 20, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
+  BINOCULARS_CHANCE: 0.6, // a day, that a sponsor would send them to you if you want for nothing. Once a Games.
+  BINOCULARS_SPARE: 0.25, // what they cost, as a share of a gift's price. It must be favor to spare, so they never cost you help.
   GIFT_FALL: 6, // seconds
   GIFT_CHIME: 700, // you hear one this far off
   GIFT_HEARD: 480, // and hunters come to look
@@ -455,6 +457,13 @@ const CFG = {
   LOOKOUT_RANGE: [0, 750, 1150], // px: how far off you make out people, smoke and the lie of the land
   SCAN_MS: 500,
   SIGHTING_MS: 25000, // your map keeps what you saw this long
+  // binoculars (js/binoculars.js)
+  BINOCULARS_RANGE: 620, // px
+  BINOCULARS_ARC: 0.42, // half the width of what you see through them, in radians
+  BINOCULARS_VIEW: 1.4, // your view is at least this much wider, seen from above,
+  BINOCULARS_AHEAD: 230, // and moves this far the way you look, in px
+  BINOCULARS_PACE: 0.5, // share of your speed while you look
+  BINOCULARS_KEEP_MS: 4000, // you keep sight of whoever you found this long after looking away
   LYING_EXPOSED: 0.35, // flat on the rock you're spotted from this share of the distance
   LIE_SECONDS: 0.8,
   RISE_SECONDS: 1,
@@ -583,6 +592,7 @@ const ITEMS = {
   water: { label: 'Bottle', stack: 1, about: 'Hold E by water to refill it.' },
   bandage: { label: 'Bandage', stack: 2, about: 'Closes your wounds. Takes a moment, standing still.' },
   salve: { label: 'Salve', stack: 2, about: 'Closes your wounds and heals you over a few seconds.' },
+  binoculars: { label: 'Binoculars', stack: 1, about: 'Press their number to look through them. You make out even those hiding in trees and grass.' },
   snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 const FOODS = ['food', 'cooked', 'meat'];

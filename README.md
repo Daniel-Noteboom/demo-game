@@ -139,6 +139,7 @@ Rivals do all of this by the same rules, and hunters outside the Career pack cli
 
 - **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Sponsors:** fights, kills, robbing a sleeper, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
+- **Binoculars:** once a Games, on some days, a sponsor sends these when you want for nothing and have favor to spare. Press their number to look through them, also from up a tree or a crag. Whoever is hiding in trees or grass the way you look gets a ring and a name, and goes on your map. Shelters, the cave, walls, crags, the dark and mist still hide people. You walk at half speed and see nothing behind you, and running, fighting, working or being hit puts them down. Seen from above, the view moves ahead of you; in full 3D it magnifies.
 - **The feast:** once, when eight are left, weapons and supplies are laid out at the Cornucopia with 30 seconds' notice. Fighters and the desperate will come.
 
 The code is in `js/show.js`; tuning is under `the show` in `js/config.js`.
@@ -281,6 +282,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
+- `js/binoculars.js`: finding people who hide, through a sponsor's binoculars
 - `js/lookout.js`: what you see from high ground, who it puts on your map, and lying flat
 - `js/rivals.js`: what rivals see, and their reflexes (js/choices.js weighs up the rest)
 - `js/footwork.js`: how rivals carry out what they decided, with one entry for each thing they can be doing

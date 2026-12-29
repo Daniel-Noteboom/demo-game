@@ -91,7 +91,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     if (fire) spot(fire, 0xff8a3c, 20);
   }
 
-  // People and smoke you made out from a crag, where you last saw them, fading as that gets older.
+  // People and smoke you made out from a crag or through binoculars, where you last saw them, fading as that gets older.
   drawSightings() {
     const { sightings, time } = this.arena;
     sightings.forEach(({ x, y, at, smoke }) => {
@@ -114,7 +114,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people seen from a crag', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people you made out', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
     this.caption.setScale(Math.min(1, MAP_LARGE / this.caption.width));
   }
 }

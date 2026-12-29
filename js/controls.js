@@ -21,14 +21,14 @@ class PointerControls extends Controls {
   }
 }
 
-// Seen from behind: up is where the camera looks (its yaw), and you face the way you walk. A blow or a guard goes where the camera aims:
+// Seen from behind: up is where the camera looks (its yaw), and you face the way you walk. A blow, a guard or binoculars go where the camera aims:
 // you come round to it before the blow lands, however far you have to turn.
 class CameraControls extends Controls {
   constructor(arena, camera) { super(arena); this.camera = camera; }
   steering() { return super.steering(this.camera.yaw); }
   turn(p, dt) {
     const { arena } = this, now = arena.time.now;
-    if (p.windupUntil || p.guarding || now < p.attackingUntil) {
+    if (p.windupUntil || p.guarding || p.glassing || now < p.attackingUntil) {
       const aim = this.camera.aim(), angle = Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y), left = (p.windupUntil - now) / 1000 - dt;
       if (!p.windupUntil) return arena.turnTo(p, angle, dt);
       const off = Phaser.Math.Angle.Wrap(angle - p.rotation);

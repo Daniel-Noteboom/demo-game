@@ -23,7 +23,7 @@ const HarmMixin = {
     t.hp -= amount;
     this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
-    t.action = null;
+    Object.assign(t, { action: null, glassing: false });
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;

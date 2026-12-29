@@ -62,6 +62,17 @@ class View {
     if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
   }
+  // What the camera follows, seen from above: you, or ahead of you while you look through binoculars.
+  lookingAt() {
+    const p = this.arena.player, ahead = p.glassing ? CFG.BINOCULARS_AHEAD : 0;
+    return { x: p.x + Math.cos(p.rotation) * ahead, y: p.y + Math.sin(p.rotation) * ahead };
+  }
+  // How wide the ground you search through binoculars is: { from, to } as angles, and how far it goes.
+  searched(p) { return { from: p.rotation - CFG.BINOCULARS_ARC, to: p.rotation + CFG.BINOCULARS_ARC, r: CFG.BINOCULARS_RANGE * this.arena.clearness() }; }
+  // Whether to ring someone: they're hidden, and only your binoculars show them.
+  isPickedOut(t) { return !t.isPlayer && this.arena.isFound(t) && t.concealed; }
+  // Does it show what binoculars do through their own lenses, instead of from above?
+  get magnifies() { return false; }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
 
   // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.
