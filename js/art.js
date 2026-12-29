@@ -792,6 +792,11 @@ function generateArt(scene) {
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
   });
+  canvasTex(scene, 'eyepieces', CFG.WIDTH, CFG.HEIGHT, (ctx) => { // what binoculars leave of the view: two circles run together
+    ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
+    ctx.globalCompositeOperation = 'destination-out';
+    [-150, 150].forEach((dx) => { const x = CFG.WIDTH / 2 + dx; ctx.fillStyle = radial(ctx, x, CFG.HEIGHT / 2, 0, 290, [[0, '#000'], [0.94, '#000'], [1, 'rgba(0,0,0,0)']]); circle(ctx, x, CFG.HEIGHT / 2, 290); ctx.fill(); });
+  });
 
   // HUD icons (24px)
   canvasTex(scene, 'ic_heart', 24, 24, (ctx) => {

@@ -199,6 +199,7 @@ const STEEL = '#dfe7ea', GEAR = {
   fibre(add) { for (let i = -3; i <= 3; i++) add(cone(0.03, 0.6, 3).rotateX(Math.PI / 2), '#b9c06a', [i * 0.045, 0.02, 0], { turn: [0, i * 0.09, 0] }); add(box(0.32, 0.08, 0.06), '#7a5530', [0, 0.02, -0.1]); },
   hide(add) { add(ball(0.34), '#8a6544', [0, 0, 0], { size: [1, 0.16, 0.8] }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => add(ball(0.12), '#7a5738', [x * 0.26, 0, z * 0.2], { size: [1, 0.3, 1] })); },
   herbs(add) { for (let i = -2; i <= 2; i++) { add(cone(0.04, 0.42, 3).rotateX(Math.PI / 2), '#4f9a58', [i * 0.06, 0.03, 0], { turn: [0, i * 0.2, 0] }); add(ball(0.05, 0), '#f3f0ff', [i * 0.12, 0.05, 0.2]); } },
+  binoculars(add) { [-0.1, 0.1].forEach((x) => { add(rod(0.09, 0.07, 0.34, 9).rotateX(Math.PI / 2), '#39424b', [x, 0.05, 0]); add(rod(0.075, 0.075, 0.02, 9).rotateX(Math.PI / 2), '#8fd0ee', [x, 0.05, 0.175]); }); add(box(0.12, 0.07, 0.12), '#2b3138', [0, 0.06, -0.03]); },
   snare(add) { add(hoop(0.26, 0.025).rotateX(Math.PI / 2), '#d9c792', [0, 0.02, 0]); add(rod(0.03, 0.02, 0.36, 5), '#6e4a28', [0.28, 0.1, 0], { turn: [0, 0, -0.4] }); },
 };
 const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);

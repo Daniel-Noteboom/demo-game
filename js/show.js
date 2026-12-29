@@ -8,10 +8,11 @@ const ShowMixin = {
     this.packsReleased = saved ? saved.packsReleased : 0; // wolf packs, so far
     this.feast = saved ? saved.feast : null; // { at: clock, laid, over }
     this.gifts = []; // on their way down
+    this.binocularsSent = !!(saved && saved.binocularsSent);
     this.tributes.forEach((t, i) => Object.assign(t, saved ? saved.tributes[i] : { favor: this.firstImpression(t), lull: 0 }));
   },
   showSnapshot() {
-    return { packsReleased: this.packsReleased, feast: this.feast, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
+    return { packsReleased: this.packsReleased, feast: this.feast, binocularsSent: this.binocularsSent, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
   },
 
   updateShow(dt) {
@@ -79,14 +80,25 @@ const ShowMixin = {
   },
   sendGifts() {
     for (const t of this.aliveTributes()) {
-      const kind = t.favor >= this.giftPrice() && t.giftDay !== this.day && !this.hazardAt(t) && this.needOf(t);
-      if (kind) this.sendGift(t, kind);
+      const price = this.giftPrice(), need = this.needOf(t);
+      if (t.favor < price || this.hazardAt(t)) continue;
+      if (need && t.giftDay !== this.day) {
+        t.giftDay = this.day;
+        this.sendGift(t, need, price);
+      } else if (!need && t.isPlayer && this.earnsBinoculars(t)) {
+        this.binocularsSent = true;
+        this.sendGift(t, 'binoculars', price * CFG.BINOCULARS_SPARE);
+      }
     }
   },
-  sendGift(to, kind) {
+  // Only you get them, on some days and with favor to spare.
+  earnsBinoculars(t) {
+    if (this.binocularsSent || t.favor < this.giftPrice() * (1 + CFG.BINOCULARS_SPARE)) return false;
+    return new Phaser.Math.RandomDataGenerator([`${this.seed}-binoculars-${this.day}`]).frac() < CFG.BINOCULARS_CHANCE;
+  },
+  sendGift(to, kind, price) {
     const { x, y } = this.landingSpot(to);
-    to.favor -= this.giftPrice();
-    to.giftDay = this.day;
+    to.favor -= price;
     this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0 });
     if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
     else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');

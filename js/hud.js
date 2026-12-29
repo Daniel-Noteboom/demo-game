@@ -23,6 +23,7 @@ class HudScene extends Phaser.Scene {
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x1c2a3a, 0).setOrigin(0);
     this.rain = this.add.tileSprite(0, 0, W, H, 'rain').setOrigin(0).setVisible(false);
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0);
+    this.eyepieces = this.add.image(0, 0, 'eyepieces').setOrigin(0).setVisible(false);
 
     // survival panel
     const g = this.add.graphics();
@@ -147,6 +148,7 @@ class HudScene extends Phaser.Scene {
     this.drawShelterSign(a);
 
     this.vignette.setVisible(!a.view.hasOwnLight);
+    this.eyepieces.setVisible(p.glassing && a.view.magnifies);
     if (!a.view.hasOwnLight) this.drawLight(a, progress);
 
     const felt = a.hazardFelt();

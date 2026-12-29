@@ -300,9 +300,10 @@ const HOWTO_PAGES = [
         [['water'], 'One bottle. Hold E by water to refill it.'],
         [['wood', 'stone', 'fibre', 'herbs', 'hide'], 'From trees, rocks, tall grass, herb plants, boars and wolves.'],
         [['bandage', 'salve'], 'Close your wounds. Salve is stronger, but needs a fire.'],
+        [['binoculars'], 'Only from a sponsor. They find people hiding in trees and grass.'],
       ];
       rows.forEach(([kinds, text], i) => {
-        const y = 326 + i * 46;
+        const y = 322 + i * 40;
         kinds.forEach((kind, j) => add(fitIcon(s.add.image(150 + j * 34, y, kind), kind, 26)));
         add(s.add.text(330, y, text, textStyle(15)).setOrigin(0, 0.5));
       });
@@ -406,11 +407,12 @@ const HOWTO_PAGES = [
         ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or wolves to whoever hid longest.'],
         ['ic_fist', 1.2, 'Boldness wins sponsors', 'Fights, kills, robbing a sleeper and shaking off a hunter all count. So does your training score.'],
         ['parachute', 0.85, 'Gifts', 'Once they like you, sponsors send what you need when you are hurt, parched, starving or unarmed.'],
+        ['binoculars', 1.5, 'Binoculars', 'A rare gift for a favorite in need of nothing. They find people hiding in trees and grass.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
         ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
-        const y = 196 + i * 62;
+        const y = 184 + i * 60;
         add(s.add.image(165, y, key).setScale(scale));
         add(s.add.text(215, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(215, y + 13, text, textStyle(14)).setOrigin(0, 0.5));

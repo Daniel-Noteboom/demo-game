@@ -6,6 +6,7 @@
 //   widest   how much farther it can see from high ground
 //   crowds   whether people stand in front of each other, so that names need spacing out
 //   opening  how wide leaves in front of you open, and opensFor how many they open for: you come first
+//   magnifies whether binoculars bring things closer, rather than show more of the arena
 //   clears   whether a tree's leaves, and the birds in them, are left out because you or the camera would be inside them
 const NEAR = 21; // just past the corners of the tilted camera's screen, and as far as small plants are ever drawn
 
@@ -60,13 +61,17 @@ class FollowCamera {
   static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
   static TRAIL_EASE = 500; // picking up speed over this long
   static PITCH = [-0.6, 0.95]; // from looking up to looking down
+  static FOV = 62;
+  static GLASS_FOV = 24; // through binoculars
   constructor(arena, view) {
-    Object.assign(this, { arena, view, fov: 62, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, opensFor: 1, yaw: arena.player.rotation, pitch: 0.08, back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
+    Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, pitch: 0.08, back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
     this.mouse = new MouseLook(arena, (across, down) => {
-      this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across);
-      this.pitch = clamp(this.pitch + down, ...FollowCamera.PITCH);
+      const steady = this.fov / FollowCamera.FOV; // magnified, the same turn sweeps past more
+      this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across * steady);
+      this.pitch = clamp(this.pitch + down * steady, ...FollowCamera.PITCH);
     });
   }
+  get opensFor() { return this.arena.player.glassing ? MAX_CUTS : 1; } // through binoculars you see into the leaves
   update(dt) {
     const { arena } = this;
     this.mouse.hold(!arena.over);
@@ -76,17 +81,21 @@ class FollowCamera {
   // in the middle of a blow or behind a guard, which go where it looks.
   trail(p, dt) {
     const { TRAIL, TRAIL_AFTER, TRAIL_EASE } = FollowCamera, { steering } = this.arena, ease = clamp((this.mouse.stillFor - TRAIL_AFTER) / TRAIL_EASE, 0, 1);
-    if (steering === null || steering === undefined || this.arena.frozen || p.up || p.guarding || p.windupUntil) return;
+    if (steering === null || steering === undefined || this.arena.frozen || p.up || p.guarding || p.windupUntil || p.glassing) return;
     this.yaw = Phaser.Math.Angle.Wrap(this.yaw + Math.sin(steering - this.yaw) * TRAIL * ease * dt);
   }
   end() { this.mouse.end(); }
   heightOf(p) { return this.view.figureAt(p).lift; } // up a tree with you
   place(camera, focus) {
-    const { BACK, SIDE, OVER, OVER_LYING } = FollowCamera, over = OVER + (OVER_LYING - OVER) * this.arena.player.lying, level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);
-    const from = focus.clone().add(new THREE.Vector3(-Math.sin(this.yaw) * SIDE, over, Math.cos(this.yaw) * SIDE)), room = this.roomBehind(from, ahead, BACK);
+    const { SIDE, OVER, OVER_LYING, FOV, GLASS_FOV } = FollowCamera, { glassing, lying } = this.arena.player, most = glassing ? 0 : FollowCamera.BACK; // through binoculars, from your own eyes
+    const over = OVER + (OVER_LYING - OVER) * lying, level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);
+    const from = focus.clone().add(new THREE.Vector3(-Math.sin(this.yaw) * SIDE, over, Math.cos(this.yaw) * SIDE)), room = this.roomBehind(from, ahead, most);
     this.back = Math.min(room, this.back + (room - this.back) * 0.08); // in at once, out again gently
     camera.position.copy(from).addScaledVector(ahead, -this.back);
     camera.lookAt(from.add(ahead));
+    const fov = glassing ? GLASS_FOV : FOV;
+    if (Math.abs(this.fov - fov) < 0.1) this.fov = fov; else this.fov += (fov - this.fov) * 0.15;
+    if (camera.fov !== this.fov) { camera.fov = this.fov; camera.updateProjectionMatrix(); }
   }
   // How far back it can stand before it meets the ground, a crag or the cave's rock.
   roomBehind(from, ahead, most) {

@@ -281,6 +281,15 @@ function generateLandArt(scene) {
     ellipse(ctx, 12, 9, 8, 3.6); ctx.fillStyle = '#5a4128'; ctx.fill();
     ellipse(ctx, 12, 8.8, 6.4, 2.6); ctx.fillStyle = '#8fd09a'; ctx.fill();
   });
+  canvasTex(scene, 'binoculars', 28, 26, (ctx) => {
+    shadow(ctx, 14, 23, 11, 2.5);
+    ctx.fillStyle = '#2b3138'; roundRect(ctx, 10, 7, 8, 7, 2); ctx.fill();
+    [3, 16].forEach((x) => {
+      ctx.fillStyle = '#4a545e'; roundRect(ctx, x + 1.5, 2, 6, 8, 2); ctx.fill();
+      ctx.fillStyle = '#39424b'; roundRect(ctx, x, 8, 9, 14, 3); ctx.fill(); ctx.strokeStyle = '#1b2025'; ctx.lineWidth = 1; ctx.stroke();
+      ellipse(ctx, x + 4.5, 20, 3.8, 2.4); ctx.fillStyle = '#8fd0ee'; ctx.fill();
+    });
+  });
   canvasTex(scene, 'snare', 32, 28, (ctx) => {
     shadow(ctx, 16, 24, 11, 2.5);
     line(ctx, '#7a5530', 3, [25, 25], [25, 6]);

@@ -43,6 +43,8 @@ class View2D extends View {
   get scale() { return this.camera.zoom / DOTS; }
   moveCamera() {
     const { arena, camera } = this, zoom = (CFG.ZOOM / arena.farther(arena.player)) * DOTS; // high ground: you see farther
+    const p = arena.player, at = this.lookingAt();
+    camera.setFollowOffset(p.x - at.x, p.y - at.y);
     if (Math.abs(camera.zoom - zoom) > 0.001) camera.setZoom(camera.zoom + (zoom - camera.zoom) * 0.03);
     camera.setRotation(arena.isEnvenomed(arena.player) ? Math.sin(arena.time.now / 420) * CFG.VENOM_SWAY : 0); // your head swims
   }
@@ -278,12 +280,17 @@ class View2D extends View {
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, signs, 0xffe9b0);
+      if (t.glassing) {
+        const { from, to, r } = this.searched(t);
+        signs.fillStyle(0xfff6d0, 0.1).slice(t.x, t.y, r, from, to).fillPath().lineStyle(1.5, 0xfff6d0, 0.35).beginPath().arc(t.x, t.y, r, from, to).strokePath();
+      }
       parts.ring.setPosition(t.x, t.y).setVisible(!perch.perched);
       this.drawStamina(t, parts.stamina.clear());
       this.drawEyeing(t, parts.signs);
       return;
     }
     if (t.windupUntil) this.drawWindup(t, signs, blowColor(t));
+    if (this.isPickedOut(t)) signs.lineStyle(2.5, 0xffffff, 0.9).strokeCircle(perch.x, perch.y, 20);
     recolor(parts.label.setPosition(t.x, t.y - 22), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;

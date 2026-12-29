@@ -39,6 +39,7 @@ class View3D extends View {
     this.stage.renderer.compile(this.stage.scene, this.stage.camera); // so the first sight of a crag doesn't stop the game
   }
   get hasOwnLight() { return true; }
+  get magnifies() { return !!this.lens.magnifies; }
 
   update(dt) {
     this.now += dt;
@@ -63,11 +64,11 @@ class View3D extends View {
 
   // ----- the camera -----
   moveCamera() {
-    const { arena, focus, lens, stage: { camera } } = this, p = arena.player, { follow } = lens;
+    const { arena, focus, lens, stage: { camera } } = this, p = arena.player, at = this.magnifies ? p : this.lookingAt(), { follow } = lens;
     this.zoom += (CFG.ZOOM / arena.farther(p) - this.zoom) * 0.03; // high ground: you see farther
-    focus.x += (p.x / UNIT - focus.x) * follow;
+    focus.x += (at.x / UNIT - focus.x) * follow;
     focus.y += (0.5 + lens.heightOf(p) - focus.y) * follow;
-    focus.z += (p.y / UNIT - focus.z) * follow;
+    focus.z += (at.y / UNIT - focus.z) * follow;
     const shake = this.shaking && this.now < this.shaking.until ? this.shaking.by : 0;
     const jolt = () => (Math.random() - 0.5) * 2 * shake;
     camera.up.set(0, 1, 0);
@@ -338,7 +339,7 @@ class View3D extends View {
     const { arena, stage: { uniforms, camera } } = this, { player: p } = arena, size = uniforms.size.value;
     const inside = arena.inCave(p), roof = this.cave[1].material;
     roof.colorWrite = roof.depthWrite = !inside; // from inside you see no roof, only its shade
-    const covered = (o) => (arena.inCave(o) && !inside) || arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r);
+    const covered = (o) => (arena.inCave(o) && !inside) || arena.trees.some((tr) => tr.canopy && dist(tr, o) < tr.r && dist(tr, p) >= tr.r && !arena.isFound(o));
     const inTheOpen = (things) => things.filter((o) => o !== p && this.shows(o) && !covered(o)).sort((a, b) => dist(a, p) - dist(b, p));
     const people = arena.aliveTributes().filter((t) => !arena.isUnseen(t)), climbers = people.filter((t) => t !== p && arena.treeOf(t) && this.shows(t));
     const show = [p, ...climbers, ...inTheOpen(people.filter((t) => !climbers.includes(t))), ...inTheOpen(arena.aliveAnimals()), ...inTheOpen(arena.bodies), ...inTheOpen(arena.items)].slice(0, this.lens.opensFor);
@@ -455,11 +456,17 @@ class View3D extends View {
     if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
     if (t.isPlayer) {
       if (t.move) this.drawWindup(t, 0xffe9b0);
+      if (t.glassing && !this.magnifies) {
+        const { from, to, r } = this.searched(t);
+        signs.band(t, 0, r, from, to, 0xfff6d0, 0.1);
+        signs.arc(t, r, 2, from, to, 0xfff6d0, 0.35);
+      }
       if (!perch.perched) floor.arc(t, 17, 2, 0, Math.PI * 2, 0xffd166, 0.7);
       this.drawStamina(t);
       this.drawEyeing(t);
     } else {
       if (t.windupUntil) this.drawWindup(t, blowColor(t));
+      if (this.isPickedOut(t)) signs.arc(perch, 20, 2.5, 0, Math.PI * 2, 0xffffff, 0.9, 0.06 + perch.perched * PERCH);
       const at = this.toScreen(perch, perch.lift + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
       recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');

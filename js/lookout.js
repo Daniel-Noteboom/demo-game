@@ -3,15 +3,15 @@
 // Mixed into GameScene.
 const LookoutMixin = {
   setupLookout() {
-    this.sightings = new Map(); // whoever, and whatever smoke, you made out from a crag: { x, y, at, smoke }
+    this.sightings = new Map(); // whoever, and whatever smoke, you made out from a crag or through binoculars: { x, y, at, smoke }
     this.scannedAt = -Infinity;
   },
 
   // ----- how far you see -----
-  // How much farther than on level ground, for the camera. A crag in the hills adds to what the hills give.
+  // How much farther than on level ground, for the camera. A crag in the hills adds to what the hills give, and binoculars make up for low ground.
   farther(t) {
     const hills = this.isIn(t, 'hills') ? CFG.HILLS_VIEW : 1;
-    return t.up ? CFG.HILLS_VIEW : hills * CFG.CRAG_VIEW[this.tierAt(t)];
+    return Math.max(t.up ? CFG.HILLS_VIEW : hills * CFG.CRAG_VIEW[this.tierAt(t)], t.glassing ? CFG.BINOCULARS_VIEW : 1);
   },
   // How far off you make things out, in px: the ground, for your map, and from a crag people and smoke too.
   scanRange(t) {
@@ -28,11 +28,12 @@ const LookoutMixin = {
     this.scannedAt = now;
     this.sightings.forEach(({ at }, what) => { if (now - at > CFG.SIGHTING_MS) this.sightings.delete(what); });
     if (!this.tierAt(p) || p.leap) return;
-    const spot = (what, smoke) => this.sightings.set(what, { x: what.x, y: what.y, at: now, smoke });
-    this.aliveTributes().filter((o) => o !== p && !this.isAlly(o) && this.makesOut(p, o)).forEach((o) => spot(o, false));
-    this.fires().filter((f) => f !== this.fire && f.smoking && dist(f, p) < this.scanRange(p)).forEach((f) => spot(f, true));
+    this.aliveTributes().filter((o) => o !== p && !this.isAlly(o) && this.makesOut(p, o)).forEach((o) => this.sight(o));
+    this.fires().filter((f) => f !== this.fire && f.smoking && dist(f, p) < this.scanRange(p)).forEach((f) => this.sight(f, true));
     if (this.sightings.size) this.explain('lookout', 'You make out people and smoke from up here. Your map (M) keeps where you last saw them for a while.');
   },
+  // Marks someone, or a fire's smoke, on your map.
+  sight(what, smoke = false) { this.sightings.set(what, { x: what.x, y: what.y, at: this.time.now, smoke }); },
   // Cover, trees and rock hide people from up here too.
   makesOut(p, o) {
     return !o.concealed && !o.up && !this.isFlat(o) && !this.cragBetween(p, o) && dist(p, o) < this.scanRange(p) * Math.min(1, this.exposure(o));
