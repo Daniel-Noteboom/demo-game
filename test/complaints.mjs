@@ -366,6 +366,13 @@ const RULES = {
     s.startSwing(p); ok(!p.windupUntil, 'no striking from down there'); keys.D.isDown = true; run(CFG.RISE_SECONDS / 2); equal(p.x, from, 'still getting up'); run(1); keys.D.isDown = false; ok(p.x > from + 10, 'then off you go');
     put(p, crag.x, crag.y + 400); s.toggleLying(p); ok(!p.liesDown, 'not on the ground');
   },
+  // ----- "fix the bug with laying down on the rock" -----
+  'H lies you down however long you hold it, and in the middle of a step'() {
+    away(); const crag = single(0), press = (repeat) => s.input.keyboard.manager.onKeyDown(new KeyboardEvent('keydown', { keyCode: 72, repeat })), release = () => s.input.keyboard.manager.onKeyUp(new KeyboardEvent('keyup', { keyCode: 72 }));
+    put(p, crag.x, crag.y); for (let i = 0; i < 6; i++) { press(i > 0); run(0.05); } release(); run(1); ok(s.isFlat(p), 'flat, with H held');
+    s.toggleLying(p); run(1.2); ok(s.isOnFeet(p), 'up again'); keys.A.isDown = true; run(0.05); press(false); release(); run(1); ok(s.isFlat(p), 'flat, still pressing the way they walked');
+    keys.A.isDown = false; run(0.05); keys.A.isDown = true; run(1.2); keys.A.isDown = false; ok(s.isOnFeet(p), 'a new step gets you up');
+  },
   'from a crag your map gains land, people and smoke, and forgets the people again'() {
     away(); s.elapsed = 100; const crag = s.crags.find((c) => c.tier === 2), t = rival('Rowan'), angle = Math.atan2(CENTER - crag.y, CENTER - crag.x), far = { x: crag.x + Math.cos(angle) * 800, y: crag.y + Math.sin(angle) * 800 };
     s.trees = []; put(t, far.x, far.y); t.thinkAt = Infinity; t.mode = 'wander'; t.dest = null; s.camps.push({ x: far.x, y: far.y + 60, by: [t], fire: { x: far.x, y: far.y + 60, lit: s.elapsed, smokeAfter: 0, smoking: true } }); run(0.6); ok(!s.sightings.size, 'nothing from the ground');

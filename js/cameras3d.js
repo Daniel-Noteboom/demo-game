@@ -55,6 +55,7 @@ class FollowCamera {
   static BACK = 2.5; // units behind you
   static SIDE = 0.62; // to your right, so that you don't stand in front of what you aim at
   static OVER = 1.15; // above the middle of your body
+  static OVER_LYING = 0.35; // the same once you lie flat: it comes down with you
   static AIM_FAR = 12; // where your aim and the middle of the screen meet when there's nobody there
   static TRAIL = 1.5; // radians a second, at most, that it swings round behind you
   static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
@@ -86,9 +87,9 @@ class FollowCamera {
   end() { this.mouse.end(); }
   heightOf(p) { return this.view.figureAt(p).lift; } // up a tree with you
   place(camera, focus) {
-    const { SIDE, OVER, FOV, GLASS_FOV } = FollowCamera, { glassing } = this.arena.player, BACK = glassing ? 0 : FollowCamera.BACK, // from your own eyes
-      level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);
-    const from = focus.clone().add(new THREE.Vector3(-Math.sin(this.yaw) * SIDE, OVER, Math.cos(this.yaw) * SIDE)), room = this.roomBehind(from, ahead, BACK);
+    const { SIDE, OVER, OVER_LYING, FOV, GLASS_FOV } = FollowCamera, { glassing, lying } = this.arena.player, most = glassing ? 0 : FollowCamera.BACK; // through binoculars, from your own eyes
+    const over = OVER + (OVER_LYING - OVER) * lying, level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);
+    const from = focus.clone().add(new THREE.Vector3(-Math.sin(this.yaw) * SIDE, over, Math.cos(this.yaw) * SIDE)), room = this.roomBehind(from, ahead, most);
     this.back = Math.min(room, this.back + (room - this.back) * 0.08); // in at once, out again gently
     camera.position.copy(from).addScaledVector(ahead, -this.back);
     camera.lookAt(from.add(ahead));

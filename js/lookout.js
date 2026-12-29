@@ -48,6 +48,7 @@ const LookoutMixin = {
     if (!p.liesDown && !this.tierAt(p)) return this.log('Lying flat helps only on top of a crag. Down here, sneak or find cover.');
     p.liesDown = !p.liesDown;
     if (p.liesDown) { this.lowerGuard(p); this.dropWindup(p); }
+    p.haltsFirst = p.liesDown; // the step they were in the middle of doesn't get them up again
   },
   // Once a frame. True while they're down, or on the way there or back.
   settle(t, dt) {
