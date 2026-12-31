@@ -20,7 +20,10 @@ class Choice {
   get chosen() { return this.options[this.id]; }
   get label() { return `${this.name}: ${this.chosen.label}`; }
   next() {
-    const ids = Object.keys(this.options), id = ids[(ids.indexOf(this.id) + 1) % ids.length];
+    const ids = Object.keys(this.options);
+    this.choose(ids[(ids.indexOf(this.id) + 1) % ids.length]);
+  }
+  choose(id) {
     params.delete(this.param);
     try { localStorage.setItem(this.key, id); } catch (e) { /* private window: it lasts until you leave */ params.set(this.param, id); }
   }
