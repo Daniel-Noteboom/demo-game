@@ -35,7 +35,7 @@ const WearingMixin = {
     if (t.body.velocity.length() > CFG.STRIDE) t.stirredAt = this.time.now;
     if (!t.paint) return;
     const rain = this.isOutOfRain(t) ? 0 : this.weather('rain') / CFG.PAINT_RAIN_SECONDS, run = t.running ? 1 / CFG.PAINT_RUN_SECONDS : 0;
-    t.paint = this.inPond(t.x, t.y) ? 0 : Math.max(0, t.paint - (rain + run) * dt);
+    t.paint = this.isWading(t) ? 0 : Math.max(0, t.paint - (rain + run) * dt);
     if (!t.paint && t.isPlayer) this.log('The last of your paint is gone.');
   },
   // Painted and quite still, out in the open: as good as cover.
@@ -63,7 +63,7 @@ const WearingMixin = {
 
   // Rivals paint themselves as soon as they have a quiet moment.
   usePaint(t) {
-    if (!this.carries(t, 'paint') || this.whyNotPaint(t) || this.inPond(t.x, t.y)) return false;
+    if (!this.carries(t, 'paint') || this.whyNotPaint(t) || this.isWading(t)) return false;
     this.startUse(t, 'paint', CFG.PAINT_SECONDS, () => this.putOnPaint(t));
     return true;
   },

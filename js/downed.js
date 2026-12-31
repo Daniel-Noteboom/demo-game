@@ -4,7 +4,7 @@
 const DownedMixin = {
   // Only a tribute's blow, once the bloodbath is over, and never the one that ends the Games.
   goesDown(t, src) {
-    return !!src && !src.isAnimal && !t.down && !t.up && !this.isBloodbath() && !this.inPond(t.x, t.y) && this.aliveTributes().length > 2 && this.rnd.frac() < CFG.DOWN_CHANCE;
+    return !!src && !src.isAnimal && !t.down && !t.up && !this.isBloodbath() && !this.isWading(t) && this.aliveTributes().length > 2 && this.rnd.frac() < CFG.DOWN_CHANCE;
   },
   putDown(t, by) {
     this.lowerGuard(t);

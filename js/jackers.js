@@ -35,7 +35,7 @@ const JackerMixin = {
   },
 
   // Water and smoke keep them off.
-  safeFromSwarm(t) { return this.inPond(t.x, t.y) || this.nearFire(t, CFG.FIRE_WARMTH); },
+  safeFromSwarm(t) { return this.isWading(t) || this.nearFire(t, CFG.FIRE_WARMTH); },
   // The swarm someone should be running from, if any.
   swarmNear(t) { return this.swarms.find((w) => !this.safeFromSwarm(t) && (w.target === t || dist(w, t) < CFG.SWARM_ALARM)); },
 

@@ -3,7 +3,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { openArena, close } from './arena-page.mjs';
 
-const SECONDS = 75, SEEDS = ['arena-1', 'views-2'];
+const SECONDS = 75, SEEDS = ['arena-1', 'views-2'], STARTS = { 'views-2': 'lake' };
 let failed = 0;
 const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${name}${problem ? `: ${problem}` : ''}`); if (problem) failed += 1; };
 
@@ -208,7 +208,7 @@ function wordsCollide() {
 
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
-    const { page, errors } = await openArena(seed, { view }), result = await page.evaluate(play, { seed, seconds: SECONDS });
+    const { page, errors } = await openArena(seed, { view, start: STARTS[seed] }), result = await page.evaluate(play, { seed, seconds: SECONDS });
     const missing = await page.evaluate((names) => names.filter((name) => !(name in window.__arena.view)), [...asked]);
     await page.close();
     if (seed === SEEDS[0]) report(`${view} answers all ${asked.size} things the game asks of a view`, missing.length && `no ${missing.join(', ')}`);

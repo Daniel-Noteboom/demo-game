@@ -12,12 +12,15 @@ export function play({ botName, days }) {
   const k = s.keys;
   const move = (to, stop = 12) => {
     if (p.leap || (p.action && p.action.crag)) to = null; // hands full
+    const over = to && s.crossLake(p, to), beam = s.onBeam(p);
+    if (over) [to, stop] = [{ x: over[0], y: over[1] }, 4];
     if (to && s.apart(p, to)) {
       const mine = s.cragAt(p), up = s.cragToClimb(mine, s.cragAt(to)), rock = up || mine, edge = s.edgeOf(rock, up ? p : to).at(up ? CFG.CRAG_STEP : -CFG.CRAG_STEP);
       if (!(up && s.isLame(p))) { if (dist(p, edge) < 14) { s.tryCrag(p); to = null; } else [to, stop] = [edge, 6]; }
     }
     const far = !!to && dist(p, to) > stop, straight = far && Math.atan2(to.y - p.y, to.x - p.x), next = far && { x: p.x + Math.cos(straight) * Math.min(45, dist(p, to)), y: p.y + Math.sin(straight) * Math.min(45, dist(p, to)) };
-    const ang = far ? s.skirtHazard(p, s.roundCrag(p, straight, next) ?? straight) : 0;
+    const tilt = beam && Math.abs(p.lean) > 0.3 ? Math.sign(p.lean) * (Math.cos(straight - beam.bearing) > 0 ? -0.8 : 0.8) : 0; // leaning back against a sway
+    const ang = far ? (beam ? straight + tilt : s.skirtHazard(p, s.skirtLake(p, s.roundCrag(p, straight, next) ?? straight))) : 0;
     const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick
@@ -295,7 +298,7 @@ export function raid({ grabs }) {
   const s = window.__arena, game = window.game, p = s.player, k = s.keys;
   game.loop.stop();
   Object.defineProperty(s.input, 'activePointer', { value: { worldX: CENTER, worldY: CENTER, updateWorldPoint() {} }, configurable: true });
-  let t = game.loop.now || performance.now(), got = 0, blows = 0;
+  let t = game.loop.now || performance.now(), got = 0, blows = 0, swam = false;
   const { damage, pickUp } = s, out = () => Math.hypot(p.x - CENTER, p.y - CENTER);
   s.pickUp = (who, i) => { pickUp.call(s, who, i); if (who === p) got += 1; };
   s.damage = (who, ...rest) => { const { hp } = who; damage.call(s, who, ...rest); if (who === p && p.hp < hp) blows += 1; };
@@ -305,12 +308,15 @@ export function raid({ grabs }) {
     const pulling = got < grabs && dist(p, wanted) < 34, foe = s.nearest(s.aliveTributes().filter((o) => o !== p), p, 200);
     let to = got < grabs ? { x: wanted.x - p.x, y: wanted.y - p.y } : { x: (p.x - CENTER) / out(), y: (p.y - CENTER) / out() };
     if (got >= grabs && foe) to = { x: to.x + (p.x - foe.x) / dist(p, foe), y: to.y + (p.y - foe.y) / dist(p, foe) }; // veer away from whoever is closest
-    const ang = s.steerClear(p, Math.atan2(to.y, to.x) + (out() < 75 ? 0.9 : 0)), dx = pulling ? 0 : Math.cos(ang), dy = pulling ? 0 : Math.sin(ang); // round the horn, not into it
+    // over the lake by a beam, leaning back against any sway
+    const over = s.crossLake(p, got < grabs ? wanted : { x: p.x + to.x * 400, y: p.y + to.y * 400 }), beam = s.onBeam(p), tilt = beam && Math.abs(p.lean) > 0.3 ? Math.sign(p.lean) * (Math.cos(Math.atan2(to.y, to.x) - beam.bearing) > 0 ? -0.8 : 0.8) : 0;
+    const ang = over ? Math.atan2(over[1] - p.y, over[0] - p.x) + (beam ? tilt : 0) : s.steerClear(p, Math.atan2(to.y, to.x) + (out() < 75 ? 0.9 : 0)), dx = pulling ? 0 : Math.cos(ang), dy = pulling ? 0 : Math.sin(ang); // round the horn, not into it
     k.A.isDown = dx < -0.38; k.D.isDown = dx > 0.38; k.W.isDown = dy < -0.38; k.S.isDown = dy > 0.38; k.SPACE.isDown = p.stamina > 3;
     if (pulling && !p.action) s.reachFor(wanted);
+    swam = swam || p.swims;
     t += 1000 / 60; game.headlessStep(t, 1000 / 60);
   }
-  return { alive: p.alive, hp: Math.max(0, Math.round(p.hp)), blows, weapon: p.weapon, secs: Math.round(s.elapsed) };
+  return { swam, alive: p.alive, hp: Math.max(0, Math.round(p.hp)), blows, weapon: p.weapon, secs: Math.round(s.elapsed) };
 }
 
 // Runs in the page: one chase, from a standing start with the hunter `gap` behind.
@@ -391,12 +397,37 @@ export const CHASES = [
 // One arena per CPU core at a time: more only costs memory.
 const waiting = [];
 let free = os.availableParallelism();
-export async function inArena(seed, use) {
+export async function inArena(seed, use, start = 'field') {
   if (free > 0) free -= 1; else await new Promise((go) => waiting.push(go));
-  const { page, errors: thrown } = await openArena(seed, { cast: seed === 'chase' ? 'roster' : '' });
+  const { page, errors: thrown } = await openArena(seed, { cast: seed === 'chase' ? 'roster' : '', start });
   const result = await use(page);
   await page.close();
   if (thrown.length) process.exitCode = 1;
   if (waiting.length) waiting.shift()(); else free += 1;
   return result;
+}
+
+// Runs in the page: one crossing from your plate to the island, by the keys alone, with every rival out of the way.
+// policy: 'run' and 'walk' keep their balance, as someone who takes `lag` ms to react would, 'careless' runs and never presses against a lean, 'sneak' creeps over, 'swim' takes no beam
+export function cross({ policy, lag = 200, talent = 'fire' }) {
+  const s = window.__arena, game = window.game, p = s.player, k = s.keys, seen = [];
+  game.loop.stop();
+  Object.defineProperty(s.input, 'activePointer', { value: { worldX: CENTER, worldY: CENTER, updateWorldPoint() {} }, configurable: true });
+  p.info.talent = talent;
+  s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); o.thinkAt = Infinity; o.dest = null; } });
+  let t = game.loop.now || performance.now(), fell = false;
+  const bearing = s.pickBeam(p, 'shore', { x: CENTER, y: CENTER });
+  while (s.elapsed < 20 && dist(p, s.lake) > s.lake.inner - 6) {
+    seen.push(p.lean);
+    const beam = s.onBeam(p), noticed = seen.at(-1 - Math.round(lag * 0.06)) || 0, foot = s.bankAt('shore', bearing, 12);
+    const to = policy === 'swim' ? s.lake : beam ? s.bankAt('island', beam.bearing, 20) : p.swims || dist(p, foot) < 16 || dist(p, s.lake) < s.lake.outer ? s.bankAt('island', bearing, 20) : foot;
+    let ang = Math.atan2(to.y - p.y, to.x - p.x);
+    if (beam && policy !== 'careless' && Math.abs(noticed) > 0.25) ang += Math.sign(noticed) * 0.8; // outward is the other way round, so this leans back
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    k.A.isDown = dx < -0.38; k.D.isDown = dx > 0.38; k.W.isDown = dy < -0.38; k.S.isDown = dy > 0.38;
+    k.SPACE.isDown = !['walk', 'sneak'].includes(policy); k.SHIFT.isDown = policy === 'sneak' && !!beam;
+    t += 1000 / 60; game.headlessStep(t, 1000 / 60);
+    fell = fell || (p.swims && policy !== 'swim');
+  }
+  return { fell, secs: s.elapsed, hp: Math.round(p.hp) };
 }

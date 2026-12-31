@@ -1,7 +1,7 @@
 const POLES = 8; // in a shelter's roof
 const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
 const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
-const SCRAMBLE_MS = 350, LEAP_MS = 320; // the least time shown going all the way up a tree, and down
+const SCRAMBLE_MS = 350, LEAP_MS = 320, BEAM_HEIGHT = 0.3; // the least time shown going all the way up a tree, and down
 
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
 // Each also has `controls`, from js/controls.js.
@@ -33,13 +33,18 @@ class View {
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
   // How high the ground is, in units of 32 px.
-  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT; }
+  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT + (!point.swims && this.arena.beamAt(point) ? BEAM_HEIGHT : 0); }
 
   // Where to draw a tribute: { x, y, rotation, lift, perched, climbing, leaping }. The rules leave a climber standing at the foot of the
   // tree or crag, so here they go to it and up it hand over hand. lift is how high they are, in units, and perched how far up a tree, from 0 to 1.
   moveFigure(t, dt) {
     const { arena } = this, tree = arena.treeOf(t), was = this.figures.get(t), climb = arena.climbOf(t), ground = this.groundAt(t);
-    const now = { x: t.x, y: t.y, rotation: t.rotation, lift: ground, perched: 0, climbing: false, leaping: !!t.leap, tree: null };
+    const now = { x: t.x, y: t.y, rotation: t.rotation, lift: ground, perched: 0, climbing: false, leaping: !!t.leap, tree: null, tilt: 0 };
+    const beam = arena.onBeam(t);
+    if (beam && !t.leap) { // out over the side they lean to; tilt is how far that is to their right
+      const side = beam.bearing + Math.PI / 2;
+      Object.assign(now, { x: t.x + Math.cos(side) * t.lean * 7, y: t.y + Math.sin(side) * t.lean * 7, tilt: t.lean * Math.sin(side - t.rotation) });
+    }
     if (t.leap) now.lift = this.leapHeight(t.leap);
     else if (climb && climb.crag) {
       const { out, at } = arena.edgeOf(climb.crag, t), k = arena.heightUp(t), hold = Math.min(1, k * 6), face = at(TRUNK_SIDE);

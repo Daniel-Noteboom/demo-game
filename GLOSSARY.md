@@ -12,6 +12,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Partner** | The rival from your own district. Never strikes first until few are left. |
 | **Meeting place** | The pond where you and your partner agreed to meet. |
 | **Cornucopia** | The horn of weapons and supplies at the centre, where everyone starts. |
+| **The lake** | What surrounds the Cornucopia in some Games, with the **island** in it and the **shore** outside. The five others are ponds. |
+| **Beam** | One of eight narrow bridges to the island. Your **lean** on one is how close you are to falling in. |
 | **The bloodbath** | The first minute, when about a third of the field dies. |
 | **Careers, the Career pack** | The six trained volunteers who hunt together until eight are left. |
 | **Loner** | A hunter outside the Career pack. |

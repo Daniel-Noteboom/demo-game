@@ -72,6 +72,7 @@ class HudScene extends Phaser.Scene {
     this.craftPanel = new CraftPanel(this, this.arena);
     this.biomeText = this.add.text(W - 90, H - MAP_SMALL - 52, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1);
 
+    this.balanceG = this.add.graphics();
     this.hintBg = this.add.graphics();
     this.hint = this.add.text(W / 2, H - 134, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
     this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 300 } }).setOrigin(0, 1);
@@ -85,11 +86,23 @@ class HudScene extends Phaser.Scene {
     this.shown = { hint: null, center: null, log: null };
   }
 
+  // How far you lean on a beam, on the side you'd fall: press the other way.
+  drawBalance(a) {
+    const p = a.player, g = this.balanceG.clear(), beam = a.onBeam(p);
+    if (!beam || p.leap || a.over || this.map.open) return;
+    const side = beam.bearing + Math.PI / 2, at = a.view.toScreen(p), over = a.view.toScreen({ x: p.x + Math.cos(side) * 12, y: p.y + Math.sin(side) * 12 }), long = Math.hypot(over.x - at.x, over.y - at.y) || 1;
+    const dx = (over.x - at.x) / long, dy = (over.y - at.y) / long, y = Math.min(at.y, CFG.HEIGHT - 190), spot = (k) => [at.x + dx * k * 46, y + dy * k * 46], color = Math.abs(p.lean) > 0.7 ? 0xe5484d : Math.abs(p.lean) > 0.35 ? 0xffd166 : 0x9fd68a;
+    g.lineStyle(7, 0x000000, 0.55).lineBetween(...spot(-1), ...spot(1)).lineStyle(3, 0xffffff, 0.75).lineBetween(...spot(-1), ...spot(1));
+    [-1, 1].forEach((end) => g.fillStyle(0xe5484d, 1).fillCircle(...spot(end), 5));
+    g.fillStyle(0x000000, 0.6).fillCircle(...spot(clamp(p.lean, -1, 1)), 9).fillStyle(color, 1).fillCircle(...spot(clamp(p.lean, -1, 1)), 7);
+  }
+
   update() {
     const a = this.arena;
     if (!a || !a.player) return;
     const p = a.player, g = this.barG, now = this.time.now;
     this.map.refresh();
+    this.drawBalance(a);
     this.pack.refresh();
     this.craftPanel.refresh();
     const biome = a.biomeAt(p);

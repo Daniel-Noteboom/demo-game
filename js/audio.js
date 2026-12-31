@@ -84,6 +84,7 @@ const SFX = {
   steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.75 * loud, pan * 0.8), wait)); },
   // your own feet, breath and strokes, quieter than anyone else's
   footstep(vol) { noiseBurst(0.07, 320, vol * 2); },
+  splash() { noiseBurst(0.5, 900, 0.3); },
   wade(vol) { noiseBurst(0.22, 1500, vol); },
   breath(vol) { noiseBurst(0.3, 900, vol); },
   pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => noiseBurst(0.24, 1100, 0.45 * loud, pan * 0.8), wait)); },

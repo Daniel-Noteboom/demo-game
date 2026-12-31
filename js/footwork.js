@@ -89,6 +89,9 @@ const FootworkMixin = {
   // Everyone moves through here. They pick up speed over a moment, brake faster than that, and run only the way they face,
   // so breaking away from a fight means turning your back first.
   propel(t, angle, speed, dt) {
+    const beam = this.onBeam(t);
+    if (beam) ({ angle, speed } = this.balance(t, beam, angle, speed, dt));
+    if (t.leap) return this.leapVelocity(t); // off it
     if (t.running && Math.abs(Phaser.Math.Angle.Wrap(angle - t.rotation)) > CFG.RUN_FACING) speed *= CFG.TURNING_PACE;
     const now = this.time.now;
     // Their own effort carries on when something is in the way, or they'd stick to every tree they brush against.
@@ -104,7 +107,7 @@ const FootworkMixin = {
 
   // One step toward a point, round whatever is in the way.
   walkTo(t, x, y, speed, dt) {
-    const step = this.crossLevels(t, { x, y });
+    const step = this.crossLake(t, { x, y }) || this.crossLevels(t, { x, y }), beam = this.onBeam(t);
     if (step === true) return;
     if (step) [x, y] = step;
     const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
@@ -118,7 +121,8 @@ const FootworkMixin = {
     let ang = Phaser.Math.Angle.Between(t.x, t.y, next.x, next.y);
     if (now < t.detourUntil) ang += t.detourAngle;
     else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next))); // drinkers go right up to the bank
-    ang = this.skirtHazard(t, ang);
+    ang = this.skirtHazard(t, this.skirtLake(t, ang));
+    if (beam) ({ angle: ang, speed } = this.treadBeam(t, beam, Phaser.Math.Angle.Between(t.x, t.y, x, y), speed));
     if (!want) return this.propel(t, ang, 0, dt);
     if (this.vaults(t, ang)) return;
     this.propel(t, ang, speed * this.moveScale(t), dt);
@@ -157,7 +161,7 @@ const FootworkMixin = {
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
     this.updateRivalStance(t, foe);
-    const windUp = () => { if (this.recovered(t) && !t.guarding && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.inPond(t.x, t.y)) this.windUp(t, this.wantsThrust(t, foe) ? w.thrust : null); };
+    const windUp = () => { if (this.recovered(t) && !t.guarding && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.isWading(t)) this.windUp(t, this.wantsThrust(t, foe) ? w.thrust : null); };
     if (this.wantsMove(t, foe, d) && this.faces(t, foe, 0.2)) { this.startMove(t); return [t.x, t.y, speed]; }
     const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
@@ -202,11 +206,8 @@ const FootworkMixin = {
     const ahead = Math.min(45, reach), px = t.x + Math.cos(ang) * ahead, py = t.y + Math.sin(ang) * ahead;
     const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
     if (pond) {
-      const out = Math.atan2(t.y - pond.y, t.x - pond.x);
-      if (this.pondValue(pond, t.x, t.y) < 1) return out; // fell in: climb out
-      const off = Phaser.Math.Angle.Wrap(ang - out);
-      if (!t.steerSide || Math.abs(off) < 2.4) t.steerSide = off >= 0 ? 1 : -1; // straight across, either way will do
-      return out + t.steerSide * 1.45;
+      if (this.pondValue(pond, t.x, t.y) < 1) return Math.atan2(t.y - pond.y, t.x - pond.x); // fell in: climb out
+      return this.goRound(t, ang, pond);
     }
     const round = this.roundCrag(t, ang, { x: px, y: py });
     if (round !== null) return round;
@@ -221,6 +222,13 @@ const FootworkMixin = {
     if (!turn) return ang;
     t.steerSide = Math.sign(turn);
     return ang + turn;
+  },
+
+  // Along the bank of the water ahead, the way that's shorter.
+  goRound(t, ang, water, turn = 1.45) {
+    const out = Math.atan2(t.y - water.y, t.x - water.x), off = Phaser.Math.Angle.Wrap(ang - out);
+    if (!t.steerSide || Math.abs(off) < 2.4) t.steerSide = off >= 0 ? 1 : -1; // straight across, either way will do
+    return out + t.steerSide * turn;
   },
 
   // Alert rivals may sidestep an arrow they can see coming.

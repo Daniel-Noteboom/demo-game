@@ -8,6 +8,7 @@ function paintMap(scene, arena) {
     ctx.scale(MAP_LARGE / CFG.WORLD, MAP_LARGE / CFG.WORLD); // paint in world coordinates
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(scene.textures.get('ground').getSourceImage(), LAND.from, LAND.from);
+    if (arena.lake) arena.lake.beams.forEach((b) => { const [from, to] = ['island', 'shore'].map((bank) => arena.bankAt(bank, b, 0)); ctx.strokeStyle = '#a07d50'; ctx.lineWidth = 24; ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); });
     const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
     arena.crags.forEach((c) => { ellipse(ctx, c.x, c.y, c.rx, c.ry); ctx.fillStyle = '#a5a091'; ctx.fill(); ctx.strokeStyle = '#4f4b40'; ctx.lineWidth = 12; ctx.stroke(); });
     dots(arena.grass, '#9aab55', (g) => g.r);

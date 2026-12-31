@@ -19,12 +19,13 @@ const browsers = [];
 // A page playing the given seed, past the title and countdown, and the errors it has thrown so far.
 // cast: 'roster' keeps every rival as written in js/config.js, so a script can count on them
 // view: '2d' or '3d'
-export async function openArena(seed, { cast = '', view = '2d' } = {}) {
+// start: 'field', or 'lake' for the Cornucopia on an island
+export async function openArena(seed, { cast = '', view = '2d', start = 'field' } = {}) {
   // Pages in one browser share a processor core, and slow down as it ages.
   const browser = await chromium.launch(), page = await browser.newPage(), errors = [];
   page.setDefaultTimeout(180000); // full playtests keep the processor busy
   page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
-  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}&cast=${cast}&view=${view}`);
+  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}&cast=${cast}&view=${view}&start=${start}`);
   page.on('close', () => browser.close());
   browsers.push(browser);
   await page.waitForFunction(() => window.__arena && window.__arena.view);

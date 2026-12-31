@@ -93,6 +93,18 @@ const SCENERY = {
     add(new THREE.CircleGeometry(1.42, 14).rotateY(Math.PI / 2), '#2a1f0e', [0.45, 1.16, 0]);
     [[1.15, 0.24, 0.62, 0.5], [1.2, 0.2, -0.5, 0.42], [1.1, 0.68, 0.58, 0.36], [1.55, 0.17, 0.1, 0.34]].forEach(([x, y, z, w], i) => { add(box(w, w, w), i % 2 ? '#5f7350' : '#8a6a40', [x, y, z], { turn: [0, i * 0.5, 0] }); add(box(w * 1.04, w * 0.14, w * 1.04), '#3c3426', [x, y, z], { turn: [0, i * 0.5, 0] }); });
   },
+  // Over the lake, along x: planks on two logs, wider at each end, on posts.
+  beam(add, i, rnd) {
+    const long = (CFG.LAKE_SHORE - CFG.LAKE_ISLAND + 20) / UNIT, half = CFG.BEAM_HALF / UNIT, flare = CFG.BEAM_FLARE / UNIT, step = 0.3;
+    for (let x = step / 2; x < long; x += step) {
+      const w = half + flare * Math.max(0, 1 - Math.min(x, long - x) / flare);
+      add(box(step * 0.92, 0.07, w * 2 + rnd.between(-0.05, 0.05)), rnd.pick(['#8a6a43', '#7c5d3a', '#96754c', '#83633f']), [x - long / 2, 0.27 + rnd.between(-0.012, 0.012), 0]);
+    }
+    [-1, 1].forEach((side) => {
+      add(rod(0.08, 0.08, long, 6).rotateZ(Math.PI / 2), '#5a4226', [0, 0.17, side * half * 0.6]);
+      [-0.3, 0, 0.3].forEach((k) => add(rod(0.07, 0.08, 0.5, 6), '#4c3820', [k * long, 0.02, side * half * 0.75]));
+    });
+  },
   plate(add) { add(rod(0.62, 0.68, 0.1, 20), '#8f979c', [0, 0.05, 0]); add(rod(0.4, 0.4, 0.03, 20), '#c0c7ca', [0, 0.11, 0]); },
   cave(add, i, rnd) {
     const { r, stone, from, to, stones } = CFG.CAVE_WALL;
@@ -144,6 +156,15 @@ const SCENERY = {
   },
   claw(add) { add(rod(0.03, 0.03, 1, 5), '#d5dbe1', [0, 0.5, 0]); }, // stretched to whatever hangs from it
 };
+// The water between two banks. `shore` says how near one of them each corner is, as it does for a pond.
+function ringModel(inner, outer) {
+  const sides = 96, rings = [inner, (inner + outer) / 2, outer], at = [], shore = [], faces = [];
+  rings.forEach((r, k) => { for (let i = 0; i <= sides; i++) { const a = (i / sides) * Math.PI * 2, near = k === 1 ? 0 : 1; at.push(Math.cos(a) * r, 0, Math.sin(a) * r); shore.push(Math.cos(a) * near, Math.sin(a) * near); } });
+  [0, 1].forEach((k) => { for (let i = 0; i < sides; i++) { const a = k * (sides + 1) + i, b = a + sides + 1; faces.push(a, a + 1, b, b, a + 1, b + 1); } });
+  const ring = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('shore', new THREE.Float32BufferAttribute(shore, 2)).setIndex(faces);
+  ring.computeVertexNormals();
+  return ring;
+}
 // A crag: a rough wall of rock round an oval, with a worn, level top in the colours of the land. Each is its own shape.
 function cragModel({ rx, ry }, ground, seed) {
   const rnd = chance(911 + seed * 37), sides = 30, w = rx / UNIT, d = ry / UNIT, high = CRAG_HEIGHT, turn = rnd.next() * 6;

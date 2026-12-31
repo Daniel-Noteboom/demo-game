@@ -334,3 +334,25 @@ function generateLandArt(scene) {
     ctx.strokeStyle = '#4a4943'; ctx.lineWidth = 1; ctx.stroke();
   });
 }
+
+// The lake round the island, with a sandy bank on both sides: shallow at its edges, deep between them.
+function paintLake(ctx, { x, y, inner, outer }) {
+  const ring = (from, to, fill) => { ctx.beginPath(); ctx.arc(x, y, to, 0, Math.PI * 2); ctx.arc(x, y, from, 0, Math.PI * 2, true); ctx.fillStyle = fill; ctx.fill(); };
+  ring(outer, outer + 26, radial(ctx, x, y, outer, outer + 26, [[0, 'rgba(110,92,58,0.9)'], [1, 'rgba(110,92,58,0)']]));
+  ring(inner - 26, inner, radial(ctx, x, y, inner - 26, inner, [[0, 'rgba(168,148,106,0)'], [1, 'rgba(168,148,106,0.95)']]));
+  ring(inner - 8, outer + 8, '#a8946a');
+  ring(inner, outer, radial(ctx, x, y, inner, outer, [[0, '#cfeadf'], [0.05, '#7cc6c8'], [0.14, '#3f9db4'], [0.32, '#1f7396'], [0.5, '#155577'], [0.68, '#1f7396'], [0.86, '#3f9db4'], [0.95, '#7cc6c8'], [1, '#cfeadf']]));
+}
+// A beam from above, lying along x: planks on two long logs, wider where it meets each bank.
+function drawBeam(ctx, long, w) {
+  const { BEAM_HALF: half, BEAM_FLARE: flare } = CFG, rnd = new Phaser.Math.RandomDataGenerator(['beam']);
+  const wide = (x) => half + flare * Math.max(0, 1 - Math.min(x, long - x) / flare);
+  for (let x = 1; x < long; x += 9) {
+    const reach = Math.min(w / 2 - 2, wide(x) + rnd.between(-1, 1));
+    ctx.fillStyle = rnd.pick(['#8a6a43', '#7c5d3a', '#96754c', '#83633f']);
+    roundRect(ctx, x, w / 2 - reach, 8, reach * 2, 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,26,12,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(50,33,16,0.45)';
+  [-1, 1].forEach((side) => ctx.fillRect(4, w / 2 + side * half * 0.6 - 1.5, long - 8, 3));
+}

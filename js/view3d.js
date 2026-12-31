@@ -130,7 +130,7 @@ class View3D extends View {
     }));
     const mist = arena.weather('mist'), grey = Math.max(rain, mist);
     uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
-    uniforms.inPond.value = arena.inPond(p.x, p.y) ? 1 : 0;
+    uniforms.inPond.value = arena.isWading(p) ? 1 : 0;
     this.seeds.show((1 - grey) * (1 - clamp((hour - 0.75) / 0.15, 0, 1)) * 0.6, this.focus);
     this.fireflies.show((1 - rain) * clamp((hour - 0.78) / 0.14, 0, 1), this.focus);
     this.drawGlows([...fires.slice(0, MAX_FIRES).map((f) => ({ x: f.x, y: f.y, up: 0.7, size: 5.5, power: 0.16 + 0.3 * hour })), ...lamps.filter((l) => l.r === CFG.TORCH_LIGHT).map((l) => ({ x: l.x, y: l.y, up: 1, size: 3.2, power: 0.28 }))]);
@@ -215,15 +215,25 @@ class View3D extends View {
     this.stage.scene.add(cover);
   }
   drawPonds() {
-    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
+    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake } = this.arena;
+    geometry.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(Array.from({ length: geometry.attributes.position.count }, (_, i) => [geometry.attributes.position.getX(i), geometry.attributes.position.getZ(i)]).flat()), 2));
     const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#888888', transparent: true, depthWrite: false }), { RIPPLES: 1 });
-    this.arena.ponds.forEach(({ x, y, rx, ry }) => {
-      const water = this.stage.mesh(geometry, material);
+    const lay = (shape, x, y, rx, ry) => {
+      const water = this.stage.mesh(shape, material);
       water.castShadow = false;
       water.position.set(x / UNIT, 0.12, y / UNIT);
       water.scale.set(rx / UNIT, 1, ry / UNIT);
-      water.userData.own = [geometry, material];
+      water.userData.own = [shape, material];
       this.stage.scene.add(water);
+    };
+    this.arena.ponds.forEach(({ x, y, rx, ry }) => lay(geometry, x, y, rx, ry));
+    if (!lake) return;
+    lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
+    lake.beams.forEach((b) => {
+      const beam = this.stage.scenery('beam'), at = (lake.inner + lake.outer) / 2;
+      beam.position.set((lake.x + Math.cos(b) * at) / UNIT, 0, (lake.y + Math.sin(b) * at) / UNIT);
+      beam.rotation.y = -b;
+      this.stage.scene.add(beam);
     });
   }
   drawLandmarks() {
@@ -494,14 +504,14 @@ class View3D extends View {
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
       startled: this.startle(t),
-      limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.inPond(t.x, t.y, 0.95),
+      limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.isWading(t), swimming: t.swims,
     });
 
     if (unseen) return;
     if (perch.climbing && Math.random() < dt * 9) this.motes.burst(perch.tree ? 'leaf' : 'dust', perch, 1, perch.tree ? 1.9 : perch.lift, perch.tree ? 0.6 : 0.2);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
       figure.dustAt = now + 280;
-      if (arena.inPond(t.x, t.y, 1.05)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
+      if (arena.isWading(t)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
     }
     if (t.isPlayer || now <= (figure.breathAt || 0)) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
@@ -674,6 +684,7 @@ class View3D extends View {
   shelterBuilt(at) { this.motes.burst('puff', at, 10, 0.4, 0.8); }
   rustled(at) { this.motes.burst('leaf', at, 3, 1); }
   climbed(at) { this.motes.burst('leaf', at, 5, 1.6, 0.5); }
+  splashed(at) { this.motes.burst('splash', at, 26, 0.2, 0.5); }
   leapt(at) { this.motes.burst('dust', at, 5, 0.1, 0.2); }
   landed(at) { this.motes.burst('puff', at, 7, 0.1, 0.4); if (at.isPlayer) this.shake(110, 0.06); }
   dodged(at) { this.motes.burst('dust', at, 7, 0.1, 0.3); }

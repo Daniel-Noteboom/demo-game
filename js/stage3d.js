@@ -251,8 +251,8 @@ class Stage {
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef CUT\ncutAway();\n#endif')
         .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = veiled(gl_FragColor.rgb);');
       if (!defines.RIPPLES) return;
-      // The pond's mesh is a circle one unit across the middle, so its corners say how far out from the middle a dot is.
-      shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vShore;\nvoid main() {\nvShore = position.xz;');
+      // Each corner of the water's mesh says how near the bank it is, from 0 in the middle to 1, and which way.
+      shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec2 shore;\nvarying vec2 vShore;\nvoid main() {\nvShore = shore;');
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
         varying vec2 vShore; uniform float inPond;
         // Near 1 along the borders between scattered, wandering points.

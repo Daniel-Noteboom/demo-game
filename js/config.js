@@ -11,6 +11,27 @@ const CFG = {
   COUNTDOWN: params.has('autoplay') ? 0 : 5,
   COUNTDOWN_FRAME_MS: 250, // the most one frame counts for, so a hitch or a pause doesn't skip a number
   START_RADIUS: 360,
+  // the lake (js/lake.js): in some Games the Cornucopia stands on an island
+  LAKE_CHANCE: 0.4,
+  LAKE_ISLAND: 180, // px from the centre to the water
+  LAKE_SHORE: 430, // and to the far side of it
+  LAKE_PLATES: 465, // where the tributes start
+  LAKE_PACE: 0.4, // share of your speed, swimming
+  LAKE_BEAMS: 8,
+  BEAM_HALF: 14, // half as wide as a beam
+  BEAM_FLARE: 36, // wider by this at each end, over as far
+  BEAM_TIP: 0.8, // how fast a lean grows by itself, per second at a walk. It goes with the square of your speed.
+  BEAM_SWAY: 0.35, // and how fast you start to lean
+  BEAM_SWAY_MS: [350, 900], // before you sway another way
+  BEAM_CORRECT: 2.6, // how fast you right yourself, pressing straight across
+  BEAM_SETTLE: 1.3, // how fast you steady, standing still,
+  BEAM_STEADY: 0.6, // less and less up to this share of a walk
+  BEAM_BUMP: 1.6, // per second, against someone
+  BEAM_ROCK: 0.0025, // per point of a blow's knock
+  BEAM_TOPPLE: 34, // px to the side you land
+  BEAM_CARELESS: 0.25, // how often a rival doesn't notice they're swaying
+  BEAM_NOTICED: 0.3, // a smaller lean than this doesn't worry them
+  BEAM_CALM: 0.65, // share of their speed they cross at when nothing is pressing
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
   QUIET_SPEED: 80, // slower than this counts as sneaking or resting
@@ -507,7 +528,7 @@ const CFG = {
   JUMP_RUN: 96,
   JUMP_STAMINA: 12,
   JUMP_REST_MS: 700,
-  LEAP_MS: { jump: 420, mantle: 260, lower: 800, fall: 380 },
+  LEAP_MS: { jump: 420, mantle: 260, lower: 800, fall: 380, topple: 300 },
   NOISE_LAND_MS: 300,
 
   // terrain (js/biomes.js)
@@ -568,7 +589,7 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up a tree, and you can strike others in one. You climb crags twice as fast, and land on your feet.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up a tree, and you can strike others in one. You climb crags twice as fast, land on your feet, and sway half as much on a beam.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },

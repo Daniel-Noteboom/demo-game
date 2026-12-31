@@ -32,13 +32,13 @@ function runCheck(source) {
 }
 
 // Returns how many of the checks failed, after printing each result.
-export async function runChecks(checks, filter = '') {
+export async function runChecks(checks, filter = '') { // a check whose name starts with 'lake: ' gets an arena with one
   const queue = Object.entries(checks).filter(([name]) => name.includes(filter)), total = queue.length;
   let failed = 0;
   const worker = async () => {
     while (queue.length) {
       const [name, check] = queue.shift();
-      const { page, errors } = await openArena('crafting', { cast: 'roster' });
+      const { page, errors } = await openArena('crafting', { cast: 'roster', start: name.startsWith('lake: ') ? 'lake' : 'field' });
       const problem = await page.evaluate(runCheck, check.toString()) || errors[0];
       await page.close();
       console.log(`${problem ? 'FAIL' : 'ok  '}  ${name}${problem ? `\n        ${problem}` : ''}`);

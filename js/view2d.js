@@ -72,15 +72,29 @@ class View2D extends View {
   // ----- the land -----
   // Slowly drifting ripples, clipped to each pond
   drawPonds() {
-    this.waves = this.arena.ponds.flatMap((p) => {
+    const { ponds, lake } = this.arena;
+    if (lake) this.drawBeams(lake);
+    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : [])];
+    const round = ({ x, y }, r) => Array.from({ length: 97 }, (_, i) => ({ x: x + Math.cos((i / 48) * Math.PI) * r, y: y + Math.sin((i / 48) * Math.PI) * r }));
+    const lay = (g, p, color, alpha) => (p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
+    this.waves = waters.flatMap((p) => {
       const shape = this.arena.make.graphics({ add: false });
-      shape.fillStyle(0xffffff).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6);
+      lay(shape, p, 0xffffff, 1);
       const mask = shape.createGeometryMask();
-      this.add.ellipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6, 0x2a82a2, 0.4).setDepth(0.5); // smooths the grain of the ground away
+      lay(this.add.graphics().setDepth(0.5), p, 0x2a82a2, 0.4); // smooths the grain of the ground away
       const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
       this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       const ripples = (alpha, scale) => this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale);
       return [{ sprite: ripples(0.32, 1), vx: 7, vy: -2 }, { sprite: ripples(0.2, 1.4), vx: -5, vy: 3 }];
+    });
+  }
+  drawBeams({ x, y, inner, outer, beams }) {
+    const long = outer - inner + 20, w = (CFG.BEAM_HALF + CFG.BEAM_FLARE) * 2;
+    canvasTex(this.arena, 'beam', long, w, (ctx) => drawBeam(ctx, long, w));
+    beams.forEach((b) => {
+      const r = (inner + outer) / 2, at = [x + Math.cos(b) * r, y + Math.sin(b) * r];
+      this.add.image(at[0] + 5, at[1] + 7, 'beam').setRotation(b).setTintFill(0x06202c).setAlpha(0.35).setDepth(1.1); // its shadow on the water
+      this.add.image(...at, 'beam').setRotation(b).setDepth(1.2);
     });
   }
   driftWater(dt) {
@@ -268,7 +282,7 @@ class View2D extends View {
     const flat = t.down ? 1 : t.lying;
     sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(size * (1 + 0.25 * flat), size * (1 - 0.2 * flat));
     if (arena.isRolling(t)) sprite.setRotation(t.dodgeAngle).setScale(1 - 0.4 * Math.sin(arena.dodgeProgress(t) * Math.PI * 2) ** 2, 0.85); // tucked, head over heels
-    this.fade(sprite, unseen ? 0 : 1);
+    this.fade(sprite, unseen ? 0 : t.swims ? 0.6 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
     this.castShadow(shadow, sprite, perch, flat || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     const using = arena.usingNow(t), { inHand } = parts;
@@ -350,7 +364,7 @@ class View2D extends View {
     sprite.anims.timeScale = clamp(speed / 120, 0.5, 1.6) * limp;
     if (now <= (shadow.getData('dustAt') || 0) || dist(t, arena.player) >= 600) return;
     shadow.setData('dustAt', now + 280);
-    if (arena.inPond(t.x, t.y, 1.05)) this.fx.splash.explode(3, t.x, t.y);
+    if (arena.isWading(t)) this.fx.splash.explode(3, t.x, t.y);
     else this.before(t, -6, this.fx.dust, 1);
   }
   // What E would take, and how far you've got with pulling it free.
@@ -528,6 +542,7 @@ class View2D extends View {
   shelterBuilt({ x, y }) { this.fx.puff.explode(10, x, y); }
   rustled({ x, y }) { this.fx.chip.explode(2, x, y); }
   climbed({ x, y }) { this.fx.dust.explode(4, x, y); }
+  splashed({ x, y }) { this.fx.splash.explode(22, x, y); }
   leapt({ x, y }) { this.fx.dust.explode(4, x, y); }
   landed({ x, y, isPlayer }) { this.fx.dust.explode(8, x, y); if (isPlayer) this.camera.shake(110, 0.003); }
   dodged({ x, y }) { this.fx.dust.explode(5, x, y); }

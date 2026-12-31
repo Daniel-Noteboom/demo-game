@@ -12,7 +12,7 @@ const SoundscapeMixin = {
     own.stride += speed * dt;
     if (speed > CFG.STRIDE && own.stride > (p.running ? 62 : 44)) {
       own.stride = 0;
-      if (this.inPond(p.x, p.y)) SFX.wade(0.16); else SFX.footstep(p.running ? 0.16 : p.sneaking ? 0.02 : 0.07);
+      if (this.isWading(p)) SFX.wade(0.16); else SFX.footstep(p.running ? 0.16 : p.sneaking ? 0.02 : 0.07);
     }
     if (now < own.breathAt || (!p.winded && p.stamina > 35)) return;
     own.breathAt = now + (p.winded ? 480 : 850);

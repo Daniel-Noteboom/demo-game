@@ -16,7 +16,7 @@ const CombatMixin = {
   // mid-swing, getting up from a roll, or knocked open by a guard: no guarding, dodging or striking until it's over
   isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil, t.risenAt); },
   isDodging(t) { return this.time.now < t.dodgeUntil; },
-  canDefend(t) { return !this.isCommitted(t) && !this.isDodging(t) && !this.isStaggered(t) && !t.winded && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t) && !this.inPond(t.x, t.y); },
+  canDefend(t) { return !this.isCommitted(t) && !this.isDodging(t) && !this.isStaggered(t) && !t.winded && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t) && !this.isWading(t); },
   // share of full speed; part of moveScale. A rival's lunge has its own pace.
   stancePace(t) { return t.move && t.move.rooted ? 0 : t.guarding ? CFG.GUARD_PACE : this.time.now < t.risenAt ? CFG.DODGE_PACE : this.isCommitted(t) && (t.isPlayer || !t.windupUntil) ? CFG.SWING_PACE : 1; },
 
@@ -51,7 +51,7 @@ const CombatMixin = {
     a.wounds.binding = 0;
     this.lowerGuard(a);
     if (!a.isPlayer) this.planGuard(a);
-    if (this.inPond(a.x, a.y)) {
+    if (this.isWading(a)) {
       if (a.isPlayer) this.log("You can't fight in the water.");
       a.lastAttack = now;
       return false;
@@ -132,7 +132,7 @@ const CombatMixin = {
 
   // ----- heavy moves: one for each weapon, in WEAPONS -----
   // Slow, plain to see, and no guard stops them.
-  canMove(t) { return this.time.now >= t.moveReadyAt && this.canStrike(t) && !this.inPond(t.x, t.y); },
+  canMove(t) { return this.time.now >= t.moveReadyAt && this.canStrike(t) && !this.isWading(t); },
   startMove(t) { if (this.canMove(t)) this.windUp(t, this.stats(t).move); },
   // The weapon leaves their hand and lies where it lands (see dropThrown).
   throwWeapon(t, w) {
