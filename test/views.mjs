@@ -10,7 +10,7 @@ const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${
 // What the rules and the HUD call on the view.
 const folder = new URL('../js/', import.meta.url), asked = new Set();
 for (const file of await readdir(folder)) {
-  if (/^(view|cameras3d|mouselook|controls|stage3d|models|figures)/.test(file)) continue;
+  if (/^(view|cameras3d|mouselook|lockon|controls|stage3d|models|figures)/.test(file)) continue;
   for (const [, name] of (await readFile(new URL(file, folder), 'utf8')).matchAll(/\bview\.(\w+)/g)) asked.add(name);
 }
 
@@ -112,6 +112,44 @@ function facesTheWayYouGo() {
   }));
 }
 
+// Runs in the page: in full 3D, someone comes at you from behind. Says what went wrong when you turn on them with Tab, and with S.
+function turnsOnChasers() {
+  const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, { lens } = a.view, wrong = [];
+  let t = 1e6, blow = null;
+  game.loop.stop();
+  a.forecast = { day: a.day, spells: [] };
+  a.elapsed = CFG.BLOODBATH_SECONDS;
+  const foe = a.tributes.find((o) => o !== p && !a.isAlly(o)), other = a.tributes.find((o) => o !== p && o !== foe && !a.isAlly(o));
+  const attackers = [foe];
+  a.attackers = () => attackers;
+  a.updateAI = (o) => o.setVelocity(0, 0);
+  a.aliveTributes().forEach((o) => { if (o !== p) o.body.reset(60, 60); });
+  a.aliveAnimals().forEach((o) => o.body.reset(60, 60));
+  const run = (n) => { for (let i = 0; i < n; i++) { t += step; p.hp = foe.hp = 100; lens.mouse.movedAt = a.time.now; game.headlessStep(t, step); } };
+  const off = (angle, o) => Math.abs(Phaser.Math.Angle.Wrap(angle - Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y)));
+  const tab = () => { lens.lock.key.emit('down'); }, check = (ok, what) => { if (!ok) wrong.push(what); };
+  const start = (dx = -60) => { lens.lock.hold(null); p.body.reset(CENTER, CENTER + 260); foe.body.reset(p.x + dx, p.y); p.setRotation(0); lens.yaw = 0; p.lastAttack = -Infinity; p.windupUntil = 0; run(1); };
+  a.view.swung = (who) => { if (who === p) blow = off(p.rotation, foe); };
+
+  start(); tab(); run(30);
+  check(lens.lock.foe === foe && off(p.rotation, foe) < 0.1 && off(lens.yaw, foe) < 0.6, 'Tab does not turn you to them');
+  a.keys.D.isDown = true; run(40); a.keys.D.isDown = false;
+  check(off(p.rotation, foe) < 0.15, 'you do not keep facing them as you circle');
+  a.startSwing(p); run(30);
+  check(blow !== null && blow < 0.15, 'a blow goes past them');
+  lens.lock.tug(0.1); check(lens.lock.foe, 'a nudge of the mouse lets go');
+  lens.lock.tug(0.4); check(!lens.lock.foe, 'a flick of the mouse does not let go');
+  start(); tab(); tab(); check(!lens.lock.foe, 'Tab again does not let go');
+  start(); tab(); foe.body.reset(p.x - 400, p.y); run(2); check(!lens.lock.foe, 'it holds on to someone far away');
+  start(); a.isUnseen = () => true; tab(); check(!lens.lock.foe, 'it finds someone hidden'); delete a.isUnseen;
+  start(); attackers.length = 0; tab(); check(!lens.lock.foe, 'it finds someone who is not after you'); attackers.push(foe);
+
+  const withS = () => { blow = null; a.keys.S.isDown = true; run(15); a.startSwing(p); run(20); a.keys.S.isDown = false; };
+  start(-90); withS(); check(blow !== null && blow < 0.15, 'turned back with S, you strike away from them');
+  start(-90); other.body.reset(p.x + 60, p.y + 20); run(1); withS(); check(blow > 2, 'backing off, you no longer strike whoever is in front of the camera');
+  return wrong;
+}
+
 // Runs in the page: in full 3D, walks each way for two seconds without touching the mouse, and says how far the camera swung round, in degrees.
 function trails() {
   const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, { lens } = a.view;
@@ -197,6 +235,11 @@ await Promise.all(SEEDS.map(async (seed) => {
   await page.close();
   const astray = walks.filter(({ path, face, blow }) => !(path <= 5 && face <= 5 && blow <= 5));
   report('in full 3D you face the way you walk, and strike where the camera aims', errors[0] || (astray.length && JSON.stringify(astray)));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: 'full' }), wrong = await page.evaluate(turnsOnChasers);
+  await page.close();
+  report('in full 3D you can turn on someone chasing you', errors[0] || wrong.join(', '));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), { W, D, S, A } = await page.evaluate(trails);

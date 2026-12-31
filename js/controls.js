@@ -22,7 +22,7 @@ class PointerControls extends Controls {
 }
 
 // Seen from behind: up is where the camera looks (its yaw), and you face the way you walk. A blow, a guard or binoculars go where the camera aims:
-// you come round to it before the blow lands, however far you have to turn.
+// you come round to it before the blow lands, however far you have to turn. While you've turned on someone (js/lockon.js) you keep facing them.
 class CameraControls extends Controls {
   constructor(arena, camera) { super(arena); this.camera = camera; }
   steering() { return super.steering(this.camera.yaw); }
@@ -34,6 +34,8 @@ class CameraControls extends Controls {
       const off = Phaser.Math.Angle.Wrap(angle - p.rotation);
       return p.setRotation(p.rotation + off * (left > dt ? dt / left : 1));
     }
+    const { foe } = this.camera.lock;
+    if (foe) return arena.turnTo(p, Phaser.Math.Angle.Between(p.x, p.y, foe.x, foe.y), dt);
     const way = this.steering();
     if (way !== null) arena.turnTo(p, way, dt);
   }

@@ -256,9 +256,10 @@ const CombatMixin = {
     if (down) { this.spaceSpent = this.isPressed(p); return this.spaceSpent; }
     return !this.spaceSpent && now - since < CFG.TAP_MS;
   },
-  isPressed(p) {
-    const near = (o) => dist(o, p) < CFG.PRESSED_RANGE;
-    return this.aliveTributes().some((t) => t.mode === 'fight' && t.target === p && near(t)) || this.aliveAnimals().some((a) => a.aggro === p && near(a));
+  isPressed(p) { return this.attackers(p).length > 0; },
+  // Everyone and everything close by that is after them.
+  attackers(p) {
+    return [...this.aliveTributes().filter((t) => t.mode === 'fight' && t.target === p), ...this.aliveAnimals().filter((a) => a.aggro === p)].filter((o) => dist(o, p) < CFG.PRESSED_RANGE);
   },
   wantsGuard() { return this.keys.X.isDown || !!(this.input.activePointer.buttons & 2); },
 
