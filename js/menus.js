@@ -172,7 +172,7 @@ const HOWTO_PAGES = [
   {
     title: 'Fighting',
     draw(s, add) {
-      add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals fight by the same rules.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals do all of this too, except charge.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
         ['Charge', 'Hold the click, then let go', `Locks on in ${secondsText(CFG.AIM_MS / 1000)}, full in ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend, and a hit spoils it.`],
@@ -615,8 +615,8 @@ const ARENA_RULES = [
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
-  ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)} and let go: it follows them, and hits ${harder(CFG.AIMED_DAMAGE)} harder. An arrow is aimed at where they're heading.`],
-  ['Charging', `Hold on for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend meanwhile, a hit spoils it, and wary rivals keep away until it's spent.`],
+  ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
+  ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
@@ -625,7 +625,7 @@ const ARENA_RULES = [
   ['Blood', 'A wound leaves a trail. Hold F while you sneak and a hand on it stops that, but binds half as fast.'],
 ];
 function drawArenaRules(s, add) {
-  const row = Math.min(54, 396 / ARENA_RULES.length);
+  const row = Math.min(54, 384 / ARENA_RULES.length);
   ARENA_RULES.forEach(([name, text], i) => {
     const y = 144 + i * row;
     add(s.add.text(100, y, name, textStyle(16, false, UI.gold)).setOrigin(0, 0.5));
