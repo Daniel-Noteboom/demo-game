@@ -1,4 +1,4 @@
-// Plants, bark and soil for the smooth styles (js/styles3d.js), in the places of those in SCENERY in js/models.js. Leaves, needles and bark are
+// Plants, bark and soil for the smooth style (js/styles3d.js), in the places of those in SCENERY in js/models.js. Leaves, needles and bark are
 // drawn on canvas. A crown is many small cards of leaves, each lit as part of the round crown and not as a flat card.
 const GROUND_GRAIN = `
   float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -94,17 +94,17 @@ class Sheaf {
     return geometry;
   }
 }
-const plantColor = (paint, by) => { const { hue = 0, saturation = 0, lightness = 0 } = carving.tone || {}; return new THREE.Color(paint).offsetHSL(hue, saturation, lightness).multiplyScalar(by); };
+const plantColor = (paint, by) => new THREE.Color(paint).multiplyScalar(by);
 
 // Leaves all through some balls, as [x, y, z, radius]: `thick` cards to a square unit of each, darker towards the middle and beneath.
 function crown(rnd, balls, paint, { size, thick, sheaf = new Sheaf() }) {
   const any = (up = 1) => new THREE.Vector3(rnd.between(-1, 1), rnd.between(-1, 1) * up, rnd.between(-1, 1));
-  const middle = balls.reduce((sum, [x, y, z]) => sum.add(new THREE.Vector3(x, y, z)), new THREE.Vector3()).divideScalar(balls.length), wide = size * carving.leaf;
+  const middle = balls.reduce((sum, [x, y, z]) => sum.add(new THREE.Vector3(x, y, z)), new THREE.Vector3()).divideScalar(balls.length);
   balls.forEach(([x, y, z, r]) => {
-    for (let i = 0; i < (thick * r * r) / carving.leaf ** 1.5; i++) {
+    for (let i = 0; i < thick * r * r; i++) {
       const h = rnd.between(-0.85, 1), a = rnd.next() * Math.PI * 2, flat = Math.sqrt(1 - h * h), out = new THREE.Vector3(Math.cos(a) * flat, h, Math.sin(a) * flat), depth = Math.cbrt(rnd.between(0.25, 1));
       const at = new THREE.Vector3(x, y, z).addScaledVector(out, r * depth * 0.85), up = out.clone().addScaledVector(any(0.6), 0.9).normalize(), side = any().cross(up).normalize();
-      const normal = at.clone().sub(middle).normalize().add(new THREE.Vector3(0, 0.25, 0)).lerp(out, 0.4).normalize(), height = wide * rnd.between(0.75, 1.3);
+      const normal = at.clone().sub(middle).normalize().add(new THREE.Vector3(0, 0.25, 0)).lerp(out, 0.4).normalize(), height = size * rnd.between(0.75, 1.3);
       sheaf.card({ foot: at.addScaledVector(up, -height * 0.4), up, side, width: height, height, normal, color: plantColor(paint, (0.45 + 0.75 * depth * depth) * (0.8 + 0.25 * h) * rnd.between(0.85, 1.2)) });
     }
   });
@@ -139,7 +139,7 @@ function trunk(rnd, foot, top, height, paint) {
 function blades(rnd, { n, spread, tall, colors, lean }) {
   const sheaf = new Sheaf();
   for (let i = 0; i < n; i++) {
-    const a = rnd.next() * Math.PI * 2, d = Math.sqrt(rnd.next()) * spread, h = rnd.between(...tall), way = rnd.next() * Math.PI * 2, bend = h * rnd.between(0.1, lean), half = (0.02 + h * 0.016) * Math.sqrt(carving.leaf);
+    const a = rnd.next() * Math.PI * 2, d = Math.sqrt(rnd.next()) * spread, h = rnd.between(...tall), way = rnd.next() * Math.PI * 2, bend = h * rnd.between(0.1, lean), half = 0.02 + h * 0.016;
     const cos = Math.cos(way), sin = Math.sin(way), paint = rnd.pick(colors), normal = new THREE.Vector3(cos * 0.35, 0.9, sin * 0.35).normalize();
     const corner = (y, side) => { const out = bend * y * y, w = half * (1 - y * y) * side; return { at: new THREE.Vector3(Math.cos(a) * d + cos * out - sin * w, h * y * (1 - 0.12 * y), Math.sin(a) * d + sin * out + cos * w), normal, color: plantColor(paint, 0.32 + 0.85 * y) }; };
     const [low, lowOther, mid, midOther, tip] = [corner(0, -1), corner(0, 1), corner(0.55, -1), corner(0.55, 1), corner(1, 0)];
