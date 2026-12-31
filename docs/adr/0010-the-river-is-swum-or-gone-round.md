@@ -10,4 +10,4 @@ Whether an arrow hits a swimmer could have been a chance. Fights are read, not r
 - Rivals swim to get away too. When nothing presses them, they weigh a cold swim against the walk.
 - Animals hunting someone stay out of it.
 - `swims` means being in deep water, in the river or the lake, with the same rules in both (`js/river.js`).
-- The forest's pond moves inward to make room, and the river is laid out before anything grows, so whatever asks `inPond` keeps clear of it.
+- The river is dug after everything has grown, so the rest of an arena is what its seed always gave. What stood in its way moves to the banks, and whatever asks `inPond` later keeps clear of it.

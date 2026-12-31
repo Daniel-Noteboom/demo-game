@@ -18,7 +18,7 @@ const WorldMixin = {
 
     const free = (x, y, minCenter, gap) => {
       if (Math.hypot(x - CENTER, y - CENTER) < Math.max(minCenter, this.lake ? CFG.LAKE_PLATES + 40 : 0)) return false; // nothing on or between the plates
-      if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7) || this.riverGap({ x, y }) < 30) return false;
+      if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7)) return false;
       if (dist(this.cache, { x, y }) < 80 || dist(this.cave, { x, y }) < CFG.CAVE_WALL.r + 60) return false;
       return !this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < gap);
     };
@@ -30,6 +30,7 @@ const WorldMixin = {
     this.grow('bushes', (at) => (free(at.x, at.y, 320, 40) ? this.plantBush(at) : false));
     this.buildHerbs(free);
     this.buildGrass(free);
+    this.digRiver();
     this.buildCrags();
 
     // Cornucopia supplies near the mouth, and a little food and water farther out

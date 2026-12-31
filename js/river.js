@@ -4,17 +4,22 @@
 const RiverMixin = {
   // { pond, points, half }: the middle of the river, from the pond outwards, and how far it is from there to either bank.
   // It leaves for the far side of its area, so there is plenty of it, and runs on into the forest round the arena.
-  layoutRiver() {
+  // Dug after everything has grown, so what grew elsewhere stays as it was. What stood in its way moves to the banks.
+  digRiver() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-river`]), wedge = this.biomes.indexOf('forest'), pond = this.ponds[wedge], middle = wedge * WEDGE_ANGLE;
-    const bearing = Math.atan2(pond.y - CENTER, pond.x - CENTER), r = CFG.RIVER_POND;
-    Object.assign(pond, { x: CENTER + Math.cos(bearing) * r, y: CENTER + Math.sin(bearing) * r, rx: Math.max(pond.rx, 120), ry: Math.max(pond.ry, 90) });
-    const exit = middle - Math.sign(wrapAngle(bearing - middle) || 1) * CFG.RIVER_SLANT, far = (LAND.size / 2) / Math.max(Math.abs(Math.cos(exit)), Math.abs(Math.sin(exit)));
+    Object.assign(pond, { rx: Math.max(pond.rx, 120), ry: Math.max(pond.ry, 90) }); // wider than the river
+    const slant = wrapAngle(Math.atan2(pond.y - CENTER, pond.x - CENTER) - middle), exit = middle - (Math.sign(slant) || 1) * CFG.RIVER_SLANT, far = (LAND.size / 2) / Math.max(Math.abs(Math.cos(exit)), Math.abs(Math.sin(exit)));
     const dx = CENTER + Math.cos(exit) * far - pond.x, dy = CENTER + Math.sin(exit) * far - pond.y, long = Math.hypot(dx, dy), bends = rnd.realInRange(1.2, 1.8) * (rnd.frac() < 0.5 ? -1 : 1);
     const points = Array.from({ length: CFG.RIVER_POINTS + 1 }, (_, i) => {
       const k = i / CFG.RIVER_POINTS, aside = (Math.sin(k * bends * Math.PI * 2) * CFG.RIVER_BEND * Math.min(1, k * 4)) / long;
       return { x: pond.x + dx * k - dy * aside, y: pond.y + dy * k + dx * aside };
     });
     this.river = { pond, points, half: CFG.RIVER_WIDTH / 2 };
+    const wet = (o) => this.riverGap(o) < 30 || this.pondValue(pond, o.x, o.y) < 1.4;
+    [this.trees, this.bushes, this.herbs, this.grass].forEach((plants) => plants.filter(wet).forEach((plant) => {
+      const from = { x: plant.x, y: plant.y }, crowded = () => wet(plant) || plants.some((o) => o !== plant && dist(o, plant) < 45);
+      for (let px = 34; px < 400 && crowded(); px += 22) this.moveTo(plant, this.riverBank(from, 1, px));
+    }));
   },
 
   // ----- where things are -----
@@ -30,7 +35,7 @@ const RiverMixin = {
     return best;
   },
   // How far a spot is from the water, in px. Below 0 it's in it, or in the pond it runs into.
-  riverGap(spot) { return Math.abs(this.riverAt(spot).off) - this.river.half; },
+  riverGap(spot) { return !this.river ? Infinity : Math.abs(this.riverAt(spot).off) - this.river.half; },
   inRiver(t) { return this.riverGap(t) < 0 && this.pondValue(this.river.pond, t.x, t.y) >= 1; },
   // The dry spot this many px from the water, on the side they're on (1) or the other (-1).
   riverBank(spot, side, px) {
@@ -89,30 +94,39 @@ const RiverMixin = {
   // Any deep water: where to walk first, and which way to turn along a bank.
   crossWater(t, to) { return this.crossLake(t, to) || this.crossRiver(t, to); },
   skirtWater(t, ang, left) { const round = this.skirtLake(t, ang); return t.fords ? round : this.skirtRiver(t, round, Math.min(40, left)); },
-  // Where to walk first when the river is between them and a point, as [x, y], or null if it isn't. Sets whether they mean to swim (t.fords).
+  // Where to walk first when the river, or the pond it runs into, is between them and a point, as [x, y], or null if neither is. Sets whether they mean to swim (t.fords).
   crossRiver(t, to) {
-    const point = ({ x, y }) => [x, y], wet = this.inRiver(t), aim = this.riverGap(to) < 0 && this.pondValue(this.river.pond, to.x, to.y) >= 1;
-    const over = this.riverBetween(t, to);
-    t.fords = wet;
-    if (wet) return point(this.riverBank(t, over && !aim ? -1 : 1, 16));
-    if (aim) return point(this.riverBank(to, over ? -1 : 1, 14)); // nobody goes in after a swimmer: they wait on the bank
-    if (!over) return null;
-    t.fords = this.wouldSwim(t, to);
-    if (!t.fords) return point(this.roundRiver(t, to));
-    return this.riverGap(t) < 60 ? point(this.riverBank(t, -1, 16)) : null;
+    const { pond } = this.river, outside = (o) => this.pondValue(pond, o.x, o.y) >= 1, point = ({ x, y }) => [x, y], over = this.riverBetween(t, to);
+    t.fords = this.inRiver(t);
+    if (t.fords) {
+      const banks = [1, -1].map((side) => this.riverBank(t, side, 16)), bank = banks[over && !this.inRiver(to) ? 1 : 0];
+      return point(this.doomedAt(bank) ? banks.find((o) => !this.doomedAt(o)) || bank : bank); // not out into fire or poison
+    }
+    if (this.inRiver(to)) return point(this.riverBank(to, over ? -1 : 1, 14)); // nobody goes in after a swimmer: they wait on the bank
+    t.fords = over && this.wouldSwim(t, to);
+    if (t.fords) return this.riverGap(t) < 60 ? point(this.riverBank(t, -1, 16)) : null;
+    return over || (outside(t) && outside(to) && this.pondBetween(t, to)) ? point(this.roundRiver(t, to)) : null;
   },
-  // The way round: past the near end of the pond, then along its far flank until nothing is left between them and the point.
+  pondBetween(a, b) {
+    const { x, y, rx, ry } = this.river.pond, ax = (a.x - x) / rx, ay = (a.y - y) / ry, dx = (b.x - a.x) / rx, dy = (b.y - a.y) / ry, k = clamp(-(ax * dx + ay * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return Math.hypot(ax + dx * k, ay + dy * k) < 1;
+  },
+  // The way round, a step at a time: down the bank to the pond, then along its edge, never past the river's mouth.
   roundRiver(t, to) {
-    const { pond } = this.river, a = Math.atan2(CENTER - pond.y, CENTER - pond.x), r = pond.rx + 45, at = (turn) => ({ x: pond.x + Math.cos(a + turn) * r, y: pond.y + Math.sin(a + turn) * r });
-    const flank = [0, 0.8, -0.8, 1.5, -1.5].map(at).find((spot) => !this.riverBetween(spot, to));
-    return flank && !this.riverBetween(t, flank) ? flank : at(0);
+    const { pond, points } = this.river, r = pond.rx + 40, full = Math.PI * 2, bearing = ({ x, y }) => Math.atan2(y - pond.y, x - pond.x), mouth = bearing(points.find((p) => dist(p, pond) > r));
+    const at = (turn) => ({ x: pond.x + Math.cos(mouth + turn) * r, y: pond.y + Math.sin(mouth + turn) * r });
+    // how far round from the mouth someone is, clockwise. The river winds, so by it the bank they're on decides.
+    const turned = (o) => { const turn = Phaser.Math.Angle.Normalize(bearing(o) - mouth), { off } = this.riverAt(o); return off > 0 && turn > 4.6 ? 0 : off < 0 && turn < 1.7 ? full : turn; };
+    const dry = (turn, step) => { while (this.riverGap(at(turn)) < 25 && turn > 0 && turn < full) turn += step; return turn; };
+    const mine = turned(t);
+    return at(clamp(mine + (turned(to) > mine ? 0.6 : -0.6), dry(0.6, 0.1), dry(full - 0.6, -0.1)));
   },
   // Anyone swims for their life or after a friend. Hunters follow you in only if they swim well, and run round otherwise. The rest weigh a cold swim against the walk.
   wouldSwim(t, to) {
     if (['flee', 'evacuate', 'follow'].includes(t.mode)) return true;
     if (['fight', 'search', 'trail'].includes(t.mode)) return t.info.stats.speed >= CFG.SWIMS_AFTER;
-    const round = this.roundRiver(t, to);
-    return dist(t, to) + CFG.RIVER_WIDTH / this.swimPace(t) + CFG.SWIM_DREAD < dist(t, round) + dist(round, to);
+    const { pond } = this.river;
+    return dist(t, to) + CFG.RIVER_WIDTH / this.swimPace(t) + CFG.SWIM_DREAD < dist(t, pond) + dist(pond, to) + pond.rx;
   },
   // Along the bank instead of into the water ahead, the way that leads on.
   skirtRiver(t, ang, reach = 40) {

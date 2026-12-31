@@ -33,8 +33,7 @@ const CFG = {
   BEAM_CALM: 0.65, // share of their speed they cross at when nothing is pressing
   // the river (js/river.js), and swimming in it or the lake
   RIVER_WIDTH: 140,
-  RIVER_POND: 740, // px from the centre to the middle of the pond it runs into
-  RIVER_SLANT: 0.42, // radians from the middle of its area to where it comes in
+  RIVER_SLANT: 0.5, // radians from the middle of its area to where it comes in
   RIVER_POINTS: 28,
   RIVER_BEND: 60, // px it winds to either side
   RIVER_FLOW: 14, // px per second

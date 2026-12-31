@@ -26,6 +26,7 @@ class GameScene extends Phaser.Scene {
     this.items = [];
     this.bushes = [];
     this.ponds = [];
+    this.river = null; // dug once everything has grown
     this.trees = [];
     this.grass = [];
     this.plates = []; // where the tributes stand at the start
@@ -50,8 +51,8 @@ class GameScene extends Phaser.Scene {
     this.layoutPonds();
     this.layoutLake();
     this.setupBiomes();
-    generateGround(this);
     this.buildArena();
+    generateGround(this);
     this.setupWounds();
     this.setupBodies();
     this.setupCauses();

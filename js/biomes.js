@@ -5,7 +5,6 @@ const BiomeMixin = {
   setupBiomes() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-biomes`]);
     this.biomes = rnd.shuffle(Object.keys(BIOMES)); // by wedge
-    this.layoutRiver();
     const middle = (kind) => this.biomes.indexOf(kind) * WEDGE_ANGLE;
     const spot = (kind, r) => { const a = middle(kind) + rnd.realInRange(-0.35, 0.35); return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
 
