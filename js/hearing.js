@@ -5,6 +5,7 @@ const HearingMixin = {
   setupHearing() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ears`]);
     this.tributes.forEach((t) => Object.assign(t, { ears: t.isPlayer ? t.info.stats.hearing : rnd.between(1, 5), heard: null, listenUntil: 0, listenAngle: 0 }));
+    this.sensedAt = new Map(); // when you last saw, heard or were hit by each of the others
     this.listenAt = 0;
     this.luck = new Phaser.Math.RandomDataGenerator([`${this.seed}-luck`]); // yours alone: what is on screen must never change how a seed plays out
   },
@@ -71,14 +72,20 @@ const HearingMixin = {
   // ----- your own ears -----
   // Ripples beside you, toward what you can hear but not see: how loud it is to you, and from which side.
   updateHearing() {
-    const p = this.player, now = this.time.now;
-    if (now < this.listenAt || this.isBloodbath()) return; // the bloodbath drowns everything out
+    const p = this.player, now = this.time.now, deafened = this.isBloodbath(); // it drowns everything out
+    if (now < this.listenAt) return;
     this.listenAt = now + CFG.LISTEN_EVERY_MS;
     [...this.aliveTributes(), ...this.aliveAnimals()].forEach((o) => {
-      if (o === p || this.isAlly(o) || this.inPlainSight(o) || !this.hears(p, o, this.luck)) return;
+      if (o === p || this.isAlly(o)) return;
+      if (this.inPlainSight(o)) return this.sense(o);
+      if (deafened || !this.hears(p, o, this.luck)) return;
+      this.sense(o);
       this.hearFrom(o, this.noise(o), this.loudness(o) === CFG.NOISE.pant ? SFX.pant : SFX.steps, CFG.HEARING_ERROR);
     });
   },
+  sense(o) { this.sensedAt.set(o, this.time.now); },
+  // Do you know they're about, even with your back to them?
+  isSensed(o) { return this.time.now - this.sensedAt.get(o) < CFG.SENSED_MS; },
   inPlainSight(o) { return this.view.shows(o) && this.isLit(o) && !this.isLostInMist(o) && !(o.concealed && !o.isAnimal); },
   hearFrom(at, carries, sound, off = 0) {
     const p = this.player, angle = Phaser.Math.Angle.Between(p.x, p.y, at.x, at.y) + this.luck.realInRange(-off, off);
