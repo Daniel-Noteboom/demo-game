@@ -593,7 +593,7 @@ function drawHighGround(s, add) {
   add(s.add.text(480, 140, 'Climb a crag to see who is where. Two of the six are double: climb twice for the widest view.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   const rows = [
     ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
-    ['V', 'Jump', 'Over a log, low wall, rock or snare, or off a crag. Leaping off leaves you off\nbalance for a moment, unless you trained in climbing.'],
+    ['V', 'Jump', 'Over a log, low wall, rock or snare, or off a crag. Leaping off\nleaves you off balance for a moment, unless you trained in climbing.'],
     ['H', 'Lie flat, on top', `You're spotted from a third as far, but getting down and up takes\nabout a second each, and you can do nothing else meanwhile.`],
   ];
   rows.forEach(([key, name, text], i) => {
@@ -602,7 +602,7 @@ function drawHighGround(s, add) {
     add(s.add.text(420, y - 14, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
     add(s.add.text(420, y + 18, text, textStyle(14)).setOrigin(0, 0.5));
   });
-  add(s.add.text(480, 416, `Hills you simply walk up. From above, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder, and from below ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.\nThe people and smoke you make out from the top stay on your map (M) for ${CFG.SIGHTING_MS / 1000} seconds. You're easier to spot, too.\nWolves and boars can't follow you up, but people can. Blades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(14, true), lineSpacing: 7 }).setOrigin(0.5));
+  add(s.add.text(480, 416, `Hills you simply walk up. From above, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder, and from below ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.\nThe people and smoke you make out from the top stay on your map (M) for ${CFG.SIGHTING_MS / 1000} seconds. You're easier to spot, too.\nWolves and boars can't follow you up a crag, but people can. Blades don't reach up or down. Arrows do.\nA spear, an axe or a shove near the edge knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`, { ...textStyle(14, true), lineSpacing: 7 }).setOrigin(0.5));
   add(s.add.text(480, 492, 'On a hurt leg you can climb down, but not up, and you can\'t jump.', textStyle(14, true, UI.gold)).setOrigin(0.5));
 }
 
@@ -614,9 +614,9 @@ const ARENA_RULES = [
   ['Raiding them', 'E steals from the pile. A campfire or a mine beside it destroys it. If three things go, they notice.'],
   ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
-  ['High ground', `Hills are walked up, slowly. From above, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder; from below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer. You see farther, too.`],
+  ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
-  ['Jumping', 'V takes you over logs, low walls, rocks and snares. Most are in the ruins. Wolves and boars have to go round.'],
+  ['Jumping', 'V takes you over logs, low walls, rocks and snares. Most are in the ruins. Animals go round.'],
   ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
   ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
