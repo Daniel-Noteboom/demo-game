@@ -120,6 +120,7 @@ const CFG = {
   AIMED_DAMAGE: 1.25, // once locked on
   CHARGED_DAMAGE: 1.75, // fully charged, when it breaks a guard too
   AIM_ARC: 0.35, // with a bow, how far from where you point someone may be (radians); blades use their own
+  HINT_HURT: 50, // below this health, a hint says so if you carry something for it
   AIM_NEAR: 110, // px past a blade's reach
   SWING_PACE: 0.6, // share of full speed mid-swing
   GUARD_ARC: Math.PI / 3, // how far to either side a guard covers

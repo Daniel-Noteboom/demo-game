@@ -48,7 +48,8 @@ class TitleScene extends Phaser.Scene {
     };
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
     volumeButtons(this, (i) => [890, 34 + i * 38], { width: 120, height: 32, size: 14 });
-    const mouse = settingButton(this, 890, 34 + 3 * 38, MouseSpeed, { width: 120, height: 32, size: 14 });
+    settingButton(this, 890, 34 + 3 * 38, Hints, { width: 120, height: 32, size: 14 });
+    const mouse = settingButton(this, 890, 34 + 4 * 38, MouseSpeed, { width: 120, height: 32, size: 14 });
     arrange();
     Music.play('anthem');
 
@@ -90,7 +91,7 @@ const HOWTO_PAGES = [
       add(...keyCap(s, 300, 456, 'M'));
       add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
-      add(s.add.text(340, 496, 'Pause, see this guide, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.text(340, 496, 'Pause, turn hints on or off, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 336, 'V'));
       add(s.add.text(660, 336, 'Jump over rocks and snares', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 376, 'R'));
@@ -713,7 +714,9 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], { width: 116, height: 32, size: 14 });
-    if (ChosenView.chosen.turnsWithMouse) settingButton(this, cx, 546, MouseSpeed, { width: 116, height: 32, size: 14 });
+    const turns = !!ChosenView.chosen.turnsWithMouse;
+    settingButton(this, cx - (turns ? 63 : 0), 546, Hints, { width: 116, height: 32, size: 14 });
+    if (turns) settingButton(this, cx + 63, 546, MouseSpeed, { width: 116, height: 32, size: 14 });
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
