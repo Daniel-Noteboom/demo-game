@@ -5,7 +5,7 @@
 // How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
-  spare: 0.95, search: 0.95, look: 1.05, cache: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  spare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
@@ -87,6 +87,7 @@ const OPTIONS = {
   },
   // a quiet moment: make something of it
   cache: (s, t, c) => c.quiet && !c.careers && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
+  mine: (s, t, c) => c.quiet && !c.careers && { score: 0.8 + 0.4 * t.nature.patient - (s.minePlate(t) ? s.riskAt(t, s.minePlate(t)) : 0), act: () => s.thinkMine(t) },
   snare: (s, t, c) => c.quiet && !c.careers && { score: 0.8 + 0.4 * t.nature.patient, act: () => s.thinkSnare(t, c.range) },
   chores: (s, t, c) => c.quiet && { score: 1, act: () => s.thinkChores(t, { only: (chore) => !c.careers || chore.quick, range: c.range }) },
   follow(s, t, c) {

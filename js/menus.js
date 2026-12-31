@@ -303,7 +303,7 @@ const HOWTO_PAGES = [
         [['water'], 'One bottle. Hold E by water to refill it.'],
         [['wood', 'stone', 'fibre', 'herbs', 'hide'], 'From trees, rocks, tall grass, herb plants, boars and wolves.'],
         [['bandage', 'salve'], 'Close your wounds. Salve is stronger, but needs a fire.'],
-        [['binoculars'], 'Only from a sponsor. They find people hiding in trees and grass.'],
+        [RARE_GIFTS, 'Rare gifts. One goes to somebody every day. See "Sponsors".'],
       ];
       rows.forEach(([kinds, text], i) => {
         const y = 322 + i * 40;
@@ -408,20 +408,19 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'All of it is watched. Be worth watching.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or wolves to whoever hid longest.'],
-        ['ic_fist', 1.2, 'Boldness wins sponsors', 'Fights, kills, robbing a sleeper and shaking off a hunter all count. So does your training score.'],
-        ['parachute', 0.85, 'Gifts', 'Once they like you, sponsors send what you need when you are hurt, parched, starving or unarmed.'],
-        ['binoculars', 1.5, 'Binoculars', 'A rare gift for a favorite in need of nothing. They find people hiding in trees and grass.'],
+        ['parachute', 0.85, 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
         ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
       ];
       rows.forEach(([key, scale, name, text], i) => {
-        const y = 184 + i * 60;
+        const y = 194 + i * 72;
         add(s.add.image(165, y, key).setScale(scale));
         add(s.add.text(215, y - 13, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(215, y + 13, text, textStyle(14)).setOrigin(0, 0.5));
       });
     },
   },
+  { title: 'Sponsors', draw: drawSponsors },
   {
     title: 'Wild animals',
     draw(s, add) {
@@ -542,6 +541,35 @@ function drawBriefing(s, add) {
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
     'Your partner names a pond, waits there by day and whistles when you are near. If it closes, try the next one clockwise.',
   ].forEach((line, i) => add(s.add.text(480, 384 + i * 32, line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+}
+
+// What wins favor, and what it brings. Shown before every Games as well as here.
+function drawSponsors(s, add) {
+  const { hit, kill, robbed, escaped, beast } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
+  add(s.add.text(480, 136, 'The bar at the top right is your favor with the crowd. Be bold, and it fills.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+  head(100, 168, 'What wins favor');
+  [
+    [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or on the ground'], [`+${escaped}`, 'Shaking off a hunter who is after you'],
+    [`+${beast}`, 'Bringing down a boar or a wolf'], [`+${hit}`, 'Each blow you land'], [`+${CFG.FAVOR_PER_POINT}`, 'At the start, for each point you scored above 4'],
+  ].forEach(([worth, text], i) => add(s.add.text(134, 196 + i * 23, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 196 + i * 23, text, textStyle(14)).setOrigin(0, 0.5)));
+  head(520, 168, 'What it brings');
+  [
+    "Past the white line, sponsors send help when you badly need it. Once a day, and it uses favor up.",
+    "Every day somebody gets a rare gift, by golden parachute. Twice the favor, twice the chance.",
+    "Everyone hears its bells. Whoever gets there first has it, so you can take a rival's.",
+  ].forEach((text, i) => add(s.add.text(520, 186 + i * 47, text, { ...textStyle(13), lineSpacing: 1, wordWrap: { width: 350 } })));
+  const kinds = [
+    ['armor', 'Four plates, and each takes one blow to the body. Not the legs: use a spear on it, or catch them running. You run slower and tire sooner.'],
+    ['nightglasses', 'See far in the dark, if you stay up. Any flame close by blinds you.'],
+    ['paint', 'Lie still anywhere and you all but vanish. Water, rain and running take it off.'],
+    ['binoculars', 'They find people hiding in trees and grass.'],
+    ['mine', `Not a gift. ${CFG.MINES} plates at the Cornucopia still blink red: dig one up in ${CFG.MINE_DIG_SECONDS} seconds and bury it. It kills whoever steps on it, you too. Rivals do the same: listen for ticking.`],
+  ];
+  kinds.forEach(([kind, text], i) => {
+    const y = 358 + i * 36;
+    add(fitIcon(s.add.image(118, y, kind), kind, 26), s.add.text(146, y, labelOf(kind), textStyle(15, false, UI.gold)).setOrigin(0, 0.5));
+    add(s.add.text(290, y, text, { ...textStyle(13), lineSpacing: 0, wordWrap: { width: 590 } }).setOrigin(0, 0.5));
+  });
 }
 
 // Climbing and jumping. The short of it is among the arena's rules, below.

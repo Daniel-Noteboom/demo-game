@@ -341,8 +341,9 @@ const CFG = {
   FAVOR: { hit: 2, kill: 25, robbed: 20, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
-  BINOCULARS_CHANCE: 0.6, // a day, that a sponsor would send them to you if you want for nothing. Once a Games.
-  BINOCULARS_SPARE: 0.25, // what they cost, as a share of a gift's price. It must be favor to spare, so they never cost you help.
+  RARE_GIFT: [0.42, 0.62], // share of the day: when the day's rare gift is sent, to anyone. Never during the bloodbath.
+  RARE_LEAST: 4, // even a tribute nobody favors counts for this much favor when it's drawn
+  PRAISE_MS: 3500, // how long the HUD says what just won you favor
   GIFT_FALL: 6, // seconds
   GIFT_CHIME: 700, // you hear one this far off
   GIFT_HEARD: 480, // and hunters come to look
@@ -457,6 +458,34 @@ const CFG = {
   LOOKOUT_RANGE: [0, 750, 1150], // px: how far off you make out people, smoke and the lie of the land
   SCAN_MS: 500,
   SIGHTING_MS: 25000, // your map keeps what you saw this long
+  // worn (js/wearing.js)
+  ARMOR_DAMAGE: 0.25, // what gets through a plate as it breaks
+  ARMOR_RUN: 0.88, // share of running speed
+  ARMOR_WIND: 0.75, // share of how long they can run
+  PAINT_SECONDS: 3, // standing still
+  PAINT_STILL_MS: 700, // keep still this long to vanish
+  PAINT_RAIN_SECONDS: 8, // of hard rain to wash it all off
+  PAINT_RUN_SECONDS: 6, // of running
+  NIGHT_GLASSES_SEE: 330, // px
+  DAZZLED_SEE: 60, // px, near a flame with the glasses on
+  DAZZLED_SIGHT: 0.25, // the same for rivals, as a share of their sight by day
+  DAZZLE_MS: 1500, // and for this long after
+  GLINT: 24, // px: how much light their lenses show in the dark
+  // landmines (js/mines.js)
+  MINES: 3, // how many plates still have a live one
+  MINE_DIG_SECONDS: 5,
+  MINE_BURY_SECONDS: 3,
+  MINE_AHEAD: 40, // px in front of you
+  MINE_ARMS_MS: 3000,
+  MINE_TRIGGER: 16, // px
+  MINE_KILLS: 26, // anyone this close dies
+  MINE_BLAST: 90, // and is hurt this far out
+  MINE_DAMAGE: [200, 60], // that close, and just beyond
+  MINE_KNOCK: 420,
+  MINE_HEARD: 1000,
+  MINE_TICKS: 120, // you hear a rival's from here
+  MINE_REACH: 600, // how far a rival goes to dig one up
+  MINE_PATIENCE: 0.65, // and how patient they have to be to think of it
   // binoculars (js/binoculars.js)
   BINOCULARS_RANGE: 620, // px
   BINOCULARS_ARC: 0.42, // half the width of what you see through them, in radians
@@ -593,10 +622,18 @@ const ITEMS = {
   bandage: { label: 'Bandage', stack: 2, about: 'Closes your wounds. Takes a moment, standing still.' },
   salve: { label: 'Salve', stack: 2, about: 'Closes your wounds and heals you over a few seconds.' },
   binoculars: { label: 'Binoculars', stack: 1, about: 'Press their number to look through them. You make out even those hiding in trees and grass.' },
+  armor: { label: 'Body armor', stack: 4, comes: 4, about: 'Worn as soon as you carry it. Four plates, and each takes one blow to the body. It leaves your legs open and slows your running.' },
+  nightglasses: { label: 'Night glasses', stack: 1, about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
+  paint: { label: 'Camouflage paint', stack: 1, about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
+  mine: { label: 'Landmine', stack: 1, about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
   snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 const FOODS = ['food', 'cooked', 'meat'];
-const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide']; // what rivals pick up and keep
+const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor', 'nightglasses', 'paint', 'mine']; // what rivals pick up and keep
+const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of these is sent to somebody every day
+const PRIZED = ['armor', 'nightglasses', 'paint', 'mine']; // what rivals always make room for: one of each
+// What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
+const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', escaped: 'losing a hunter', beast: 'a beast brought down' };
 const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.

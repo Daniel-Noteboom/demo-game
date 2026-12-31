@@ -5,7 +5,7 @@ const HarmMixin = {
   damage(t, amount, src, knock = 200, blow = null) {
     if (!t.alive) return;
     let hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
-    if (blow && !t.isAnimal) hit = this.defend(t, hit, src, blow);
+    if (blow && !t.isAnimal) hit = this.armorTakes(t, this.defend(t, hit, src, blow));
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
@@ -45,7 +45,7 @@ const HarmMixin = {
         if (pack && !src.isAnimal) Object.assign(pack, { target: src, until: this.time.now + 15000 });
       }
       t.lull = 0;
-      if (!src.isAnimal && !stopped) this.pleaseCrowd(src, CFG.FAVOR.hit);
+      if (!src.isAnimal && !stopped) this.pleaseCrowd(src, 'hit');
       if (!src.isPlayer && !src.isAnimal) src.chaseUntil = this.time.now + CFG.CHASE_MS; // landing a hit keeps the chase alive
     }
     if (t.hp <= 0 && blow && this.goesDown(t, src)) return this.putDown(t, src);
@@ -74,7 +74,7 @@ const HarmMixin = {
     if (t.isPlayer) this.how = this.howItHappened(src);
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;
-    if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, CFG.FAVOR.kill);
+    if (src && !src.isAnimal && src.alive) this.pleaseCrowd(src, 'kill');
     if (!this.isBloodbath()) this.fireCannon();
     if (src && !src.isPlayer && !src.isAnimal && !this.isBloodbath()) {
       if (!t.isPlayer) this.aiKills += 1;

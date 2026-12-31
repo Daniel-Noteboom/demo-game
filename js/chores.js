@@ -88,7 +88,7 @@ const ChoreMixin = {
     });
   },
   // Makes room by leaving behind whatever this job doesn't need.
-  dropMaterial(t, cost) {
+  dropMaterial(t, cost = {}) {
     const i = t.bag.slots.findIndex((slot) => slot && !SUPPLIES.includes(slot.kind) && !cost[slot.kind]);
     if (i < 0) return;
     const { kind, n } = t.bag.slots[i];
@@ -133,13 +133,13 @@ const ChoreMixin = {
       t.stoleOn = this.day;
       if (!mark.asleep) return;
       this.takeUseful(t, mark);
-      this.pleaseCrowd(t, CFG.FAVOR.robbed);
+      this.pleaseCrowd(t, 'robbed');
     }, 34);
   },
   takeUseful(t, mark) {
     mark.bag.slots.forEach((slot, i) => {
-      if (!slot || !SUPPLIES.includes(slot.kind) || !this.stow(t, slot.kind, slot.full)) return;
-      mark.bag.removeAt(i);
+      if (!slot || !SUPPLIES.includes(slot.kind) || !this.stow(t, slot.kind, slot.full, ITEMS[slot.kind].comes ? slot.n : 1)) return;
+      mark.bag.removeAt(i, ITEMS[slot.kind].comes ? slot.n : 1);
     });
     if (mark.weapon && this.rankFor(t, { kind: mark.weapon, count: mark.arrows }) > this.rank(t)) {
       this.wield(t, mark.weapon);

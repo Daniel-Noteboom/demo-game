@@ -7,7 +7,7 @@ class HudScene extends Phaser.Scene {
   // Where it has words of its own, as [x, y, width, height], for a view that keeps names clear of them.
   static taken({ centerText, hintText }) {
     const W = CFG.WIDTH, H = CFG.HEIGHT;
-    return [[12, 12, 296, 185], [W - 262, 12, 250, 146], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
+    return [[12, 12, 296, 185], [W - 262, 12, 250, 182], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
   }
 
   create() {
@@ -23,6 +23,7 @@ class HudScene extends Phaser.Scene {
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x1c2a3a, 0).setOrigin(0);
     this.rain = this.add.tileSprite(0, 0, W, H, 'rain').setOrigin(0).setVisible(false);
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0);
+    this.goggleShade = this.add.rectangle(0, 0, W, H, 0x4dff6a, 0).setOrigin(0);
     this.eyepieces = this.add.image(0, 0, 'eyepieces').setOrigin(0).setVisible(false);
 
     // survival panel
@@ -49,6 +50,11 @@ class HudScene extends Phaser.Scene {
     this.px = px;
     g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 12, 250, 146, 12);
     g.lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(px, 12, 250, 146, 12);
+    // how the crowd likes you: past the line, a sponsor will help when you need it
+    g.fillStyle(0x0c100b, 0.72).fillRoundedRect(px, 164, 250, 30, 10);
+    this.add.image(px + 18, 179, 'parachute').setScale(0.34);
+    this.crowdBar = this.add.graphics();
+    this.crowdText = this.add.text(px + 34, 171, '', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.muted, stroke: '#000', strokeThickness: 2 }).setOrigin(0, 0.5);
     this.dayTitle = this.add.text(px + 16, 20, 'DAY 1', { fontFamily: UI.font, fontSize: '18px', color: UI.cream });
     this.dayClock = this.add.text(px + 234, 22, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(1, 0);
     this.add.image(px + 22, 56, 'ic_sun');
@@ -115,7 +121,7 @@ class HudScene extends Phaser.Scene {
     const [label, color] = {
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], flat: ['Lying flat', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
-    recolor(this.stealthText.setText(`${label}${p.winded ? ' · winded' : p.tired ? ' · tired' : ''}`), color);
+    recolor(this.stealthText.setText(`${label}${p.paint > 0 ? ` · painted ${Math.ceil(p.paint * 100)}%` : ''}${p.winded ? ' · winded' : p.tired ? ' · tired' : ''}`), color);
     const mood = a.pact && a.loyaltyMood();
     this.allyText.setText(mood ? `Ally: ${a.pact.ally.info.name}, ${mood}` : '');
     if (mood) recolor(this.allyText, { loyal: '#9fd68a', uneasy: UI.gold, 'watching you': '#ff6a5f' }[mood]);
@@ -145,18 +151,21 @@ class HudScene extends Phaser.Scene {
       }
     });
 
+    this.drawCrowd(a);
     this.drawShelterSign(a);
 
     this.vignette.setVisible(!a.view.hasOwnLight);
     this.eyepieces.setVisible(p.glassing && a.view.magnifies);
     if (!a.view.hasOwnLight) this.drawLight(a, progress);
 
+    const blinded = a.isDazzled(p) ? (p.dazzledUntil - now) / CFG.DAZZLE_MS : 0;
+    this.goggleShade.setFillStyle(blinded ? 0xd8ffdc : 0x4dff6a, !a.seesInDark(p) ? 0 : blinded ? 0.45 * blinded : 0.1);
     const felt = a.hazardFelt();
     this.hazardText.setText(felt ? felt.text : '');
     if (felt) recolor(this.hazardText, HAZARDS[felt.kind].text);
     this.hazardShade.setFillStyle(felt ? HAZARDS[felt.kind].edge : 0, !felt ? 0 : felt.burning ? 0.16 + 0.06 * Math.sin(now / 120) : 0.12 * felt.strength);
     // a clear sheet over the whole screen costs the graphics card as much as a tinted one
-    [this.sunsetShade, this.nightShade, this.rainShade, this.hazardShade].forEach((shade) => shade.setVisible(shade.fillAlpha > 0));
+    [this.sunsetShade, this.nightShade, this.rainShade, this.hazardShade, this.goggleShade].forEach((shade) => shade.setVisible(shade.fillAlpha > 0));
 
     if (a.hintText !== this.shown.hint) {
       this.shown.hint = a.hintText;
@@ -183,6 +192,15 @@ class HudScene extends Phaser.Scene {
       this.shown.log = log;
       this.logText.setText(this.logText.getWrappedText(log).slice(-4).join('\n')); // long lines wrap beside the pack, and stay below the hint
     }
+  }
+
+  // Your favor, what last won you some, and the line past which it pays for help.
+  drawCrowd({ player, praise, time }) {
+    const x = this.px + 34, width = 204, price = this.arena.giftPrice(), won = praise && time.now - praise.at < CFG.PRAISE_MS, enough = player.favor >= price, filled = width * clamp(player.favor / (price * 2), 0, 1);
+    recolor(this.crowdText.setText(won ? `Sponsors  ${praise.text}` : enough ? 'Sponsors will help when you need it' : 'Sponsors'), won || enough ? UI.gold : UI.muted);
+    this.crowdBar.clear().fillStyle(0x000000, 0.6).fillRoundedRect(x, 181, width, 7, 3.5);
+    if (filled > 4) this.crowdBar.fillStyle(enough ? 0xffd166 : 0xa89a6a, 1).fillRoundedRect(x, 181, filled, 7, 3.5);
+    this.crowdBar.fillStyle(0xffffff, 0.9).fillRect(x + width / 2 - 1, 179, 2, 11);
   }
 
   // What lies over a picture that has no light of its own: evening, the dark and the weather.

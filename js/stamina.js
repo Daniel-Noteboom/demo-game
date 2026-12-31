@@ -1,9 +1,9 @@
 // Running, stamina, and losing whoever is after you. The same rules bind you, your ally and every rival.
 // Mixed into GameScene, like the animals.
 const StaminaMixin = {
-  runSpeed(t) { return t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (!this.isRush() ? CFG.AI_RUN : t.sprints && t.mode === 'goto' ? CFG.SPRINT : CFG.BLOODBATH_RUN) * this.skill(t).speed; },
+  runSpeed(t) { return (t.isPlayer ? CFG.PLAYER_RUN : CFG.AI_SPEED * (!this.isRush() ? CFG.AI_RUN : t.sprints && t.mode === 'goto' ? CFG.SPRINT : CFG.BLOODBATH_RUN) * this.skill(t).speed) * this.armorRun(t); },
   // how fast running empties the bar, per second
-  staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1)); },
+  staminaDrain(t) { return 100 / ((t.isPlayer ? CFG.RUN_SECONDS : this.skill(t).runSeconds) * this.ability(t, 'speed', CFG.SPEED_WIND) * (t.tired ? CFG.TIRED_WIND : 1) * this.armorWind(t)); },
 
   // Run until empty and you're winded: slow, and unable to run until you've caught your breath.
   updateStamina(t, dt) {
@@ -48,7 +48,7 @@ const StaminaMixin = {
   callOff(t, foe) {
     const now = this.time.now, pack = this.packOf(t);
     t.restUntil = now + CFG.CHASE_REST_MS;
-    if (!foe.isAnimal && foe.alive && now > (foe.escapedAt || -Infinity) + CFG.CHASE_REST_MS) { foe.escapedAt = now; this.pleaseCrowd(foe, CFG.FAVOR.escaped); } // once, however many gave up
+    if (!foe.isAnimal && foe.alive && now > (foe.escapedAt || -Infinity) + CFG.CHASE_REST_MS) { foe.escapedAt = now; this.pleaseCrowd(foe, 'escaped'); } // once, however many gave up
     if (pack && pack.target === foe) Object.assign(pack, { target: null, restUntil: t.restUntil }); // the pack calls it off together
     Object.assign(t, { aggro: null, lost: null, mode: 'wander', target: null, dest: null });
   },

@@ -591,11 +591,50 @@ const RULES = {
     keys.D.isDown = true; run(0.5); ok(p.glassing && p.body.velocity.length() < CFG.PLAYER_SPEED * 0.6, 'slowly'); keys.SPACE.isDown = true; run(0.1); ok(!p.glassing, 'not at a run'); keys.SPACE.isDown = keys.D.isDown = false; run(1);
     press(1); ok(p.glassing, 'up again'); s.damage(p, 1, t); ok(!p.glassing, 'a blow puts them down'); run(1); p.up = s.trees[0]; press(1); ok(p.glassing, 'from up a tree too');
   },
-  'a sponsor sends binoculars at most once, only with favor to spare, and never instead of help'() {
-    away(); s.quiet = -1e6; const sent = () => s.gifts.filter((g) => g.kind === 'binoculars').length, { BINOCULARS_CHANCE } = CFG, well = () => Object.assign(p, { hp: 100, hunger: 90, thirst: 90, weapon: 'knife' });
-    CFG.BINOCULARS_CHANCE = 1; well(); p.favor = s.giftPrice(); run(0.6); equal(sent(), 0, 'with nothing to spare'); p.favor = s.giftPrice() * 1.3; p.thirst = 20; run(0.6); equal(sent(), 0, 'when you need water'); equal(s.gifts.length, 1, 'help comes first');
-    CFG.BINOCULARS_CHANCE = 0; well(); p.favor = s.giftPrice() * 1.3; run(0.6); equal(sent(), 0, 'not every day'); CFG.BINOCULARS_CHANCE = 1; run(0.6); equal(sent(), 1, 'sent'); ok(p.favor >= s.giftPrice(), 'and you can still get help');
-    p.favor = s.giftPrice() * 2; run(1.2); equal(sent(), 1, 'once'); ok(s.showSnapshot().binocularsSent, 'remembered at dawn'); run(CFG.GIFT_FALL); ok(s.items.some((i) => i.kind === 'binoculars' && dist(i, p) < 250), 'beside you'); CFG.BINOCULARS_CHANCE = BINOCULARS_CHANCE;
+  // ----- "at least one given/day to somebody (not necessarily you)" -----
+  'one rare gift falls every day, to somebody, and favor sways who'() {
+    away(); s.rareDay = 0; s.quiet = -1e6; s.updateAI = () => {}; const rare = [], { sendGift } = s; s.sendGift = (to, kind, isRare) => { if (isRare) rare.push({ to, kind }); sendGift.call(s, to, kind, isRare); };
+    s.aliveTributes().forEach((t) => { t.favor = 0; }); s.elapsed = CFG.DAY_SECONDS * CFG.RARE_GIFT[0] - 2; run(1); equal(rare.length, 0, 'before its hour'); s.elapsed = CFG.DAY_SECONDS * CFG.RARE_GIFT[1]; run(2); equal(rare.length, 1, 'even when the crowd likes nobody');
+    ok(/rare gift/.test(s.logLines.join()), 'you hear of it'); run(CFG.GIFT_FALL); const { to, kind } = rare[0]; ok(s.items.some((i) => i.kind === kind && dist(i, to) < 250), 'beside them');
+    ok(s.showSnapshot().rareDay === s.day, 'remembered at dawn');
+    const share = (favor) => { let mine = 0; const { seed } = s; p.favor = favor; for (let i = 0; i < 300; i++) { Object.assign(s, { seed: `draw-${i}`, rareDay: 0, rareSent: {} }); rare.length = 0; s.gifts = []; s.sendRareGift(); equal(rare.length, 1, 'a gift each day'); mine += rare[0].to === p ? 1 : 0; ok(rare[0].to === p || rare[0].kind !== 'binoculars', 'rivals have no use for binoculars'); } s.seed = seed; equal(p.favor, favor, 'it uses no favor up'); return mine / 300; };
+    s.aliveTributes().forEach((t) => { t.favor = 20; }); const plain = share(20), loved = share(80); ok(plain < 0.12 && loved > plain * 2 && loved < 0.35, `${plain} of the time, and ${loved} with four times the favor`);
+  },
+  // ----- "It should also be clear in the game how you can be more likely to get sponsor gifts" -----
+  'the screen shows your favor and what just won it, and the guide what everything is worth'() {
+    away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'), said = () => { run(0.1); return hud.children.list.concat(...hud.children.list.map((c) => c.list || [])).filter((o) => o.text && o.visible).map((o) => o.text).join('|'); };
+    ok(/Sponsors/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`+${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
+    run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes'); ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
+  },
+  // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
+  'armor takes blows to the body until its plates are gone, but not to the legs, and it slows you'() {
+    away(); s.quiet = -1e6; const t = rival('Pia'), blow = { scale: 1, wound: { kind: 'bleed' }, stagger: true }, wear = (o) => { if (o === p) give({ armor: 4 }); else { o.bag = new Pack(); o.bag.add('armor', 4); } };
+    [p, t].forEach((o) => { wear(o); const plates = () => s.bagOf(o).count('armor'); equal(s.armorTakes(o, { ...blow, wound: { kind: 'leg' } }).scale, 1, 'legs'); equal(plates(), 4, 'untouched'); for (let i = 4; i > 0; i--) { const hit = s.armorTakes(o, blow); ok(hit.scale < 0.5 && !hit.wound, 'softened'); equal(plates(), i - 1, 'plates'); } equal(s.armorTakes(o, blow).scale, 1, 'none left'); });
+    Object.assign(p, { hp: 100, wounds: s.freshWounds() }); give({ armor: 1 }); place(t, 40, 0); t.setRotation(Math.PI); Object.assign(t, { weapon: 'axe', lastAttack: -9999, wounds: s.freshWounds() }); s.attack(t, p); ok(p.hp > 85, `a real axe: ${p.hp}`); equal(p.pack.count('armor'), 0, 'and the plate breaks');
+    s.obstacles.clear(); const pace = () => { away(); Object.assign(p, { hp: 100, stamina: 100, winded: false, wounds: s.freshWounds() }); keys.D.isDown = keys.SPACE.isDown = true; run(1.2); const v = p.body.velocity.length(); keys.D.isDown = keys.SPACE.isDown = false; run(0.5); return [v, p.stamina]; };
+    const [bare] = pace(); give({ armor: 1 }); const [heavy] = pace(); ok(heavy < bare * 0.95, `${heavy} px/s against ${bare}`);
+  },
+  'night glasses see far in the dark, for you and for rivals, until a flame blinds them'() {
+    away(); s.quiet = -1e6; s.updateAI = () => {}; give({ nightglasses: 1 }); press(1); ok(!p.goggled, 'no use by day'); s.awake = true; s.elapsed = CFG.DAY_SECONDS + 5; run(0.2); ok(s.isNight(), 'night'); equal(s.darkSight(p), CFG.NIGHT_SEE, 'as they are'); press(1); ok(p.goggled, 'on'); equal(s.darkSight(p), CFG.NIGHT_GLASSES_SEE, 'far');
+    const t = rival('Pia'); t.bag = new Pack(); equal(s.darkShare(t), CFG.SIGHT_NIGHT, 'a rival without'); t.bag.add('nightglasses'); equal(s.darkShare(t), 1, 'and with');
+    s.flames = () => [{ x: p.x, y: p.y, r: 100 }]; run(0.1); equal(s.darkSight(p), CFG.DAZZLED_SEE, 'blinded'); place(t, 20, 0); run(0.1); equal(s.darkShare(t), CFG.DAZZLED_SIGHT, 'they are too'); delete s.flames; run(CFG.DAZZLE_MS / 1000 + 0.2); equal(s.darkSight(p), CFG.NIGHT_GLASSES_SEE, 'then it passes'); press(1); ok(!p.goggled, 'off');
+  },
+  'painted and still you all but vanish in the open, until you move, run or get wet'() {
+    away(); s.quiet = -1e6; s.updateAI = () => {}; const spot = () => { put(p, CENTER, CENTER + 480); run(CFG.PAINT_STILL_MS / 1000 + 0.6); }; spot(); ok(!p.concealed, 'in plain sight'); give({ paint: 1 }); press(1); run(CFG.PAINT_SECONDS + 0.2); equal(p.paint, 1, 'painted'); ok(!p.pack.count('paint'), 'used up');
+    spot(); ok(p.concealed, 'hidden'); keys.D.isDown = true; run(0.5); ok(!p.concealed, 'not on the move'); equal(p.paint, 1, 'walking keeps it'); keys.SPACE.isDown = true; run(1.5); ok(p.paint < 1, 'running does not'); keys.SPACE.isDown = keys.D.isDown = false;
+    p.paint = 1; const { weather } = s; s.weather = (kind) => (kind === 'rain' ? 1 : 0); run(CFG.PAINT_RAIN_SECONDS / 2); near(Math.round(p.paint * 10) / 10, 0.5, 'half washed off'); s.weather = weather; const pond = s.ponds[1]; put(p, pond.x, pond.y); run(0.1); equal(p.paint, 0, 'water takes it all');
+  },
+  'a mine dug from under a plate kills whoever steps on it, you included'() {
+    s.elapsed = 5; s.bloodbathOver = false; equal(s.minedPlates().length, 0, 'not in the bloodbath'); s.bloodbathOver = true; away(); s.quiet = -1e6; s.updateAI = () => {}; equal(s.minedPlates().length, CFG.MINES, 'live plates'); s.items.slice().forEach((i) => s.removeItem(i));
+    const plate = s.minedPlates()[0]; put(p, plate.x + 25, plate.y); s.startDigging(plate); run(CFG.MINE_DIG_SECONDS - 0.5); ok(!p.pack.count('mine'), 'slow'); run(0.7); ok(p.pack.count('mine') && !plate.mine, 'dug up');
+    away(); run(0.2); press(1); run(CFG.MINE_BURY_SECONDS + 0.2); const [mine] = s.mines; ok(mine && !p.pack.count('mine'), 'buried'); ok(s.mineSnapshot().buried.length === 1, 'remembered at dawn'); const t = rival('Pia'); put(p, mine.x - 200, mine.y); put(t, mine.x, mine.y); run(0.1); ok(t.alive, 'not live yet'); put(t, 60, 60); run(CFG.MINE_ARMS_MS / 1000);
+    const by = rival('Mira'); by.hp = 100; put(by, mine.x + CFG.MINE_BLAST - 15, mine.y); put(t, mine.x, mine.y); run(0.1); ok(!t.alive, 'killed'); ok(by.alive && by.hp < 100, `hurt beside it: ${by.hp}`); equal(s.mines.length, 0, 'once'); equal(p.hp, 100, 'you, out of reach'); ok(p.favor >= CFG.FAVOR.kill, 'your kill');
+    s.buryMine(p, p); put(p, p.x - 200, p.y); run(CFG.MINE_ARMS_MS / 1000 + 0.1); put(p, s.mines[0].x, s.mines[0].y); run(0.1); ok(!p.alive || p.hp <= 0 || p.down, 'your own kills you');
+  },
+  'rivals use them too: they dig up and bury mines, which tick, and paint themselves'() {
+    away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), plate = s.minedPlates()[0]; put(p, CENTER - (plate.x - CENTER) * 2, CENTER - (plate.y - CENTER) * 2); put(t, plate.x + 80, plate.y); Object.assign(t, { weapon: 'axe', arrows: 0, bag: new Pack(), hunger: 100, thirst: 100 }); t.nature.patient = 1; s.homeOf = () => ({ x: CENTER + (plate.x - CENTER) * 2, y: CENTER + (plate.y - CENTER) * 2 }); for (let i = 0; i < 40 && plate.mine; i++) run(0.5); ok(!plate.mine && t.bag.count('mine'), 'dug up'); for (let i = 0; i < 40 && !s.mines.length; i++) { t.hunger = t.thirst = 100; run(0.5); } delete s.homeOf; equal(s.mines.length, 1, 'buried'); const [mine] = s.mines; ok(s.knowsMine(t, mine), 'they remember where');
+    const { tick } = SFX; let ticks = 0; SFX.tick = () => { ticks += 1; }; put(p, mine.x + CFG.MINE_TICKS + 60, mine.y); run(1); equal(ticks, 0, 'out of earshot'); put(p, mine.x + 60, mine.y); run(2); ok(ticks >= 2, 'it ticks'); SFX.tick = tick; put(p, CENTER, CENTER + 480);
+    t.bag.add('paint'); for (let i = 0; i < 40 && !t.paint; i++) run(0.5); ok(t.paint > 0, 'painted');
   },
   'a feast draws them in once few are left'() {
     away(); s.day = 3; s.elapsed = 20; s.quiet = -1e6; const keep = ['Rowan', 'Sable', 'Thorne', 'Pia', 'Mira', 'Cole', 'Marlo'].map(rival); s.aliveTributes().forEach((o) => { if (o !== p && !keep.includes(o)) s.kill(o, 'x', null, true); });

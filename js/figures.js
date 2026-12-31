@@ -52,6 +52,13 @@ class Person extends Figure {
     if (this.held && slung) { this.held.position.set(0, 0.3, -0.38); this.held.rotation.set(-1.2, 0, 0.5, 'ZXY'); }
   }
 
+  // Body armor over the shirt, and night glasses.
+  wear(name, on, parent, geometry) {
+    this.worn = this.worn || {};
+    if (on && !this.worn[name]) this.worn[name] = this.part(parent, geometry);
+    if (this.worn[name]) this.worn[name].visible = !!on;
+  }
+
   // Food, water or medicine in the left hand, up to the mouth or at the wound.
   take(thing) {
     if (thing === this.taken) return;
@@ -65,6 +72,8 @@ class Person extends Figure {
     this.hold(now.weapon || null, now.climbing);
     this.place(now, now.wading && !now.lift ? -0.22 : now.lift);
     this.take(now.using || null);
+    this.wear('armor', now.armor, this.hips, gear('vest'));
+    this.wear('goggles', now.goggles, this.head, gear('goggles'));
 
     this.stride += now.speed * dt * 3.2;
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);

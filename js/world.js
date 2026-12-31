@@ -110,7 +110,8 @@ const WorldMixin = {
   // hidden = in cover; concealed = in cover, keeping still or sneaking, and not climbing or just fought
   updateCover(t) {
     this.brace(t, false); // only for as long as someone leans on them: see jostle
-    t.hidden = !!t.up || this.inCover(t);
+    const painted = this.blendsIn(t);
+    t.hidden = !!t.up || painted || this.inCover(t);
     t.sheltered = this.inShelter(t) || this.atCamp(t);
     t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && !this.climbOf(t) && this.time.now > t.revealedUntil);
   },

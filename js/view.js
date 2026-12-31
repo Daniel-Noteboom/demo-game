@@ -73,6 +73,8 @@ class View {
   isPickedOut(t) { return !t.isPlayer && this.arena.isFound(t) && t.concealed; }
   // Does it show what binoculars do through their own lenses, instead of from above?
   get magnifies() { return false; }
+  // The red light on a mine, there one moment and gone the next.
+  get blinks() { return this.arena.time.now % 1000 < 350; }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
 
   // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.

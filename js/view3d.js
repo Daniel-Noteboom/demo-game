@@ -389,7 +389,20 @@ class View3D extends View {
       if (!snare.owner.isPlayer) { mesh.material = this.stage.material({ color: '#8f9468' }); mesh.userData.own = [mesh.material]; } // a rival's is hard to make out in the grass
       return { mesh };
     });
-    this.draw('gifts', arena.gifts, (g) => ({ mesh: this.add(this.stage.scenery('gift'), g) }), ({ mesh }, g) => {
+    this.draw('mines', arena.mines, (mine) => {
+      const mesh = this.add(this.stage.mesh(gear('mine')), mine);
+      if (!mine.owner.isPlayer) { mesh.material = this.stage.material({ color: '#5d6147' }); mesh.userData.own = [mesh.material]; mesh.scale.y = 0.4; } // nor is their mine, but for its light
+      return { mesh };
+    });
+    if (this.blinks) {
+      arena.mines.filter((m) => arena.isArmed(m) && this.isNear(m)).forEach((m) => this.signs.arc(m, 1.2, 2.4, 0, Math.PI * 2, 0xff3b30, 1, 0.12));
+      arena.minedPlates().filter((plate) => this.isNear(plate)).forEach((plate) => this.signs.arc(plate, 2, 4, 0, Math.PI * 2, 0xff3b30, 1, 0.16));
+    }
+    this.draw('gifts', arena.gifts, (g) => {
+      const mesh = this.add(this.stage.scenery('gift'), g);
+      if (g.rare) { mesh.material = this.stage.material({ defines: mesh.material.defines, color: 0xffc445, side: THREE.DoubleSide }); mesh.userData.own = [mesh.material]; }
+      return { mesh };
+    }, ({ mesh }, g) => {
       const left = arena.giftHeight(g), swing = Math.sin(left * 14) * left;
       mesh.position.set((g.x + swing * 16) / UNIT, left * 7 + this.groundAt(g), g.y / UNIT);
       mesh.rotation.z = swing * 0.25;
@@ -452,6 +465,7 @@ class View3D extends View {
     figure.shown += ((unseen ? 0 : 1) - figure.shown) * 0.15;
     root.visible = this.isNear(t, this.sight) && figure.shown > 0.02;
     figure.material.opacity = figure.shown;
+    figure.material.color.set(t.paint > 0 ? 0x86985f : 0xffffff);
     if (t.guarding) this.drawGuard(t);
     if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
     if (t.isPlayer) {
@@ -473,7 +487,7 @@ class View3D extends View {
     }
     if (!root.visible) return;
     figure.pose({
-      ...perch, dt, now: this.now, speed: speed > CFG.STRIDE ? speed / UNIT : 0,
+      ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
       drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
@@ -649,6 +663,13 @@ class View3D extends View {
   worked(who, at) { this.strike(who); this.chipped(who, at, 3); }
   gathered(source) { if (source.canopy) this.motes.burst('leaf', source, 9, 2, 1); this.landIn = 0; }
   snareSprung(at) { this.motes.burst('dust', at, 5, 0.1); }
+  blasted(at) {
+    this.motes.burst('blaze', at, 40, 0.3, 1.2);
+    this.motes.burst('puff', at, 30, 0.3, 1);
+    this.motes.burst('smoke', at, 10, 1, 0.6);
+    this.mark(320, (k) => this.signs.arc(at, 10 + CFG.MINE_BLAST * k, 14 * (1 - k) + 1, 0, Math.PI * 2, 0xffd9a0, 0.8 * (1 - k)));
+    if (dist(at, this.arena.player) < CFG.MINE_HEARD) this.shake(320, 0.2);
+  }
   nestFell(at) { this.motes.burst('puff', at, 6, 0.8); }
   shelterBuilt(at) { this.motes.burst('puff', at, 10, 0.4, 0.8); }
   rustled(at) { this.motes.burst('leaf', at, 3, 1); }

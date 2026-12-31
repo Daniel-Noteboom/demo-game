@@ -51,12 +51,14 @@ const PlayerMixin = {
     const reach = [];
     const offer = (thing, describe) => { if (thing) reach.push(describe(thing)); };
     offer(this.helplessInReach(p), (t) => ({ hint: t.down ? `E  Take what ${t.info.name} has` : `E  Rob ${t.info.name} while they sleep`, act: () => this.startRobbing(t) }));
+    offer(this.nearest(this.mines, p, 38), (mine) => ({ hint: mine.owner === p ? 'E  Dig up your mine, carefully' : 'A mine! E  Dig it up, carefully', act: () => this.startLifting(mine) }));
     const body = this.bodyInReach(p), search = () => offer(body, () => ({ hint: `E  Search ${body.who.info.name}'s body`, act: () => this.startSearchingBody(body) }));
     if (p.weapon) search(); // unarmed, the weapon beside them comes first
     offer(this.nearest(this.items.filter((i) => this.canTouch(p, i, CFG.REACH) && !this.itemAction(i).full), p), (item) => ({ item, hint: `E  ${this.pullHint(p, item) || this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
     if (!p.weapon) search();
     offer(!this.cache.open && dist(p, this.cache) < 44, () => ({ hint: `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`, act: () => this.startCache() }));
     offer(this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), (bush) => (this.spotsNightlock(p, bush) ? { hint: 'Nightlock. One handful could kill you' } : { hint: 'E  Eat berries', act: () => this.eatBush(p, bush) }));
+    offer(this.nearest(this.minedPlates(), p, 34), (plate) => ({ hint: `E  Dig up the mine under this plate (${CFG.MINE_DIG_SECONDS} seconds)`, act: () => this.startDigging(plate) }));
     offer(this.emptyCamp(p), (camp) => ({ hint: 'E  Take over this empty shelter', act: () => this.claimCamp(camp) }));
     offer(this.nearest(this.snares, p, 34), (snare) => ({ hint: snare.owner === p ? 'E  Take back your snare' : 'E  Take this snare. Someone set it for you', act: () => this.takeSnare(snare) }));
     return reach;
@@ -104,6 +106,7 @@ const PlayerMixin = {
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
     if (p.concealed && this.inCave(p)) return 'In the cave: hidden while you keep still, and out of the cold tonight';
+    if (p.concealed && this.blendsIn(p)) return 'Painted, and as good as invisible while you lie still';
     if (p.concealed) return 'Hidden. Stay still, or hold Shift to sneak.';
     if (p.hidden) return 'Hold still or sneak (Shift) to hide here';
     return '';

@@ -17,6 +17,7 @@ const CraftingMixin = {
       if (!digit) return;
       const i = Number(digit[1]) - 1, slot = p.pack.slots[i];
       if (slot && slot.kind === 'binoculars' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleBinoculars(); // also up a tree, or lying flat
+      if (slot && slot.kind === 'nightglasses' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleNightGlasses();
       if (this.handsFull()) return;
       if (this.craftOpen) this.craft(RECIPES[i]);
       else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
@@ -52,7 +53,7 @@ const CraftingMixin = {
       return { verb: `Swap your ${labelOf(p.weapon).toLowerCase()} for the ${name}`, act: take(() => { this.dropItem(p.weapon); p.weapon = kind; }) };
     }
     if (kind === 'water') return this.bottleAction(item);
-    const n = item.count ?? 1;
+    const n = item.count ?? ITEMS[kind].comes ?? 1;
     if (pack.room(kind) >= n) return { verb: `Take ${labelOf(kind).toLowerCase()}${n > 1 ? ` ×${n}` : ''}`, act: () => { pack.add(kind, n); this.explain(kind, `${labelOf(kind)}: ${ITEMS[kind].about}`); } };
     if (FOODS.includes(kind) && p.hunger < 95) return { verb: `Eat ${labelOf(kind).toLowerCase()} (your pack is full)`, act: () => this.eat(p, kind) };
     return { full: true };
@@ -131,7 +132,12 @@ const CraftingMixin = {
         p.mending = CFG.SALVE_HEAL * (this.knows(p, 'healing') ? 2 : 1);
         this.log('The salve closes your wounds and begins to work.');
       });
+    } else if (kind === 'paint') {
+      const no = this.whyNotPaint(p);
+      if (no) return this.log(no);
+      this.startAction('Painting yourself', CFG.PAINT_SECONDS, () => { pack.remove('paint'); this.putOnPaint(p); }, { uses: kind, kneels: true });
     } else if (kind === 'snare') this.startSnare();
+    else if (kind === 'mine') this.startBurying();
     else this.log(`${ITEMS[kind].label}: ${ITEMS[kind].about}`);
   },
 

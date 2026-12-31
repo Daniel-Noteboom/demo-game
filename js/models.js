@@ -200,6 +200,19 @@ const STEEL = '#dfe7ea', GEAR = {
   hide(add) { add(ball(0.34), '#8a6544', [0, 0, 0], { size: [1, 0.16, 0.8] }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => add(ball(0.12), '#7a5738', [x * 0.26, 0, z * 0.2], { size: [1, 0.3, 1] })); },
   herbs(add) { for (let i = -2; i <= 2; i++) { add(cone(0.04, 0.42, 3).rotateX(Math.PI / 2), '#4f9a58', [i * 0.06, 0.03, 0], { turn: [0, i * 0.2, 0] }); add(ball(0.05, 0), '#f3f0ff', [i * 0.12, 0.05, 0.2]); } },
   binoculars(add) { [-0.1, 0.1].forEach((x) => { add(rod(0.09, 0.07, 0.34, 9).rotateX(Math.PI / 2), '#39424b', [x, 0.05, 0]); add(rod(0.075, 0.075, 0.02, 9).rotateX(Math.PI / 2), '#8fd0ee', [x, 0.05, 0.175]); }); add(box(0.12, 0.07, 0.12), '#2b3138', [0, 0.06, -0.03]); },
+  armor(add) { GEAR.vest((geometry, color, [x, y, z] = [0, 0, 0], how) => add(geometry, color, [x, y - 0.1, z], how)); },
+  vest(add) {
+    add(rod(0.262, 0.262, 0.42, 10), '#59656e', [0, 0.3, 0], { size: [1, 1, 0.78] });
+    [-0.105, 0.105].forEach((x) => [0.2, 0.4].forEach((y) => add(box(0.18, 0.17, 0.05), '#8d9ca6', [x, y, 0.195])));
+    [-0.24, 0.24].forEach((x) => add(ball(0.12), '#8d9ca6', [x, 0.49, 0], { size: [1, 0.6, 1.05] }));
+  },
+  nightglasses(add) { GEAR.goggles((geometry, color, [x, y, z] = [0, 0, 0], how) => add(geometry, color, [x, y + 0.08, z - 0.15], how)); },
+  goggles(add) {
+    add(box(0.4, 0.05, 0.03), '#20262b', [0, 0.01, 0.17]);
+    [-0.085, 0.085].forEach((x) => { add(rod(0.062, 0.062, 0.1, 10).rotateX(Math.PI / 2), '#20262b', [x, 0.01, 0.22]); add(rod(0.048, 0.048, 0.02, 10).rotateX(Math.PI / 2), '#7dff8a', [x, 0.01, 0.275]); });
+  },
+  paint(add) { add(rod(0.16, 0.16, 0.16, 12), '#6b5a3a', [0, 0.08, 0]); add(rod(0.135, 0.135, 0.02, 12), '#5f7a3d', [0, 0.165, 0]); add(ball(0.06), '#8a7444', [0.05, 0.17, 0.03], { size: [1, 0.3, 1] }); },
+  mine(add) { add(rod(0.2, 0.23, 0.09, 14), '#4a5145', [0, 0.045, 0]); add(rod(0.09, 0.1, 0.04, 12), '#2b302a', [0, 0.1, 0]); },
   snare(add) { add(hoop(0.26, 0.025).rotateX(Math.PI / 2), '#d9c792', [0, 0.02, 0]); add(rod(0.03, 0.02, 0.36, 5), '#6e4a28', [0.28, 0.1, 0], { turn: [0, 0, -0.4] }); },
 };
 const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);
