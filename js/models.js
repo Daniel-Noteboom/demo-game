@@ -35,16 +35,15 @@ function rough(geometry, amount, rnd) {
 }
 
 // Merges parts into one mesh. build(add) calls add(shape, colour, [x, y, z], { turn, size, smooth, woven }) for each.
-// Cloth is woven: in a style that shows it, its threads are drawn on.
+// Cloth is woven: the smooth style draws its threads on.
 function sculpt(build) {
-  const positions = [], normals = [], colors = [], threads = [], { hue = 0, saturation = 0, lightness = 0 } = carving.tone || {}, v = new THREE.Vector3(), color = new THREE.Color();
+  const positions = [], normals = [], colors = [], threads = [], v = new THREE.Vector3(), color = new THREE.Color();
   build((shape, paint, at = [0, 0, 0], { turn = [0, 0, 0], size = [1, 1, 1], smooth = shape.userData.round, woven = false } = {}) => {
     const flat = shape.index ? shape.toNonIndexed() : shape;
     if (!smooth) flat.computeVertexNormals();
     const matrix = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...size));
     const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix), { position, normal } = flat.attributes;
     color.set(paint);
-    if (carving.tone) color.offsetHSL(hue, saturation, lightness);
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(matrix); positions.push(v.x, v.y, v.z);
       v.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize(); normals.push(v.x, v.y, v.z);

@@ -164,7 +164,7 @@ class Stage {
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
       doubled: this.material({ side: THREE.DoubleSide }), doubledTop: this.material({ side: THREE.DoubleSide, defines: { CUT: 1 } }),
     };
-    this.plants = {}; // by picture, for the smooth styles
+    this.plants = {}; // by picture, for the smooth style
   }
 
   // Beneath the game's own canvas while an arena is on, and empty of the last one.
@@ -298,7 +298,7 @@ class Stage {
 
   defines(more = {}) { return this.finish ? { ...more, FINISHED: 1 } : more; }
   // A lit surface that the dark and the mist cover. SWAY moves in the wind, BLADES also parts around you, CUT opens where it would hide someone.
-  // For the smooth styles, LEAFY is lit alike from both sides and lets the sun through, GRAINY is soil and litter, and WOVEN shows threads in cloth.
+  // For the smooth style, LEAFY is lit alike from both sides and lets the sun through, GRAINY is soil and litter, and WOVEN shows threads in cloth.
   material({ defines = {}, ...options } = {}) { return this.veil(new THREE.MeshLambertMaterial({ vertexColors: true, ...options }), defines); }
   veil(material, defines = {}) {
     material.defines = this.defines(defines);

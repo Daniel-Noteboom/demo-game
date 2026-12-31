@@ -187,7 +187,7 @@ class View3D extends View {
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map }), this.stage.style.woven ? { GRAINY: 1 } : {}), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map }), this.stage.style.smooth ? { GRAINY: 1 } : {}), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
     ground.position.set(middle, 0, middle);
