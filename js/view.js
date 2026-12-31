@@ -1,6 +1,6 @@
 const POLES = 8; // in a shelter's roof
 const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
-const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
+const PERCH = 1.9, CRAG_HEIGHT = 1.5, HILL_HEIGHT = 2.1; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
 const HIT_STOP = 0.075; // seconds a weapon stops in whoever it hits, for a solid blow
 const SCRAMBLE_MS = 350, LEAP_MS = 320, BEAM_HEIGHT = 0.3; // the least time shown going all the way up a tree, and down
 
@@ -35,7 +35,8 @@ class View {
   drawingOf(layer, thing) { return this.drawings[layer].get(thing); }
 
   // How high the ground is, in units of 32 px.
-  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT + (!point.swims && this.arena.beamAt(point) ? BEAM_HEIGHT : 0); }
+  hillAt(point) { return this.arena.riseAt(point) * HILL_HEIGHT; }
+  groundAt(point) { return this.arena.tierAt(point) * CRAG_HEIGHT + this.hillAt(point) + (!point.swims && this.arena.beamAt(point) ? BEAM_HEIGHT : 0); }
 
   // Where to draw a tribute: { x, y, rotation, lift, perched, climbing, leaping }. The rules leave a climber standing at the foot of the
   // tree or crag, so here they go to it and up it hand over hand. lift is how high they are, in units, and perched how far up a tree, from 0 to 1.

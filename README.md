@@ -139,7 +139,15 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules, and hunters outside the Career pack climb one now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters outside the Career pack climb a crag or hill now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+
+### Hills, and things to jump over
+
+- **Hills:** one in the hills and one in the meadow, where there is room, and always at least one. You walk up, 15% slower where it is steepest. From the top you see as far as from a crag, are spotted from as far, and can lie flat. A hill hides people on its far side.
+- **High ground:** blows and arrows from well above hit 25% harder, and from well below 20% softer. It counts for everyone, also for arrows shot from a crag. Rivals work their way uphill as they circle.
+- **Things to jump over:** five low walls and three fallen columns in the ruins, and four logs in the forest, meadow and marsh. V clears them, and so do rivals on the run. Wolves and boars go round. They stop neither sight nor arrows.
+
+The code is in `js/hills.js` and `buildHurdles` in `js/world.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.
 
 ## The show
 
@@ -312,6 +320,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/lake.js`: the lake some Games start on: its beams, balance, swimming, and how rivals cross
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
+- `js/hills.js`: hills, how high anyone stands, and what high ground does in a fight
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
 - `js/binoculars.js`: finding people who hide, through a sponsor's binoculars
 - `js/wearing.js`: body armor, night glasses and camouflage paint, for you and for rivals

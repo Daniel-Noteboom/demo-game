@@ -17,7 +17,7 @@ const RivalMixin = {
     else if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (!other.hidden && !other.sheltered) range *= this.exposure(other);
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
-    range *= this.clearness() * CFG.LOOKOUT_SIGHT[t.up ? 1 : this.tierAt(t)];
+    range *= this.clearness() * (t.up ? CFG.LOOKOUT_SIGHT[1] : this.byHeight(CFG.LOOKOUT_SIGHT, t));
     const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
     if (Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
     return this.wallBetween(t, other) ? 0 : range;

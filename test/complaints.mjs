@@ -390,6 +390,39 @@ const RULES = {
     put(p, rock.x - 60, rock.y); keys.D.isDown = true; keys.SPACE.isDown = true; run(0.12); p.jumpReadyAt = 0; put(p, rock.x - 40, rock.y); run(0.04); s.tryJump(p); ok(p.leap, 'off the ground'); run(0.5); keys.D.isDown = keys.SPACE.isDown = false; ok(p.x > rock.x + 20, `past it, not ${Math.round(p.x - rock.x)}`);
     s.placeSnare(p.x + 40, p.y, [], rival('Rowan')); p.stamina = 100; p.dodgeUntil = 0; run(1); s.jump(p, 0); run(0.5); ok(!s.isHeld(p) && s.snares.length, 'over the snare');
   },
+  // ----- "objects you can jump over as well like logs (not too many, focus on one area like ruins) and at least one hill (high ground has advantage for fighting and farther sight)" -----
+  'logs, columns and low walls to jump over, most of them in the ruins'() {
+    away(); s.quiet = -1e6; const pieces = s.trees.filter((o) => o.hurdle), middles = pieces.filter((o) => o.art.endsWith('1')); ok(middles.length >= 9 && middles.length <= 14, `not too many: ${middles.length}`);
+    ok(middles.filter((o) => s.isIn(o, 'ruins')).length > middles.length / 2, 'most in the ruins');
+    middles.forEach((o) => {
+      const over = o.turn + Math.PI / 2, side = (px) => [o.x + Math.cos(over) * px, o.y + Math.sin(over) * px], across = () => (p.x - o.x) * Math.cos(over) + (p.y - o.y) * Math.sin(over);
+      Object.assign(p, { stamina: 100, jumpReadyAt: 0, hp: 100 }); p.wounds = s.freshWounds(); put(p, ...side(-38)); run(1); ok(!s.wallBetween(p, { x: side(60)[0], y: side(60)[1] }), 'it hides nobody');
+      s.jump(p, over); run(0.6); ok(across() > 20, `over the ${o.hurdle}, not ${Math.round(across())}`);
+    });
+  },
+  'a log stops whoever walks into it, but not an arrow'() {
+    away(); const o = s.trees.find((t) => t.hurdle === 'log' && t.art === 'log1'), t = rival('Rowan'), over = o.turn + Math.PI / 2; put(p, o.x - Math.cos(over) * 60, o.y - Math.sin(over) * 60); put(t, o.x + Math.cos(over) * 60, o.y + Math.sin(over) * 60); t.thinkAt = Infinity;
+    for (let i = 0; i < 60; i++) { p.body.setVelocity(Math.cos(over) * 100, Math.sin(over) * 100); s.propel = () => {}; run(0.02); } delete s.propel; ok((p.x - o.x) * Math.cos(over) + (p.y - o.y) * Math.sin(over) < 0, 'stopped');
+    Object.assign(p, { weapon: 'bow', arrows: 5 }); p.setRotation(over); const { hp } = t; s.shoot(p, { ...WEAPONS.bow, mark: t }); run(0.5); ok(t.hp < hp, 'the arrow flies over');
+  },
+  'a rival on the run goes over a log, not round it'() {
+    away(); const o = s.trees.find((q) => q.hurdle === 'log' && q.art === 'log1'), t = rival('Rowan'), over = o.turn + Math.PI / 2; let jumps = 0;
+    s.trees = s.trees.filter((q) => q.hurdle); Object.assign(t, { thinkAt: Infinity, stamina: 100, jumpReadyAt: 0 }); put(t, o.x - Math.cos(over) * 110, o.y - Math.sin(over) * 110);
+    const { jump } = s; s.jump = (...args) => { const done = jump.apply(s, args); jumps += done ? 1 : 0; return done; };
+    s.wantsToRun = (who) => who === t; s.setMode(t, 'wander', null, { x: o.x + Math.cos(over) * 160, y: o.y + Math.sin(over) * 160 });
+    try { run(2); } finally { delete s.jump; delete s.wantsToRun; }
+    ok(jumps >= 1, 'jumped');
+  },
+  'high ground wins fights: harder from above, softer from below'() {
+    away(); ok(s.hills.length >= 1, 'a hill'); const h = s.hills[0], t = rival('Rowan'), spot = (part) => [h.x, h.y + h.ry * part]; t.thinkAt = Infinity;
+    const hurt = (from, to) => { put(p, ...from); put(t, ...to); Object.assign(t, { hp: 100, knockUntil: 0, guarding: false, stamina: 100 }); t.wounds = s.freshWounds(); t.setRotation(0); t.notice[p.index] = 1; t.body.setVelocity(0, 0); s.damage(t, 10, p, 0, { def: WEAPONS.fists, reach: 25, angle: 0 }); return 100 - t.hp; };
+    const level = hurt([CENTER, CENTER + 300], [CENTER + 30, CENTER + 300]); near(hurt(spot(0.5), spot(0.68)) / level, CFG.DOWNHILL_DAMAGE, 'from above'); near(hurt(spot(0.68), spot(0.5)) / level, CFG.UPHILL_DAMAGE, 'from below'); near(hurt(spot(0.1), spot(-0.1)) / level, 1, 'both on top');
+  },
+  'from a hilltop you see farther, and a hill hides what is behind it'() {
+    away(); s.trees = []; s.grass = []; const h = s.hills[0], t = rival('Rowan'), foot = { x: h.x, y: h.y + h.ry * 1.05 }; put(p, foot.x, foot.y); const below = s.farther(p) / (s.isIn(p, 'hills') ? CFG.HILLS_VIEW : 1); put(t, h.x, h.y - h.ry * 1.05); t.thinkAt = Infinity;
+    ok(s.wallBetween(p, t), 'hidden behind it'); put(p, h.x, h.y); near(s.farther(p) / (s.isIn(p, 'hills') ? CFG.HILLS_VIEW : 1) / below, CFG.CRAG_VIEW[1], 'the view'); ok(!s.wallBetween(p, t), 'not from the top'); run(0.8); ok(s.sightings.has(t), 'on the map');
+    s.toggleLying(p); run(1); ok(s.isFlat(p), 'and you can lie flat there'); p.body.setVelocity(0, 0); put(p, h.x, h.y + h.ry * 0.65); p.body.velocity.set(0, -100); ok(s.slopePace(p) < 0.95, 'slower going up'); p.body.velocity.set(0, 100); equal(s.slopePace(p), 1, 'but not down');
+  },
   'rivals climb after you, take the far side if you wait above them, and leap down'() {
     away(); s.quiet = -1e6; const crag = single(0), t = rival('Rowan'), top = s.edgeOf(crag, { x: crag.x, y: crag.y + 300 }); put(p, crag.x, crag.y); p.hp = 1e4; put(t, ...Object.values(top.at(70))); Object.assign(t, { restUntil: 0, weapon: 'knife', stamina: 100 }); s.provoke(t, p);
     for (let i = 0; i < 80 && !s.cragAt(t); i++) run(0.1); ok(s.cragAt(t) === crag, `Rowan is up, not ${t.mode} at ${Math.round(dist(t, crag))}`);
@@ -438,6 +471,11 @@ const RULES = {
     const { x, y } = p; put(p, 100, CFG.WORLD - 100); // out of sight, or they fight instead
     for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); put(p, x, y); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
     s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; run(2); ok(s.isOnFeet(t), 'up again to fight'); delete s.isFinale; delete s.doomedAt;
+  },
+  'and from a hill, when that is nearer'() {
+    away(); s.quiet = -1e6; const h = s.hills[0], t = rival('Thorne'); s.aliveTributes().forEach((o) => { if (o !== p && o !== t) s.kill(o, 'x', null, true); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
+    s.isFinale = () => false; s.doomedAt = () => false; Object.assign(t, { restUntil: 0, watchAgainAt: 0, hp: 100, hunger: 100, thirst: 100, weapon: 'knife' }); put(t, h.x, h.y + h.ry * 0.8); put(p, 100, CFG.WORLD - 100);
+    try { for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); ok(s.isFlat(t) && t.post === h, 'flat on top'); } finally { delete s.isFinale; delete s.doomedAt; }
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {

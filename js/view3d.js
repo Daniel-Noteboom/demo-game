@@ -85,7 +85,7 @@ class View3D extends View {
   aim() { return this.lens.aim(this.stage.camera); }
   shows(point) {
     if (!this.isNear(point, this.sight)) return false;
-    const { x, y } = this.toScreen(point);
+    const { x, y } = this.toScreen(point, this.hillAt(point));
     return x >= 0 && y >= 0 && x <= CFG.WIDTH && y <= CFG.HEIGHT;
   }
   // `up` is how many units off the ground. Somewhere far off comes out at the screen's edge or past it, in the right direction.
@@ -125,7 +125,7 @@ class View3D extends View {
     stage.setLamps(lamps.map((lamp) => ({ x: lamp.x / UNIT, z: lamp.y / UNIT, r: (lamp.r / UNIT) * flicker })), this.focus);
     const fires = arena.fires().filter((f) => this.isNear(f)).sort((a, b) => dist(a, p) - dist(b, p));
     stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
-      at: new THREE.Vector3(f.x / UNIT, 1.5, f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
+      at: new THREE.Vector3(f.x / UNIT, 1.5 + this.groundAt(f), f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
     const mist = arena.weather('mist'), grey = Math.max(rain, mist);
     uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
@@ -150,7 +150,7 @@ class View3D extends View {
       const light = lights[i];
       glow.visible = !!light;
       if (!light) return;
-      glow.position.set(light.x / UNIT, light.up, light.y / UNIT);
+      glow.position.set(light.x / UNIT, light.up + this.groundAt(light), light.y / UNIT);
       glow.scale.setScalar(light.size * (1 + 0.04 * Math.sin(this.now * 9 + i * 2)));
       glow.material.opacity = light.power * this.stage.clearness(light) * (1 + 0.1 * Math.sin(this.now * 13 + i)); // the mist hides it like the fire itself
     });
@@ -191,12 +191,18 @@ class View3D extends View {
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map }), this.stage.style.smooth ? { GRAINY: 1 } : {}), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    const paint = (more) => this.stage.veil(new THREE.MeshLambertMaterial({ map, ...more }), this.stage.style.smooth ? { GRAINY: 1 } : {}), material = paint(), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
     ground.position.set(middle, 0, middle);
     ground.userData.own = [geometry, material, map];
     this.stage.scene.add(ground);
+    this.arena.hills.forEach((hill) => {
+      const mesh = this.stage.mesh(hillModel(hill, (point) => this.hillAt(point)), paint({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); // over the level ground beneath it
+      mesh.castShadow = false;
+      mesh.userData.own = [mesh.geometry, mesh.material];
+      this.stage.scene.add(mesh);
+    });
     this.coverPaintedForest();
   }
   // The picture has the forest round the arena painted in, as seen from above. Here real trees stand on dark earth instead.
@@ -628,13 +634,20 @@ class View3D extends View {
     line(length * part, 0.26);
   }
 
+  // Lays something flat over the hills beneath it.
+  overHills(geometry, { x, y }) {
+    const at = geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) { const up = this.hillAt({ x: x + at.getX(i) * UNIT, y: y + at.getZ(i) * UNIT }); at.setY(i, up + Math.min(0.06, up)); }
+    return geometry;
+  }
+
   // ----- fire and poison closing in -----
   drawHazards(dt) {
     const { arena, stage } = this;
     // Only the picture changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
     this.draw('hazards', arena.takenZones(), (z) => {
       const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, across = (width * HAZARD_DOT) / UNIT, down = (height * HAZARD_DOT) / UNIT;
-      const map = new THREE.DataTexture(picture.data, width, height), geometry = new THREE.PlaneGeometry(across, down).scale(1, -1, 1).rotateX(-Math.PI / 2).translate(across / 2, 0, down / 2);
+      const map = new THREE.DataTexture(picture.data, width, height), geometry = this.overHills(new THREE.PlaneGeometry(across, down, Math.ceil(across * 1.5), Math.ceil(down * 1.5)).scale(1, -1, 1).rotateX(-Math.PI / 2).translate(across / 2, 0, down / 2), { x, y });
       Object.assign(map, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       const mesh = this.add(new THREE.Mesh(geometry, stage.veil(new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }))), { x, y }, 0.02, 0);
       mesh.userData = { picture, own: [geometry, mesh.material, map] };

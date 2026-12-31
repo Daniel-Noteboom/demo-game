@@ -115,6 +115,10 @@ class View2D extends View {
       this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.45 + crag.tier * 0.1) });
       return { sprite, crag };
     });
+    this.arena.hills.forEach((hill, i) => {
+      canvasTex(this.arena, `hill${i}`, hill.rx * 2, hill.ry * 2, (ctx) => drawHill(ctx, hill, (at) => this.arena.riseAt(at)));
+      this.add.image(hill.x, hill.y, `hill${i}`).setDepth(0.4);
+    });
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
       this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
