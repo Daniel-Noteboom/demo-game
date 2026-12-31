@@ -273,6 +273,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
+- `?look=classic`, `?look=smooth`, `?look=storybook` or `?look=comic`: choose how 3D is drawn for this visit
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
@@ -350,6 +351,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/lockon.js`: turning on someone who is after you in full 3D, and staying on them
 - `js/settings.js`: something chosen in the menus and remembered
 - `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
+- `js/styles3d.js`: the looks 3D can have, chosen beside the view: light, colours and finish of each
+- `js/finish3d.js`: what a smooth look does to the finished picture: soft shade, glow, colour, and ink for the comic
+- `js/plants3d.js`, `js/people3d.js`: plants, soil and people for the smooth looks
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/figures.js`: how people and animals move in 3D
@@ -359,3 +363,4 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
 - `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`
+- `vendor/finish.min.js`: effects for the smooth looks, loaded only for them: parts of postprocessing 6.39.7 (Zlib licence), n8ao 2.1.2 (CC0) and three.js's rounded box (MIT), bundled with esbuild from a file that exports what `js/finish3d.js`, `js/models.js` and `js/people3d.js` take from `FINISH`. `three` itself must resolve to the `THREE` already on the page, not a second copy

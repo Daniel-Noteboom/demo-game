@@ -41,7 +41,7 @@ class GameScene extends Phaser.Scene {
     this.awake = false; // up during the night
   }
 
-  preload() { Look.preload(this); }
+  preload() { preloadView(this); }
 
   create() {
     const W = CFG.WORLD, saved = this.saved || {};
@@ -85,7 +85,7 @@ class GameScene extends Phaser.Scene {
     Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
-    this.view = Look.createView(this);
+    this.view = createView(this);
 
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
