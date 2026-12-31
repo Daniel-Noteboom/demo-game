@@ -23,6 +23,7 @@ const HarmMixin = {
     t.hp -= amount;
     this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
+    if (t.charging) { this.dropWindup(t); this.log('The blow spoils your aim.'); }
     Object.assign(t, { action: null, glassing: false });
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);

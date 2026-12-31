@@ -189,13 +189,14 @@ const FootworkMixin = {
     const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
     const close = w.range * CFG.STRIKE_FROM, reaches = !this.beyondReach(t, foe); // up a tree, they must be right beneath
     if (reaches && d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
-    if (ready || foe.up) { // nobody backs off from someone who can't strike back
+    const wary = this.isCharging(foe) && !this.stats(foe).ranged; // let them waste it
+    if ((ready && !wary) || foe.up) { // nobody backs off from someone who can't strike back
       if (d <= (reaches ? close - 4 : CFG.CLIMB_REACH - 8)) return [t.x, t.y, speed];
       // weave while closing on an archer
       if (this.stats(foe).ranged && d > 110) return [...at(facing + Math.sin(this.time.now / 260 + t.index) * 0.8, 100), speed * 1.1];
       return [...this.approach(t, foe), speed * 1.1];
     }
-    const hold = ahead < CFG.MAX_ATTACKERS ? w.range + 28 : 130;
+    const hold = Math.max(ahead < CFG.MAX_ATTACKERS ? w.range + 28 : 130, wary ? this.stats(foe).range + 45 : 0);
     if (d < hold - 12) return [...at(facing + Math.PI - 0.7 * t.strafe, 80), speed];
     if (d > hold + 40) return [...this.approach(t, foe), speed * 1.1];
     return [...at(side, 60), speed * 0.7];

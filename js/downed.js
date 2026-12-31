@@ -10,7 +10,7 @@ const DownedMixin = {
     this.lowerGuard(t);
     if (t.weapon) this.dropWeapon(t);
     this.dropLoad(t);
-    Object.assign(t, { down: { by, until: this.time.now + CFG.DOWN_SECONDS * 1000, begAt: this.time.now + 1000 }, hp: CFG.DOWN_HP, windupUntil: 0, move: null, dodgeUntil: 0, running: false, sneaking: false, action: null, job: null, aggro: null, lost: null });
+    Object.assign(t, { down: { by, until: this.time.now + CFG.DOWN_SECONDS * 1000, begAt: this.time.now + 1000 }, hp: CFG.DOWN_HP, windupUntil: 0, move: null, charging: false, mark: null, dodgeUntil: 0, running: false, sneaking: false, action: null, job: null, aggro: null, lost: null });
     if (!t.isPlayer) this.setMode(t, 'down');
     if (t.isPlayer) this.noteCause('down', 3, `${by.info.name} put you on the ground.`, by);
     if (t.isPlayer) this.log(`${by.info.name} puts you on the ground. Crawl!`);

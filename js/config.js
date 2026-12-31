@@ -113,6 +113,14 @@ const CFG = {
   // guard, parry and dodge (js/combat.js)
   PLAYER_WINDUP: 100, // from your click to the blow
   PLAYER_THRUST: 380, // a thrust takes longer, so it can be read
+  // holding a blow back (js/aim.js), counted from your click. You can't defend yourself meanwhile
+  AIM_MS: 250, // to lock on
+  CHARGE_MS: 1000, // to charge it fully
+  CHARGE_KEEPS_MS: 750, // you can keep it full this long, then it goes by itself
+  AIMED_DAMAGE: 1.25, // once locked on
+  CHARGED_DAMAGE: 1.75, // fully charged, when it breaks a guard too
+  AIM_ARC: 0.35, // with a bow, how far from where you point someone may be (radians); blades use their own
+  AIM_NEAR: 110, // px past a blade's reach
   SWING_PACE: 0.6, // share of full speed mid-swing
   GUARD_ARC: Math.PI / 3, // how far to either side a guard covers
   GUARD_PACE: 0.5,

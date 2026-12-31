@@ -8,6 +8,7 @@ class View2D extends View {
     this.controls = new PointerControls(arena, this);
     this.add = arena.add;
     this.tweens = arena.tweens;
+    this.motions = new WeakMap(); // see motionOf
     this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
     this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'grain').setOrigin(0).setDepth(0).setTileScale(0.5).setAlpha(0.8);
     this.clouds = this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'clouds').setOrigin(0).setDepth(25).setTileScale(2.6);
@@ -261,12 +262,12 @@ class View2D extends View {
 
   // ----- tributes, animals and arrows -----
   // crafted weapons share the character art of the real thing
-  sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${(who.weapon && WEAPONS[who.weapon].art) || who.weapon || 'fists'}`; }
+  sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${artOf(who.weapon) || 'fists'}`; }
   drawFigures(dt) {
     const { arena } = this;
     this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
-    this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
+    this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a, dt));
     this.draw('collars', arena.brindles(), () => ({ light: this.add.circle(0, 0, 1.8, 0xff3b30).setDepth(12) }), ({ light }, a) => {
       const { x, y, flare } = arena.collarOf(a);
       light.setPosition(x, y).setScale(1 + flare * 3).setAlpha(0.75 + 0.25 * flare);
@@ -294,7 +295,7 @@ class View2D extends View {
     sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(size * (1 + 0.25 * flat), size * (1 - 0.2 * flat));
     if (arena.isRolling(t)) sprite.setRotation(t.dodgeAngle).setScale(1 - 0.4 * Math.sin(arena.dodgeProgress(t) * Math.PI * 2) ** 2, 0.85); // tucked, head over heels
     this.fade(sprite, unseen ? 0 : t.swims ? 0.6 : 1);
-    if (perch.climbing) this.climb(sprite, t, perch, dt); else if (now >= t.attackingUntil) this.walk(parts, t);
+    if (perch.climbing) this.climb(sprite, t, perch, dt); else this.poseBlow(parts, t, perch, dt); // may move them a little
     this.castShadow(shadow, sprite, perch, flat || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     const using = arena.usingNow(t), { inHand } = parts;
     if (inHand.setVisible(!!using && !unseen).visible) {
@@ -311,7 +312,8 @@ class View2D extends View {
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
-      if (t.move) this.drawWindup(t, signs, 0xffe9b0);
+      if (t.move || t.charging) this.drawWindup(t, signs, 0xffe9b0);
+      if (t.charging) this.drawMark(t, signs);
       if (t.glassing) {
         const { from, to, r } = this.searched(t);
         signs.fillStyle(0xfff6d0, 0.1).slice(t.x, t.y, r, from, to).fillPath().lineStyle(1.5, 0xfff6d0, 0.35).beginPath().arc(t.x, t.y, r, from, to).strokePath();
@@ -366,6 +368,26 @@ class View2D extends View {
     sprite.setTexture(`${t.info.key}_fists`, `c${Math.floor(lift * 6) % CLIMB_FRAMES}`);
     if (sprite.alpha > 0.5 && Math.random() < dt * 9) (tree ? this.fx.leaf : this.fx.dust).explode(1, x, y);
   }
+  // The blow they're in, if any, over their stride. The body turns and steps into it, and gives way to one that hits them.
+  poseBlow(parts, t, perch, dt) {
+    const { sprite } = parts, { x, y, rotation } = perch, { swing, knock } = this.motionOf(t), pose = this.blowPose(t);
+    swing.update(dt, pose);
+    knock.update(dt);
+    const { share, along } = swing, out = swing.shoots ? pose.drawn : share * (along < 0 ? 1.5 * along + 1 : 1), frame = strikeFrame(out);
+    this.walk(parts, t);
+    if (frame) { sprite.anims.stop(); sprite.setTexture(this.sheet(t), frame); }
+    const reel = this.arena.isStaggered(t) ? Math.sin(this.arena.time.now / 70) * 0.14 : 0;
+    if (!this.arena.isRolling(t)) sprite.rotation -= swing.at('turn') * share * 0.6 + swing.spin;
+    sprite.rotation += knock.twist * 0.5 + reel;
+    const on = swing.at('step') * share * 24 + knock.ahead * 14, aside = -knock.aside * 14; // aside is to their right
+    Object.assign(perch, { x: x + Math.cos(rotation) * on - Math.sin(rotation) * aside, y: y + Math.sin(rotation) * on + Math.cos(rotation) * aside, rotation: sprite.rotation });
+    sprite.setPosition(perch.x, perch.y);
+  }
+  // How someone's body is moving in a fight: { swing, knock }, from js/strokes.js.
+  motionOf(who) {
+    if (!this.motions.has(who)) this.motions.set(who, { swing: new Swing(), knock: new Knock() });
+    return this.motions.get(who);
+  }
   // Their stride, and the dust or water it kicks up.
   walk({ sprite, shadow }, t) {
     const { arena } = this, now = arena.time.now, speed = t.body.velocity.length();
@@ -398,7 +420,7 @@ class View2D extends View {
   }
   // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, g, color) {
-    const { arena } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
+    const { arena } = this, w = arena.blowOf(t), progress = arena.windupDone(t);
     if (w.ranged) {
       g.lineStyle(1 + progress * 2, color, 0.2 + progress * 0.5);
       g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * Math.min(w.range, 420), t.y + Math.sin(t.rotation) * Math.min(w.range, 420));
@@ -410,13 +432,24 @@ class View2D extends View {
     band(near, near + (w.range - near) * progress, 0.28);
   }
 
+  // A ring that tightens on whoever you're locking on to, and an arc round you that fills as the blow charges.
+  drawMark(p, g) {
+    const { arena } = this, lock = arena.lockOf(p), charge = arena.chargeOf(p), color = charge < 1 ? 0xffd166 : 0xff8a3c;
+    if (charge) g.lineStyle(5, color, 0.95).beginPath().arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge).strokePath();
+    if (!p.mark) return;
+    const { x, y } = this.figureAt(p.mark), r = 36 - 14 * lock;
+    g.lineStyle(lock < 1 ? 2 : 3.5, color, 0.95).strokeCircle(x, y, r);
+  }
+
   makeAnimal(a) {
     const sprite = this.makeFigure(a, ANIM_FRAME);
     return { sprite, shadow: this.shadowOf(sprite, 9), path: this.add.graphics().setDepth(8) };
   }
-  drawAnimal({ sprite, shadow, path }, a) {
+  drawAnimal({ sprite, shadow, path }, a, dt) {
     const now = this.arena.time.now, v = a.body.velocity.length(), { pounce, speed } = a.def;
-    sprite.setPosition(a.x, a.y).setRotation(a.rotation);
+    const { knock } = this.motionOf(a), cos = Math.cos(a.rotation), sin = Math.sin(a.rotation);
+    knock.update(dt);
+    sprite.setPosition(a.x + (cos * knock.ahead + sin * knock.aside) * 14, a.y + (sin * knock.ahead - cos * knock.aside) * 14).setRotation(a.rotation + knock.twist * 0.5);
     if (now >= a.attackingUntil) {
       if (v > 12) { sprite.anims.play(`${this.sheet(a)}_walk`, true); sprite.anims.timeScale = clamp(v / (speed * 1.3), 0.6, 2); }
       else { sprite.anims.stop(); sprite.setFrame('w0'); }
@@ -487,6 +520,10 @@ class View2D extends View {
       speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
       tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
     }).setDepth(26);
+    this.fx.impact = this.add.particles(0, 0, 'spark', { speed: 0, lifespan: 110, scale: { start: 3.2, end: 1.2 }, alpha: { start: 0.95, end: 0 }, emitting: false }).setDepth(26);
+    this.fx.blood = this.add.particles(0, 0, 'spark', {
+      speed: { min: 60, max: 190 }, lifespan: { min: 200, max: 420 }, scale: { start: 0.75, end: 0.2 }, tint: [0xa3161a, 0x7d0f14, 0xc22a26], emitting: false,
+    }).setDepth(26);
     this.fx.graze = this.add.particles(0, 0, 'spark', {
       speed: { min: 40, max: 110 }, lifespan: { min: 100, max: 220 }, scale: { start: 0.6, end: 0 }, tint: 0xb8b8b8, emitting: false,
     }).setDepth(26);
@@ -534,7 +571,8 @@ class View2D extends View {
   picked(bush) { this.tweens.add({ targets: this.drawingOf('bushes', bush).sprite, scale: { from: 1.15, to: 1 }, duration: 250 }); }
   // Someone working at something: chips fly between them.
   chipped(who, at, n = 2) { this.fx.chip.explode(n, (who.x + at.x) / 2, (who.y + at.y) / 2); }
-  worked(who, at) { this.act(who, 'attack'); this.chipped(who, at, 3); }
+  strike(who, power = 0, w = this.arena.stats(who)) { this.motionOf(who).swing.release(strokeFor(w, who.weapon), power); }
+  worked(who, at) { this.strike(who); this.chipped(who, at, 3); }
   gathered(source) {
     if (source.gives !== 'wood') return;
     const { sprite } = this.drawingOf('trees', source);
@@ -561,26 +599,37 @@ class View2D extends View {
 
   // ----- blows -----
   swung(a, w) {
-    this.act(a, 'attack');
+    this.strike(a, w.power || 0, w);
     if (w.ranged) return;
-    const g = this.add.graphics().setDepth(25), { x, y, rotation } = a;
-    if (isThrust(w)) { // a thrust, not a swing
-      g.lineStyle(3, 0xffffff, 0.5);
-      g.lineBetween(x + Math.cos(rotation) * 30, y + Math.sin(rotation) * 30, x + Math.cos(rotation) * (w.range + 4), y + Math.sin(rotation) * (w.range + 4));
-    } else {
-      g.lineStyle(a.weapon === 'axe' ? 5 : a.weapon ? 3 : 2, 0xffffff, a.weapon === 'axe' ? 0.6 : 0.5);
-      g.beginPath().arc(x, y, w.range - 6, rotation - w.arc * 0.75, rotation + w.arc * 0.75).strokePath();
-    }
-    this.tweens.add({ targets: g, alpha: 0, duration: 180, onComplete: () => g.destroy() });
+    const g = this.add.graphics().setDepth(25), { x, y, rotation } = a, through = { k: 0 }, wide = w.arc * 0.75, thick = a.weapon === 'axe' ? 6 : a.weapon ? 4 : 2.5;
+    const at = (r) => [x + Math.cos(rotation) * r, y + Math.sin(rotation) * r];
+    // it follows the weapon: out along a thrust, or across from their right
+    const paint = () => {
+      const k = Math.min(1, through.k * 1.6), fade = 1 - Math.max(0, through.k - 0.4) / 0.6;
+      g.clear();
+      if (isThrust(w)) { g.lineStyle(3, 0xffffff, 0.6 * fade).lineBetween(...at(30), ...at(30 + (w.range - 26) * k)); return; }
+      for (let i = 0; i < 6; i++) { // thin and faint behind, thick at the weapon
+        const tail = Math.max(0, k - 0.6), part = (n) => rotation + wide - 2 * wide * (tail + ((k - tail) * n) / 6);
+        g.lineStyle((thick * (i + 1)) / 6, 0xffffff, (0.65 * fade * (i + 1)) / 6).beginPath().arc(x, y, w.range - 8, part(i), part(i + 1), true).strokePath();
+      }
+    };
+    this.tweens.add({ targets: through, k: 1, duration: 200, onUpdate: paint, onComplete: () => g.destroy() });
   }
-  pounced(animal) { this.act(animal, 'attack'); }
+  pounced(animal) { this.spriteOf(animal).anims.play(`${this.sheet(animal)}_attack`); }
   // A blow lands. `hit` is how (see judgeHit and defend).
   struck(t, src, hit = {}) {
-    const stopped = hit.parried || hit.blocked || hit.broken;
-    if (!stopped) this.flash(t, 0xff8080);
+    if (!hit.parried && !hit.blocked && !hit.broken) this.flash(t, 0xff8080);
     if (!src) return;
-    if (!stopped) (hit.graze ? this.fx.graze : this.fx.hit).explode(8, (t.x + src.x) / 2, (t.y + src.y) / 2);
-    if (t.isPlayer && !hit.parried) this.camera.shake(90, 0.004);
+    const { angle, stopped, weight, cuts, felt, at } = this.impactOf(t, src, hit, src.isAnimal ? null : this.motionOf(src).swing);
+    this.motionOf(t).knock.push(angle - t.rotation, weight * 9);
+    if (!stopped) {
+      (hit.graze ? this.fx.graze : this.fx.hit).explode(8, at.x, at.y);
+      if (!hit.graze) this.fx.impact.explode(1, at.x, at.y);
+      const deg = Phaser.Math.RadToDeg(angle);
+      if (cuts) this.fx.blood.setEmitterAngle({ min: deg - 38, max: deg + 38 }).explode(Math.round(6 + weight * 4), at.x, at.y);
+    }
+    if (t.isPlayer && !hit.parried) this.camera.shake(110, 0.003 + 0.002 * weight);
+    else if (felt) this.camera.shake(70, 0.0012 + 0.001 * weight); // you feel your own blows land
   }
   defended(t, hit) { this.before(t, 18, this.fx.graze, hit.parried ? 14 : 6); }
   stung(t) { this.flash(t, 0xffe08a); }
@@ -604,7 +653,6 @@ class View2D extends View {
   cannonFired() { this.camera.shake(250, 0.006); }
 
   spriteOf(who) { const parts = this.drawingOf(this.layerOf(who), who); return parts && parts.sprite; }
-  act(who, action) { const sprite = this.spriteOf(who); if (sprite) sprite.anims.play(`${this.sheet(who)}_${action}`); }
   flash(who, color) {
     const sprite = this.spriteOf(who);
     if (!sprite) return;
