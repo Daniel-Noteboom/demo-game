@@ -113,29 +113,18 @@ const VIEWS = {
   '3d': { label: '3D', start: (arena) => new View3D(arena, TiltedCamera) },
   full: { label: 'Full 3D', turnsWithMouse: true, start: (arena) => new View3D(arena, FollowCamera) },
 };
-// Which of them is chosen: in the menu, remembered in this browser, or by ?view= for one visit.
-const Look = {
-  KEY: 'arena-view',
-  get chosen() {
-    let id = params.get('view');
-    try { id = id || localStorage.getItem(this.KEY); } catch (e) { /* private window */ }
-    return id in VIEWS ? id : '2d';
-  },
-  get label() { return VIEWS[this.chosen].label; },
-  get turnsWithMouse() { return !!VIEWS[this.chosen].turnsWithMouse; },
-  next() {
-    const ids = Object.keys(VIEWS), id = ids[(ids.indexOf(this.chosen) + 1) % ids.length];
-    params.delete('view');
-    try { localStorage.setItem(this.KEY, id); } catch (e) { /* private window: it lasts until you leave */ params.set('view', id); }
-  },
-  // three.js is large, so only those who play in 3D fetch it.
-  preload(scene) { if (this.chosen !== '2d' && !window.THREE) scene.load.script('three', 'vendor/three.min.js'); },
-  createView(arena) {
-    try { return VIEWS[this.chosen].start(arena); } catch (e) {
-      if (this.chosen === '2d') throw e;
-      console.error(e);
-      arena.log('3D could not start in this browser, so this is the 2D version.');
-      return VIEWS['2d'].start(arena);
-    }
-  },
-};
+const ChosenView = new Choice('View', { param: 'view', key: 'arena-view', options: VIEWS, usual: '2d' });
+const is3D = () => ChosenView.id !== '2d';
+// three.js is large, so only those who play in 3D fetch it, and what finishes the picture only for a style that needs it.
+function preloadView(scene) {
+  const files = [...(window.THREE ? [] : ['vendor/three.min.js']), ...(window.FINISH || !ChosenLook.chosen.finish ? [] : ['vendor/finish.min.js'])];
+  if (is3D() && files.length) scene.load.scripts(files.join(), files); // one after the other, as the second needs the first
+}
+function createView(arena) {
+  try { return ChosenView.chosen.start(arena); } catch (e) {
+    if (!is3D()) throw e;
+    console.error(e);
+    arena.log('3D could not start in this browser, so this is the 2D version.');
+    return VIEWS['2d'].start(arena);
+  }
+}

@@ -1,16 +1,11 @@
 // Draws the arena in 3D: the same places and the same signs as js/view2d.js, with models from js/models.js on the stage in
 // js/stage3d.js, seen by one of the cameras in js/cameras3d.js. Phaser still draws names and words, above it.
-// The light through the day: sky, ground, sun, and where the sun stands. js/hud.js tints the 2D picture at the same hours.
-const LIGHT = [
-  [0.5, { sky: '#e8f2ff', ground: '#77804f', skyPower: 1.9, sun: '#fff1d6', sunPower: 2.9, from: [9, 20, 7] }],
-  [0.8, { sky: '#c9a3b4', ground: '#6a5140', skyPower: 1.9, sun: '#ffa765', sunPower: 2.9, from: [15, 9, 5] }],
-  [1, { sky: '#7f93cf', ground: '#2f3a4a', skyPower: 1.25, sun: '#9db6ff', sunPower: 1.1, from: [-8, 18, 6] }],
-];
+// Its light and shapes come in several styles (js/styles3d.js).
 
 class View3D extends View {
   constructor(arena, Lens) {
     super(arena);
-    this.stage = Stage.open();
+    this.stage = Stage.open(ChosenLook.chosen);
     this.lens = new Lens(arena, this);
     this.controls = this.lens.controls;
     this.stage.begin(arena.game, this.lens);
@@ -36,7 +31,7 @@ class View3D extends View {
     layOut(arena); // for the names and words
     this.camera.fadeIn(600, 0, 0, 0);
     this.update(0);
-    this.stage.renderer.compile(this.stage.scene, this.stage.camera); // so the first sight of a crag doesn't stop the game
+    this.stage.prepare();
   }
   get hasOwnLight() { return true; }
   get magnifies() { return !!this.lens.magnifies; }
@@ -102,8 +97,8 @@ class View3D extends View {
 
   // ----- light -----
   drawLight() {
-    const { arena, stage } = this, { uniforms, sky, sun } = stage, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
-    const i = LIGHT.findIndex(([until]) => hour <= until), [until, to] = LIGHT[i], [since, from] = LIGHT[Math.max(0, i - 1)], k = i ? (hour - since) / (until - since) : 0;
+    const { arena, stage } = this, { uniforms, sky, sun } = stage, { light } = stage.style, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
+    const i = light.findIndex(([until]) => hour <= until), [until, to] = light[i], [since, from] = light[Math.max(0, i - 1)], k = i ? (hour - since) / (until - since) : 0;
     const mix = (key) => from[key] + (to[key] - from[key]) * k, tint = (color, key) => color.set(from[key]).lerp(new THREE.Color(to[key]), k);
     const rain = arena.weather('rain');
     tint(sky.color, 'sky'); tint(sky.groundColor, 'ground'); tint(sun.color, 'sun');
@@ -157,12 +152,13 @@ class View3D extends View {
     });
   }
   halo() {
-    if (View3D.haloMap) return View3D.haloMap;
+    const { finish } = this.stage, kept = finish ? 'finishedHalo' : 'haloMap', soft = (v) => `rgba(255,255,255,${finish ? v ** 2.2 : v})`; // a finish adds light and not colour, which shows more of the edge
+    if (View3D[kept]) return View3D[kept];
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = canvas.height = 128;
-    ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(255,255,255,0.55)'], [0.5, 'rgba(255,255,255,0.14)'], [1, 'rgba(255,255,255,0)']]);
+    ctx.fillStyle = radial(ctx, 64, 64, 0, 64, [[0, soft(1)], [0.18, soft(0.55)], [0.5, soft(0.14)], [1, soft(0)]]);
     ctx.fillRect(0, 0, 128, 128);
-    return (View3D.haloMap = new THREE.CanvasTexture(canvas));
+    return (View3D[kept] = new THREE.CanvasTexture(canvas));
   }
   makeRain() {
     const drops = 900, at = new Float32Array(drops * 6), tip = new Float32Array(drops * 2);
@@ -191,7 +187,7 @@ class View3D extends View {
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map })), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map }), this.stage.style.woven ? { GRAINY: 1 } : {}), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
     ground.position.set(middle, 0, middle);

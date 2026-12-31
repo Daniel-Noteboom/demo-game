@@ -2,13 +2,16 @@
 // brings the controls that suit its camera, as view.controls, and the rules in js/player.js ask no more than these two things of them:
 //   steering()   the way you're pressing, as an angle in the arena, or null
 //   turn(p, dt)  brings you round to face the way you should
+// Which way is up on screen also settles which side you hear things from: pan(angle).
 class Controls {
   constructor(arena) { this.arena = arena; }
-  // Keys count from `ahead`, the angle that "up" stands for.
-  steering(ahead = -Math.PI / 2) {
+  get ahead() { return -Math.PI / 2; } // the angle in the arena that "up" stands for
+  // From -1, on your left, to 1.
+  pan(angle) { return Math.sin(angle - this.ahead); }
+  steering() {
     const { W, A, S, D, UP, LEFT, DOWN, RIGHT } = this.arena.keys, held = (...keys) => (keys.some((key) => key.isDown) ? 1 : 0);
     const x = held(D, RIGHT) - held(A, LEFT), y = held(S, DOWN) - held(W, UP);
-    return x || y ? Math.atan2(y, x) + (ahead + Math.PI / 2) : null;
+    return x || y ? Math.atan2(y, x) + (this.ahead + Math.PI / 2) : null;
   }
 }
 
@@ -25,7 +28,7 @@ class PointerControls extends Controls {
 // you come round to it before the blow lands, however far you have to turn. While you've turned on someone (js/lockon.js) you keep facing them.
 class CameraControls extends Controls {
   constructor(arena, camera) { super(arena); this.camera = camera; }
-  steering() { return super.steering(this.camera.yaw); }
+  get ahead() { return this.camera.yaw; }
   turn(p, dt) {
     const { arena } = this, now = arena.time.now;
     if (p.windupUntil || p.guarding || p.glassing || now < p.attackingUntil) {

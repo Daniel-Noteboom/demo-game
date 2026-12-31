@@ -22,3 +22,11 @@ It plays differently, though: you face the way you walk, where the other two hav
 - Given the same controls, a seed plays out the same in all three, and `test/views.mjs` checks it.
 - Full 3D sees farther ahead than the others, and nothing behind you. That bends the rule that no version may tell more than another, and we accept it as what looking through a forest is like. Hiding, mist and the dark hide the same things in all three.
 - Since you can't see behind you there, Tab turns you on whoever is already attacking you from close by (`js/lockon.js`). It finds nobody else, so it is no way to look for hidden people.
+
+## Looks for 3D
+
+Since 2026-12-31 both 3D views can be drawn in several looks, chosen beside the view: the classic facets, which stay the default, and three versions of a smooth cartoon to compare (`js/styles3d.js`). A look is data, plus smoother plants and people. It changes no rule, no place and no size.
+
+- A smooth look finishes the whole picture after drawing it (`js/finish3d.js`), which could brighten the dark or outline someone in the mist. So the dark and the mist are mixed into the picture before that, exactly as in the classic look, and shade, ink and contrast fade as they come. `test/views.mjs` checks that they hide as much in every look.
+- New models go in `js/models.js` as before. Its basic shapes round themselves off in a smooth look, so a new feature shows in all of them without extra work.
+- The smooth looks draw about twice the triangles. If one of them wins, the others should go.

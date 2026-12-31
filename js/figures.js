@@ -8,7 +8,7 @@ const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles
 class Figure {
   constructor(stage) {
     this.stage = stage;
-    this.material = stage.material({ alphaHash: true }); // its own, so that it can flash and fade
+    this.material = stage.material({ alphaHash: true, defines: stage.style.woven ? { WOVEN: 1 } : {} }); // its own, so that it can flash and fade
     this.root = new THREE.Group();
     this.lean = this.group(this.root); // tips over when they lie down
     this.stride = Math.random() * 6;

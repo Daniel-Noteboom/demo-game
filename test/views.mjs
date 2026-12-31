@@ -1,5 +1,5 @@
 // Checks that 2D, 3D and full 3D are one game (docs/adr/0004-one-game-two-views.md): each view answers everything the rules ask of it,
-// and with the same controls the same seed plays out the same in all, however it is drawn.
+// and with the same controls the same seed plays out the same in all, however it is drawn, in every style of js/styles3d.js.
 import { readdir, readFile } from 'node:fs/promises';
 import { openArena, close } from './arena-page.mjs';
 
@@ -10,7 +10,7 @@ const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${
 // What the rules and the HUD call on the view.
 const folder = new URL('../js/', import.meta.url), asked = new Set();
 for (const file of await readdir(folder)) {
-  if (/^(view|cameras3d|mouselook|lockon|controls|stage3d|models|figures)/.test(file)) continue;
+  if (/^(view|cameras3d|mouselook|lockon|controls|stage3d|styles3d|finish3d|models|plants3d|people3d|figures)/.test(file)) continue;
   for (const [, name] of (await readFile(new URL(file, folder), 'utf8')).matchAll(/\bview\.(\w+)/g)) asked.add(name);
 }
 
@@ -48,7 +48,7 @@ function shadersWhileClosing() {
   let t = 1e6, built = 0;
   gl.linkProgram = (program) => { built += 1; link(program); };
   game.loop.stop();
-  const frames = (n) => { for (let i = 0; i < n; i++) { t += step; a.player.hp = 100; game.headlessStep(t, step); stage.renderer.render(stage.scene, stage.camera); } };
+  const frames = (n) => { for (let i = 0; i < n; i++) { t += step; a.player.hp = 100; game.headlessStep(t, step); stage.draw(); } };
   return ['fire', 'poison'].map((kind) => {
     const zone = a.zones.find((z) => z.kind === kind), angle = zone.wedge * WEDGE_ANGLE, r = (zone.inner + zone.rim) / 2;
     zone.at = a.clock() - CFG.CLOSE_SWEEP / 2; // half way across
@@ -59,6 +59,32 @@ function shadersWhileClosing() {
     frames(20);
     return { kind, built, stage: zone.stage };
   });
+}
+
+// Runs in the page: goes through the styles in one visit, back to the first, and says how bright the picture is on average in each, from 0 to 255,
+// in the dark and in thick mist.
+async function brightness() {
+  const { game } = window, step = 1000 / 60, small = Object.assign(document.createElement('canvas'), { width: 48, height: 30 }), ctx = small.getContext('2d', { willReadFrequently: true });
+  let t = 1e6;
+  game.loop.stop();
+  const results = [];
+  for (const look of [...Object.keys(STYLES), Object.keys(STYLES)[0]]) {
+    const last = window.__arena.view;
+    params.set('look', look);
+    window.__arena.scene.start('game', { seed: 'arena-1' });
+    for (let i = 0; i < 3 || window.__arena.view === last; i++) { t += step; game.headlessStep(t, step); await new Promise((r) => { setTimeout(r); }); } // a style may have to load first
+    const { stage } = window.__arena.view, { uniforms } = stage, [dark, mist] = ['dark', 'mist'].map((what) => {
+      Object.assign(uniforms.dark, { value: 0 }); Object.assign(uniforms.mist, { value: 0 });
+      uniforms[what].value = what === 'dark' ? 0.93 : 1;
+      stage.setLamps([], stage.camera.position);
+      stage.draw();
+      ctx.drawImage(stage.canvas, 0, 0, 48, 30);
+      const { data } = ctx.getImageData(0, 0, 48, 30);
+      return data.reduce((sum, v, i) => sum + (i % 4 < 3 ? v : 0), 0) / (48 * 30 * 3);
+    });
+    results.push({ look, dark, mist, drawn: stage.style.label });
+  }
+  return results;
 }
 
 // Runs in the page: carries a spear in 3D, slashes, thrusts and guards with it, and says how far its point strays from straight ahead, in degrees.
@@ -206,6 +232,7 @@ function wordsCollide() {
   return words.flatMap((one, i) => words.slice(i + 1).filter((other) => Phaser.Geom.Rectangle.Overlaps(clear(one), clear(other))).map((other) => `${one.text.split('\n')[0]} and ${other.text.split('\n')[0]}`));
 }
 
+const told = {}; // how each seed went in 2D
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
     const { page, errors } = await openArena(seed, { view, start: STARTS[seed] }), result = await page.evaluate(play, { seed, seconds: SECONDS });
@@ -215,15 +242,29 @@ await Promise.all(SEEDS.map(async (seed) => {
     report(`${seed} in ${view} plays without errors`, errors[0] || (result.is3D !== (view !== '2d') && 'the wrong view was drawn'));
     return result;
   }));
+  told[seed] = flat.story;
   deep.forEach(({ story }, i) => {
     const parted = flat.story.findIndex((line, n) => line !== story[n]);
     report(`${seed} plays out the same in 2D and ${['3D', 'full 3D'][i]}`, (parted >= 0 || flat.story.length !== story.length) && `they part ways by second ${parted * 5}`);
   });
 }));
-{
-  const { page, errors } = await openArena('arena-1', { view: '3d' }), closing = await page.evaluate(shadersWhileClosing);
+await Promise.all([['smooth', 'full'], ['storybook', '3d'], ['comic', 'full']].map(async ([look, view]) => {
+  const { page, errors } = await openArena(SEEDS[0], { view, look }), { story, is3D } = await page.evaluate(play, { seed: SEEDS[0], seconds: SECONDS }), parted = told[SEEDS[0]].findIndex((line, n) => line !== story[n]);
   await page.close();
-  closing.forEach(({ kind, built, stage }) => report(`${kind} closes in without building shaders as it goes`, errors[0] || (stage !== 'sweeping' && `the zone was ${stage}`) || (built && `${built} in 20 frames`)));
+  report(`${SEEDS[0]} plays out the same in ${look}`, errors[0] || (!is3D && 'the wrong view was drawn') || (parted >= 0 && `they part ways by second ${parted * 5}`));
+}));
+{
+  const { page, errors } = await openArena('arena-1', { view: 'full' }), [classic, ...others] = await page.evaluate(brightness);
+  await page.close();
+  others.forEach(({ look, dark, mist, drawn }) => report(`the dark and the mist hide as much in ${look} as in classic`, errors[0] || (drawn.toLowerCase() !== look && `${drawn} was drawn`)
+    || ((Math.abs(dark - classic.dark) > 3 || Math.abs(mist - classic.mist) > 12) && JSON.stringify({ classic, dark, mist }))));
+}
+for (const look of ['classic', 'smooth', 'comic']) {
+  const { page, errors } = await openArena('arena-1', { view: '3d', look });
+  await page.setViewportSize({ width: 480, height: 300 }); // drawing is slow without a graphics card
+  const closing = await page.evaluate(shadersWhileClosing);
+  await page.close();
+  closing.forEach(({ kind, built, stage }) => report(`in ${look}, ${kind} closes in without building shaders as it goes`, errors[0] || (stage !== 'sweeping' && `the zone was ${stage}`) || (built && `${built} in 20 frames`)));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), strays = await page.evaluate(spearStrays);

@@ -83,11 +83,11 @@ A campfire smokes after 5 seconds, and one party of hunters comes to look. Snare
 
 Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping and building from 180, running from 280 and fighting from 340; sneaking and standing still are silent. Close by they're certain to hear, and it gets less likely with distance. A rival who hears you turns to look, and a hunter comes to check. Sleep, venom, and their own running dull it. You hear by the same rules: ripples beside you point roughly toward what you can't see, which matters most at night. Tuning is under `hearing` in `js/config.js`.
 
-Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night.
+Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. Steps sound of what is underfoot (grass, forest floor, rock, mud or water), running into a pond is a plunge, and the feet of anyone running in sight come from their side.
 
-Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Sound, music and voice can each be turned down or off on the title and pause screens.
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Sound, music and voice can each be turned down or off on the title and pause screens.
 
-The pieces are listed under `MUSIC` in `js/config.js`. The files in `sound/` are made by the scripts in `tools/sound`: original music, and a synthetic voice ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0).
+The pieces are listed under `MUSIC` in `js/config.js`, and the recorded effects under `EFFECTS`. The files in `sound/` are made by the scripts in `tools/sound`: original music, a synthetic voice ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0), and effects layered from [public domain recordings](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) by Kenney, Ben Burnes and others.
 
 ## Tracker jackers
 
@@ -276,6 +276,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?start=lake` or `?start=field`: put the Cornucopia on an island in a lake, or on open ground
+- `?look=classic`, `?look=smooth`, `?look=storybook` or `?look=comic`: choose how 3D is drawn for this visit
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
@@ -354,6 +355,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/lockon.js`: turning on someone who is after you in full 3D, and staying on them
 - `js/settings.js`: something chosen in the menus and remembered
 - `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
+- `js/styles3d.js`: the looks 3D can have, chosen beside the view: light, colours and finish of each
+- `js/finish3d.js`: what a smooth look does to the finished picture: soft shade, glow, colour, and ink for the comic
+- `js/plants3d.js`, `js/people3d.js`: plants, soil and people for the smooth looks
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/figures.js`: how people and animals move in 3D
@@ -363,3 +367,4 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
 - `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`
+- `vendor/finish.min.js`: effects for the smooth looks, loaded only for them: parts of postprocessing 6.39.7 (Zlib licence), n8ao 2.1.2 (CC0) and three.js's rounded box (MIT), bundled with esbuild from a file that exports what `js/finish3d.js`, `js/models.js` and `js/people3d.js` take from `FINISH`. `three` itself must resolve to the `THREE` already on the page, not a second copy

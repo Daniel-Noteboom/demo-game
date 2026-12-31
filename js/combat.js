@@ -64,7 +64,7 @@ const CombatMixin = {
     if (w.ranged) return this.shoot(a, w);
     if (a.isPlayer && a.weapon === 'bow') this.log('Out of arrows. Find a bundle, or swap the bow for a blade.');
 
-    if (a.isPlayer || dist(a, this.player) < 450) SFX.swish();
+    this.soundAt(a, SFX.swish);
 
     const riposte = !w.rest && now < a.riposteUntil;
     a.riposteUntil = 0;
@@ -108,7 +108,7 @@ const CombatMixin = {
     const arrow = this.addBody(this.arrowGroup, x, y, 3).setRotation(ang);
     arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
     Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, thrown: w.thrown ? a.weapon : null, from: { x, y } });
-    if (a.isPlayer || dist(a, this.player) < 500) SFX.bow();
+    this.soundAt(a, SFX.bow);
     if (a.isPlayer && !w.thrown && a.arrows === 0) this.log('That was your last arrow.');
     return true;
   },
@@ -124,6 +124,7 @@ const CombatMixin = {
   arrowStuck(arrow) {
     if (!arrow.active) return;
     this.view.arrowLanded(arrow);
+    this.soundAt(arrow, SFX.stuck);
     this.dropThrown(arrow);
     const nest = this.nearest(this.nests.filter((n) => n.hanging), arrow, CFG.CLIMB_REACH);
     if (nest) this.stirNest(nest, arrow.owner);
@@ -227,7 +228,7 @@ const CombatMixin = {
     Object.assign(t, { risenAt: t.dodgeUntil + CFG.DODGE_UP_MS, dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
     t.wounds.binding = 0;
     this.view.dodged(t);
-    if (dist(t, this.player) < 450) SFX.dash();
+    this.soundAt(t, SFX.dash);
     return true;
   },
   rush(t, angle, px, ms) { Object.assign(t, { dodgeAngle: angle, dodgeMs: ms, dodgePace: (px / ms) * 1000, dodgeUntil: this.time.now + ms }); },
@@ -306,8 +307,7 @@ const CombatMixin = {
   // ----- what you see and hear -----
   // Parried, blocked or broken through.
   showDefence(t, hit, src) {
-    const near = t.isPlayer || src.isPlayer || dist(t, this.player) < 450;
-    if (near) (hit.parried ? SFX.parry : SFX.block)();
+    this.soundAt(t, hit.parried ? SFX.parry : SFX.block);
     this.view.defended(t, hit);
     if (t.isPlayer || src.isPlayer) this.view.word(t, hit.parried ? 'Parried' : hit.broken ? 'Guard broken' : 'Blocked', hit.parried ? UI.gold : hit.broken ? '#ff7a6b' : '#d5d5d5');
   },

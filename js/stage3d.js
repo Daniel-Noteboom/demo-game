@@ -6,6 +6,16 @@ const MAX_LAMPS = 12, MAX_CUTS = 10, MAX_FIRES = 3;
 // How well lamps light each spot, worked out once a frame on a coarse grid round the camera. Asking every lamp again for each dot on screen halved the speed at night.
 const LAMP_MAP = { dots: 128, span: 64 }; // the grid, and how many units across it covers
 const FIRELIGHT = { color: '#ff9340', reach: 9, decay: 1.6 };
+// The finish of a smooth style works on amounts of light. The dark, the mist and the marks are still mixed as colours, just as in the classic style, or
+// they'd hide more or less than there: shownAs() gives the colour of some light, and lightOf() goes back.
+const SHOWN = `
+    #ifdef FINISHED
+      vec3 shownAs(vec3 light) { return sRGBTransferOETF(vec4(max(light, 0.0), 1.0)).rgb; }
+      vec3 lightOf(vec3 color) { return sRGBTransferEOTF(vec4(max(color, 0.0), 1.0)).rgb; }
+    #else
+      vec3 shownAs(vec3 light) { return light; }
+      vec3 lightOf(vec3 color) { return color; }
+    #endif`;
 const VEIL = {
   uniforms: () => ({
     time: { value: 0 },
@@ -22,6 +32,9 @@ const VEIL = {
     cutCount: { value: 0 },
     haze: { value: new THREE.Vector2() }, // how far off the land starts to fade into the sky and is gone, in units; none while both are 0
     hazeColor: { value: new THREE.Color() },
+    sunWay: { value: new THREE.Vector3(0, 1, 0) }, // towards the sun
+    sunGlow: { value: new THREE.Color(0, 0, 0) }, // what shines through leaves and haze; nothing in the classic style
+    eye: { value: new THREE.Vector3() },
     inPond: { value: 0 }, // 1 while you wade, for the rings round you
   }),
   vertex: `
@@ -38,8 +51,8 @@ const VEIL = {
       #endif
       return at;
     }`,
-  fragment: `
-    uniform float time, dark, mist, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+  fragment: `${SHOWN}
+    uniform vec3 sunWay, sunGlow, eye; uniform float time, dark, mist, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
     float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
     float cloudAt(vec2 at) {
       vec2 p = at * 0.085 + vec2(time * 0.035, time * 0.02); p += 0.7 * sin(p.yx * 1.9 + 1.3);
@@ -48,7 +61,13 @@ const VEIL = {
     vec3 veiled(vec3 color) {
       if (clouds > 0.0) color *= 1.0 - clouds * cloudAt(vPlace.xz) * vec3(0.26, 0.23, 0.17);
       float far = distance(vPlace.xz, you), d = far / MIST;
-      if (haze.y > 0.0) color = mix(color, hazeColor, smoothstep(haze.x, haze.y, far));
+      if (haze.y > 0.0) {
+        vec3 air = hazeColor;
+        #ifdef FINISHED
+          air = shownAs(lightOf(air) + sunGlow * pow(max(0.0, dot(normalize(vPlace - eye), sunWay)), 4.0));
+        #endif
+        color = mix(color, air, smoothstep(haze.x, haze.y, far));
+      }
       color = mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
       return mix(color, vec3(0.016, 0.027, 0.1), dark * (1.0 - lampAt(vPlace.xz)));
     }
@@ -110,7 +129,11 @@ class Fineness {
 
 class Stage {
   // One for the whole visit: browsers allow only a few 3D canvases, and are slow to make them.
-  static open() { return (this.only = this.only || new Stage()); }
+  static open(style) {
+    this.only = this.only || new Stage();
+    this.only.dress(style);
+    return this.only;
+  }
 
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -128,11 +151,20 @@ class Stage {
     this.fineness = new Fineness();
     this.fires = []; // { at, power }: at most MAX_FIRES
     this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT); // each lens in js/cameras3d.js sets its own angle
+  }
+  // Everything on the stage is made in one style, from js/styles3d.js, until the next arena.
+  dress(style) {
+    if (style === this.style) return;
+    if (this.style) { [...Object.values(this.materials), ...Object.values(this.plants)].forEach((material) => material.dispose()); if (this.finish) this.finish.end(); }
+    this.style = carving = style;
+    this.finish = style.finish && new Finish(this.renderer, this.camera, style.finish);
+    this.place = null; // so that the finish gets its size
     this.materials = {
       opening: this.material({ defines: { CUT: 1 } }),
       solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
       doubled: this.material({ side: THREE.DoubleSide }), doubledTop: this.material({ side: THREE.DoubleSide, defines: { CUT: 1 } }),
     };
+    this.plants = {}; // by picture, for the smooth styles
   }
 
   // Beneath the game's own canvas while an arena is on, and empty of the last one.
@@ -149,6 +181,7 @@ class Stage {
     Object.assign(this.sun.shadow, { bias: -0.0006, normalBias: 0.03 });
     Object.assign(this.sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 });
     this.scene.add(this.sky, this.sun, this.sun.target);
+    if (this.finish) this.finish.begin(this.scene);
     game.canvas.parentNode.prepend(this.canvas);
     this.canvas.style.display = '';
     game.canvas.style.background = 'radial-gradient(circle closest-side, transparent 70%, rgba(0, 0, 0, 0.38) 186%)'; // the HUD's vignette, between the two canvases
@@ -159,9 +192,18 @@ class Stage {
   addSky() {
     const geometry = new THREE.SphereGeometry(100, 24, 12), material = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, uniforms: this.uniforms,
-      vertexShader: 'varying float vUp; void main() { vUp = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 hazeColor; uniform float mist, dark; varying float vUp;
-        void main() { vec3 color = hazeColor * mix(vec3(1.0), vec3(0.5, 0.68, 0.92), smoothstep(0.05, 0.6, vUp)); gl_FragColor = vec4(mix(mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist), vec3(0.016, 0.027, 0.1), dark), 1.0); }`,
+      defines: this.defines(),
+      vertexShader: 'varying vec3 vWay; void main() { vWay = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `${SHOWN}
+        uniform vec3 hazeColor, sunWay, sunGlow; uniform float mist, dark; varying vec3 vWay;
+        void main() {
+          vec3 color = hazeColor * mix(vec3(1.0), vec3(0.5, 0.68, 0.92), smoothstep(0.05, 0.6, vWay.y));
+          #ifdef FINISHED
+            float toSun = max(0.0, dot(normalize(vWay), sunWay));
+            color = shownAs(lightOf(color) + sunGlow * (pow(toSun, 4.0) * 0.6 + pow(toSun, 40.0) * 0.9 + smoothstep(0.9985, 0.9992, toSun) * 14.0));
+          #endif
+          gl_FragColor = vec4(lightOf(mix(mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist), vec3(0.016, 0.027, 0.1), dark)), 1.0);
+        }`,
     });
     const sky = new THREE.Mesh(geometry, material);
     Object.assign(sky, { frustumCulled: false, renderOrder: -1 });
@@ -197,13 +239,35 @@ class Stage {
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(w, h);
       Object.assign(this.canvas.style, { left: `${left}px`, top: `${top}px` });
+      if (this.finish) this.finish.resize(w, h);
       this.renderer.getDrawingBufferSize(this.uniforms.size.value);
       this.changed = true;
     }
     if (!this.changed) return;
     this.changed = false;
+    this.draw();
+  }
+  draw() {
     this.lightFires();
-    this.renderer.render(this.scene, this.camera);
+    if (this.finish) { this.lightAir(); this.finish.draw(this.uniforms); } else this.renderer.render(this.scene, this.camera);
+  }
+  // Builds the shaders for all that's on the stage, so that the first sight of something doesn't stop the game.
+  prepare() {
+    this.renderer.setRenderTarget(this.finish ? this.finish.canvas : null); // where it's drawn decides how they're built
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    if (!this.finish) return;
+    // the shadows of bark and leaves, and the finish itself, are built only by drawing them
+    const tree = ['tree0', 'tree0:top'].map((name) => new Copies(this, name));
+    tree.forEach((copies) => copies.show([{ x: 0, y: 0 }]));
+    this.draw();
+    tree.forEach(({ mesh }) => { mesh.removeFromParent(); mesh.dispose(); });
+  }
+  lightAir() {
+    const { uniforms: { sunWay, sunGlow, eye, dark }, sun, camera, style } = this;
+    sunWay.value.subVectors(sun.position, sun.target.position).normalize();
+    sunGlow.value.copy(sun.color).multiplyScalar(style.glow * sun.intensity * (1 - dark.value));
+    eye.value.copy(camera.position);
   }
 
   // Lamps in the dark, at most MAX_LAMPS of { x, z, r }: full light close by, fading to none at r. `middle` is where the camera looks.
@@ -232,10 +296,13 @@ class Stage {
     this.fires.forEach(({ at, power }, i) => { const { x, y, z } = this.fireSpot.copy(at).applyMatrix4(this.camera.matrixWorldInverse); fires.value[i].set(x, y, z, power); });
   }
 
+  defines(more = {}) { return this.finish ? { ...more, FINISHED: 1 } : more; }
   // A lit surface that the dark and the mist cover. SWAY moves in the wind, BLADES also parts around you, CUT opens where it would hide someone.
+  // For the smooth styles, LEAFY is lit alike from both sides and lets the sun through, GRAINY is soil and litter, and WOVEN shows threads in cloth.
   material({ defines = {}, ...options } = {}) { return this.veil(new THREE.MeshLambertMaterial({ vertexColors: true, ...options }), defines); }
   veil(material, defines = {}) {
-    material.defines = defines;
+    material.defines = this.defines(defines);
+    const film = this.finish && material.toneMapped ? 'ACESFilmicToneMapping' : ''; // three.js does this itself only when drawing straight to the screen
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VEIL.vertex}`).replace('#include <project_vertex>', `
@@ -245,11 +312,14 @@ class Stage {
         #endif
         place = modelMatrix * place; place.xyz = swayed(place.xyz, max(0.0, place.y)); vPlace = place.xyz;
         vec4 mvPosition = viewMatrix * place; gl_Position = projectionMatrix * mvPosition;`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}`)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${film && '#include <tonemapping_pars_fragment>'}\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}`)
         .replace('void main() {', `${VEIL.firelight()}\nvoid main() {`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fireCount > 0) reflectedLight.directDiffuse += firelight(geometryPosition, geometryNormal) * BRDF_Lambert(diffuseColor.rgb);')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef CUT\ncutAway();\n#endif')
-        .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = veiled(gl_FragColor.rgb);');
+        .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\ngl_FragColor.rgb = shownAs(${film}(gl_FragColor.rgb));\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = lightOf(veiled(gl_FragColor.rgb));`);
+      if (defines.LEAFY) Stage.leafy(shader);
+      if (defines.GRAINY) Stage.grainy(shader);
+      if (defines.WOVEN) Stage.woven(shader);
       if (!defines.RIPPLES) return;
       // Each corner of the water's mesh says how near the bank it is, from 0 in the middle to 1, and which way.
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec2 shore;\nvarying vec2 vShore;\nvoid main() {\nvShore = shore;');
@@ -283,6 +353,20 @@ class Stage {
     return material;
   }
 
+  static leafy(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.85, 0.4) * sunGlow * (0.1 + 1.2 * pow(max(0.0, dot(normalize(vPlace - eye), sunWay)), 3.0));');
+  }
+  static grainy(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${GROUND_GRAIN}void main() {`).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = grounded(diffuseColor.rgb, vPlace.xz);');
+  }
+  static woven(shader) {
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float threads; varying float vThreads; varying vec3 vOwn;\nvoid main() {\nvThreads = threads; vOwn = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${GROUND_GRAIN}varying float vThreads; varying vec3 vOwn;\nvoid main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+      float weave = 0.5 * grain(vec2(atan(vOwn.z, vOwn.x) * 40.0, vOwn.y * 190.0)) + 0.5 * grain(vec2(vOwn.x * 170.0 + vOwn.z * 60.0, vOwn.y * 60.0));
+      diffuseColor.rgb *= mix(1.0, 0.8 + 0.4 * weave, vThreads);`);
+  }
+
   mesh(geometry, material = this.materials.solid) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -290,10 +374,18 @@ class Stage {
   }
   scenery(name) { return this.mesh(scenery(name), this.materialFor(name)); }
   materialFor(name) {
+    const plant = this.style.smooth && plantMatter(name);
+    if (plant) return this.plantMaterial(plant);
     const top = name.endsWith(':top');
     if (DOUBLED.has(name)) return this.materials[top ? 'doubledTop' : 'doubled'];
     if (top) return this.materials.swaying;
     return this.materials[/^(grass|tuft|flower)/.test(name) ? 'blades' : 'solid'];
+  }
+
+  plantMaterial({ picture = 'blades', defines }) {
+    const bark = picture === 'bark', map = picture === 'blades' ? null : plantPicture(picture);
+    this.plants[picture] = this.plants[picture] || this.material({ defines, map, ...(bark ? {} : { side: THREE.DoubleSide, alphaTest: map ? 0.45 : 0 }) });
+    return this.plants[picture];
   }
 
   // How well a spot can be made out through the dark and the mist, from 0 to 1: for words, which Phaser draws.
@@ -402,7 +494,7 @@ class Specks {
     const at = new Float32Array(count * 3).map(() => Math.random()), geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3));
     this.strength = { value: 0 };
     const material = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...stage.uniforms, strength: this.strength, paint: { value: new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, defines: stage.defines(), uniforms: { ...stage.uniforms, strength: this.strength, paint: { value: new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace) } },
       // they stay put in the arena as the camera passes: modelMatrix[3] is where it looks
       vertexShader: `uniform float time; uniform vec2 size; varying float vGlow;
         void main() {
@@ -412,8 +504,9 @@ class Specks {
           vGlow = ${blinks ? 'pow(max(0.0, sin(time * (0.7 + position.y) + odd.x * 3.0)), 3.0)' : '0.35 + 0.65 * abs(sin(time * 0.9 + odd.z * 2.0))'};
           vec4 seen = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * seen; gl_PointSize = ${size.toFixed(3)} * size.y * projectionMatrix[1][1] * 0.5 / -seen.z;
         }`,
-      fragmentShader: `uniform vec3 paint; uniform float strength; varying float vGlow;
-        void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float core = smoothstep(0.35, 0.0, d); gl_FragColor = vec4(paint + core * 0.5, strength * vGlow * (core + 0.35 * (1.0 - d) * (1.0 - d))); }`,
+      fragmentShader: `${SHOWN}
+        uniform vec3 paint; uniform float strength; varying float vGlow;
+        void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float core = smoothstep(0.35, 0.0, d); gl_FragColor = vec4(lightOf(paint + core * 0.5), strength * vGlow * (core + 0.35 * (1.0 - d) * (1.0 - d))); }`,
     });
     this.points = new THREE.Points(geometry, material);
     Object.assign(this.points, { frustumCulled: false, renderOrder: 4 });
@@ -454,11 +547,11 @@ class Motes {
     const attribute = (name, size) => { const a = new THREE.BufferAttribute(new Float32Array(room * size), size).setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
     const cloud = { room, live: [], geometry, place: attribute('position', 3), paint: attribute('paint', 4), width: attribute('width', 1) };
     const material = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: stage.uniforms,
+      transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, defines: stage.defines(), uniforms: stage.uniforms,
       vertexShader: `uniform vec2 size; attribute vec4 paint; attribute float width; varying vec4 vPaint; varying vec3 vPlace;
         void main() { vPaint = paint; vPlace = position; vec4 at = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * at; gl_PointSize = width * size.y * projectionMatrix[1][1] * 0.5 / -at.z; }`,
       fragmentShader: `varying vec4 vPaint;\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}
-        void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(${glow ? 'vPaint.rgb * (1.0 - dark * (1.0 - lampAt(vPlace.xz)))' : 'veiled(vPaint.rgb)'}, vPaint.a * smoothstep(1.0, 0.35, d)); }`,
+        void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(lightOf(${glow ? 'vPaint.rgb * (1.0 - dark * (1.0 - lampAt(vPlace.xz)))' : 'veiled(vPaint.rgb)'}), vPaint.a * smoothstep(1.0, 0.35, d)); }`,
     });
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;

@@ -85,7 +85,6 @@ const LakeMixin = {
     this.dropWindup(t);
     this.lowerGuard(t);
     this.view.splashed(t);
-    if (dist(t, this.player) < 450) SFX.splash();
     if (t.isPlayer) this.log('You are in the lake. Swim for a bank: it is slow, cold, and you can\'t fight.');
   },
 

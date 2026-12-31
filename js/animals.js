@@ -192,7 +192,7 @@ const AnimalMixin = {
       const ang = Phaser.Math.Angle.Between(src.x, src.y, a.x, a.y);
       a.setVelocity(Math.cos(ang) * knock, Math.sin(ang) * knock);
       a.knockUntil = this.time.now + 140;
-      if (dist(a, this.player) < 450) SFX.hit();
+      this.soundAt(a, src.isPlayer && this.stats(src).blunt ? SFX.thud : SFX.hit);
       a.aggro = src;
       a.aggroUntil = this.time.now + 10000;
       if (a.kind === 'wolf' && this.wolfPacks[a.pack]) { this.wolfPacks[a.pack].target = src; this.wolfPacks[a.pack].until = this.time.now + 12000; }

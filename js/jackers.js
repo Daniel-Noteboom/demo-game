@@ -80,7 +80,7 @@ const JackerMixin = {
     w.binding = 0;
     Object.assign(t, { action: null, lull: 0 });
     this.view.stung(t);
-    if (dist(t, this.player) < 450) SFX.graze();
+    this.soundAt(t, SFX.graze);
     this.harm(t, CFG.STING_DAMAGE, 'jackers', 'stung to death by tracker jackers', by === t ? null : by);
   },
 };

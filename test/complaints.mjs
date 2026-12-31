@@ -57,6 +57,25 @@ const RULES = {
     quiet(); put(p, CENTER, CENTER + 100); plays('cornucopia', 'at the Cornucopia');
     s.elapsed = 5; s.stir('battle'); plays('cornucopia', 'the bloodbath');
   },
+  'losing a fight, or facing two, makes the battle music fiercer'() {
+    const [a, b] = [rival('Rowan'), rival('Pia')]; away();
+    Object.assign(s, { updateHearing() {}, updateCover() {}, updateAI() {} });
+    const fight = (...foes) => { away(); s.moodUntil = { battle: 0, fierce: 0, bolt: 0, wary: 0 }; foes.forEach((t, i) => { place(t, 60, i * 40); Object.assign(t, { mode: 'fight', target: p, concealed: false }); }); s.cameras.main.centerOn(p.x, p.y); s.cameras.main.preRender(); run(0.6); return Music.playing; };
+    p.hp = 100; equal(fight(a), 'battle', 'one of them'); equal(fight(a, b), 'fierce', 'two of them'); p.hp = CFG.HURT_LOOK - 1; equal(fight(a), 'fierce', 'badly hurt');
+    equal(MUSIC.battle.seconds, MUSIC.fierce.seconds, 'they are as long as each other, to cross over in step');
+  },
+  // ----- "more interesting sound effects when people are running, birds flapping, splashing in pond" -----
+  'feet sound of what they run on, and only yours and those in sight are heard'() {
+    const t = rival('Rowan'), { footstep, plunge, dripping } = SFX; let heard = [];
+    Object.assign(SFX, { footstep: (ground, loud, pan) => heard.push([ground, loud, pan]), plunge: () => heard.push(['plunge']), dripping: () => heard.push(['dripping']) });
+    try {
+      const tread = (who, x, y) => { heard = []; put(who, x, y); who.running = true; who.body.velocity.set(140, 0); s.hearFeet(0.5); return heard.map(([what]) => what).join(); };
+      away(); const pond = s.ponds[0], [mud] = s.mud; tread(p, p.x, p.y); equal(tread(p, mud.x, mud.y), 'mud', 'in mud'); equal(tread(p, pond.x, pond.y), 'plunge', 'running into a pond'); equal(tread(p, pond.x, pond.y), 'water', 'wading');
+      ok(tread(p, mud.x, mud.y).startsWith('dripping'), 'climbing out'); equal(tread(p, s.cave.x, s.cave.y), 'rock', 'in the cave');
+      away(); p.body.velocity.set(0, 0); s.view.shows = () => true; s.isLit = () => true; t.concealed = false; tread(t, p.x + 150, p.y); equal(heard.length, 1, 'someone running in sight'); ok(heard[0][1] < 1 && heard[0][2] > 0.5, 'fainter than your own, and from the right');
+      t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
+    } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
@@ -719,6 +738,10 @@ const RULES = {
   'lake: rivals cross by the beams, both ways, and do not stand about in the water'() {
     away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'); t.think = null; s.think = () => {}; const send = (from, to) => { put(t, from.x, from.y); Object.assign(t, { swims: false, mode: 'wander', dest: to }); let beamed = false; for (let i = 0; i < 25 * 6 && dist(t, to) > 30; i++) { run(1 / 6); beamed = beamed || !!s.onBeam(t); } ok(dist(t, to) <= 30, `got to ${Math.round(to.x - CENTER)}, ${Math.round(to.y - CENTER)}`); return beamed; };
     const beamed = [0.3, 1.7, 3.3, 5].map((a) => [send(s.bankAt('shore', a, 60), s.bankAt('island', a + 0.8, 60)), send(s.bankAt('island', a + 0.8, 60), s.bankAt('shore', a + 2, 60))]).flat(); ok(beamed.filter(Boolean).length >= 7, `by a beam ${beamed.filter(Boolean).length} times of 8`);
+  },
+  // ----- a crash the lake playtests ran into -----
+  'a rival up a tree can hide from tracker jackers'() {
+    away(); s.elapsed = 70; const t = loneHider(), tree = farTree(); t.info.talent = 'climbing'; put(t, tree.x + 20, tree.y); s.climb(t, tree); const swarm = { x: tree.x + 40, y: tree.y, target: t }; s.setMode(t, 'flee', swarm); equal(s.isTreed(t), false, 'it is not someone who climbs'); s.updatePerch(t, 0.1);
   },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {

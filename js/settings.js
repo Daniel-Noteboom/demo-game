@@ -9,3 +9,19 @@ class Setting {
     try { localStorage.setItem(this.key, level); } catch (e) { /* private window: it lasts until you leave */ }
   }
 }
+// One of a few named options, chosen in the menu and remembered in this browser, or by ?param= for one visit. options: { id: { label } }
+class Choice {
+  constructor(name, { param, key, options, usual }) { Object.assign(this, { name, param, key, options, usual }); }
+  get id() {
+    let id = params.get(this.param);
+    try { id = id || localStorage.getItem(this.key); } catch (e) { /* private window */ }
+    return Object.hasOwn(this.options, id) ? id : this.usual;
+  }
+  get chosen() { return this.options[this.id]; }
+  get label() { return `${this.name}: ${this.chosen.label}`; }
+  next() {
+    const ids = Object.keys(this.options), id = ids[(ids.indexOf(this.id) + 1) % ids.length];
+    params.delete(this.param);
+    try { localStorage.setItem(this.key, id); } catch (e) { /* private window: it lasts until you leave */ params.set(this.param, id); }
+  }
+}

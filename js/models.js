@@ -2,7 +2,9 @@
 // People and animals face +z. Everything is made once and kept in MODELS.
 const UNIT = 32;
 const MODELS = {};
-const model = (name, build) => (MODELS[name] = MODELS[name] || sculpt(build));
+let carving = STYLES.classic; // the style models are made in, which Stage sets
+const kept = (name, make) => { const key = `${carving.label}/${name}`; return (MODELS[key] = MODELS[key] || make()); };
+const model = (name, build) => kept(name, () => sculpt(build));
 
 // Chance for shapes only: never the arena's, so the look of a rock can't change how the Games play out.
 function chance(seed) {
@@ -11,40 +13,47 @@ function chance(seed) {
   return { next, between: (a, b) => a + next() * (b - a), pick: (list) => list[Math.floor(next() * list.length)] };
 }
 
-const ball = (r, detail = 1) => new THREE.IcosahedronGeometry(r, detail);
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const rod = (top, bottom, h, sides = 7) => new THREE.CylinderGeometry(top, bottom, h, sides);
-const cone = (r, h, sides = 7) => new THREE.ConeGeometry(r, h, sides);
-const hoop = (r, tube, arc = Math.PI * 2, sides = 14) => new THREE.TorusGeometry(r, tube, 5, sides, arc);
-// Pushes each corner about, keeping corners that share a place together.
+// The basic shapes. A smooth style rounds them off, except points and blades, which stay sharp.
+const rounded = (geometry) => { geometry.userData.round = true; return geometry; };
+const ball = (r, detail = 1) => (carving.smooth ? rounded(new THREE.SphereGeometry(r, 18, 12)) : new THREE.IcosahedronGeometry(r, detail));
+const box = (w, h, d) => (carving.smooth ? rounded(new FINISH.RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.22)) : new THREE.BoxGeometry(w, h, d));
+const rod = (top, bottom, h, sides = 7) => (carving.smooth && sides > 4 ? rounded(new THREE.CylinderGeometry(top, bottom, h, 18)) : new THREE.CylinderGeometry(top, bottom, h, sides));
+const cone = (r, h, sides = 7) => (carving.smooth && sides > 4 ? rounded(new THREE.ConeGeometry(r, h, 18)) : new THREE.ConeGeometry(r, h, sides));
+const hoop = (r, tube, arc = Math.PI * 2, sides = 14) => (carving.smooth ? rounded(new THREE.TorusGeometry(r, tube, 8, sides * 2, arc)) : new THREE.TorusGeometry(r, tube, 5, sides, arc));
+// Pushes each corner about, keeping corners that share a place together. A rounded shape gets broad lumps instead.
 function rough(geometry, amount, rnd) {
-  const p = geometry.attributes.position, moved = new Map();
+  const p = geometry.attributes.position, moved = new Map(), { round } = geometry.userData, wave = round && [0, 0, 0].map(() => rnd.next() * 6), width = amount * 14 || 1;
+  const push = (at) => (round ? at.map((_, i) => amount * Math.sin((at[(i + 1) % 3] / width) * 2.4 + wave[i]) * Math.cos((at[(i + 2) % 3] / width) * 1.9 + wave[(i + 1) % 3])) : [0, 0, 0].map(() => rnd.between(-amount, amount)));
   for (let i = 0; i < p.count; i++) {
-    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join();
-    if (!moved.has(key)) moved.set(key, [0, 0, 0].map(() => rnd.between(-amount, amount)));
+    const at = [p.getX(i), p.getY(i), p.getZ(i)], key = at.map((v) => v.toFixed(3)).join();
+    if (!moved.has(key)) moved.set(key, push(at));
     const [x, y, z] = moved.get(key);
-    p.setXYZ(i, p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z);
+    p.setXYZ(i, at[0] + x, at[1] + y, at[2] + z);
   }
+  if (round) geometry.computeVertexNormals();
   return geometry;
 }
 
-// Merges parts into one mesh. build(add) calls add(shape, colour, [x, y, z], { turn, size, smooth }) for each.
+// Merges parts into one mesh. build(add) calls add(shape, colour, [x, y, z], { turn, size, smooth, woven }) for each.
+// Cloth is woven: in a style that shows it, its threads are drawn on.
 function sculpt(build) {
-  const positions = [], normals = [], colors = [], v = new THREE.Vector3(), color = new THREE.Color();
-  build((shape, paint, at = [0, 0, 0], { turn = [0, 0, 0], size = [1, 1, 1], smooth = false } = {}) => {
+  const positions = [], normals = [], colors = [], threads = [], { hue = 0, saturation = 0, lightness = 0 } = carving.tone || {}, v = new THREE.Vector3(), color = new THREE.Color();
+  build((shape, paint, at = [0, 0, 0], { turn = [0, 0, 0], size = [1, 1, 1], smooth = shape.userData.round, woven = false } = {}) => {
     const flat = shape.index ? shape.toNonIndexed() : shape;
     if (!smooth) flat.computeVertexNormals();
     const matrix = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...size));
     const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix), { position, normal } = flat.attributes;
     color.set(paint);
+    if (carving.tone) color.offsetHSL(hue, saturation, lightness);
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(matrix); positions.push(v.x, v.y, v.z);
       v.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize(); normals.push(v.x, v.y, v.z);
-      colors.push(color.r, color.g, color.b);
+      colors.push(color.r, color.g, color.b); threads.push(woven ? 1 : 0);
     }
   });
   const geometry = new THREE.BufferGeometry();
   Object.entries({ position: positions, normal: normals, color: colors }).forEach(([name, values]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
+  if (threads.includes(1)) geometry.setAttribute('threads', new THREE.Float32BufferAttribute(threads, 1));
   return geometry;
 }
 // Loose leaves over a ball of foliage: flat slivers facing out, darker low down where less light gets in.
@@ -194,6 +203,7 @@ const DOUBLED = new Set(['cornucopia', 'gift', 'bird', 'cave:top']); // seen fro
 // The model for a name such as tree2, tree2:top or bush1.
 function scenery(name) {
   const [, kind, i, top = ''] = name.match(/^([a-zA-Z]+?)(\d*)(:top)?$/);
+  if (carving.smooth && PLANTS[kind + top]) return kept(name, () => PLANTS[kind + top](Number(i || 0), chance(name.length * 97 + Number(i || 0) * 7 + 5)));
   return model(name, (add) => SCENERY[kind + top](add, Number(i || 0), chance(name.length * 97 + Number(i || 0) * 31 + kind.charCodeAt(0))));
 }
 const hasTop = (name) => `${name.replace(/\d+$/, '')}:top` in SCENERY;
@@ -241,6 +251,7 @@ const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);
 // ---------- people ----------
 // The pieces of one tribute, in their own colours. `joint`s are where a limb turns.
 function personModel({ key, look }) {
+  if (carving.smooth) return smoothPerson({ key, look });
   const { shirt, pants, skin, hair, hairStyle } = look, part = (name, build) => model(`${key}-${name}`, build), dark = shade(shirt, 0.55), boots = '#4a3222';
   return {
     body: part('body', (add) => {

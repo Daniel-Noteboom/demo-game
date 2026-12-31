@@ -1,4 +1,5 @@
-// The game's sound effects, synthesized as they play, and the volume of everything. Recorded music and voice are in js/recordings.js.
+// The game's sound effects and the volume of everything. Some effects are synthesized as they play, and the rest are recorded, like the
+// music and the voice (js/recordings.js). `loud` is from 0 to 1, and `pan` from -1, on your left, to 1.
 let audioCtx = null, speakers = null; // everything plays through `speakers`
 
 // How loud something is, from 0 to 1.
@@ -26,6 +27,7 @@ function initAudio() {
     speakers = Volumes.all.open(audioCtx.destination);
   } catch (e) { audioCtx = null; return; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
+  Effects.open();
   Music.open(Volumes.music.open(speakers));
   Announcer.open(Volumes.voice.open(speakers));
 }
@@ -67,38 +69,40 @@ function noiseBurst(dur, freq, vol, pan = 0) {
 
 const SFX = {
   cannon() { tone({ from: 90, to: 28, dur: 1.4, vol: 0.9 }); noiseBurst(0.6, 380, 0.8); },
-  swish() { tone({ type: 'triangle', from: 700, to: 200, dur: 0.12, vol: 0.07 }); },
-  hit() { noiseBurst(0.12, 900, 0.35); tone({ from: 160, to: 70, dur: 0.12, vol: 0.25 }); },
-  block() { noiseBurst(0.09, 700, 0.3); tone({ type: 'square', from: 240, to: 150, dur: 0.07, vol: 0.06 }); },
-  parry() { tone({ type: 'triangle', from: 1900, to: 1500, dur: 0.35, vol: 0.16 }); noiseBurst(0.05, 5000, 0.2); },
-  dash() { noiseBurst(0.14, 1100, 0.12); },
-  graze() { noiseBurst(0.06, 2600, 0.14); },
+  swish(loud, pan) { Effects.play('swing', { loud, pan }); },
+  hit(loud, pan) { Effects.play('slash', { loud, pan }); },
+  thud(loud, pan) { Effects.play('thud', { loud, pan }); }, // a blow with nothing sharp, or a hard landing
+  block(loud, pan) { Effects.play('block', { loud, pan }); },
+  parry(loud, pan) { Effects.play('parry', { loud, pan }); },
+  dash(loud, pan) { noiseBurst(0.14, 1100, 0.2 * loud, pan); },
+  graze(loud, pan) { noiseBurst(0.06, 2600, 0.25 * loud, pan); },
   pickup() { tone({ type: 'square', from: 520, to: 880, dur: 0.09, vol: 0.05 }); },
   click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
-  bow() { tone({ type: 'triangle', from: 260, to: 90, dur: 0.18, vol: 0.12 }); noiseBurst(0.08, 2400, 0.12); },
-  chop() { noiseBurst(0.07, 1400, 0.25); tone({ type: 'square', from: 220, to: 120, dur: 0.06, vol: 0.05 }); },
+  bow(loud, pan) { Effects.play('bow', { loud, pan }); },
+  stuck(loud, pan) { Effects.play('stuck', { loud, pan }); }, // an arrow, in whatever stopped it
+  chop(loud, pan) { Effects.play('chop', { loud, pan }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
   hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   snort(loud) { [0, 420].forEach((wait) => setTimeout(() => { noiseBurst(0.24, 700, 0.5 * loud); tone({ type: 'sawtooth', from: 105, to: 60, dur: 0.22, vol: 0.09 * loud }); }, wait)); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
-  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.09, 400, 0.75 * loud, pan * 0.8), wait)); },
-  // your own feet, breath and strokes, quieter than anyone else's
-  footstep(vol) { noiseBurst(0.07, 320, vol * 2); },
-  splash() { noiseBurst(0.5, 900, 0.3); },
-  wade(vol) { noiseBurst(0.22, 1500, vol); },
-  breath(vol) { noiseBurst(0.3, 900, vol); },
-  pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => noiseBurst(0.24, 1100, 0.45 * loud, pan * 0.8), wait)); },
+  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => Effects.play('step', { loud, pan: pan * 0.8, far: true }), wait)); },
+  // feet you can see, your own included, by the ground they're on (see groundAt)
+  footstep(ground, loud, pan) { Effects.play(ground, { loud, pan }); },
+  plunge(loud, pan) { Effects.play('plunge', { loud, pan }); },
+  dripping(loud, pan) { Effects.play('dripping', { loud, pan }); },
+  breath(loud) { Effects.play('breath', { loud }); },
+  pant(loud, pan) { [0, 330].forEach((wait) => setTimeout(() => Effects.play('breath', { loud: 2.5 * loud, pan: pan * 0.8 }), wait)); },
   // the forest
   birdsong(kind) {
     const songs = [[[2600, 3100], [3100, 2500], [2600, 3000]], [[3600, 3500], [3600, 3500], [3600, 3500], [3600, 3500]], [[2100, 1800], [2300, 1700]]];
     songs[kind].forEach(([from, to], i) => setTimeout(() => tone({ from, to, dur: 0.11, vol: 0.022 }), i * 150));
   },
   insects() { [0, 70, 140, 210].forEach((wait) => setTimeout(() => tone({ type: 'triangle', from: 4300, to: 4250, dur: 0.045, vol: 0.012 }), wait)); },
-  flock(loud, pan) { [0, 60, 130, 190, 260, 340, 430, 540, 660].forEach((wait, i) => setTimeout(() => noiseBurst(0.06, 1800, 0.45 * loud * (1 - i * 0.08), pan * 0.8), wait)); },
+  flock(loud, pan) { Effects.play('flock', { loud, pan: pan * 0.6 }); },
   rain(hard) { noiseBurst(1.1, 2600, 0.035 * hard); },
   mockingjay(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => noiseBurst(0.08, 900, 0.22 * loud, pan * 0.8), wait)); [1760, 1397, 1568, 2093].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 1.02, dur: 0.16, vol: 0.05 * loud }), 560 + i * 170)); },
   whistle(loud) { [587, 440, 494, 659].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.99, dur: i === 3 ? 0.5 : 0.24, vol: 0.07 * loud }), i * 250)); },
-  flutter() { [0, 90, 180, 270].forEach((wait) => setTimeout(() => noiseBurst(0.05, 1500, 0.1), wait)); },
+  flutter(loud, pan) { Effects.play('flutter', { loud, pan }); },
   buzz(vol) { [[175, 205], [231, 212]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 0.5, vol })); },
   blast(loud) { noiseBurst(1.1, 900, loud); tone({ from: 120, to: 26, dur: 1, vol: 0.9 * loud }); },
   tick(vol) { tone({ type: 'square', from: 1500, to: 1450, dur: 0.03, vol: 0.05 * vol }); },
