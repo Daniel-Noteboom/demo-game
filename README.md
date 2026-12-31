@@ -288,7 +288,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?start=lake` or `?start=field`: put the Cornucopia on an island in a lake, or on open ground
-- `?look=classic` or `?look=smooth`: choose how 3D is drawn for this visit
+- `?look=classic` or `?look=smooth`: choose how 3D is drawn for this visit (smooth, unless you chose otherwise)
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
 - `?debug`: show physics bodies
