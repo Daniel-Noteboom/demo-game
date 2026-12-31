@@ -74,6 +74,7 @@ class GameScene extends Phaser.Scene {
     this.setupMinds(saved.minds);
     this.setupMockingjays(saved.jays);
     this.setupMines(saved.mines);
+    this.setupHoard(saved.hoard);
     this.setupNightlock();
     this.setupCamps(saved.camps);
     this.setupCrafting(saved.crafting);
@@ -340,10 +341,11 @@ class GameScene extends Phaser.Scene {
     this.updateBinoculars();
     this.updateWearing(dt);
     this.updateMines();
+    this.updateHoard();
     this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
-      const appetite = (t.isPlayer ? 1 : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does
+      const appetite = (t.isPlayer ? 1 : t.info.pack ? CFG.CAREER_APPETITE : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does
       t.hunger = Math.max(0, t.hunger - (night || CFG.HUNGER_PER_DAY / CFG.DAY_SECONDS) * appetite);
       t.thirst = Math.max(0, t.thirst - (night || CFG.THIRST_PER_DAY / CFG.DAY_SECONDS) * appetite);
       if (t.hunger <= 0 || t.thirst <= 0) {
@@ -395,4 +397,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

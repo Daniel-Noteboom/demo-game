@@ -59,7 +59,7 @@ const ChoreMixin = {
     return true;
   },
   updateJob(t, dt) {
-    if (t.mode !== 'work') { t.job = null; return; }
+    if (t.mode !== 'work') { t.job = null; this.dropLoad(t); return; }
     const { job } = t;
     if (!this.canTouch(t, t.dest, job.reach)) return;
     job.time += dt;
@@ -150,6 +150,7 @@ const ChoreMixin = {
   },
   // Near someone else's camp they go slowly enough not to be heard, coming and going.
   isCreeping(t) {
+    if (t.job && t.job.key === 'raid') return true;
     if (t.info.stats.stealth < CFG.THIEF_STEALTH || this.isHardPressed(t) || this.isAlly(t)) return false;
     return this.tributes.some((o) => o.alive && o.asleep && dist(t, o) < CFG.NOISE.walk && !this.packmates(t, o));
   },

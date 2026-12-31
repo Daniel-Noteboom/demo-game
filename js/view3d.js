@@ -367,6 +367,13 @@ class View3D extends View {
       mesh.rotation.y = Math.PI / 2 - item.turn;
       return { mesh };
     }, ({ mesh }, { bob }) => mesh.scale.setScalar(1.3 + 0.12 * Math.sin((now + bob) / 290))); // they catch the eye
+    this.draw('pile', this.pile ? [this.pile] : [], (art) => ({ mesh: this.add(this.stage.scenery(art), arena.hoard) }));
+    this.draw('goods', arena.hoard.goods, (good) => {
+      const at = this.placeOnPile(good), mesh = this.add(this.stage.mesh(gear(good.kind)), at, 0.1);
+      mesh.rotation.y = at.turn;
+      mesh.scale.setScalar(1.15);
+      return { mesh };
+    });
     // yours and theirs
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const parts = { frame: this.add(this.stage.scenery('shelter'), s), roof: this.add(this.stage.scenery('shelter:top'), s) };
@@ -377,8 +384,9 @@ class View3D extends View {
     this.draw('sites', arena.sites(), (s) => ({ frame: this.add(this.stage.scenery('shelter'), s), roof: this.add(this.stage.scenery('shelter:top'), s) }), ({ roof }, { progress }) => roof.scale.setX(Math.max(0.01, Math.ceil(progress * POLES) / POLES)));
     this.draw('fires', arena.fires(), (f) => ({ mesh: this.add(this.stage.scenery('fire'), f) }), (parts, f) => {
       if (!this.isNear(f)) return;
-      if (often(26)) this.motes.burst('flame', f, 1, 0.3, 0.22);
-      if (f.smoking && often(6)) this.motes.burst('smoke', f, 1, 1.2, 0.1);
+      const { spread = 0 } = f, more = spread ? 5 : 1;
+      if (often(26 * more)) this.motes.burst('flame', f, more, 0.3, 0.22 + spread / UNIT);
+      if (f.smoking && often(6 * more)) this.motes.burst('smoke', f, 1, 1.2, 0.1 + spread / UNIT);
     });
     this.draw('snares', arena.snares, (snare) => {
       const mesh = this.add(this.stage.mesh(gear('snare')), snare);

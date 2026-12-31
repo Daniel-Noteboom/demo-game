@@ -157,6 +157,21 @@ function generateLandArt(scene) {
   };
   canvasTex(scene, 'cache', 54, 46, (ctx) => crate(ctx, false));
   canvasTex(scene, 'cache_open', 54, 46, (ctx) => crate(ctx, true));
+  // the Careers' supplies: crates and a sack on a tarp, or what is left of them
+  canvasTex(scene, 'pile', 80, 70, (ctx) => {
+    shadow(ctx, 40, 56, 32, 6);
+    ctx.save(); ctx.translate(40, 36); ctx.rotate(-0.1); ctx.fillStyle = '#6f7852'; roundRect(ctx, -34, -24, 68, 50, 5); ctx.fill(); ctx.strokeStyle = '#4b5236'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    [[16, 18, 26, '#8a6a40'], [42, 24, 22, '#5f7350'], [28, 10, 19, '#9a7444']].forEach(([x, y, w, color]) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; roundRect(ctx, x + 3, y + 4, w, w, 3); ctx.fill();
+      ctx.fillStyle = color; roundRect(ctx, x, y, w, w, 3); ctx.fill(); ctx.strokeStyle = 'rgba(20,14,8,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      line(ctx, 'rgba(20,14,8,0.45)', 1.5, [x + 2, y + w * 0.35], [x + w - 2, y + w * 0.35]); line(ctx, 'rgba(20,14,8,0.45)', 1.5, [x + 2, y + w * 0.68], [x + w - 2, y + w * 0.68]);
+    });
+    ellipse(ctx, 44, 52, 11, 8, 0.2); ctx.fillStyle = '#b39a6a'; ctx.fill(); ctx.strokeStyle = '#6b5433'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+  canvasTex(scene, 'pileBurnt', 80, 70, (ctx) => {
+    ellipse(ctx, 40, 36, 36, 28, 0); ctx.fillStyle = radial(ctx, 40, 36, 6, 36, [[0, 'rgba(12,9,7,0.95)'], [0.7, 'rgba(24,19,15,0.8)'], [1, 'rgba(24,19,15,0)']]); ctx.fill();
+    for (let i = 0; i < 11; i++) { const a = i * 1.7, x = 40 + Math.cos(a) * (6 + i * 1.4), y = 35 + Math.sin(a) * (4 + i); line(ctx, i % 3 ? '#2e2621' : '#4a3f37', 4, [x - Math.cos(i) * 8, y - Math.sin(i) * 6], [x + Math.cos(i) * 8, y + Math.sin(i) * 6]); }
+  });
 
   const sprig = (ctx, x, y, size) => {
     [-0.9, -0.45, 0, 0.45, 0.9].forEach((lean) => {

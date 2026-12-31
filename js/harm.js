@@ -70,6 +70,7 @@ const HarmMixin = {
     this.layOut(t);
     this.view.died(t);
     if (t.weapon) this.dropWeapon(t);
+    this.dropLoad(t);
     if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
     if (t.isPlayer) this.how = this.howItHappened(src);
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });

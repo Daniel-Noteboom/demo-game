@@ -32,9 +32,10 @@ const PackMixin = {
   },
   // Everyone alive in t's pack. The best fighter comes first, and leads.
   membersOf(name) { return this.aliveTributes().filter((t) => t.pack === name).sort((a, b) => (b.info.type === 'hunter') - (a.info.type === 'hunter')); },
-  // Who t is moving with: the pack, or for the Careers by day, their half of it.
+  // Who t is moving with: the pack, or for the Careers by day, their half of it. Whoever guards their supplies is on their own.
   squad(t) {
-    const members = this.membersOf(t.pack);
+    if (this.isGuard(t)) return [t];
+    const members = this.membersOf(t.pack).filter((o) => !this.isGuard(o));
     if (!this.packs[t.pack].careers || !this.isScouting()) return members;
     const half = Math.ceil(members.length / 2), first = members.indexOf(t) < half;
     return first ? members.slice(0, half) : members.slice(half);
@@ -48,7 +49,7 @@ const PackMixin = {
       const members = this.membersOf(pack.name);
       if (members.length > 1 && field > (pack.careers ? CFG.CAREERS_UNTIL : CFG.BANDS_UNTIL)) return;
       pack.broken = true;
-      if (pack.careers) this.douseCampfire();
+      if (pack.careers) { this.douseCampfire(); this.spillHoard(); }
       if (members.length > 1) this.fallOut(pack, members);
     });
   },
