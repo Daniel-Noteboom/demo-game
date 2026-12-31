@@ -250,6 +250,14 @@ const CFG = {
   DOWN_HP: 12,
   DOWN_SECONDS: 12, // until they can stand again
   CRAWL_SPEED: 26,
+  // debts
+  HONOUR: 0.4, // how loyal someone is who pays theirs
+  DEBT_SIGHT: 450, // px: they notice what happens to whoever they owe
+  DEBT_FIGHT: 320, // px from there to whoever is after them
+  DEBT_HP: 40, // too hurt to step in below this
+  DEBT_STANDS_MS: 8000, // how long they stay in the fight
+  DEBT_WARNS: 250, // px: a hunter farther from you than this is worth a warning
+  DEBT_WALK: 1800, // px they'd come by night to leave you something
   MERCY: 0.35, // that someone outside the Careers walks away
 
   // the cast (js/cast.js)
@@ -349,7 +357,7 @@ const CFG = {
   WOLVES_MAX: 9,
   WOLVES_FROM: 520,
   FAVOR_PER_POINT: 9, // of training score above 4
-  FAVOR: { hit: 2, kill: 25, robbed: 20, ruined: 40, escaped: 15, beast: 15 }, // what the crowd makes of you
+  FAVOR: { hit: 2, kill: 25, robbed: 20, ruined: 40, spared: 15, saved: 15, fed: 5, repaid: 20, ungrateful: -20, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
   RARE_GIFT: [0.42, 0.62], // share of the day: when the day's rare gift is sent, to anyone. Never during the bloodbath.
@@ -666,7 +674,7 @@ const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor
 const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of these is sent to somebody every day
 const PRIZED = ['armor', 'nightglasses', 'paint', 'mine']; // what rivals always make room for: one of each
 // What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
-const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", escaped: 'losing a hunter', beast: 'a beast brought down' };
+const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", spared: 'mercy', saved: 'a rescue', fed: 'kindness', repaid: 'a debt paid', ungrateful: 'a debt betrayed', escaped: 'losing a hunter', beast: 'a beast brought down' };
 const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.

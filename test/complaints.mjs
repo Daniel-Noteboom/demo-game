@@ -622,7 +622,7 @@ const RULES = {
   // ----- "It should also be clear in the game how you can be more likely to get sponsor gifts" -----
   'the screen shows your favor and what just won it, and the guide what everything is worth'() {
     away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'), said = () => { run(0.1); return hud.children.list.concat(...hud.children.list.map((c) => c.list || [])).filter((o) => o.text && o.visible).map((o) => o.text).join('|'); };
-    ok(/Sponsors/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`+${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
+    ok(/Sponsors/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`${CFG.FAVOR[deed] > 0 ? "+" : ""}${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
     run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes'); ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
   },
   // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
@@ -694,6 +694,25 @@ const RULES = {
     Object.assign(t, { restUntil: 0, thinkAt: 0, hp: 100, bag: new Pack() }); t.nature.greedy = 0.9; const guard = s.careers().at(-1); put(guard, hoard.x + 30, hoard.y); s.remember(t, guard); ok(s.wantsRaid(t) && s.seesGuard(t), 'tempted, but watched'); const { goods } = hoard; put(guard, 60, 60); t.mind.people = {}; let crept = false; for (let i = 0; i < 60 && hoard.goods.length > 2; i++) { run(0.5); crept = crept || (t.sneaking && dist(t, hoard) < 250); }
     equal(hoard.goods.length, goods.length - 2, `takes two things: ${t.choice} ${Math.round(dist(t, hoard))}`); ok(crept, 'creeping up'); ok(!s.wantsRaid(t), 'once a day');
     const miner = s.tributes.find((o) => o.alive && !o.isPlayer && !o.pack && o !== t); t.thinkAt = Infinity; put(t, 60, 60); put(miner, hoard.x - 200, hoard.y); Object.assign(miner, { restUntil: 0, thinkAt: 0, hp: 100, weapon: 'axe' }); miner.nature.bold = 0.9; miner.bag.add('mine'); for (let i = 0; i < 40 && !s.mines.length; i++) run(0.5); ok(s.mines.some((m) => dist(m, hoard) < CFG.HOARD_REACH), 'or leave a mine in it');
+  },
+  // ----- "Start with just one and two": debts -----
+  'spare someone and they owe you their life, and the loyal step in when you need it'() {
+    away(); s.quiet = -1e6; const t = rival('Wren'), foe = rival('Thorne'), { favor } = p; p.weapon = 'axe'; place(t, 40, 0); s.putDown(t, p); ok(/Walk away/.test(s.logLines.join()), 'you are told'); s.updateAI = (o) => o.setVelocity(0, 0); run(CFG.DOWN_SECONDS + 0.5); ok(!t.down && s.owes(t, p) && !t.grudge, 'owes you'); equal(p.favor, favor + CFG.FAVOR.spared, 'favor for mercy');
+    equal(s.view.labelColor(t), UI.gold, 'shown over them'); delete s.updateAI; equal(s.takeSnapshot().tributes[t.index].debt.to, p.index, 'kept at dawn');
+    s.aliveTributes().forEach((o) => { if (o !== p && o !== t && o !== foe) o.thinkAt = Infinity; }); Object.assign(t, { weapon: 'axe', hp: 100, restUntil: 0, thinkAt: 0, stamina: 100 }); place(t, 250, 0); Object.assign(foe, { thinkAt: Infinity, hp: 100, weapon: 'knife' }); place(foe, 80, 60); s.setMode(foe, 'fight', p); run(0.5); equal(t.target, foe, 'steps in'); ok(!t.debt, 'even'); ok(/even/.test(s.logLines.join()), 'and says so'); const { hp } = foe; for (let i = 0; i < 24 && foe.hp >= hp; i++) { p.hp = 100; run(0.5); } ok(foe.hp < hp, 'and means it');
+  },
+  'robbing them, hitting them or being a Career ends all talk of it, and the disloyal forget'() {
+    away(); s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); const t = rival('Wren'), kit = rival('Kit'), rowan = rival('Rowan'); place(t, 30, 0); s.putDown(t, p); s.startRobbing(t); run(CFG.ROB_SECONDS + 0.1); run(CFG.DOWN_SECONDS); ok(!t.down && !t.debt, 'robbed'); [kit, rowan].forEach((o, i) => { place(o, -60, i * 50); s.putDown(o, p); }); run(CFG.DOWN_SECONDS + 0.2);
+    ok(!rowan.debt, 'a Career'); ok(s.owes(kit, p) && !s.honours(kit, p), 'Kit owes you, but has no honour'); s.damage(kit, 1, p, 0); ok(!kit.debt, 'hit them and it is off');
+  },
+  'tap T to feed a stranger, who warns you of hunters or leaves something in the night'() {
+    away(); s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); const t = rival('Wren'), lin = rival('Linnet'), { hunger } = p; s.packs = {}; place(t, 40, 0); t.hunger = t.thirst = 40; run(0.1); ok(/Feed Wren/.test(s.hintText), s.hintText); keys.T.isDown = true; run(0.2); keys.T.isDown = false; run(0.1); ok(s.owes(t, p) && !t.debt.life && t.hunger > 40 && p.hunger < hunger, 'fed'); ok(!s.pact, 'without a pact'); ok(!/Feed/.test(s.hintText), 'once is enough');
+    const foe = rival('Thorne'); place(foe, 420, 0); t.notice[foe.index] = 1; s.paysBack(t); ok(!t.debt && /Thorne, to the east/.test(s.logLines.join()), 'a warning'); s.owe(lin, p, 'saved'); lin.bag = new Pack(); lin.bag.add('food'); lin.bag.add('bandage'); place(lin, 500, 0); s.placeShelter(p.x, p.y); s.items.slice().forEach((i) => s.removeItem(i)); s.debtNight(); equal(s.items.map((i) => i.kind).sort().join(), 'bandage,food', 'by your shelter'); ok(!lin.debt && !lin.bag.count('food'), 'out of their own pack');
+  },
+  'you can owe as well: pay it back for favor, or betray it and lose some'() {
+    away(); s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); const t = rival('Mira'); place(t, 60, 0); s.putDown(p, t); s.walkAway(t, p); run(CFG.DOWN_SECONDS + 0.2); ok(s.owes(p, t), 'you owe Mira'); const { favor } = p; s.owe(t, p, 'fed'); ok(!p.debt && !t.debt, 'even'); equal(p.favor, favor + CFG.FAVOR.repaid, 'the crowd loves it');
+    p.debt = { to: t.index, life: true }; const before = p.favor; s.damage(t, 5, p, 0); ok(!p.debt && p.favor < before, 'and hates a traitor');
+    const a = rival('Wren'), b = rival('Cade'); place(a, 300, 0); place(b, 340, 0); s.putDown(a, b); s.walkAway(b, a); run(CFG.DOWN_SECONDS + 0.2); ok(s.owes(a, b) && s.honours(a, b), 'rivals owe each other too');
   },
   // ----- "nowhere to hide" and "you could win by standing in water and shooting everyone" -----
   'cover hides you, and the open does not'() {

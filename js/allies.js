@@ -30,8 +30,8 @@ const AllyMixin = {
     const partner = this.isPartner(t, p);
     if (this.pact || !this.approachable(t) || dist(t, p) > CFG.PARLEY_RANGE) return false;
     if (partner) return this.talkHeld > 0 || (!near && dist(t, p) < CFG.TALK_RANGE * 1.5);
+    if (this.owes(t, p)) return this.talkHeld > 0 || dist(t, p) < CFG.TALK_RANGE * 1.5;
     if (near !== p) return false;
-    if (t.owes) return true;
     if (now < p.revealedUntil) return false; // you're in a fight
     if (!p.sneaking && !this.talkHeld) return false;
     if (now > t.parleyUntil + CFG.PARLEY_REST_MS) t.parleyUntil = now + CFG.PARLEY_MS;
@@ -44,7 +44,7 @@ const AllyMixin = {
     if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
     if (this.isPartner(t, this.player)) return null;
     if (t.info.type === 'hunter' && this.rank(this.player) === 0) return `${name} looks at your empty hands. "Come back with a weapon."`;
-    if (!t.owes && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
+    if (!this.owes(t, this.player) && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
     return null;
   },
   canShare() { return Math.min(this.player.hunger, this.player.thirst) > CFG.SHARE_COST + 10; },
@@ -66,12 +66,12 @@ const AllyMixin = {
     }
     const partner = this.isPartner(t, this.player);
     if (partner) this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
-    else if (t.owes) this.log(`${t.info.name} hasn't forgotten who saved them. You are allies.`);
+    else if (this.owes(t, this.player)) this.log(`${t.info.name} hasn't forgotten what you did for them. You are allies.`);
     else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
     if (t.down) this.getUp(t);
     this.breakCamp([t]);
-    this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (t.owes ? CFG.LOYALTY_RESCUE : 0), warned: false };
-    Object.assign(t, { owes: false, grudge: false, truceUntil: 0, notice: {}, thinkAt: 0 });
+    this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (this.owes(t, this.player) ? CFG.LOYALTY_RESCUE : 0), warned: false };
+    Object.assign(t, { debt: null, grudge: false, truceUntil: 0, notice: {}, thinkAt: 0 });
     this.story.allies.push({ name: t.info.name, end: null });
   },
 
@@ -100,8 +100,10 @@ const AllyMixin = {
     if (!ally) {
       if (down) who.notice[p.index] = 1; // they hear you
       if (done) { this.offerPact(who); return null; }
-      const price = who.owes || this.isPartner(who, p) ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
-      return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : who.down ? `Hold T  Help ${name} up, and take them with you${price}` : `Hold T  Offer ${name} an alliance${price}` };
+      const partner = this.isPartner(who, p), owes = this.owes(who, p);
+      if (!down && held > 0 && held < 0.4 && !who.down && !partner && !owes) { this.feed(who); return null; }
+      const price = owes || partner ? '' : ` (gives ${CFG.SHARE_COST} food and water)`;
+      return { pressing: true, text: held > 0 ? `Talking to ${name}… ${percent}%` : who.down ? `Hold T  Help ${name} up, and take them with you${price}` : `${partner || owes ? '' : `T  Feed ${name}, and they'll owe you   ·   `}Hold T  Offer an alliance${price}` };
     }
     if (done) {
       this.log(`You and ${name} part ways. They'll keep their distance for a while.`);
@@ -201,14 +203,13 @@ const AllyMixin = {
 
   // ----- what everyone's deeds mean for a pact -----
   noteBlow(t, src) {
-    if (!src || !src.isPlayer) return;
+    if (!src || src.isAnimal) return;
+    if (!t.isAnimal) this.breakDebts(t, src);
+    if (!src.isPlayer) return;
     Object.assign(src, { foe: t, foeUntil: this.time.now + 6000 });
     if (t.isAnimal) return;
     t.grudge = true;
-    t.owes = false;
-    // hitting someone's attacker is how you earn their trust
-    const saved = t.mode === 'fight' && t.target;
-    if (saved && !saved.isAnimal && !saved.isPlayer && !saved.info.pack && !this.packOf(saved) && !saved.grudge) saved.owes = true;
+    this.noteRescue(t, src);
   },
   noteDeath(t, src) {
     if (!this.pact) return;

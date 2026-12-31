@@ -495,7 +495,7 @@ const HOWTO_PAGES = [
       const rows = [
         ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
         ['Make an offer', 'Hold T close by. It costs 20 food and water, except with your partner. Lone hunters want to see you armed.'],
-        ['Or save them', 'Hit someone who is attacking them, and they will join you for nothing.'],
+        ['Or save them', 'Hit whoever is attacking them and they owe you: hold T and they join you for nothing, or leave it, and they repay you some other way.'],
         ['Fight together', 'They follow you, call out hunters, and fight if armed. Leave a weapon for them to pick up.'],
         ['Watch their loyalty', 'It fades faster as the field shrinks. Tap T to share supplies, or win fights together.'],
         ['Know when to leave', 'Once they are "watching you", they strike when you are weak, or rob you in the night. Hold T to part ways.'],
@@ -552,13 +552,13 @@ function drawBriefing(s, add) {
 
 // What wins favor, and what it brings. Shown before every Games as well as here.
 function drawSponsors(s, add) {
-  const { hit, kill, robbed, ruined, escaped, beast } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
+  const { hit, kill, robbed, ruined, escaped, saved, repaid, ungrateful } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
   add(s.add.text(480, 136, 'The bar at the top right is your favor with the crowd. Be bold, and it fills.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   head(100, 168, 'What wins favor');
   [
-    [`+${ruined}`, "Destroying the Careers' supplies"], [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or down, or the Careers\' pile'], [`+${escaped}`, 'Shaking off a hunter who is after you'],
-    [`+${beast}`, 'Bringing down a boar or a wolf'], [`+${hit}`, 'Each blow you land'], [`+${CFG.FAVOR_PER_POINT}`, 'At the start, for each point you scored above 4'],
-  ].forEach(([worth, text], i) => add(s.add.text(134, 194 + i * 20, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 194 + i * 20, text, textStyle(14)).setOrigin(0, 0.5)));
+    [`+${ruined}`, "Destroying the Careers' supplies"], [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or down, or the Careers\' pile'], [`+${repaid}`, `Paying back a debt. Betraying one costs ${-ungrateful}`], [`+${saved}`, 'Sparing or saving someone'], [`+${escaped}`, 'Shaking off a hunter, or killing a boar or a wolf'],
+    [`+${hit}`, 'Each blow you land'], [`+${CFG.FAVOR_PER_POINT}`, 'At the start, for each point you scored above 4'],
+  ].forEach(([worth, text], i) => add(s.add.text(134, 193 + i * 19, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 193 + i * 19, text, textStyle(14)).setOrigin(0, 0.5)));
   head(520, 168, 'What it brings');
   [
     "Past the white line, sponsors send help when you badly need it. Once a day, and it uses favor up.",
@@ -606,6 +606,7 @@ const ARENA_RULES = [
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
   ['Careers\' supplies', 'What the bloodbath leaves, they pile up. By day one of them guards it, but goes to look at smoke or noise.'],
   ['Raiding them', 'E steals from the pile. A campfire or a mine beside it destroys it. If three things go, they notice.'],
+  ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],

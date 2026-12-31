@@ -487,7 +487,7 @@ class View3D extends View {
       if (this.isPickedOut(t)) signs.arc(perch, 20, 2.5, 0, Math.PI * 2, 0xffffff, 0.9, 0.06 + perch.perched * PERCH);
       const at = this.toScreen(perch, perch.lift + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;
-      recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
+      recolor(label.setPosition(at.x, at.y).setAlpha(figure.named * this.stage.clearness(t)).setVisible(root.visible || !!t.up), this.labelColor(t));
     }
     if (!root.visible) return;
     figure.pose({

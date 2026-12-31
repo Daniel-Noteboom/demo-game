@@ -70,8 +70,8 @@ const ShowMixin = {
   pleaseCrowd(t, deed) {
     const before = t.favor, price = this.giftPrice(), amount = CFG.FAVOR[deed];
     t.lull = 0;
-    if (t.isPlayer) this.praise = { text: `+${amount}  ${DEEDS[deed]}`, at: this.time.now };
-    t.favor = Math.min(price * 2, t.favor + amount);
+    if (t.isPlayer) this.praise = { text: `${amount > 0 ? '+' : ''}${amount}  ${DEEDS[deed]}`, at: this.time.now };
+    t.favor = clamp(t.favor + amount, 0, price * 2);
     if (t.isPlayer && before < price && t.favor >= price) this.log('The crowd likes you. When you need something badly, a sponsor may send it.');
   },
   // What a sponsor would send them now, or null if they're doing fine.
