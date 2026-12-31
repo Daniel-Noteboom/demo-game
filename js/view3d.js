@@ -492,7 +492,8 @@ class View3D extends View {
     if (t.guarding) this.drawGuard(t);
     if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
     if (t.isPlayer) {
-      if (t.move) this.drawWindup(t, 0xffe9b0);
+      if (t.move || t.charging) this.drawWindup(t, 0xffe9b0);
+      if (t.charging) this.drawMark(t);
       if (t.glassing && !this.magnifies) {
         const { from, to, r } = this.searched(t);
         signs.band(t, 0, r, from, to, 0xfff6d0, 0.1);
@@ -599,7 +600,7 @@ class View3D extends View {
   }
   // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, color) {
-    const { arena, signs } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
+    const { arena, signs } = this, w = arena.blowOf(t), progress = arena.windupDone(t);
     if (w.ranged) {
       const at = (r) => ({ x: t.x + Math.cos(t.rotation) * r, y: t.y + Math.sin(t.rotation) * r });
       signs.line(at(24), at(Math.min(w.range, 420)), 1.5 + progress * 2, color, 0.2 + progress * 0.5);
@@ -608,6 +609,14 @@ class View3D extends View {
     const near = w.tooClose || 0, band = (r0, r1, alpha) => signs.band(t, r0, r1, t.rotation - w.arc, t.rotation + w.arc, color, alpha);
     band(0, w.range + SWING_RIM, 0.2);
     band(near, near + (w.range - near) * progress, 0.34);
+  }
+  // A ring that tightens on whoever you're locking on to, and an arc round you that fills as the blow charges.
+  drawMark(p) {
+    const { arena, signs } = this, lock = arena.lockOf(p), charge = arena.chargeOf(p), color = charge < 1 ? 0xffd166 : 0xff8a3c;
+    if (charge) signs.arc(p, 28, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge, color, 0.95);
+    if (!p.mark) return;
+    const at = this.figureAt(p.mark);
+    signs.arc(at, 36 - 14 * lock, lock < 1 ? 2.5 : 4, 0, Math.PI * 2, color, 0.95, 0.06 + (at.perched || 0) * PERCH);
   }
   drawAnimal(figure, a, dt) {
     const now = this.arena.time.now, { pounce } = a.def;
@@ -715,7 +724,7 @@ class View3D extends View {
 
   // ----- blows -----
   swung(a, w) {
-    this.strike(a, 0, w);
+    this.strike(a, w.power || 0, w);
     if (w.ranged) return;
     const { x, y, rotation } = a, height = 0.85;
     const ahead = (r) => ({ x: x + Math.cos(rotation) * r, y: y + Math.sin(rotation) * r });

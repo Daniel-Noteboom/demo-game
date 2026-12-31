@@ -74,7 +74,7 @@ class View {
     const { arena } = this, left = t.windupUntil - arena.time.now;
     if (!t.windupUntil) return { stroke: null, drawn: 0 };
     // a quick blow of yours may still be held back, so only the rest are sure to land on time
-    return { stroke: strokeFor(arena.blowOf(t), t.weapon), drawn: clamp(1 - left / arena.windupMs(t), 0, 1), due: t.isPlayer && !arena.isHeavy(t) ? undefined : left / 1000 };
+    return { stroke: strokeFor(arena.blowOf(t), t.weapon), drawn: t.charging ? 1 : arena.windupDone(t), charge: arena.chargeOf(t), due: t.isPlayer && !arena.isHeavy(t) ? undefined : left / 1000 };
   }
   // What a blow that landed looks like: the angle it came along, where it met them, how heavy it was from 0 to about 2, and whether it cut.
   // `striker` is the Swing of whoever struck it, if they have one. It stops dead in what it hit for a moment, in the picture only.

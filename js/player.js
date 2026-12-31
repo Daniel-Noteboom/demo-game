@@ -16,7 +16,7 @@ const PlayerMixin = {
   // You run the way you face. Otherwise your controls say which way that is (js/controls.js).
   movePlayer(p, dt) {
     const k = this.keys, { controls } = this.view;
-    if (!p.running) controls.turn(p, dt);
+    if (!this.followMark(p, dt) && !p.running) controls.turn(p, dt);
     if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
     this.steering = controls.steering(); // the way you're pressing, even if something holds you back
@@ -43,6 +43,7 @@ const PlayerMixin = {
     const overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
     return (t.concealed || overEdge) && dist(t, this.player) > 100;
   },
+  canMakeOut(o) { return !this.isUnseen(o) && this.isLit(o) && !this.isLostInMist(o); },
   knowsName(t) { return this.frozen || this.isAlly(t) || ((dist(t, this.player) < CFG.NAME_RANGE || this.isFound(t)) && !this.isUnseen(t) && this.isLit(t) && (this.isFound(t) || !this.isLostInMist(t))); },
 
   // ----- what is around you -----
@@ -80,6 +81,7 @@ const PlayerMixin = {
   // The one line that matters most right now.
   hintFor(p, { reach, packFull, water, drinkable, fire, source, climbable, crag }, talk) {
     if (p.glassing) return `Look around for anyone hiding. ${p.pack.find('binoculars') + 1} puts the binoculars away`;
+    if (p.charging) return this.chargeHint(p);
     if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
@@ -96,6 +98,8 @@ const PlayerMixin = {
     if (p.wounds.binding > 0) return `Binding your wound… ${Math.round((p.wounds.binding / this.bindSeconds(p)) * 100)}%`;
     if (p.action) return this.actionHint();
     if (reach.length) return reach[0].hint;
+    const advice = this.battleHint(p);
+    if (advice) return advice;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
     if (this.tierAt(p)) return 'H  Lie flat, to be harder to spot';

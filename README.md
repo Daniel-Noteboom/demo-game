@@ -19,6 +19,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | WASD / arrows | Move |
 | Mouse | Aim |
 | Click | Attack (fists, or knife once you have one) |
+| Hold the click, then let go | Lock on to whoever you point at, charge, and strike |
 | E | Pick up items, eat berries; hold at trees, rocks, tall grass and herbs to gather |
 | 1-6 | Use what is in that pack slot |
 | G + 1-6 | Drop that slot |
@@ -203,9 +204,10 @@ A blade does double damage to anyone who hasn't noticed you.
 
 ## Fighting
 
-Six things decide a fight, and rivals use them all by the same rules.
+Seven things decide a fight, and rivals use all but the charge by the same rules.
 
 - **Slash:** click. Quick and wide, landing a tenth of a second after the click, but a guard stops it. A spear stabs instead: longer and narrower.
+- **Charge:** hold the click instead. After 0.25 seconds you're locked on to whoever you pointed at: the blow follows them, an arrow is aimed at where they're heading, and it hits 25% harder. Hold on and it grows to 75% harder at one second, when it also breaks a guard. Let go to strike, within 0.75 seconds of a full charge or it goes by itself. While you hold it you can't guard, roll or run, and being hurt spoils it. Rivals who see you charging strike first, or roll clear and keep out of reach until it's spent, so do it as they come in, or while they're staggered or busy. The code is in `js/aim.js`.
 - **Thrust:** click while guarding. Narrow and longer, and it goes past a held guard, but it takes 0.38 seconds, so it can be parried or sidestepped.
 - **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
 - **Guard:** stops 85% of a slash from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.
@@ -214,6 +216,8 @@ Six things decide a fight, and rivals use them all by the same rules.
 - **Weight:** nobody turns or reaches full speed at once. You can only run the way you face, so breaking away from a fight means turning your back first, which takes about half a second.
 
 Rivals wind up longer than you, showing the area they will hit in the colour of its answer: red for a slash (guard), blue for a thrust (parry or step aside), orange for a heavy move (dodge). They thrust more at someone who guards a lot.
+
+During a fight, the hint line says what answers whoever is on you: guard, step aside, roll, or strike while they're open.
 
 Winded, you can neither guard nor dodge. Lone hunters guard most, others would rather dodge. The code is in `js/combat.js`; tuning is under `guard, parry and dodge` and `SKILLS` in `js/config.js`.
 
@@ -317,6 +321,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/days.js`: how days end and begin, and the Retry Day snapshot
 - `js/player.js`: you: moving, what is within reach, the hint that says so, and what E does
 - `js/animals.js`: wild animal behaviour
+- `js/aim.js`: locking on, charging a blow, and the hints during a fight
 - `js/combat.js`: blows, arrows, guard, parry and dodge, for you and for rivals
 - `js/harm.js`: getting hurt, dying, and what a death leaves behind
 - `js/wounds.js`: how hits land, wounds, binding and blood trails

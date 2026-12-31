@@ -129,6 +129,26 @@ const RULES = {
     ok(s.isStaggered(heavy('axe', 45)), 'a cleave breaks a guard'); ok(!s.canMove(p) && p.moveReadyAt > s.time.now + 5000, 'then needs time'); ok(heavy('knife', 95).hp < 95, 'a lunge reaches'); ok(heavy(null, 35).hp < 100, 'a shove lands');
     ok(heavy('spear', 150).hp < 80, 'a throw hits hard'); equal(p.weapon, null, 'your hand is empty'); run(0.1); ok(s.items.some((i) => i.kind === 'spear'), 'and it lies there'); s.obstacles.clear(); const far = heavy('bow', 340); ok(far.hp < 75, `a full draw does not tire: ${far.hp}`); equal(p.arrows, 2, 'one arrow');
   },
+  // ----- "point the arrows at somebody (to take longer, lock your arrow on them), and same with the weapons", "charge up for a stronger attack" -----
+  'holding a click locks on, then charges, and leaves you exposed'() {
+    s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Rowan'), other = rival('Pia'), { knife } = WEAPONS; s.updateAI = (o) => o.setVelocity(...(o === t && o.pace ? o.pace : [0, 0])); s.view.shows = () => true; s.trees.forEach((o) => { if (o.body) o.body.enable = false; });
+    const start = (weapon, dx, dy, pace = null) => { away(); pointer.buttons = 0; Object.assign(p, { weapon, arrows: 6, hp: 100, stamina: 100, wounds: s.freshWounds(), riposteUntil: 0, attackingUntil: 0, openUntil: 0, knockUntil: 0, lastAttack: -Infinity }); s.dropWindup(p); Object.assign(t, { hp: 100, wounds: s.freshWounds(), knockUntil: 0, pace, concealed: false, guarding: false }); t.notice[p.index] = 1; place(t, dx, dy); pointer.worldX = t.x; pointer.worldY = t.y; run(0.3); place(t, dx, dy); };
+    const hold = (secs) => { pointer.buttons = 1; s.startSwing(p); run(secs); pointer.buttons = 0; }, harm = () => { run(0.05); return 100 - t.hp; }, close = (got, want, what) => ok(Math.abs(got - want) < 0.5, `${what}: ${got}, not ${want}`);
+    start('knife', 40, 0); hold(0.03); run(0.12); close(100 - t.hp, knife.damage * s.ability(p, 'strength', CFG.STRENGTH_DAMAGE), 'a tap'); const tap = 100 - t.hp;
+    start('knife', 40, 0); hold(0.18); close(harm(), tap, 'let go before you lock on'); start('knife', 40, 0); hold(0.27); ok(t.hp === 100, 'nothing until you let go'); const locked = harm(); ok(locked > tap * 1.24 && locked < tap * 1.35, `locked on: ${locked}`);
+    start('knife', 40, 0); hold(1.1); equal(s.chargeOf(p), 1, 'fully charged'); close(harm(), tap * CFG.CHARGED_DAMAGE, 'a full charge');
+    start('knife', 40, 0); s.updateRivalStance = () => {}; t.guarding = true; t.setRotation(Math.PI); hold(1.1); run(0.05); ok(s.isStaggered(t) && !t.guarding, 'and it breaks a guard'); delete s.updateRivalStance;
+    start('knife', 40, 0); pointer.buttons = 1; s.startSwing(p); run((CFG.CHARGE_MS + CFG.CHARGE_KEEPS_MS) / 1000 + 0.1); ok(!p.charging && t.hp < 100, 'held too long, it goes by itself');
+    start('knife', 40, 0); place(other, 25, 10); hold(0.4); run(0.05); ok(t.hp < 100 && other.hp === 100, 'the one you locked on to, not whoever is nearer');
+    start('knife', 40, 0); hold(0.15); pointer.buttons = 1; equal(p.mark, t, 'locking on'); s.setGuard(p, true); ok(!p.guarding && !s.dodge(p, 0), 'no defence meanwhile'); s.damage(p, 5, t, 0); ok(!p.charging && !p.windupUntil, 'a blow spoils it');
+    start('bow', 200, -60, [0, 110]); hold(0.4); run(0.7); ok(t.hp < 100, 'an arrow meets someone walking across'); equal(p.arrows, 5, 'arrows left');
+    start('bow', 200, 0); s.isUnseen = (o) => o === t; hold(0.4); ok(!p.mark, 'it finds nobody hidden'); delete s.isUnseen;
+  },
+  'in a fight, the hint line says what to do'() {
+    s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Sable'), hint = () => s.battleHint(p); away(); s.items.slice().forEach((i) => s.removeItem(i)); s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; Object.assign(p, { weapon: 'knife' }); Object.assign(t, { weapon: 'knife', mode: 'fight', target: p, concealed: false }); place(t, 45, 0); t.setRotation(Math.PI);
+    ok(hint().includes('Hold click'), hint()); s.windUp(t); ok(hint().includes('Guard'), hint()); s.windUp(t, WEAPONS.knife.thrust); ok(hint().includes('aside'), hint()); s.windUp(t, WEAPONS.knife.move); ok(hint().includes('Roll'), hint()); s.dropWindup(t);
+    pointer.buttons = 1; s.startSwing(p); run(0.4); ok(s.hintText.includes('hold on to charge'), s.hintText); run(0.8); ok(s.hintText.includes('Fully charged'), s.hintText); pointer.buttons = 0; t.mode = 'wander'; equal(hint(), '', 'when nobody is after you');
+  },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {
     const pointer = s.input.activePointer; s.quiet = -1e6; ['knife', 'spear', 'axe', null].forEach((weapon) => { away(); Object.assign(p, { weapon, lastAttack: -9999, attackingUntil: 0 }); pointer.buttons = 0; run(0.02); s.startSwing(p); ok(p.windupUntil && !p.move, `${weapon} slashes`); const quick = p.windupUntil - s.time.now; s.dropWindup(p); pointer.buttons = 2; run(0.02); s.startSwing(p); equal(p.move, WEAPONS[weapon || 'fists'].thrust, 'thrust'); ok(p.windupUntil - s.time.now > quick * 2, 'and it is slower'); s.dropWindup(p); });

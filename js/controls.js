@@ -36,7 +36,7 @@ class CameraControls extends Controls {
     const { arena } = this, now = arena.time.now;
     if (p.windupUntil || p.guarding || p.glassing || now < p.attackingUntil) {
       const aim = this.camera.aim(), angle = Phaser.Math.Angle.Between(p.x, p.y, aim.x, aim.y), left = (p.windupUntil - now) / 1000 - dt;
-      if (!p.windupUntil) return arena.turnTo(p, angle, dt);
+      if (!p.windupUntil || p.charging) return arena.turnTo(p, angle, dt);
       const off = Phaser.Math.Angle.Wrap(angle - p.rotation);
       return p.setRotation(p.rotation + off * (left > dt ? dt / left : 1));
     }
