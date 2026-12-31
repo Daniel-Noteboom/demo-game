@@ -290,6 +290,28 @@ function generateLandArt(scene) {
       ellipse(ctx, x + 4.5, 20, 3.8, 2.4); ctx.fillStyle = '#8fd0ee'; ctx.fill();
     });
   });
+  canvasTex(scene, 'armor', 28, 28, (ctx) => {
+    shadow(ctx, 14, 25, 11, 2.5);
+    ctx.fillStyle = '#4d5962'; roundRect(ctx, 5, 4, 18, 20, 4); ctx.fill(); ctx.strokeStyle = '#20262b'; ctx.lineWidth = 1; ctx.stroke();
+    [[7, 7], [14.5, 7], [7, 15], [14.5, 15]].forEach(([x, y]) => { ctx.fillStyle = '#9fb0ba'; roundRect(ctx, x, y, 6.5, 7, 1.5); ctx.fill(); ctx.stroke(); });
+  });
+  canvasTex(scene, 'nightglasses', 30, 22, (ctx) => {
+    shadow(ctx, 15, 19, 11, 2.5);
+    line(ctx, '#20262b', 3, [2, 9], [28, 9]);
+    [9, 21].forEach((x) => { ctx.fillStyle = '#20262b'; circle(ctx, x, 10, 6.5); ctx.fill(); ctx.fillStyle = radial(ctx, x, 10, 0.5, 5, [[0, '#d9ffdc'], [1, '#3fbf55']]); circle(ctx, x, 10, 4.6); ctx.fill(); });
+  });
+  canvasTex(scene, 'paint', 26, 24, (ctx) => {
+    shadow(ctx, 13, 21, 10, 2.5);
+    ctx.fillStyle = '#6b5a3a'; roundRect(ctx, 4, 9, 18, 12, 3); ctx.fill(); ctx.strokeStyle = '#3a2f1c'; ctx.lineWidth = 1; ctx.stroke();
+    ellipse(ctx, 13, 9, 9, 4); ctx.fillStyle = '#5f7a3d'; ctx.fill(); ctx.stroke();
+    ellipse(ctx, 10, 9, 3.4, 1.5); ctx.fillStyle = '#8a7444'; ctx.fill(); ellipse(ctx, 17, 8.4, 2.4, 1.1); ctx.fillStyle = '#33421f'; ctx.fill();
+  });
+  canvasTex(scene, 'mine', 28, 24, (ctx) => {
+    shadow(ctx, 14, 20, 12, 3);
+    ellipse(ctx, 14, 13, 11.5, 8.5); ctx.fillStyle = radial(ctx, 14, 11, 1, 12, [[0, '#6d7565'], [1, '#3a4036']]); ctx.fill(); ctx.strokeStyle = '#22261f'; ctx.lineWidth = 1; ctx.stroke();
+    ellipse(ctx, 14, 11, 4.6, 3.2); ctx.fillStyle = '#262a24'; ctx.fill();
+    circle(ctx, 14, 10.6, 1.6); ctx.fillStyle = '#ff3b30'; ctx.fill();
+  });
   canvasTex(scene, 'snare', 32, 28, (ctx) => {
     shadow(ctx, 16, 24, 11, 2.5);
     line(ctx, '#7a5530', 3, [25, 25], [25, 6]);

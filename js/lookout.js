@@ -17,7 +17,7 @@ const LookoutMixin = {
   scanRange(t) {
     const tier = this.tierAt(t);
     if (!tier) return CFG.EXPLORE_RANGE * this.farther(t);
-    return CFG.LOOKOUT_RANGE[tier] * (this.isIn(t, 'hills') ? CFG.HILLS_VIEW : 1) * this.clearness() * (this.isNight() ? CFG.SIGHT_NIGHT : 1);
+    return CFG.LOOKOUT_RANGE[tier] * (this.isIn(t, 'hills') ? CFG.HILLS_VIEW : 1) * this.clearness() * (this.isNight() ? this.darkShare(t) : 1);
   },
 
   // ----- who is where -----

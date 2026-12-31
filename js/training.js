@@ -92,7 +92,7 @@ class TrainingScene extends Phaser.Scene {
   }
 
   showScores() {
-    this.turnPage('The scores are in', () => this.showArenaRules());
+    this.turnPage('The scores are in', () => this.showSponsors());
     this.text(CFG.WIDTH / 2, 98, 'Out of 12. It is all anyone will tell you about them.', textStyle(15, true, UI.muted)).setOrigin(0.5);
     ALL_TRIBUTES.toSorted((a, b) => a.district - b.district).forEach((info, i) => {
       const x = 130 + (i % 8) * 100, y = 160 + Math.floor(i / 8) * 128, mine = info === PLAYER_INFO;
@@ -102,6 +102,12 @@ class TrainingScene extends Phaser.Scene {
       this.tweens.add({ targets: [face, name, score], alpha: { from: 0, to: 1 }, duration: 260, delay: 60 * i });
     });
     this.put(button(this, CFG.WIDTH / 2, 560, 'What awaits you', () => this.advance(), { width: 260, height: 48, size: 20, primary: true }));
+  }
+
+  showSponsors() {
+    this.turnPage('Sponsors', () => this.showArenaRules());
+    drawSponsors(this, (...objects) => this.put(...objects));
+    this.put(button(this, CFG.WIDTH / 2, 560, 'After the bloodbath', () => this.advance(), { width: 260, height: 48, size: 20, primary: true }));
   }
 
   showArenaRules() {

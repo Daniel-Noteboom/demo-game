@@ -38,6 +38,7 @@ const DayMixin = {
     this.blood = [];
     this.tracks = [];
     this.sightings.clear();
+    p.goggled = false;
     this.aliveTributes().forEach((t) => {
       t.wounds = this.freshWounds(); // closed by dawn
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);
@@ -77,7 +78,7 @@ const DayMixin = {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
-      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
+      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, paint: t.paint, grudge: t.grudge, owes: t.owes, band: t.isPlayer ? null : t.pack })),
       ...this.worldSnapshot(),
       biomes: this.biomeSnapshot(),
       explored: this.exploringSnapshot(),
@@ -86,6 +87,7 @@ const DayMixin = {
       zones: this.closingSnapshot(),
       nests: this.nestSnapshot(),
       jays: this.jaySnapshot(),
+      mines: this.mineSnapshot(),
       show: this.showSnapshot(),
       story: this.story,
       animals: this.animalSnapshot(),
@@ -102,7 +104,7 @@ const DayMixin = {
     this.restoreBiomes(s.biomes);
     s.tributes.forEach((st, i) => {
       const t = this.tributes[i];
-      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
+      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, paint: st.paint || 0, grudge: st.grudge, owes: st.owes, mode: 'wander', dest: null });
       if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);

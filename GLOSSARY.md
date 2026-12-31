@@ -37,6 +37,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |
 | **Footprints** | What walking on soft ground leaves. In code, `tracks`. |
 | **Gift** | What a sponsor sends by parachute. |
+| **Rare gift** | The one that falls to somebody every day on a golden parachute: body armor, night glasses, camouflage paint or binoculars. |
+| **Starting plate** | Where a tribute stands for the countdown. Three still have a live **landmine** under them. A **plate** of body armor is something else. |
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |
 | **True victory** | Winning without a single retry. |

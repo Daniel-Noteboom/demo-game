@@ -1,6 +1,7 @@
 // Draws the arena in 2D (docs/adr/0004-one-game-two-views.md). The rules never draw: each frame this reads the arena's state,
 // and for what is over in a moment they call it by what happened (picked, struck, died...).
 // It is also where the rules ask what is on screen and where the pointer aims, since both depend on the camera.
+const PAINTED = 0x8fa36b; // someone in camouflage paint
 class View2D extends View {
   constructor(arena) {
     super(arena);
@@ -187,7 +188,11 @@ class View2D extends View {
     });
     // a rival's snare is hard to make out in the grass
     this.draw('snares', arena.snares, ({ x, y, owner }) => ({ sprite: this.add.image(x, y, 'snare').setDepth(3).setAlpha(owner.isPlayer ? 0.85 : 0.45) }));
-    this.draw('gifts', arena.gifts, ({ x, y }) => ({ sprite: this.add.image(x, y, 'parachute').setDepth(29), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) }), ({ sprite, shadow }, g) => {
+    // nor is a rival's mine, but for its light
+    this.draw('mines', arena.mines, ({ x, y, owner }) => ({ sprite: this.add.image(x, y, 'mine').setDepth(3).setScale(0.8).setAlpha(owner.isPlayer ? 0.9 : 0.3), light: this.add.circle(x, y - 2, 2.4, 0xff3b30).setDepth(3) }),
+      ({ light }, mine) => light.setVisible(this.blinks && arena.isArmed(mine)));
+    this.draw('minedPlates', arena.minedPlates(), ({ x, y }) => ({ light: this.add.circle(x, y, 4, 0xff3b30).setDepth(3) }), ({ light }) => light.setVisible(this.blinks));
+    this.draw('gifts', arena.gifts, ({ x, y, rare }) => ({ sprite: this.add.image(x, y, 'parachute').setDepth(29).setTint(rare ? 0xffd166 : 0xffffff), shadow: this.add.image(x, y, 'shadow').setDepth(3).setAlpha(0.3) }), ({ sprite, shadow }, g) => {
       const left = arena.giftHeight(g), swing = Math.sin(left * 14) * left;
       sprite.setPosition(g.x + swing * 16, g.y - left * 210).setRotation(swing * 0.25).setScale(1 + left * 0.5);
       shadow.setScale(1.2 - left * 0.7);
@@ -276,6 +281,8 @@ class View2D extends View {
       const at = (on, side) => [perch.x + Math.cos(perch.rotation) * on - Math.sin(perch.rotation) * side, perch.y + Math.sin(perch.rotation) * on + Math.cos(perch.rotation) * side];
       signs.lineStyle(5, t.info.look.shirt).lineBetween(...at(1, -12), ...at(9, -8)).fillStyle(0x8a1c1c).fillCircle(...at(7, -4), 4).fillStyle(t.info.look.skin).fillCircle(...at(8, -5), 3.2);
     }
+    if (!unseen) this.drawWorn(t, perch, signs);
+    if (now > (sprite.getData('flashUntil') || 0)) { if (t.paint > 0) sprite.setTint(PAINTED); else sprite.clearTint(); }
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
@@ -296,6 +303,12 @@ class View2D extends View {
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }
     else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
+  }
+  // Plates across the shoulders, and two green lenses.
+  drawWorn(t, { x, y, rotation }, g) {
+    const { arena } = this, at = (on, side) => ({ x: x + Math.cos(rotation) * on - Math.sin(rotation) * side, y: y + Math.sin(rotation) * on + Math.cos(rotation) * side });
+    if (arena.carries(t, 'armor')) [-1, 1].forEach((side) => { const { x: px, y: py } = at(-1, side * 9.5); g.fillStyle(0x39434b).fillCircle(px, py, 5.2).fillStyle(0x9fb0ba).fillCircle(px, py, 3.8); });
+    if (arena.seesInDark(t)) [-1, 1].forEach((side) => { const { x: px, y: py } = at(6.5, side * 2.8); g.fillStyle(0x7dff8a).fillCircle(px, py, 2.2); });
   }
   // The dead lie where they fell, and are drawn up into the hovercraft.
   drawBodies() {
@@ -504,6 +517,13 @@ class View2D extends View {
     this.tweens.add({ targets: sprite, scale: sprite.scale * 1.05, duration: 90, yoyo: true });
   }
   snareSprung({ x, y }) { this.fx.dust.explode(5, x, y); }
+  blasted({ x, y }) {
+    this.fx.puff.explode(30, x, y);
+    this.hazardFx.fire.explode(24, x, y);
+    const ring = this.add.circle(x, y, CFG.MINE_BLAST, 0xffd9a0, 0.55).setDepth(26).setScale(0.2);
+    this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 320, ease: 'Quad.out', onComplete: () => ring.destroy() });
+    if (dist({ x, y }, this.arena.player) < CFG.MINE_HEARD) this.camera.shake(320, 0.01);
+  }
   nestFell({ x, y }) { this.fx.puff.explode(6, x, y); }
   shelterBuilt({ x, y }) { this.fx.puff.explode(10, x, y); }
   rustled({ x, y }) { this.fx.chip.explode(2, x, y); }
@@ -563,7 +583,7 @@ class View2D extends View {
   flash(who, color) {
     const sprite = this.spriteOf(who);
     if (!sprite) return;
-    sprite.setTint(color);
+    sprite.setTint(color).setData('flashUntil', this.arena.time.now + 130); // the next time it's drawn clears a person's
     this.arena.time.delayedCall(130, () => sprite.active && sprite.clearTint());
   }
   // A few particles just in front of someone.

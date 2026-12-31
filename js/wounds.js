@@ -66,7 +66,8 @@ const WoundMixin = {
     const staggered = hit.stagger && this.stagger(t);
     const wounded = hit.wound && !t.isAnimal && this.wound(t, hit.wound, src, severity);
     if (!t.isPlayer && !src.isPlayer) return;
-    if (hit.graze) this.view.word(t, 'Grazed', '#d5d5d5');
+    if (hit.armored) { this.view.word(t, 'Armor', '#c9d3da'); SFX.block(); }
+    else if (hit.graze) this.view.word(t, 'Grazed', '#d5d5d5');
     else if (hit.riposte) this.view.word(t, 'Riposte', UI.gold);
     else if (hit.pierced) this.view.word(t, 'Past the guard', '#ff7a6b');
     else if (wounded) this.view.word(t, hit.wound.kind === 'bleed' ? 'Bleeding' : 'Leg hit', '#ff7a6b');

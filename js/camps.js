@@ -15,12 +15,14 @@ const CampMixin = {
   // ----- what they carry -----
   // Rivals keep a few supplies for later, and leave room for materials. Returns false if they've no room, or no use for it.
   hasRoomFor(t, kind) {
-    const supplies = t.bag.slots.filter((slot) => slot && SUPPLIES.includes(slot.kind)).length;
+    if (PRIZED.includes(kind)) return !t.bag.count(kind) && t.bag.slots.some((slot) => !slot || !SUPPLIES.includes(slot.kind));
+    const supplies = t.bag.slots.filter((slot) => slot && SUPPLIES.includes(slot.kind) && !PRIZED.includes(slot.kind)).length;
     return SUPPLIES.includes(kind) && supplies < CFG.SUPPLIES_MAX && t.bag.room(kind) > 0 && !(kind === 'water' && t.bag.bottle);
   },
-  stow(t, kind, full = true) {
+  stow(t, kind, full = true, n = 1) {
     if (!this.hasRoomFor(t, kind)) return false;
-    t.bag.add(kind);
+    if (!t.bag.room(kind)) this.dropMaterial(t);
+    t.bag.add(kind, n);
     if (kind === 'water') t.bag.bottle.full = full;
     return true;
   },
@@ -38,6 +40,7 @@ const CampMixin = {
     const food = t.hunger < CFG.PECKISH && has(...FOODS);
     if (food) return this.startUse(t, food, CFG.USE_SECONDS, () => this.eat(t, food));
     if (t.thirst < CFG.PECKISH && bag.bottle && bag.bottle.full) return this.startUse(t, 'water', CFG.USE_SECONDS, () => { if (bag.bottle) bag.bottle.full = false; this.drinkBottle(t); });
+    if (!near && !t.aggro && this.usePaint(t)) return;
     if (near || t.aggro || !(this.isBleeding(t) || t.hp < 55)) return;
     const cure = has('salve', 'bandage'), skill = this.knows(t, 'healing') ? 2 : 1;
     if (cure) {
@@ -160,7 +163,7 @@ const CampMixin = {
       const { down } = t;
       if (!t.asleep && !down) return;
       this.log(`You take ${this.takeAll(t)} ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.`);
-      this.pleaseCrowd(this.player, CFG.FAVOR.robbed);
+      this.pleaseCrowd(this.player, 'robbed');
       this.story.robbed += 1;
     });
     if (this.player.action) this.player.action.kneels = true;

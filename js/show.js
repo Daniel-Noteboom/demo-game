@@ -8,11 +8,13 @@ const ShowMixin = {
     this.packsReleased = saved ? saved.packsReleased : 0; // wolf packs, so far
     this.feast = saved ? saved.feast : null; // { at: clock, laid, over }
     this.gifts = []; // on their way down
-    this.binocularsSent = !!(saved && saved.binocularsSent);
+    this.rareSent = (saved && saved.rareSent) || (saved && saved.binocularsSent ? { binoculars: 1 } : {}); // how many of each, so far
+    this.rareDay = (saved && saved.rareDay) || 0; // the last day that had one
+    this.praise = null; // what last won you favor: { text, at }
     this.tributes.forEach((t, i) => Object.assign(t, saved ? saved.tributes[i] : { favor: this.firstImpression(t), lull: 0 }));
   },
   showSnapshot() {
-    return { packsReleased: this.packsReleased, feast: this.feast, binocularsSent: this.binocularsSent, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
+    return { packsReleased: this.packsReleased, feast: this.feast, rareSent: this.rareSent, rareDay: this.rareDay, tributes: this.tributes.map(({ favor, lull }) => ({ favor, lull })) };
   },
 
   updateShow(dt) {
@@ -24,6 +26,7 @@ const ShowMixin = {
     if (this.time.now < this.showCheckAt) return;
     this.showCheckAt = this.time.now + 500;
     this.sendGifts();
+    this.sendRareGift();
     this.stirThingsUp();
   },
 
@@ -63,10 +66,11 @@ const ShowMixin = {
   // A good training score is a head start.
   firstImpression(t) { return (t.info.score - 4) * CFG.FAVOR_PER_POINT; },
   giftPrice() { return CFG.GIFT_PRICE + CFG.GIFT_PRICE_RISE * (this.day - 1); },
-  // Something bold: sponsors like it, and the Gamemakers look elsewhere.
-  pleaseCrowd(t, amount) {
-    const before = t.favor, price = this.giftPrice();
+  // Something bold, one of DEEDS: sponsors like it, and the Gamemakers look elsewhere.
+  pleaseCrowd(t, deed) {
+    const before = t.favor, price = this.giftPrice(), amount = CFG.FAVOR[deed];
     t.lull = 0;
+    if (t.isPlayer) this.praise = { text: `+${amount}  ${DEEDS[deed]}`, at: this.time.now };
     t.favor = Math.min(price * 2, t.favor + amount);
     if (t.isPlayer && before < price && t.favor >= price) this.log('The crowd likes you. When you need something badly, a sponsor may send it.');
   },
@@ -82,25 +86,36 @@ const ShowMixin = {
     for (const t of this.aliveTributes()) {
       const price = this.giftPrice(), need = this.needOf(t);
       if (t.favor < price || this.hazardAt(t)) continue;
-      if (need && t.giftDay !== this.day) {
-        t.giftDay = this.day;
-        this.sendGift(t, need, price);
-      } else if (!need && t.isPlayer && this.earnsBinoculars(t)) {
-        this.binocularsSent = true;
-        this.sendGift(t, 'binoculars', price * CFG.BINOCULARS_SPARE);
-      }
+      if (!need || t.giftDay === this.day) continue;
+      t.giftDay = this.day;
+      t.favor -= price;
+      this.sendGift(t, need);
     }
   },
-  // Only you get them, on some days and with favor to spare.
-  earnsBinoculars(t) {
-    if (this.binocularsSent || t.favor < this.giftPrice() * (1 + CFG.BINOCULARS_SPARE)) return false;
-    return new Phaser.Math.RandomDataGenerator([`${this.seed}-binoculars-${this.day}`]).frac() < CFG.BINOCULARS_CHANCE;
+  // Every day one rare gift goes to somebody, whether they need it or not, and costs them nothing. Twice the favor is twice the chance.
+  sendRareGift() {
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-rare-${this.day}`]), hour = rnd.realInRange(...CFG.RARE_GIFT);
+    if (this.rareDay === this.day || this.elapsed < hour * CFG.DAY_SECONDS) return;
+    const able = this.aliveTributes().filter((t) => !t.down && !this.hazardAt(t) && this.rareGiftFor(t)), weight = (t) => Math.max(t.favor, CFG.RARE_LEAST);
+    if (!able.length) return;
+    let left = rnd.frac() * able.reduce((sum, t) => sum + weight(t), 0);
+    const to = able.find((t) => (left -= weight(t)) <= 0) || able.at(-1), kind = this.rareGiftFor(to);
+    this.rareDay = this.day;
+    this.rareSent[kind] = (this.rareSent[kind] || 0) + 1;
+    this.sendGift(to, kind, true);
   },
-  sendGift(to, kind, price) {
+  // The one sent least so far, in an order set by the seed. Rivals have no use for binoculars.
+  rareGiftFor(t) {
+    const order = new Phaser.Math.RandomDataGenerator([`${this.seed}-rare`]).shuffle(RARE_GIFTS.slice()), sent = (kind) => this.rareSent[kind] || 0;
+    return order.filter((kind) => !this.carries(t, kind) && (t.isPlayer || kind !== 'binoculars')).sort((a, b) => sent(a) - sent(b))[0];
+  },
+  sendGift(to, kind, rare = false) {
     const { x, y } = this.landingSpot(to);
-    to.favor -= price;
-    this.gifts.push({ to, kind, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0 });
-    if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
+    this.gifts.push({ to, kind, rare, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0 });
+    if (rare) SFX.bells();
+    if (to.isPlayer && rare) { this.story.gifts += 1; this.log('Bells above you. The crowd has sent you a rare gift. Everyone heard it.'); }
+    else if (rare) this.log(`Bells ring out. A rare gift is falling to the ${this.bearing({ x, y })}, for somebody the crowd likes.`);
+    else if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
     else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');
   },
   // It chimes all the way down, so whoever is near comes to look. First there gets it.
@@ -115,6 +130,7 @@ const ShowMixin = {
   landGift(g) {
     this.gifts = this.gifts.filter((o) => o !== g);
     const item = this.addItem(g.kind, g.x, g.y);
+    if (ITEMS[g.kind] && ITEMS[g.kind].comes) item.count = ITEMS[g.kind].comes;
     if (g.to.isPlayer) this.log(`The parachute lands beside you: ${labelOf(g.kind).toLowerCase()}.`); else g.to.gift = item;
     this.disturb(g, CFG.GIFT_HEARD, [g.to]);
   },
