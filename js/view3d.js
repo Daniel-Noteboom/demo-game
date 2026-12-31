@@ -2,6 +2,9 @@
 // js/stage3d.js, seen by one of the cameras in js/cameras3d.js. Phaser still draws names and words, above it.
 // Its light and shapes come in several styles (js/styles3d.js).
 
+const TRAIL_SECONDS = 0.16; // how long the air a blade cut through shows
+const KNOCK = 9; // how hard a solid blow bends whoever it hits
+
 class View3D extends View {
   constructor(arena, Lens) {
     super(arena);
@@ -502,8 +505,7 @@ class View3D extends View {
     if (!root.visible) return;
     figure.pose({
       ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0,
-      weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
-      drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
+      weapon: artOf(t.weapon), ...this.blowPose(t), staggered: arena.isStaggered(t),
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
@@ -511,6 +513,7 @@ class View3D extends View {
       limping: arena.isLame(t) || t.hp < CFG.HURT_LOOK, wading: arena.isWading(t), swimming: t.swims,
     });
 
+    this.drawTrail(figure, unseen, dt);
     if (unseen) return;
     if (perch.climbing && Math.random() < dt * 9) this.motes.burst(perch.tree ? 'leaf' : 'dust', perch, 1, perch.tree ? 1.9 : perch.lift, perch.tree ? 0.6 : 0.2);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
@@ -520,6 +523,19 @@ class View3D extends View {
     if (t.isPlayer || now <= (figure.breathAt || 0)) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
+  }
+  // The air a blade has just cut through.
+  drawTrail(figure, unseen, dt) {
+    const trail = (figure.trail = (figure.trail || []).filter((edge) => (edge.age += dt) < TRAIL_SECONDS)), { swing } = figure;
+    const edge = swing.cutting && !(swing.stop > 0) && figure.edge();
+    if (edge) trail.push({ from: edge[0], to: edge[1], age: 0 });
+    if (unseen || trail.length < 2) return;
+    // a smooth curve through where it was in each frame
+    const [from, to] = ['from', 'to'].map((end) => new THREE.CatmullRomCurve3(trail.map((e) => e[end]))), steps = (trail.length - 1) * 4;
+    this.signs.sweep(Array.from({ length: steps + 1 }, (_, i) => {
+      const at = i / steps, age = trail[Math.min(trail.length - 1, Math.round(at * (trail.length - 1)))].age;
+      return { from: from.getPoint(at), to: to.getPoint(at), alpha: (0.6 + 0.3 * swing.power) * (1 - age / TRAIL_SECONDS) * at };
+    }), swing.power > 0.5 ? 0xffe2a0 : 0xffffff);
   }
   // At eye level a crowd stands in one line. Of names that would run together only the nearest shows, and none over the HUD's words.
   spaceNames() {
@@ -638,10 +654,15 @@ class View3D extends View {
   flash(who, color) {
     const figure = this.figureOf(who);
     if (!figure) return;
-    figure.material.emissive.set(color).multiplyScalar(0.7);
-    this.arena.time.delayedCall(130, () => figure.material.emissive.set(0));
+    const { emissive } = figure.material, { tweens } = this.arena;
+    tweens.killTweensOf(emissive.set(color).multiplyScalar(0.55));
+    tweens.add({ targets: emissive, r: 0, g: 0, b: 0, duration: 200, ease: 'Quad.out' });
   }
-  strike(who) { const figure = this.figureOf(who); if (figure) figure.struck = 0; }
+  // `power` is how far a blow was charged, from 0 to 1.
+  strike(who, power = 0, w = who.isAnimal ? null : this.arena.stats(who)) {
+    const figure = this.figureOf(who);
+    if (figure) figure.strike(w && strokeFor(w, who.weapon), power);
+  }
 
   // Birds break from the rim, away from the zone about to close, over this spot.
   birdsScattered(near) {
@@ -697,27 +718,32 @@ class View3D extends View {
 
   // ----- blows -----
   swung(a, w) {
-    this.strike(a);
-    const figure = this.figureOf(a);
-    if (figure) figure.thrust = isThrust(w);
+    this.strike(a, 0, w);
     if (w.ranged) return;
-    const { x, y, rotation } = a, heavy = a.weapon === 'axe', height = 0.85;
+    const { x, y, rotation } = a, height = 0.85;
     const ahead = (r) => ({ x: x + Math.cos(rotation) * r, y: y + Math.sin(rotation) * r });
-    this.mark(180, (k) => {
-      if (isThrust(w)) this.signs.line(ahead(30), ahead(w.range + 4), 3, 0xffffff, 0.6 * (1 - k), height); // a thrust, not a swing
-      else this.signs.arc({ x, y }, w.range - 6, heavy ? 6 : a.weapon ? 4 : 2.5, rotation - w.arc * 0.75, rotation + w.arc * 0.75, 0xffffff, 0.6 * (1 - k), height);
+    this.mark(180, (k) => { // how far it reached. The blade's own trail shows how it went (drawTrail)
+      if (isThrust(w)) this.signs.line(ahead(30), ahead(w.range + 4), 3, 0xffffff, 0.45 * (1 - k), height);
+      else this.signs.arc({ x, y }, w.range - 4, 2, rotation - w.arc * 0.75, rotation + w.arc * 0.75, 0xffffff, 0.3 * (1 - k), height);
     });
   }
   pounced(animal) { this.strike(animal); }
   // A blow lands. `hit` is how (see judgeHit and defend).
   struck(t, src, hit = {}) {
-    const stopped = hit.parried || hit.blocked || hit.broken;
-    if (!stopped) this.flash(t, 0xff5050);
-    if (!src) return;
-    if (!stopped) this.motes.burst(hit.graze ? 'graze' : 'hit', { x: (t.x + src.x) / 2, y: (t.y + src.y) / 2 }, 9, 0.9);
-    if (t.isPlayer && !hit.parried) this.shake(90, 0.08);
+    const figure = this.figureOf(t), striker = src && this.figureOf(src);
+    if (!hit.parried && !hit.blocked && !hit.broken) this.flash(t, 0xff5050);
+    if (!src || !figure) return;
+    const { angle, stopped, weight, cuts, felt, at } = this.impactOf(t, src, hit, striker && striker.swing), up = t.isAnimal ? 0.5 : 0.95;
+    figure.knock.push(angle - t.rotation, weight * KNOCK);
+    if (!stopped) {
+      this.motes.burst('impact', at, 1, up, 0);
+      this.motes.burst(hit.graze ? 'graze' : 'hit', at, hit.graze ? 5 : 7, up);
+      if (cuts) this.motes.burst('blood', at, Math.round(9 + weight * 5), up, 0.05, angle);
+    }
+    if (t.isPlayer && !hit.parried) this.shake(110, 0.05 + 0.04 * weight);
+    else if (felt) this.shake(70, 0.02 + 0.02 * weight); // you feel your own blows land
   }
-  defended(t, hit) { this.before(t, 18, hit.parried ? 'parry' : 'graze', hit.parried ? 14 : 6, 0.9); }
+  defended(t, hit) { this.before(t, 18, hit.parried ? 'parry' : 'graze', hit.parried ? 14 : 8, 0.9); if (hit.parried || hit.blocked) this.motes.burst('impact', { x: t.x + Math.cos(t.rotation) * 16, y: t.y + Math.sin(t.rotation) * 16 }, 1, 0.95, 0); }
   stung(t) { this.flash(t, 0xffe08a); }
   // Words that rise from someone and fade.
   word(t, text, color) {

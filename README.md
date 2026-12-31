@@ -374,6 +374,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/plants3d.js`, `js/people3d.js`: plants, soil and people for the smooth look
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
+- `js/strokes.js`: how each kind of blow moves, and how whoever it hits gives way, for every view
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens

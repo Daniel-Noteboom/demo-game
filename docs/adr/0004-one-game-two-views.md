@@ -13,6 +13,8 @@ Phaser keeps running the rules, physics, sound, menus and HUD in both. In 3D, th
 - A feature isn't finished until both versions show it. That is the price of keeping two.
 - `js/view2d.js` and `js/view3d.js` offer the same public methods, and `test/views.mjs` checks it, and that a seed plays out the same in both. People, animals and arrows are invisible circles as far as the rules go, so how they are drawn can't change what they bump into.
 
+- A blow lands when the rules say so, and the drawing fits round that: a rival's weapon starts forward just before, so that it arrives on time (`js/strokes.js`). When it hits, both people stop for a few hundredths of a second in the picture. The rules never wait for it.
+
 ## A third view: full 3D
 
 Since 2026-12-28 there is a third choice, full 3D, with the camera close over your shoulder. We considered a separate repository, and decided against it for the reasons above. It is the 3D view with another camera (`js/cameras3d.js`), so models, light and effects are shared.
