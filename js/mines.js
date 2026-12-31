@@ -51,7 +51,8 @@ const MineMixin = {
     }
     this.tick();
   },
-  setOff(mine) {
+  // toucher: whoever's hand set it off, if it wasn't stepped on
+  setOff(mine, toucher = null) {
     const { owner } = mine, near = dist(mine, this.player);
     this.removeMine(mine);
     this.view.blasted(mine);
@@ -59,12 +60,13 @@ const MineMixin = {
     this.disturb(mine, CFG.MINE_HEARD, owner.isPlayer ? [] : [owner]);
     if (near > CFG.MINE_BLAST) this.log(`An explosion, to the ${this.bearing(mine)}.`);
     this.aliveAnimals().filter((a) => dist(a, mine) < CFG.MINE_BLAST).forEach((a) => this.killAnimal(a, owner.alive ? owner : null));
-    this.aliveTributes().filter((t) => !t.up && dist(t, mine) < CFG.MINE_BLAST).forEach((t) => this.blast(t, mine));
+    this.aliveTributes().filter((t) => !t.up && dist(t, mine) < CFG.MINE_BLAST).forEach((t) => this.blast(t, mine, t === toucher));
+    if (this.hoard.goods.length && dist(mine, this.hoard) < CFG.HOARD_REACH) this.ruinHoard(owner);
   },
   // Whoever stepped on it dies. Farther off it hurts less, down to a last few px that only knock you about.
-  blast(t, { x, y, owner }) {
+  blast(t, { x, y, owner }, touched = false) {
     const d = dist(t, { x, y }), own = t === owner, away = Phaser.Math.Angle.Between(x, y, t.x, t.y);
-    const amount = d < CFG.MINE_KILLS ? CFG.MINE_DAMAGE[0] : CFG.MINE_DAMAGE[1] * (1 - (d - CFG.MINE_KILLS) / (CFG.MINE_BLAST - CFG.MINE_KILLS));
+    const amount = touched || d < CFG.MINE_KILLS ? CFG.MINE_DAMAGE[0] : CFG.MINE_DAMAGE[1] * (1 - (d - CFG.MINE_KILLS) / (CFG.MINE_BLAST - CFG.MINE_KILLS));
     if (t.isPlayer) this.noteCause('mine', 6, own ? 'You were too close to your own mine.' : `${owner.info.name} had buried a mine there.`, own ? null : owner);
     this.loseGrip(t);
     Object.assign(t, { action: null, glassing: false, revealedUntil: this.time.now + CFG.REVEAL_MS, lull: 0 });

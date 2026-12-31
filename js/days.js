@@ -49,6 +49,7 @@ const DayMixin = {
     this.clearBodies();
     this.craftingNight();
     this.campNight();
+    this.restockHoard();
     this.allyNight(night.sheltered);
     this.day += 1;
     this.elapsed = 0;
@@ -88,6 +89,7 @@ const DayMixin = {
       nests: this.nestSnapshot(),
       jays: this.jaySnapshot(),
       mines: this.mineSnapshot(),
+      hoard: this.hoardSnapshot(),
       show: this.showSnapshot(),
       story: this.story,
       animals: this.animalSnapshot(),

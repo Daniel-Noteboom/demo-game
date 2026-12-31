@@ -19,6 +19,7 @@ const CFG = {
   HUNGER_PER_DAY: 60, // from dawn to nightfall; the night is NIGHT_DRAIN
   THIRST_PER_DAY: 88,
   STARVE_DPS: 1.5,
+  CAREER_APPETITE: 1, // the Careers have never gone hungry, and need their supplies
   AI_APPETITE: 0.5, // rivals need less food and water than you, so scarcity doesn't empty the arena
   // food is scarce: a day costs about 75 hunger with the night, a handful of berries gives back 18
   BERRIES_PER_BUSH: 2,
@@ -348,7 +349,7 @@ const CFG = {
   WOLVES_MAX: 9,
   WOLVES_FROM: 520,
   FAVOR_PER_POINT: 9, // of training score above 4
-  FAVOR: { hit: 2, kill: 25, robbed: 20, escaped: 15, beast: 15 }, // what the crowd makes of you
+  FAVOR: { hit: 2, kill: 25, robbed: 20, ruined: 40, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
   RARE_GIFT: [0.42, 0.62], // share of the day: when the day's rare gift is sent, to anyone. Never during the bloodbath.
@@ -483,6 +484,28 @@ const CFG = {
   GLINT: 24, // px: how much light their lenses show in the dark
   // landmines (js/mines.js)
   MINES: 3, // how many plates still have a live one
+  // the Careers' supplies
+  HOARD_GROUND: 340, // px from the middle: whatever lies this close goes on the pile
+  HOARD_STACKERS: 700, // Careers farther off than this don't come back to tidy up
+  HOARD_REACH: 46,
+  STACK_SECONDS: 0.4,
+  HOARD_DAILY: ['food', 'cooked', 'water', 'bandage'], // what is added every morning
+  HOARD_TAKE_SECONDS: 1.2, // each thing
+  HOARD_COUNTED: 170, // px: from here a Career sees how much is left
+  HOARD_MISSED: 3, // this many gone since they last looked, and they know they've been robbed
+  HOARD_SHOUT: 900, // px: other hunters this close come running when they do
+  HOARD_BURNS: 12, // seconds
+  HOARD_SMOKE: 1600, // px
+  GUARD_ROUND: 62, // px from the pile
+  GUARD_POST_SECONDS: 5,
+  GUARD_LURE: 700, // px: smoke or noise this close to the pile draws the guard away
+  GUARD_LEASH: 420, // px from the pile: they chase nobody farther than this
+  RAID_RANGE: 900, // px
+  RAID_WATCH: 330, // px: rivals look on from here first
+  RAID_PATIENCE: 25, // seconds before they give up
+  RAID_GREED: 0.5,
+  RAID_NERVE: 0.5, // how bold to spend a landmine on it
+  RAID_TAKES: 2, // things a rival takes
   MINE_DIG_SECONDS: 5,
   MINE_BURY_SECONDS: 3,
   MINE_AHEAD: 40, // px in front of you
@@ -643,7 +666,7 @@ const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor
 const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of these is sent to somebody every day
 const PRIZED = ['armor', 'nightglasses', 'paint', 'mine']; // what rivals always make room for: one of each
 // What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
-const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', escaped: 'losing a hunter', beast: 'a beast brought down' };
+const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", escaped: 'losing a hunter', beast: 'a beast brought down' };
 const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.
