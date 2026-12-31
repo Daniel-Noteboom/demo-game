@@ -225,14 +225,17 @@ const HoardMixin = {
     const now = this.clock();
     return this.careers().some((o) => { const seen = t.mind.people[o.index]; return seen && now - seen.at < 6 && dist(seen, this.hoard) < CFG.GUARD_LEASH; });
   },
+  // Where to look on from, or null once they're about there or closer: the shore if there is a lake, for nobody watches from a beam.
+  raidLookout(t) {
+    if (this.lake) return this.bankOf(t) === 'shore' && this.lakeGap(t) > 60 ? this.nearestBank(t, 24) : null;
+    const { hoard } = this, a = Math.atan2(t.y - hoard.y, t.x - hoard.x);
+    return dist(t, hoard) > CFG.RAID_WATCH + 40 ? { x: hoard.x + Math.cos(a) * CFG.RAID_WATCH, y: hoard.y + Math.sin(a) * CFG.RAID_WATCH } : null;
+  },
   thinkRaid(t) {
-    const { hoard } = this, away = dist(t, hoard), giveUp = () => { t.raidedOn = this.day; return false; };
+    const { hoard } = this, giveUp = () => { t.raidedOn = this.day; return false; };
     if (t.choice !== 'raid') t.casingSince = null;
-    if (away > CFG.RAID_WATCH + 40) {
-      const a = Math.atan2(t.y - hoard.y, t.x - hoard.x);
-      this.setMode(t, 'goto', null, { x: hoard.x + Math.cos(a) * CFG.RAID_WATCH, y: hoard.y + Math.sin(a) * CFG.RAID_WATCH });
-      return true;
-    }
+    const lookout = this.raidLookout(t);
+    if (lookout) { this.setMode(t, 'goto', null, lookout); return true; }
     if (this.seesGuard(t)) {
       t.casingSince = t.casingSince ?? this.elapsed;
       if (this.elapsed - t.casingSince > CFG.RAID_PATIENCE) return giveUp();

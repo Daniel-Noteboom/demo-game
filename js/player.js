@@ -84,7 +84,9 @@ const PlayerMixin = {
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
     if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
-    if (this.inPond(p.x, p.y) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
+    if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The lake is freezing. Get to a bank!' : 'Swimming. You can only get out at the shore or the island';
+    if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';
+    if (this.isWading(p) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
     if (p.gather && source && !(this.talkHeld > 0)) return this.gatherHint(p, source);
     if (talk && talk.pressing) return talk.text;
     const above = !p.action && !p.wounds.binding && this.aliveTributes().find((t) => this.isOverhead(p, t) && !this.isAlly(t));

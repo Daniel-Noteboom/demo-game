@@ -402,7 +402,8 @@ const RULES = {
   'hunters keep watch from a crag, lying flat'() {
     away(); s.quiet = -1e6; const crag = single(0), t = rival('Thorne'); s.aliveTributes().forEach((o) => { if (o !== p && o !== t) s.kill(o, 'x', null, true); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
     s.isFinale = () => false; s.doomedAt = () => false; Object.assign(t, { restUntil: 0, watchAgainAt: 0, hp: 100, hunger: 100, thirst: 100, weapon: 'knife' }); put(t, crag.x, crag.y + crag.ry + 60);
-    for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
+    const { x, y } = p; put(p, 100, CFG.WORLD - 100); // out of sight, or they fight instead
+    for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); put(p, x, y); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
     s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; run(2); ok(s.isOnFeet(t), 'up again to fight'); delete s.isFinale; delete s.doomedAt;
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
@@ -768,6 +769,44 @@ const RULES = {
     ok(rivals.filter((o) => o.rushes).length > rivals.length * 0.75, 'most of them'); equal(sprinters.length, CFG.SPRINTERS, 'sprinters');
     run(1.9); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
+  // ----- "sometimes the center is water where you have to balance and not fall in to get weapons faster" -----
+  'some Games start on a lake, and the same seed always does or never does'() {
+    params.delete('start'); const lakes = Array.from({ length: 200 }, (_, i) => startsOnLake(`any-${i}`)), share = lakes.filter(Boolean).length / 200; ok(share > 0.25 && share < 0.55, `${share} of them`); ok(lakes.every((lake, i) => lake === startsOnLake(`any-${i}`)), 'every time');
+  },
+  'lake: everything at the pile is dry, and everyone starts on the shore'() {
+    equal(s.items.filter((i) => s.lakeGap(i) < 0).length, 0, 'things in the water'); const armed = s.items.filter((i) => WEAPONS[i.kind]); ok(armed.length >= 13 && armed.every((i) => s.bankOf(i) === 'island'), 'weapons on the island');
+    ok(s.plates.every((plate) => s.lakeGap(plate) > 20), 'plates on dry land'); ok(s.lakeGap(PACK_CAMP) > 20, 'the Careers can camp there'); [...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud].forEach((o) => ok(s.lakeGap(o) > 30, 'nothing grows in it'));
+  },
+  'lake: running over a beam you fall in unless you press against the lean, and walking or sneaking is safer'() {
+    s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
+    const go = (keep, how) => { start(); let secs = 0, most = 0; keys.A.isDown = true; keys[how || 'W'].isDown = !!how; while (secs < 6 && !p.swims && s.bankOf(p) + (s.lakeGap(p) > 2) !== 'islandtrue') { keys.W.isDown = keep && p.lean > 0.25; keys.S.isDown = keep && p.lean < -0.25; run(1 / 60); most = Math.max(most, Math.abs(p.lean)); secs += 1 / 60; } Object.values(keys).forEach((k) => { k.isDown = false; }); return { fell: p.swims, secs, most }; };
+    keys.W.isDown = keys.S.isDown = false; const tries = (n, ...how) => Array.from({ length: n }, () => go(...how)), falls = (list) => list.filter((r) => r.fell).length;
+    const careless = tries(10, false, 'SPACE'), careful = tries(10, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
+    ok(falls(careless) >= 6, `careless: ${falls(careless)} of 10 fell`); ok(falls(careful) <= 3, `careful: ${falls(careful)} of 10 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
+  },
+  'lake: in the water you are slow, cannot fight, and get out only at a bank'() {
+    away(); s.elapsed = 70; s.quiet = -1e6; const [b] = s.lake.beams, at = s.bankAt('shore', b, -100), side = { x: at.x, y: at.y + 60 }; put(p, side.x, side.y); run(0.1); ok(p.swims, 'in the lake'); ok(!s.attack(p), 'no blow'); keys.W.isDown = true; run(1); keys.W.isDown = false; ok(p.swims && !s.onBeam(p), 'under the beam, not onto it');
+    const moved = dist(p, side); ok(moved < CFG.PLAYER_SPEED * 0.5, `slow: ${Math.round(moved)} px in a second`); const bank = s.bankAt('shore', b, 10); put(p, bank.x, bank.y); run(0.1); ok(!p.swims, 'out');
+  },
+  'lake: a blow across a beam throws you in, and one along it rocks you'() {
+    away(); s.elapsed = 70; const t = rival('Sable'), [b] = s.lake.beams, at = s.bankAt('shore', b, -120), hit = (dx, dy) => { put(p, at.x, at.y); Object.assign(p, { swims: false, lean: 0, hp: 100 }); put(t, at.x + dx, at.y + dy); t.thinkAt = Infinity; s.damage(p, 1, t, 200); run(0.4); };
+    hit(0, -30); ok(p.swims, 'thrown in'); put(p, at.x, at.y); Object.assign(p, { swims: false, lean: 0 }); put(t, at.x + 30, at.y); s.damage(p, 1, t, 200); ok(Math.abs(p.lean) > 0.3 && !p.swims, 'rocked');
+  },
+  'lake: rivals cross by the beams, both ways, and do not stand about in the water'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'); t.think = null; s.think = () => {}; const send = (from, to) => { put(t, from.x, from.y); Object.assign(t, { swims: false, mode: 'wander', dest: to }); let beamed = false; for (let i = 0; i < 25 * 6 && dist(t, to) > 30; i++) { run(1 / 6); beamed = beamed || !!s.onBeam(t); } ok(dist(t, to) <= 30, `got to ${Math.round(to.x - CENTER)}, ${Math.round(to.y - CENTER)}`); return beamed; };
+    const beamed = [0.3, 1.7, 3.3, 5].map((a) => [send(s.bankAt('shore', a, 60), s.bankAt('island', a + 0.8, 60)), send(s.bankAt('island', a + 0.8, 60), s.bankAt('shore', a + 2, 60))]).flat(); ok(beamed.filter(Boolean).length >= 7, `by a beam ${beamed.filter(Boolean).length} times of 8`);
+  },
+  "lake: rivals watch the Careers' supplies from the shore, then cross by a beam to rob them"() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const { hoard } = s, t = loneHider(), from = s.bankAt('shore', 2.6, 200); s.items.slice().forEach((i) => s.removeItem(i)); s.careers().forEach((o) => { o.thinkAt = Infinity; }); hoard.goods = ['food', 'water', 'bandage', 'snare'].map((kind) => ({ kind })); hoard.tally = 4;
+    put(p, CENTER + 900, CENTER); put(t, from.x, from.y); Object.assign(t, { restUntil: 0, thinkAt: 0, hp: 100, bag: new Pack() }); t.nature.greedy = 0.9; s.seesGuard = () => true;
+    let wet = false; for (let i = 0; i < 24; i++) { run(0.5); wet = wet || s.lakeGap(t) < 0; } ok(!wet && s.lakeGap(t) < 70, `waits on the shore, ${Math.round(s.lakeGap(t))} px off`);
+    s.seesGuard = () => false; let beamed = false; for (let i = 0; i < 80 && hoard.goods.length > 2; i++) { run(0.5); beamed = beamed || !!s.onBeam(t); } delete s.seesGuard;
+    ok(beamed, 'over a beam'); equal(hoard.goods.length, 2, 'takes two things');
+  },
+  // ----- a crash the lake playtests ran into -----
+  'a rival up a tree can hide from tracker jackers'() {
+    away(); s.elapsed = 70; const t = loneHider(), tree = farTree(); t.info.talent = 'climbing'; put(t, tree.x + 20, tree.y); s.climb(t, tree); const swarm = { x: tree.x + 40, y: tree.y, target: t }; s.setMode(t, 'flee', swarm); equal(s.isTreed(t), false, 'it is not someone who climbs'); s.updatePerch(t, 0.1);
+  },
   // ----- "crafted weapons should be slightly less powerful" -----
   'crafted weapons do about 25% less damage'() {
     [['stoneknife', 'knife'], ['woodspear', 'spear']].forEach(([made, real]) => { const share = WEAPONS[made].damage / WEAPONS[real].damage; ok(share >= 0.7 && share <= 0.8, `${made} does ${share} of a ${real}`); });
@@ -797,7 +836,7 @@ const RULES = {
 };
 
 // Full games with scripted players: a rate within a range, over enough games to trust.
-const games = (botName, seeds, days) => Promise.all(Array.from({ length: seeds }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days }))));
+const games = (botName, seeds, days, start) => Promise.all(Array.from({ length: seeds }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days }), start)));
 const reachedNight = (runs) => runs.filter(({ days }) => days.length > 1 || days[0].result !== 'dead').length / runs.length;
 const wins = (runs) => runs.filter(({ days }) => days.at(-1).result === 'victory').length / runs.length;
 const escapes = async (policy, setup, n) => {
@@ -814,16 +853,18 @@ function expect(what, value, low, high) {
 async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
-  const [careful, camper, ghost, skilled, idle, percher, cragger, escaped, raids] = await Promise.all([
+  const [careful, camper, ghost, skilled, idle, percher, cragger, escaped, raids, lake] = await Promise.all([
     games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6), games('cragger', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
     Promise.all(Array.from({ length: 40 }, (_, i) => inArena(`raid-${i}`, (page) => page.evaluate(raid, { grabs: 1 })))),
+    games('ghost', 8, 1, 'lake'),
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));
   expect('"other players aren\'t using all the mechanics": rivals outside the Career pack with a shelter on the first night', average(ghost.map(({ days }) => days[0].housed)), 0.7, 1);
   expect('...and different things they make or do in two days, of 14', average(ghost.map(({ deeds }) => Object.keys(deeds).length)), 7, 14);
   expect('"tributes aren\'t dying at the beginning": dead within the first minute, of 24', average(ghost.map(({ days }) => days[0].opening)), 6, 11);
+  expect('...and as many when the Cornucopia is on the lake', average(lake.map(({ days }) => days[0].opening)), 6, 11);
   // the later "0.5, 0.75 and 1.25 seconds" to pull a weapon free made the dash far safer: what holds it in check is how many others want the same weapons
   expect('"you can run in and out without a scratch": untrained dashes that end unhurt and with a weapon', raids.filter((r) => r.alive && r.weapon && !r.blows).length / raids.length, 0, 0.7);
   expect('...and that end without one', raids.filter((r) => !r.weapon).length / raids.length, 0.2, 0.6);

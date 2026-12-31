@@ -23,18 +23,18 @@ const SoundscapeMixin = {
     const heard = [p, ...near.slice(0, CFG.FEET_AT_ONCE)];
     [...feet.keys()].filter((t) => !heard.includes(t)).forEach((t) => feet.delete(t));
     heard.forEach((t) => {
-      if (!feet.has(t)) feet.set(t, { px: 0, side: 0.12, wet: this.inPond(t.x, t.y) });
+      if (!feet.has(t)) feet.set(t, { px: 0, side: 0.12, wet: this.isWading(t) });
       this.tread(t, feet.get(t), dt);
     });
   },
   tread(t, foot, dt) {
-    const speed = t.body.velocity.length(), wet = this.inPond(t.x, t.y), pace = CFG.FEET[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
+    const speed = t.body.velocity.length(), wet = this.isWading(t), pace = CFG.FEET[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
     const sound = (play) => this.soundAt(t, (loud, pan) => play(loud * pace, pan + foot.side), CFG.EARSHOT_FEET);
     foot.px += speed * dt;
     if (wet !== foot.wet) {
       foot.wet = wet;
       if (!wet) sound(SFX.dripping);
-      else if (t.running) { foot.px = 0; return sound(SFX.plunge); }
+      else if (t.running || t.swims) { foot.px = 0; return sound(SFX.plunge); }
     }
     if (speed <= CFG.STRIDE || t.leap || foot.px < (t.running ? CFG.STRIDE_RUN : CFG.STRIDE_WALK)) return;
     Object.assign(foot, { px: 0, side: -foot.side });
@@ -42,9 +42,9 @@ const SoundscapeMixin = {
   },
   // What is underfoot, as EFFECTS names it.
   groundAt(t) {
-    if (this.inPond(t.x, t.y)) return 'water';
+    if (this.isWading(t)) return 'water';
     if (this.inMud(t.x, t.y)) return 'mud';
-    if (this.tierAt(t) || this.inCave(t) || this.isIn(t, 'hills') || this.isIn(t, 'ruins')) return 'rock';
+    if (this.onBeam(t) || this.tierAt(t) || this.inCave(t) || this.isIn(t, 'hills') || this.isIn(t, 'ruins')) return 'rock';
     return this.isIn(t, 'forest') ? 'forest' : 'grass';
   },
   hearBreath() {

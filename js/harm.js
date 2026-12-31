@@ -36,6 +36,7 @@ const HarmMixin = {
         t.body.velocity.y += Math.sin(ang) * knock;
         t.knockUntil = this.time.now + 120;
         this.knockOff(t, src, ang, knock);
+        this.rock(t, knock);
       }
       if (!stopped) this.soundAt(t, hit.graze ? SFX.graze : blow && blow.def.blunt ? SFX.thud : SFX.hit, src.isPlayer ? CFG.WORLD : undefined); // your own arrow's hit, however far
       if (!t.isPlayer) {

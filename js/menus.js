@@ -529,8 +529,11 @@ const HOWTO_PAGES = [
   },
 ];
 
+const LAKE_RULE = 'Beams are the quick way over. Run and you sway, so press against the lean, or walk. Fall or get knocked in and you swim: slow, cold and unable to fight.';
+
 // The rules of the first minute, with the weapons. Shown before every Games as well as here.
-function drawBriefing(s, add) {
+// onLake: whether these Games start on the lake, or undefined in the guide, which doesn't know.
+function drawBriefing(s, add, onLake) {
   const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
   add(s.add.text(480, 134, 'Every weapon is wedged in the pile. Stand still to pull one free.', textStyle(16, true, UI.cream)).setOrigin(0.5));
   [['Hunters', fighter, UI.cream], [`With ${TALENTS.hands.label.toLowerCase()}`, trained, UI.cream], ['Without', other, UI.cream], ['You', yours, UI.gold]].forEach(([who, seconds, color], i) => {
@@ -547,7 +550,8 @@ function drawBriefing(s, add) {
     'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.',
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
     'Your partner names a pond, waits there by day and whistles when you are near. If it closes, try the next one clockwise.',
-  ].forEach((line, i) => add(s.add.text(480, 384 + i * 32, line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+  ].forEach((line, i) => add(s.add.text(480, (onLake === false ? 384 : 368) + i * (onLake === false ? 32 : 27), line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+  if (onLake !== false) add(s.add.text(480, 494, `${onLake ? 'This time it' : 'In some Games it'} stands on an island in a lake. ${LAKE_RULE}`, { ...textStyle(14, true, '#8fd3ee'), lineSpacing: 2, wordWrap: { width: 760 } }).setOrigin(0.5));
 }
 
 // What wins favor, and what it brings. Shown before every Games as well as here.

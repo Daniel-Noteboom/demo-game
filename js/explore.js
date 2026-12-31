@@ -9,7 +9,7 @@ const ExploreMixin = {
     this.explored = saved ? Uint8Array.from(saved) : new Uint8Array(EXPLORE_COLS * EXPLORE_COLS);
     this.exploreCount = 0; // goes up whenever the map changes
     this.exploredAt = null; // where the player last looked around
-    if (!saved) this.lookAround({ x: CENTER, y: CENTER }, CFG.START_RADIUS + 100); // the clearing, from the plates
+    if (!saved) this.lookAround({ x: CENTER, y: CENTER }, this.startRadius + 100); // the clearing, from the plates
   },
 
   exploringSnapshot() { return [...this.explored]; },

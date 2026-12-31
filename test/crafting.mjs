@@ -84,7 +84,7 @@ const CHECKS = {
   'each biome changes how far off you are seen, and mud slows you'() {
     const t = rival('Sable'), seenIn = (biome) => { for (;;) { const at = s.somewhereIn(biome, false); if (s.inCover(at) || s.inPond(at.x, at.y) || s.cragAt(at)) continue; p.body.reset(at.x, at.y); p.hidden = p.concealed = p.sneaking = p.sheltered = false; p.setPosition(at.x, at.y); t.setPosition(at.x + 40, at.y); t.rotation = Math.PI; if (!s.wallBetween(t, p)) return s.spotRange(t, p); } };
     const plain = seenIn('meadow'); near(seenIn('forest') / plain, 0.7, 'forest'); near(seenIn('hills') / plain, 1.3, 'hills');
-    const m = s.mud[0]; near(s.groundScale(m.x, m.y), CFG.MUD_SLOW, 'mud');
+    const m = s.mud[0]; near(s.groundScale(m), CFG.MUD_SLOW, 'mud');
   },
   'gathering uses things up, and stripped grass stops being cover'() {
     const g = s.grass[0]; away(); p.body.reset(g.x, g.y); keys.E.isDown = true; run(2.4); keys.E.isDown = false;

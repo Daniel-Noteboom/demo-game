@@ -576,6 +576,7 @@ function generateGround(arena) {
       ctx.fill();
       ctx.restore();
     });
+    if (arena.lake) paintLake(ctx, arena.lake);
     // grass tufts, batched by colour for speed
     const tuftColors = ['#3a5c26', '#75a045', '#8cb452', '#4a7230'];
     tuftColors.forEach((c) => {
@@ -584,7 +585,7 @@ function generateGround(arena) {
       ctx.beginPath();
       for (let i = 0; i < 2600 * spread; i++) {
         const x = rnd.between(from, to), y = rnd.between(from, to);
-        if (Math.hypot(x - CENTER, y - CENTER) < 220) continue;
+        if (Math.hypot(x - CENTER, y - CENTER) < 220 || arena.inPond(x, y)) continue;
         if (ponds.some((p) => ((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1)) continue;
         for (let b = -1; b <= 1; b++) { ctx.moveTo(x + b * 1.5, y); ctx.lineTo(x + b * 3, y - rnd.between(3, 6)); }
       }
@@ -593,7 +594,7 @@ function generateGround(arena) {
     // flowers
     for (let i = 0; i < 450 * spread; i++) {
       const x = rnd.between(from, to), y = rnd.between(from, to);
-      if (Math.hypot(x - CENTER, y - CENTER) < 300) continue;
+      if (Math.hypot(x - CENTER, y - CENTER) < 300 || arena.inPond(x, y)) continue;
       if (ponds.some((p) => ((x - p.x) / (p.rx + 10)) ** 2 + ((y - p.y) / (p.ry + 10)) ** 2 < 1)) continue;
       ctx.fillStyle = rnd.pick(['#f1e9d2', '#f5d34b', '#c58fd6', '#ffffff']);
       circle(ctx, x, y, rnd.realInRange(1, 1.8)); ctx.fill();

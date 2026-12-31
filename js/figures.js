@@ -70,7 +70,7 @@ class Person extends Figure {
   pose(now) {
     const { legs, arms, hips, head, lean, fold } = this, { dt } = now, k = 1 - Math.exp(-dt * 14), lying = now.asleep || now.down || now.lying;
     this.hold(now.weapon || null, now.climbing);
-    this.place(now, now.wading && !now.lift ? -0.22 : now.lift);
+    this.place(now, now.swimming ? -0.75 : now.wading && !now.lift ? -0.22 : now.lift);
     this.take(now.using || null);
     this.wear('armor', now.armor, this.hips, gear('vest'));
     this.wear('goggles', now.goggles, this.head, gear('goggles'));
@@ -80,7 +80,7 @@ class Person extends Figure {
     fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : 0, k);
     fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + (now.roll ? 1.1 : 0) + amount * 0.13, k);
     fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : now.lying * 0.97, dt ? 0.12 : 1);
-    lean.rotation.set(fold.tip * (Math.PI / 2), 0, 0);
+    lean.rotation.set(fold.tip * (Math.PI / 2), 0, now.tilt * 0.7);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
     if (now.roll) this.tumble(now.roll);
     hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006 + now.startled * 0.16;

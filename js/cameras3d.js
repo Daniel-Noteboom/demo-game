@@ -85,8 +85,10 @@ class FollowCamera {
   // While you walk and leave the mouse alone, it swings round behind you, so the keys alone can steer. Not when you walk straight at it, nor
   // in the middle of a blow or behind a guard, which go where it looks.
   trail(p, dt) {
-    const { TRAIL, TRAIL_AFTER, TRAIL_EASE } = FollowCamera, { steering } = this.arena, ease = clamp((this.mouse.stillFor - TRAIL_AFTER) / TRAIL_EASE, 0, 1);
+    const { TRAIL, TRAIL_AFTER, TRAIL_EASE } = FollowCamera, beam = this.arena.onBeam(p), ease = clamp((this.mouse.stillFor - TRAIL_AFTER) / TRAIL_EASE, 0, 1);
+    let { steering } = this.arena;
     if (steering === null || steering === undefined || this.arena.frozen || p.up || p.guarding || p.windupUntil || p.glassing) return;
+    if (beam) steering = beam.bearing + (Math.cos(steering - beam.bearing) < 0 ? Math.PI : 0); // keeping your balance is no reason to turn
     this.yaw = Phaser.Math.Angle.Wrap(this.yaw + Math.sin(steering - this.yaw) * TRAIL * ease * dt);
   }
   end() { this.mouse.end(); }

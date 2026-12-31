@@ -78,6 +78,7 @@ const MineMixin = {
       t.body.velocity.x += Math.cos(away) * CFG.MINE_KNOCK;
       t.body.velocity.y += Math.sin(away) * CFG.MINE_KNOCK;
       t.knockUntil = this.time.now + 120;
+      this.rock(t, CFG.MINE_KNOCK);
     }
     this.view.struck(t, null);
     this.wound(t, LEG, own ? null : owner);

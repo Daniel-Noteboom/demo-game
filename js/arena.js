@@ -48,6 +48,7 @@ class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, W, W);
 
     this.layoutPonds();
+    this.layoutLake();
     this.setupBiomes();
     generateGround(this);
     this.buildArena();
@@ -127,12 +128,12 @@ class GameScene extends Phaser.Scene {
   isDusk() { return this.elapsed > CFG.DAY_SECONDS * CFG.DUSK; }
   // Standing in a pond chills you: first it slows you, then it hurts.
   updateChill(t, dt) {
-    const wet = this.inPond(t.x, t.y);
+    const wet = this.isWading(t);
     t.chill = clamp(t.chill + (wet ? dt : -dt * 0.7), 0, CFG.CHILL_MAX);
     if (!wet || t.chill < CFG.CHILL_GRACE) return;
     this.harm(t, CFG.CHILL_DPS * dt, 'water', 'froze in the water');
   }
-  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t.x, t.y) * (t.winded ? CFG.WINDED_SPEED : 1) * (t.glassing ? CFG.BINOCULARS_PACE : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
+  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t) * (t.winded ? CFG.WINDED_SPEED : 1) * (t.glassing ? CFG.BINOCULARS_PACE : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
 
   // ----- tributes -----
   spawnTributes() {
@@ -141,7 +142,7 @@ class GameScene extends Phaser.Scene {
     const offset = this.rnd.realInRange(0, Math.PI * 2);
     ALL_TRIBUTES.forEach((info, i) => {
       const a = offset + (Math.PI * 2 * i * PLATE_STEP) / ALL_TRIBUTES.length; // partners and packs don't start side by side
-      const x = CENTER + Math.cos(a) * CFG.START_RADIUS, y = CENTER + Math.sin(a) * CFG.START_RADIUS;
+      const x = CENTER + Math.cos(a) * this.startRadius, y = CENTER + Math.sin(a) * this.startRadius;
       this.plates.push({ x, y });
       const s = this.addBody(this.tributeGroup, x, y, 11);
       s.setCollideWorldBounds(true).setRotation(a + Math.PI); // face the Cornucopia
@@ -150,7 +151,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, stareUntil: -Infinity, staringAt: null, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, effort: { x: 0, y: 0, at: -Infinity }, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         ...this.freshStance(), down: null, track: null, grudge: false, debt: null, standsUntil: 0, parleyUntil: -Infinity, truceUntil: 0,
@@ -214,7 +215,7 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = `Every weapon is at the Cornucopia. Rush it, or run.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
+    this.centerSub = `Every weapon is at the Cornucopia${this.lake ? ', on the island. Cross by a beam, or swim' : '. Rush it, or run'}.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
     this.countdown = { left: n * 1000, at: null, said: null };
   }
   // Called each frame until the gong. It keeps real time, because the game's own clock lags while a new arena's first frames are slow to draw.
@@ -358,7 +359,7 @@ class GameScene extends Phaser.Scene {
       if (t.alive) this.updateHazard(t, dt);
       if (t.alive) this.updateWounds(t, dt);
       if (t.alive) this.updatePoison(t, dt);
-      if (t.alive) this.updateHeights(t, dt);
+      if (t.alive) { this.updateHeights(t, dt); this.updateSwim(t); }
       if (t.alive && t.down) this.updateDowned(t);
       else if (t.alive && !t.isPlayer) this.updateAI(t, dt);
       if (t.alive) this.updateStamina(t, dt);
@@ -397,4 +398,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

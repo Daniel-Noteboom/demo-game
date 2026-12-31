@@ -111,6 +111,8 @@ After the bloodbath, a tribute's killing blow has a 40% chance of only putting s
 
 ## The land
 
+In about two Games of five, the Cornucopia stands on an island in a lake, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you only get out at a bank. Rivals cross by the same rules, and fall in too.
+
 Five biomes surround the centre, one per wedge, in an order set by the seed.
 
 | Biome | Rule | Good for |
@@ -285,6 +287,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
+- `?start=lake` or `?start=field`: put the Cornucopia on an island in a lake, or on open ground
 - `?look=classic` or `?look=smooth`: choose how 3D is drawn for this visit (smooth, unless you chose otherwise)
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
@@ -300,6 +303,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/config.js`: tuning values and the tribute roster
 - `js/screen.js`: how finely the picture is drawn, to suit the window and display
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
+- `js/lake.js`: the lake some Games start on: its beams, balance, swimming, and how rivals cross
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them

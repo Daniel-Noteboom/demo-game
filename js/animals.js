@@ -160,7 +160,7 @@ const AnimalMixin = {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
         ang = this.skirtHazard(a, ang);
-        const s = speed * this.groundScale(a.x, a.y) * this.woundPace(a);
+        const s = speed * this.groundScale(a) * this.woundPace(a);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
         a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, ang, 0.18));
         if ((!a.body.blocked.none || !a.body.touching.none) && !(a.blockedUntil && now < a.blockedUntil)) { a.blockedUntil = now + 600; a.detour = this.rnd.frac() < 0.5 ? 1.4 : -1.4; }

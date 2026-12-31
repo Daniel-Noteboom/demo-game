@@ -118,7 +118,7 @@ class TrainingScene extends Phaser.Scene {
 
   showCornucopia() {
     this.turnPage('The Cornucopia', () => this.enter());
-    drawBriefing(this, (...objects) => this.put(...objects));
+    drawBriefing(this, (...objects) => this.put(...objects), startsOnLake(this.seed));
     this.put(button(this, CFG.WIDTH / 2, 560, 'Enter the Arena', () => this.advance(), { width: 260, height: 48, size: 20, primary: true }));
   }
 

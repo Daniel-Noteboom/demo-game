@@ -86,7 +86,7 @@ const WoundMixin = {
     t.wounds = this.freshWounds();
     return true;
   },
-  canBind(t) { return this.isBleeding(t) && !this.inPond(t.x, t.y); },
+  canBind(t) { return this.isBleeding(t) && !this.isWading(t); },
   // Binding takes a few seconds of standing still. Sneaking, you can keep a hand pressed on the wound: it leaves no trail, and closes
   // half as fast. Any other step, an attack or a blow starts it over.
   updateBinding(t, trying, dt) {
