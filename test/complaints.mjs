@@ -210,7 +210,7 @@ const RULES = {
     away(); put(p, s.cave.x + 600, s.cave.y); put(t, s.cave.x, s.cave.y); Object.assign(t, { thinkAt: Infinity, mode: 'hide', dest: { x: t.x, y: t.y } }); run(0.05); const rivals = shove(t, 4); ok(rivals < 12 && s.inCave(t), `a rival moved ${rivals}`);
   },
   'the cave is solid rock with one way in, and rivals and animals find it'() {
-    away(); const t = rival('Rowan'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), { cave } = s, inside = () => dist(p, cave) < CFG.CAVE_WALL.r; [...s.aliveTributes(), ...s.aliveAnimals()].forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); // nobody else wanders in
+    away(); s.stirThingsUp = () => {}; const t = rival('Rowan'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), { cave } = s, inside = () => dist(p, cave) < CFG.CAVE_WALL.r; [...s.aliveTributes(), ...s.aliveAnimals()].forEach((o) => { if (o !== p) o.thinkAt = Infinity; }); // nobody else wanders in
     put(p, cave.x, cave.y); [['W', true], ['A', true], ['D', true], ['S', false]].forEach(([key, stays]) => { put(p, cave.x, cave.y); keys[key].isDown = true; run(1.2); keys[key].isDown = false; equal(inside(), stays, `inside after ${key}`); });
     put(p, cave.x, cave.y); [[0, -100], [100, 0], [-100, 0]].forEach(([dx, dy]) => { put(t, cave.x + dx, cave.y + dy); ok(s.wallBetween(t, p), 'no sight through rock'); }); put(t, cave.x, cave.y + 110); ok(!s.wallBetween(t, p), 'but in at the mouth');
     put(p, cave.x + 600, cave.y);
