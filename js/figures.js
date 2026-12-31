@@ -1,6 +1,7 @@
 // The tributes and animals of the 3D view: models from js/models.js with joints, and how they hold themselves.
 // They know nothing of the arena. The view tells them each frame what someone is doing, and they move towards it.
 const HOVER = 5.5; // and how high a hovercraft stops above the dead
+const UPPER_ARM = 0.2, FOREARM = 0.26;
 const ease = (from, to, k) => from + (to - from) * k;
 const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles to the stage's
 
@@ -38,8 +39,8 @@ class Person extends Figure {
       return { joint, bend };
     };
     this.legs = [-0.115, 0.115].map((x) => limb(x, 0, 0.27, model.thigh, model.shin));
-    this.arms = [-0.25, 0.25].map((x) => { const arm = limb(x, 0.47, 0.2, model.upperArm, model.forearm); arm.grip = this.group(arm.bend, 0, -0.26); return arm; }); // the right one first
-    this.fold = { crouch: 0, stoop: 0, tip: 0 };
+    this.arms = [-0.25, 0.25].map((x) => { const arm = limb(x, 0.47, UPPER_ARM, model.upperArm, model.forearm); arm.grip = this.group(arm.bend, 0, -FOREARM); return arm; }); // the right one first
+    this.fold = { crouch: 0, stoop: 0, tip: 0, guard: 0 };
   }
 
   // In the hand, or slung on the back when they need both hands.
@@ -81,8 +82,8 @@ class Person extends Figure {
       joint.rotation.x = now.up ? -1.35 : now.leaping ? (i ? -1.1 : 0.25) : side * swing * 0.75 - bent - fold.stoop * 0.5;
       bend.rotation.x = now.up ? 1.3 : now.leaping ? (i ? 1.2 : 0.9) : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
     });
-    if (now.climbing) this.poseClimb(now.lift); else this.poseArms(now, swing, amount);
-    this.struck = Math.min(1, this.struck + dt / 0.3);
+    if (now.climbing) this.poseClimb(now.lift); else if (now.weapon === 'spear') this.poseSpear(now, swing, amount); else this.poseArms(now, swing, amount);
+    this.struck = Math.min(1, this.struck + dt / (now.weapon === 'spear' ? 0.45 : 0.3));
   }
 
   // Hand over hand: one side reaches up while the other pushes.
@@ -107,11 +108,8 @@ class Person extends Figure {
     const set = (arm, x, z, bend) => { arm.joint.rotation.set(x, 0, z); arm.bend.rotation.x = bend; };
     set(left, swing * 0.7, 0.14, -0.3 - amount * 0.8);
     set(right, now.weapon ? -0.15 - swing * 0.2 : -swing * 0.7, -0.14, now.weapon ? -1.05 : -0.3 - amount * 0.8);
-    let across = 0, aim = now.weapon === 'spear' ? 0 : null; // a spear is too long to swing: its point stays ahead, this far to the right
-    if (now.guarding && aim !== null) {
-      set(right, -0.35, -0.1, -1.05); set(left, -1.0, -0.5, -0.6);
-      aim = -0.3;
-    } else if (now.guarding) {
+    let across = 0;
+    if (now.guarding) {
       set(right, -1.15, 0.5, -1.0); set(left, -1.15, -0.5, -1.0);
       across = 1.2;
     } else if (now.weapon === 'bow') {
@@ -121,24 +119,43 @@ class Person extends Figure {
     } else if (blow && now.thrusts) {
       set(right, -0.15 - blow * 1.2, -0.1, -1.05 + blow * 0.85);
       this.hips.rotation.y = blow * 0.4;
-    } else if (blow && aim !== null) { // a jab that cuts a little way across
-      set(right, -0.4 - blow * 0.8, -0.1, -1.05 + blow * 0.7);
-      this.hips.rotation.y = blow * 0.4;
-      aim = -blow * 0.4;
     } else if (blow) {
       const over = now.weapon === 'axe' ? 1 : 0.35; // an axe comes down, the rest come across
       set(right, -1.35 + (blow < 0 ? blow : 0) * over * 1.3 + Math.max(0, blow) * over * 0.5, -0.45 + blow * 0.35, -0.55 + Math.min(0, blow) * 0.5);
       this.hips.rotation.y = blow * 0.8;
     }
-    if (now.pressing) { set(left, -0.35, -0.5, -1.55); this.hips.rotation.z += 0.12; } // a hand on their side
-    if (now.using) set(left, -1.35 + Math.sin(now.now * 14) * 0.12, -0.55, -1.75);
+    this.busyHand(now);
     if (!this.held) return;
-    if (aim !== null) { // undo every turn of the body and arm, so that it points where they aim it
-      this.held.quaternion.copy(this.hips.quaternion).multiply(right.joint.quaternion).multiply(right.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -aim, 0)));
-      return;
-    }
     const arm = now.weapon === 'bow' ? left : right;
     this.held.rotation.set(-arm.joint.rotation.x - arm.bend.rotation.x - this.hips.rotation.x, across, 0); // level, whatever the arm does
+  }
+  // What the left hand does besides fighting.
+  busyHand(now) {
+    const { joint, bend } = this.arms[1], set = (x, z, elbow) => { joint.rotation.set(x, 0, z); bend.rotation.x = elbow; };
+    if (now.pressing) { set(-0.35, -0.5, -1.55); this.hips.rotation.z += 0.12; } // a hand on their side
+    if (now.using) set(-1.35 + Math.sin(now.now * 14) * 0.12, -0.55, -1.75);
+  }
+
+  // A spear only ever stabs: drawn straight back, driven straight out with the body behind it, held there a moment and drawn in again.
+  poseSpear(now, swing, amount) {
+    const { hips, legs, lean, fold, struck: k } = this, [right, left] = this.arms, smooth = (part) => part * part * (3 - 2 * part);
+    const stab = k >= 1 ? -smooth(now.drawn) : k < 0.25 ? 1 - 2 * (1 - k / 0.25) ** 2 : k < 0.4 ? 1 : 1 - smooth((k - 0.4) / 0.6); // -1 drawn back, 0 at rest, 1 at full stretch
+    const out = Math.max(0, stab), back = Math.max(0, -stab);
+    fold.guard = ease(fold.guard, now.guarding && k >= 1 ? 1 : 0, 1 - Math.exp(-now.dt * 18));
+    lean.position.z += out * 0.26 - back * 0.08;
+    legs[0].joint.rotation.x += out * 0.45; legs[1].joint.rotation.x -= out * 0.55;
+    this.reach(right, 0.27 + out * 0.16 - back * 0.27 + swing * 0.03, 0.29 - out * 0.14 - back * 0.04);
+    left.joint.rotation.set(ease(swing * 0.7 + out * 0.6, -1, fold.guard), 0, ease(0.14, -0.5, fold.guard));
+    left.bend.rotation.x = ease(-0.3 - amount * 0.8, -0.6, fold.guard);
+    this.busyHand(now);
+    // Undo every turn of the body and arm, so that it points ahead, or a little across them on guard.
+    this.held.quaternion.copy(hips.quaternion).multiply(right.joint.quaternion).multiply(right.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, fold.guard * 0.3, 0)));
+  }
+  // Bends an arm so that its hand is this far ahead of the shoulder and below it, however far they stoop.
+  reach({ joint, bend }, ahead, below) {
+    const elbow = Math.acos(clamp((ahead ** 2 + below ** 2 - UPPER_ARM ** 2 - FOREARM ** 2) / (2 * UPPER_ARM * FOREARM), -1, 1));
+    joint.rotation.set(Math.atan2(FOREARM * Math.sin(elbow), UPPER_ARM + FOREARM * Math.cos(elbow)) - Math.atan2(ahead, below) - this.hips.rotation.x, 0, 0);
+    bend.rotation.x = -elbow;
   }
 }
 

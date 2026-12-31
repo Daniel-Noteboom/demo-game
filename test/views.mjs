@@ -190,7 +190,7 @@ await Promise.all(SEEDS.map(async (seed) => {
 {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), strays = await page.evaluate(spearStrays);
   await page.close();
-  report('a spear points ahead, not sideways, in 3D', errors[0] || (!Object.values(strays).every((by) => by <= 30) && JSON.stringify(strays)));
+  report('a spear stabs straight ahead in 3D, without turning sideways or shaking', errors[0] || (!(strays.carry <= 3 && strays.slash <= 3 && strays.thrust <= 20 && strays.guard <= 20) && JSON.stringify(strays)));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), walks = await page.evaluate(facesTheWayYouGo);
