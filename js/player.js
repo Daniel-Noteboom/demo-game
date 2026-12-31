@@ -89,6 +89,8 @@ const PlayerMixin = {
     if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The lake is freezing. Get to a bank!' : 'Swimming. You can only get out at the shore or the island';
     if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';
     if (this.isWading(p) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
+    const chased = this.view.controls.hint();
+    if (chased) return chased;
     if (p.gather && source && !(this.talkHeld > 0)) return this.gatherHint(p, source);
     if (talk && talk.pressing) return talk.text;
     const above = !p.action && !p.wounds.binding && this.aliveTributes().find((t) => this.isOverhead(p, t) && !this.isAlly(t));

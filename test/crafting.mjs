@@ -13,6 +13,11 @@ const CHECKS = {
     craft('bandage');
     equal(p.pack.count('fibre'), 1, 'fibre'); equal(p.pack.count('bandage'), 1, 'bandages');
   },
+  'the craft panel lists the shelter, and B builds it from there'() {
+    s.craftOpen = true; run(0.1); const row = game.scene.getScene('hud').craftPanel.rows.find((r) => r.recipe.id === 'shelter'), have = () => row.cost[0].have.text;
+    ok(row.name.text.startsWith('B'), 'its key'); equal(have(), '0/6', 'wood'); give({ wood: 6 }); run(0.1); equal(have(), '6/6', 'wood');
+    away(); keys.B.isDown = true; s.input.keyboard.emit('keydown-B'); run(CFG.BUILD_SECONDS + 0.2); keys.B.isDown = false; ok(s.shelter, 'built');
+  },
   'being hit stops the work'() {
     give({ fibre: 2 }); s.craft(recipe('bandage')); run(1); s.damage(p, 5, null); run(3);
     equal(p.pack.count('fibre'), 2, 'fibre'); equal(p.pack.count('bandage'), 0, 'bandages');

@@ -300,7 +300,7 @@ const HOWTO_PAGES = [
     title: 'Your pack',
     draw(s, add) {
       add(s.add.text(480, 140, 'Six slots. What you carry is what you can do next.', textStyle(15, true, UI.muted)).setOrigin(0.5));
-      const keys = [['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon'], ['G', 'Hold it and press a number to drop that slot'], ['C', 'Open crafting, then press a number to make something']];
+      const keys = [['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon'], ['G', 'Hold it and press a number to drop that slot'], ['C', 'Open crafting: press a number to make something, or hold B to build a shelter']];
       keys.forEach(([key, text], i) => {
         const y = 184 + i * 44;
         add(...keyCap(s, 190, y, key, { w: 48 }));

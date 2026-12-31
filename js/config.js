@@ -310,6 +310,7 @@ const CFG = {
   OUTNUMBERED: 2, // this many on you at once
   MUSIC_DUCKED: 0.35, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
+  SENSED_MS: 3000, // how long you still know someone is about after you last saw, heard or felt them
 
   // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
   EARSHOT: 450, // px from which you hear a blow, an arrow or a branch
@@ -718,6 +719,8 @@ const RECIPES = [
   { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
   { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, not 20' },
 ];
+// Listed with them, but built where you stand with a key of its own: see buildShelter in js/player.js.
+const SHELTER_RECIPE = { id: 'shelter', key: 'B', label: 'Shelter', cost: { wood: CFG.WOOD_FOR_SHELTER }, blurb: `hold B for ${CFG.BUILD_SECONDS} seconds; sleep there to heal` };
 
 // One biome per wedge, shuffled by the seed. sight = how far off someone out in the open there is spotted.
 // The counts are how many of each thing grow there; the ones in `far` grow mostly in the far zone, which closes first.

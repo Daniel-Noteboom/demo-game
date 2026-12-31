@@ -20,6 +20,11 @@ class LockOn {
     const { arena } = this, { player } = arena;
     return this.handsFree() ? arena.nearest(arena.attackers(player).filter((o) => arena.canMakeOut(o) && suits(o)), player) : null;
   }
+  // While whoever Tab would turn you on is behind the camera. Someone you haven't noticed isn't given away.
+  hint() {
+    const { arena } = this, foe = this.foe ? null : this.nearest();
+    return foe && !arena.view.shows(foe) && arena.isSensed(foe) ? 'Tab  Turn on whoever is after you' : '';
+  }
   handsFree() { const p = this.arena.player; return p.alive && !p.up && !p.down && !p.glassing; }
   // The mouse moved this far across, in radians.
   tug(across) { if (this.foe && (this.pulled += Math.abs(across)) > LockOn.FLICK) this.hold(null); }
