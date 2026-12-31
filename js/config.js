@@ -675,7 +675,7 @@ const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of t
 const PRIZED = ['armor', 'nightglasses', 'paint', 'mine']; // what rivals always make room for: one of each
 // What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
 const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", spared: 'mercy', saved: 'a rescue', fed: 'kindness', repaid: 'a debt paid', ungrateful: 'a debt betrayed', escaped: 'losing a hunter', beast: 'a beast brought down' };
-const labelOf = (kind) => (WEAPONS[kind] || ITEMS[kind]).label;
+const labelOf = (kind) => (kind === 'arrows' ? 'Arrows' : (WEAPONS[kind] || ITEMS[kind]).label); // arrows are only counted, so they are neither
 
 // What you can make, in panel order. atFire = only beside a lit campfire. Everything goes in your pack unless crafting.js says otherwise.
 const RECIPES = [
