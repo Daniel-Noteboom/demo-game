@@ -5,7 +5,7 @@
 // How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
-  spare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  spare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, stack: 1.1, guard: 0.6, raid: 1.1, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
@@ -53,6 +53,11 @@ const OPTIONS = {
     });
     return best && { score: best.score, act: () => s.setMode(t, 'goto', null, best.one) };
   },
+  // the Careers' supplies (js/hoard.js): theirs to live off, add to and guard, and anyone's to rob
+  larder: (s, t, c) => c.careers && !c.near && s.larder(t),
+  stack: (s, t, c) => c.careers && !c.near && !s.isNight() && !s.isFinale() && { score: 1, act: () => s.thinkStack(t) },
+  guard: (s, t, c) => s.isGuard(t) && !c.near && { score: 1, act: () => s.thinkGuard(t) },
+  raid: (s, t, c) => !c.careers && !c.near && s.wantsRaid(t) && { score: s.carries(t, 'mine') ? 1.2 : 0.7 + 0.5 * t.nature.greedy, act: () => s.thinkRaid(t) },
   // work that won't wait, like making a knife
   urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.careers ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
   steal: (s, t, c) => !c.careers && !s.isFinale() && s.isDusk() && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkTheft(t, c.seen) },
@@ -61,6 +66,7 @@ const OPTIONS = {
   await: (s, t) => s.isWaiting(t) && { score: 1, act: () => s.waitForYou(t) },
   // pick a fight, if looking ahead says it's worth it
   hunt(s, t, c) {
+    if (c.near && s.rank(t) && s.guardsAgainst(t, c.near)) return { score: 1.2, act: () => s.startFight(t, c.near) }; // on guard, there's no choice
     if (!c.daring || !s.rank(t) || c.resting || !c.near) return null;
     const range = CFG.HUNT_RANGE * (1 + 0.2 * (s.day - 1)) * s.appeal(t, c.near) * (1 + t.weights.grudge * s.grudge(t, c.near)); // bolder every day
     if (c.nd > range || !s.wantsFight(t, c.near)) return null;
@@ -72,7 +78,7 @@ const OPTIONS = {
     return hunch && { score: 0.8 + 0.2 * t.nature.bold, act: () => s.setMode(t, 'search', hunch.who, hunch.at) };
   },
   spare(s, t, c) {
-    const spare = s.spareSupply(t, c.items, 260 + 200 * t.nature.greedy);
+    const spare = !s.isGuard(t) && s.spareSupply(t, c.careers ? c.items.filter((i) => !s.isForPile(t, i)) : c.items, 260 + 200 * t.nature.greedy);
     return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
   },
   // someone's body, with their pack still on
@@ -81,7 +87,7 @@ const OPTIONS = {
     return body && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, body), act: () => s.searchBody(t, body) };
   },
   // smoke or noise
-  look: (s, t, c) => c.hunter && !c.resting && c.leads && s.disturbances.length > 0 && {
+  look: (s, t, c) => ((c.hunter && !c.resting && c.leads) || s.isGuard(t)) && s.disturbances.length > 0 && {
     score: 1,
     act() { const d = s.disturbanceFor(t); return d ? s.investigate(t, d) : false; }, // asking claims it, so only once they've decided to go
   },

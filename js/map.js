@@ -85,9 +85,10 @@ class ArenaMap extends Phaser.GameObjects.Container {
 
   // Yours: snares, mines, fire. And what you've found: the cave and the unopened cache.
   drawSpots() {
-    const { cave, cache, snares, mines, fire, player } = this.arena, spot = (o, color, r) => this.areas.fillStyle(0x10140f, 1).fillCircle(o.x, o.y, r + 7).fillStyle(color, 1).fillCircle(o.x, o.y, r);
+    const { cave, cache, snares, mines, fire, player, hoard } = this.arena, spot = (o, color, r) => this.areas.fillStyle(0x10140f, 1).fillCircle(o.x, o.y, r + 7).fillStyle(color, 1).fillCircle(o.x, o.y, r);
     if (this.open && this.arena.hasSeen(cave)) spot(cave, 0xb9b2a0, 20);
     if (this.open && !cache.open && this.arena.hasSeen(cache)) spot(cache, 0xffd166, 20);
+    if (this.open && hoard.known && hoard.goods.length) spot(hoard, 0xc98a4b, 20);
     snares.filter((s) => s.owner === player).forEach((s) => spot(s, 0xe0cf98, 14));
     mines.filter((m) => m.owner === player).forEach((m) => spot(m, 0xe5484d, 14));
     if (fire) spot(fire, 0xff8a3c, 20);
@@ -116,7 +117,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people you made out', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
+    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.hoard.known && this.arena.hoard.goods.length && "Brown: the Careers' supplies", this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people you made out', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
     this.caption.setScale(Math.min(1, MAP_LARGE / this.caption.width));
   }
 }

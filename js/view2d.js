@@ -181,6 +181,11 @@ class View2D extends View {
       this.tweens.add({ targets: sprite, scale: 1.12, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: bob });
       return { sprite };
     });
+    this.draw('pile', this.pile ? [this.pile] : [], (art) => {
+      const { x, y } = arena.hoard, sprite = this.add.image(x, y, art).setDepth(3);
+      return { sprite, shadow: this.shadowOf(sprite, 2) };
+    }, ({ sprite, shadow }, art) => this.castShadow(shadow, sprite, sprite, art === 'pile' ? 8 : 2));
+    this.draw('goods', arena.hoard.goods, (good) => { const { x, y, turn } = this.placeOnPile(good); return { sprite: this.add.image(x, y, good.kind).setDepth(3.5).setRotation(turn).setScale(0.9) }; });
     // yours and theirs
     this.draw('shelters', arena.shelter ? [...arena.camps, arena.shelter] : arena.camps, (s) => {
       const sprite = this.add.image(s.x, s.y, 'shelter').setDepth(21);
@@ -236,13 +241,14 @@ class View2D extends View {
     this.draw('tracks', arena.tracks.filter((d) => this.shows(d)), ({ x, y, angle }) => ({ sprite: this.add.image(x, y, 'footprints').setDepth(2).setRotation(angle) }),
       ({ sprite }, d) => sprite.setAlpha(clamp((d.until - now) / CFG.TRACK_MS, 0, 1) * 0.75));
   }
-  makeFire({ x, y }) {
+  makeFire({ x, y, spread = 0 }) {
     const glow = this.add.image(x, y, 'spark').setDepth(3).setScale(16).setTint(0xff9a3c).setAlpha(0.4);
     this.tweens.add({ targets: glow, scale: 19, alpha: 0.28, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     // the light it throws, stronger as the day goes
     const light = this.add.image(x, y, 'lamp').setDepth(24).setBlendMode('ADD').setTint(0xff7a2c).setScale((CFG.FIRE_LIGHT * 2) / 256);
     const flames = this.add.particles(x, y, 'spark', {
-      speedY: { min: -46, max: -18 }, speedX: { min: -9, max: 9 }, lifespan: { min: 300, max: 650 }, scale: { start: 1.8, end: 0.2 }, tint: [0xffd166, 0xff8a3c, 0xe5484d], frequency: 45,
+      speedY: { min: -46, max: -18 }, speedX: { min: -9, max: 9 }, lifespan: { min: 300, max: 650 }, scale: { start: 1.8, end: 0.2 }, tint: [0xffd166, 0xff8a3c, 0xe5484d], frequency: spread ? 9 : 45,
+      x: { min: -spread, max: spread }, y: { min: -spread * 0.7, max: spread * 0.7 },
     }).setDepth(7);
     return { light, glow, flames };
   }

@@ -20,6 +20,7 @@ const MODES = {
   trail: { pace: 0.8 },
   backoff: { pace: 0.6 },
   investigate: { there: lookAround },
+  guard: { pace: 0.45, there: (s, t) => t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.guardLooks, 0.08)) }, // round the Careers' supplies
   watch: { pace: 0.8 }, // from the top of a crag
   camp: { there(s, t, dt) { if (!t.asleep) t.rotation += dt * 1.1; } }, // on watch, all the way round
   work: { stop: (t) => t.job.reach - 10 },

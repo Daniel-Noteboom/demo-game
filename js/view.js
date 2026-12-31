@@ -11,6 +11,7 @@ class View {
     this.camera = arena.cameras.main;
     this.drawings = {}; // by layer: each thing drawn there, and its { name: whatever draws it }
     this.figures = new WeakMap(); // where each tribute was last drawn: see moveFigure
+    this.spots = new WeakMap(); // see placeOnPile
   }
   // Does it draw dusk, the dark and the weather itself? If not, the HUD lays them over the picture.
   get hasOwnLight() { return false; }
@@ -78,6 +79,20 @@ class View {
   isPickedOut(t) { return !t.isPlayer && this.arena.isFound(t) && t.concealed; }
   // Does it show what binoculars do through their own lenses, instead of from above?
   get magnifies() { return false; }
+  // The Careers' supplies: which drawing of the pile itself, or null if there is none...
+  get pile() { const { goods, fire, ruined } = this.arena.hoard; return ruined && !fire ? 'pileBurnt' : goods.length || fire ? 'pile' : null; }
+  // ...and where each thing lies round it: { x, y, turn }. It keeps its place while others are taken.
+  placeOnPile(good) {
+    const { hoard } = this.arena;
+    if (!this.spots.has(good)) {
+      const taken = new Set(hoard.goods.map((o) => this.spots.get(o)));
+      let n = 0;
+      while (taken.has(n)) n += 1;
+      this.spots.set(good, n);
+    }
+    const n = this.spots.get(good), a = n * 2.4, r = 24 + (n % 3) * 6;
+    return { x: hoard.x + Math.cos(a) * r, y: hoard.y + Math.sin(a) * r, turn: n * 1.3 };
+  }
   // The red light on a mine, there one moment and gone the next.
   get blinks() { return this.arena.time.now % 1000 < 350; }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }

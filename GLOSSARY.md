@@ -16,6 +16,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Beam** | One of eight narrow bridges to the island. Your **lean** on one is how close you are to falling in. |
 | **The bloodbath** | The first minute, when about a third of the field dies. |
 | **Careers, the Career pack** | The six trained volunteers who hunt together until eight are left. |
+| **The Careers' supplies** | What the Careers pile up at the Cornucopia after the bloodbath, and live off. In code, the **hoard**, and each thing in it one of its **goods**. Whoever stays with it by day is the **guard**. |
 | **Loner** | A hunter outside the Career pack. |
 | **Band** | Two or three rivals who stay together, usually from one district. |
 | **Pack** | In code, any group that moves as one: the Careers or a band. To the player, what you carry. |

@@ -556,13 +556,13 @@ function drawBriefing(s, add, onLake) {
 
 // What wins favor, and what it brings. Shown before every Games as well as here.
 function drawSponsors(s, add) {
-  const { hit, kill, robbed, escaped, beast } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
+  const { hit, kill, robbed, ruined, escaped, beast } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
   add(s.add.text(480, 136, 'The bar at the top right is your favor with the crowd. Be bold, and it fills.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   head(100, 168, 'What wins favor');
   [
-    [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or on the ground'], [`+${escaped}`, 'Shaking off a hunter who is after you'],
+    [`+${ruined}`, "Destroying the Careers' supplies"], [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or down, or the Careers\' pile'], [`+${escaped}`, 'Shaking off a hunter who is after you'],
     [`+${beast}`, 'Bringing down a boar or a wolf'], [`+${hit}`, 'Each blow you land'], [`+${CFG.FAVOR_PER_POINT}`, 'At the start, for each point you scored above 4'],
-  ].forEach(([worth, text], i) => add(s.add.text(134, 196 + i * 23, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 196 + i * 23, text, textStyle(14)).setOrigin(0, 0.5)));
+  ].forEach(([worth, text], i) => add(s.add.text(134, 194 + i * 20, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 194 + i * 20, text, textStyle(14)).setOrigin(0, 0.5)));
   head(520, 168, 'What it brings');
   [
     "Past the white line, sponsors send help when you badly need it. Once a day, and it uses favor up.",
@@ -608,12 +608,12 @@ function drawHighGround(s, add) {
 const ARENA_RULES = [
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
-  ['Crags', `R climbs these six rocks, in ${CFG.CRAG_SECONDS} seconds, or half that if you trained in climbing. Two are double.`],
-  ['On top', 'People and smoke you see from there stay on your map for a while. You are easy to spot, so lie flat with H.'],
+  ['Careers\' supplies', 'What the bloodbath leaves, they pile up. By day one of them guards it, but goes to look at smoke or noise.'],
+  ['Raiding them', 'E steals from the pile. A campfire or a mine beside it destroys it. If three things go, they notice.'],
+  ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
-  ['Slash and thrust', 'Click to slash: quick, but a guard stops it. Click while guarding to thrust: slower, but goes past one.'],
-  ['Parry', 'Guard at the last moment and it turns either one aside. Strike back within a second to hit 50% harder.'],
+  ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],

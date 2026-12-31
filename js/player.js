@@ -56,6 +56,7 @@ const PlayerMixin = {
     if (p.weapon) search(); // unarmed, the weapon beside them comes first
     offer(this.nearest(this.items.filter((i) => this.canTouch(p, i, CFG.REACH) && !this.itemAction(i).full), p), (item) => ({ item, hint: `E  ${this.pullHint(p, item) || this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
     if (!p.weapon) search();
+    offer(this.atHoard(p) && this.pickFromHoard(p), (item) => ({ hint: this.hoardHint(p, item), act: () => this.startTaking(item) }));
     offer(!this.cache.open && dist(p, this.cache) < 44, () => ({ hint: `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`, act: () => this.startCache() }));
     offer(this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), (bush) => (this.spotsNightlock(p, bush) ? { hint: 'Nightlock. One handful could kill you' } : { hint: 'E  Eat berries', act: () => this.eatBush(p, bush) }));
     offer(this.nearest(this.minedPlates(), p, 34), (plate) => ({ hint: `E  Dig up the mine under this plate (${CFG.MINE_DIG_SECONDS} seconds)`, act: () => this.startDigging(plate) }));

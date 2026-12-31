@@ -42,7 +42,7 @@ const StaminaMixin = {
 
   // time to give up: outrun, or the search or chase has gone on long enough
   beaten(t, foe) {
-    return this.outrun(t, foe) || (this.time.now > t.chaseUntil && (t.lost === foe || foe.up || dist(t, foe) > 110));
+    return this.outrun(t, foe) || this.leadsAway(t, foe) || (this.time.now > t.chaseUntil && (t.lost === foe || foe.up || dist(t, foe) > 110));
   },
 
   callOff(t, foe) {

@@ -162,7 +162,7 @@ const CraftingMixin = {
     action.done();
   },
   // What someone has in their hands to eat, drink, patch themselves up with or look through.
-  usingNow(t) { return (t.action && t.action.uses) || (t.glassing ? 'binoculars' : null); },
+  usingNow(t) { return (t.action && t.action.uses) || (t.load && t.load.kind) || (t.glassing ? 'binoculars' : null); },
   updateAction(dt) {
     const p = this.player, { action } = p;
     if (!action) return;
@@ -195,12 +195,12 @@ const CraftingMixin = {
   craft(recipe) {
     const p = this.player;
     if (!p.alive) return;
-    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
+    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.atHoard(p) && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
     if (no) return this.log(no);
     this.startAction(`Making: ${recipe.label.toLowerCase()}`, this.craftSeconds(p, recipe), () => {
       if (this.craftBlock(recipe)) return;
       p.pack.pay(recipe.cost);
-      if (recipe.id === 'campfire') return this.lightFire(this.ahead());
+      if (recipe.id === 'campfire') return this.atHoard(p) ? this.ruinHoard(p) : this.lightFire(this.ahead());
       if (recipe.id === 'arrows') p.arrows += recipe.count;
       else if (recipe.id === 'cloak') p.cloak = true;
       else if (WEAPONS[recipe.id] && !p.weapon) p.weapon = recipe.id;
@@ -278,7 +278,7 @@ const CraftingMixin = {
     this.explain('campfire', 'Craft beside the fire for cooked meat, salve and more. Its smoke will be seen before long.');
   },
   nearOwnFire(t, range) { return !!this.fire && dist(t, this.fire) < range; },
-  fires() { return [this.fire, this.campfire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Careers' and other rivals'
+  fires() { return [this.fire, this.campfire, this.hoard.fire, ...this.camps.map((c) => c.fire)].filter(Boolean); }, // yours, the Careers' and other rivals'
   nearFire(t, range) { return this.fires().some((f) => dist(t, f) < range); },
   stampOutFire() { this.fire = null; },
   updateFire() {
@@ -303,6 +303,7 @@ const CraftingMixin = {
   disturbanceFor(t) {
     const mine = this.disturbances.find((d) => d.party.includes(t));
     if (mine) return this.doomedAt(mine) ? null : mine;
+    if (this.isGuard(t)) return this.guardLure(t);
     const open = this.disturbances.filter((d) => !d.party.some((o) => o.alive) && dist(t, d) < d.range && !d.by.includes(t) && !this.doomedAt(d));
     const found = this.nearest(open, t);
     if (found) found.party = this.packOf(t) ? this.squad(t) : [t];

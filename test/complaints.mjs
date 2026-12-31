@@ -661,6 +661,41 @@ const RULES = {
     run(0.2); ok(s.feast && !s.feast.laid, 'announced'); ok(/feast/i.test(s.centerText + s.logLines.join()), 'to everyone'); ok(keep.filter((o) => o.feasting).length >= 3, 'several mean to go'); s.items.slice().forEach((i) => s.removeItem(i));
     s.elapsed += CFG.FEAST_NOTICE; run(0.1); ok(s.items.filter((i) => Math.hypot(i.x - CENTER, i.y - CENTER) < 200).length >= 14, 'a table worth the risk'); s.elapsed += CFG.FEAST_LASTS; run(0.1); ok(s.feast.over && !keep.some((o) => o.feasting), 'then it ends');
   },
+  // ----- "Start with just one and two": raiding the Careers' supplies -----
+  'after the bloodbath the Careers pile up what is left, and live off it'() {
+    away(); s.quiet = -1e6; s.elapsed = 65; const { hoard } = s, crew = s.careers().slice(0, 3); s.careers().slice(3).forEach((o) => s.kill(o, 'x', null, true)); s.items.slice().forEach((i) => s.removeItem(i)); put(p, CENTER + 900, CENTER);
+    ['food', 'snare', 'bandage', 'arrows'].forEach((kind, i) => s.addItem(kind, hoard.x + 90, hoard.y - 60 + i * 40)); crew.forEach((o, i) => { put(o, hoard.x + 60, hoard.y - 40 + i * 40); Object.assign(o, { weapon: 'axe', restUntil: 0 }); }); run(0.1);
+    ok(!hoard.goods.length, 'not at once'); let carried = false; for (let i = 0; i < 100; i++) { run(0.2); carried = carried || crew.some((o) => o.load && s.usingNow(o) === o.load.kind); } ok(carried, 'carried in their hands'); equal(hoard.goods.length, 4, 'all of it on the pile'); equal(s.items.length, 0, 'and none left lying');
+    const [eater] = crew; eater.bag = new Pack(); eater.hunger = 40; put(eater, hoard.x + 80, hoard.y); run(5); ok(eater.hunger > 40 && !hoard.goods.some((g) => g.kind === 'food'), 'whoever is hungry eats from it');
+    const before = hoard.goods.length; s.restockHoard(); ok(hoard.goods.length > before, 'more every morning'); const kept = s.hoardSnapshot(); s.setupHoard(JSON.parse(JSON.stringify(kept))); equal(s.hoard.goods.length, kept.goods.length, 'remembered at dawn'); s.setupHoard(undefined); equal(s.hoard.goods.length, 0, 'a run saved before there was a pile');
+  },
+  'one of them guards it by day, comes for you if you are seen, and goes to look at smoke'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const { hoard } = s; s.items.slice().forEach((i) => s.removeItem(i)); hoard.goods = ['food', 'water', 'bow'].map((kind) => ({ kind })); hoard.tally = 3; put(p, CENTER + 900, CENTER);
+    const crew = s.careers(); crew.forEach((o, i) => { put(o, hoard.x + 40 + i * 10, hoard.y); Object.assign(o, { weapon: 'axe', restUntil: 0 }); }); s.elapsed = 66; run(14); const [guard] = s.hoardGuards; equal(s.hoardGuards.length, 1, 'guards'); ok(dist(guard, hoard) < 130, `at the pile: ${Math.round(dist(guard, hoard))}`); ok(crew.some((o) => dist(o, hoard) > 300), 'the rest go hunting');
+    crew.forEach((o) => { if (o !== guard) { put(o, 60, 60); o.thinkAt = Infinity; } }); const smoke = { x: hoard.x - 380, y: hoard.y + 120 }; s.disturb(smoke, CFG.SMOKE_RANGE); let farthest = 0; for (let i = 0; i < 24; i++) { run(0.5); farthest = Math.max(farthest, dist(guard, hoard)); } ok(farthest > 250, `drawn off by smoke: ${Math.round(farthest)}`);
+    s.disturbances = []; s.hoard.waryUntil = s.clock() + 60; s.disturb(smoke, CFG.SMOKE_RANGE); equal(s.guardLure(guard), null, 'but not once they have been robbed'); s.disturbances = []; s.hoard.waryUntil = 0;
+    put(guard, hoard.x - 60, hoard.y); Object.assign(guard, { restUntil: Infinity, thinkAt: 0, mode: 'wander' }); put(p, guard.x - 120, guard.y); guard.setRotation(Math.PI); s.aiKills = 99; const until = (test) => { for (let i = 0; i < 30 && !test(); i++) run(0.1); return test(); }; ok(until(() => guard.target === p && guard.mode === 'fight'), 'comes for you'); put(p, hoard.x - 700, hoard.y); put(guard, hoard.x - 450, hoard.y); ok(until(() => guard.target !== p && dist(guard, hoard) < 430), 'but not far');
+  },
+  'you can steal from it, and they notice three things gone'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; s.updateAI = (o) => o.setVelocity(0, 0); const { hoard } = s; s.items.slice().forEach((i) => s.removeItem(i)); hoard.goods = ['food', 'water', 'bandage', 'knife', 'snare'].map((kind) => ({ kind })); hoard.tally = 5; put(p, hoard.x, hoard.y + 34); run(0.4); const favor = p.favor;
+    ok(/supplies: knife/.test(s.hintText) && !/campfire/.test(s.hintText), s.hintText); keys.E._justDown = true; keys.E.isDown = true; run(0.1); ok(s.isKneeling(p), 'on your knees'); run(CFG.HOARD_TAKE_SECONDS + 0.2); equal(p.weapon, 'knife', 'the best first'); ok(p.favor > favor, 'the crowd likes it'); run(CFG.HOARD_TAKE_SECONDS * 2 + 0.3); keys.E.isDown = false; equal(hoard.goods.length, 2, 'three things while you hold E'); ok(p.favor < favor + CFG.FAVOR.robbed * 2, 'once a day');
+    const guard = s.careers().at(-1); ok(!s.isWary(), 'nobody has looked'); put(guard, hoard.x + 100, hoard.y); run(0.5); ok(s.isWary() && s.logLines.some((l) => /robbed/.test(l)), 'then someone does'); equal(s.guardsFrom(s.careers()).length, 2, 'two guards from now on'); hoard.waryUntil = 0; hoard.goods.pop(); run(0.5); ok(!s.isWary(), 'one thing goes unnoticed');
+  },
+  'a campfire beside it burns the lot, and the Careers turn on whoever was on guard'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const { hoard } = s; s.items.slice().forEach((i) => s.removeItem(i)); hoard.goods = ['food', 'water', 'bow'].map((kind) => ({ kind })); hoard.tally = 3; const [first, second] = s.careers(); put(p, hoard.x, hoard.y + 34); p.setRotation(Math.PI / 2); s.updateAI = (o) => o.setVelocity(0, 0); give({ wood: 3 }); run(0.4); ok(/campfire/.test(s.hintText), s.hintText); const { favor } = p;
+    craft('campfire'); ok(hoard.ruined && hoard.fire && s.fires().includes(hoard.fire) && !s.fire, 'alight'); ok(p.favor > favor, 'the crowd loves it'); ok(s.disturbances.some((d) => dist(d, hoard) < 5), 'seen for miles'); ok(!s.atHoard(p), 'nothing to save'); run(CFG.HOARD_BURNS + 0.5); equal(hoard.goods.length, 0, 'gone'); ok(!hoard.fire, 'burnt out'); s.restockHoard(); equal(hoard.goods.length, 0, 'for good');
+    ok(!hoard.blamed, 'nobody has seen it yet'); hoard.guard = second.index; put(first, hoard.x + 60, hoard.y - 40); put(second, hoard.x + 100, hoard.y - 60); run(0.5); ok(hoard.blamed && !second.pack && first.aggro === second && second.aggro === first, 'they turn on the guard'); s.setupHoard(JSON.parse(JSON.stringify(s.hoardSnapshot()))); ok(s.hoard.ruined, 'still gone after a retry');
+  },
+  'a mine in the pile kills whoever reaches in, and takes the pile with it'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; s.updateAI = (o) => o.setVelocity(0, 0); const { hoard } = s, t = rival('Mira'); hoard.goods = [{ kind: 'food' }, { kind: 'water' }]; put(p, hoard.x + 300, hoard.y); s.buryMine({ x: hoard.x + 18, y: hoard.y + 14 }, p); put(t, hoard.x - 34, hoard.y); run(CFG.MINE_ARMS_MS / 1000 + 0.1); ok(t.alive, 'not by standing there');
+    ok(!s.takeFromHoard(t, hoard.goods[0]), 'nothing taken'); ok(!t.alive, 'killed'); ok(hoard.ruined, 'and all of it burns'); ok(s.story.kills.includes('Mira'), 'your kill');
+  },
+  'greedy rivals rob it too, but not under the eyes of a guard'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const { hoard } = s, t = loneHider(); s.items.slice().forEach((i) => s.removeItem(i)); s.careers().forEach((o) => { o.thinkAt = Infinity; o.setRotation(0); }); hoard.goods = ['food', 'water', 'bandage', 'snare'].map((kind) => ({ kind })); hoard.tally = 4; put(p, CENTER + 900, CENTER); put(t, hoard.x - 400, hoard.y + 60);
+    Object.assign(t, { restUntil: 0, thinkAt: 0, hp: 100, bag: new Pack() }); t.nature.greedy = 0.9; const guard = s.careers().at(-1); put(guard, hoard.x + 30, hoard.y); s.remember(t, guard); ok(s.wantsRaid(t) && s.seesGuard(t), 'tempted, but watched'); const { goods } = hoard; put(guard, 60, 60); t.mind.people = {}; let crept = false; for (let i = 0; i < 60 && hoard.goods.length > 2; i++) { run(0.5); crept = crept || (t.sneaking && dist(t, hoard) < 250); }
+    equal(hoard.goods.length, goods.length - 2, `takes two things: ${t.choice} ${Math.round(dist(t, hoard))}`); ok(crept, 'creeping up'); ok(!s.wantsRaid(t), 'once a day');
+    const miner = s.tributes.find((o) => o.alive && !o.isPlayer && !o.pack && o !== t); t.thinkAt = Infinity; put(t, 60, 60); put(miner, hoard.x - 200, hoard.y); Object.assign(miner, { restUntil: 0, thinkAt: 0, hp: 100, weapon: 'axe' }); miner.nature.bold = 0.9; miner.bag.add('mine'); for (let i = 0; i < 40 && !s.mines.length; i++) run(0.5); ok(s.mines.some((m) => dist(m, hoard) < CFG.HOARD_REACH), 'or leave a mine in it');
+  },
   // ----- "nowhere to hide" and "you could win by standing in water and shooting everyone" -----
   'cover hides you, and the open does not'() {
     const g = s.grass.find((o) => !s.inPond(o.x, o.y, 2)), t = rival('Sable'); away(); p.body.reset(g.x, g.y); run(0.3); ok(p.concealed, 'hidden in grass');
@@ -739,6 +774,13 @@ const RULES = {
   'lake: rivals cross by the beams, both ways, and do not stand about in the water'() {
     away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'); t.think = null; s.think = () => {}; const send = (from, to) => { put(t, from.x, from.y); Object.assign(t, { swims: false, mode: 'wander', dest: to }); let beamed = false; for (let i = 0; i < 25 * 6 && dist(t, to) > 30; i++) { run(1 / 6); beamed = beamed || !!s.onBeam(t); } ok(dist(t, to) <= 30, `got to ${Math.round(to.x - CENTER)}, ${Math.round(to.y - CENTER)}`); return beamed; };
     const beamed = [0.3, 1.7, 3.3, 5].map((a) => [send(s.bankAt('shore', a, 60), s.bankAt('island', a + 0.8, 60)), send(s.bankAt('island', a + 0.8, 60), s.bankAt('shore', a + 2, 60))]).flat(); ok(beamed.filter(Boolean).length >= 7, `by a beam ${beamed.filter(Boolean).length} times of 8`);
+  },
+  "lake: rivals watch the Careers' supplies from the shore, then cross by a beam to rob them"() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const { hoard } = s, t = loneHider(), from = s.bankAt('shore', 2.6, 200); s.items.slice().forEach((i) => s.removeItem(i)); s.careers().forEach((o) => { o.thinkAt = Infinity; }); hoard.goods = ['food', 'water', 'bandage', 'snare'].map((kind) => ({ kind })); hoard.tally = 4;
+    put(p, CENTER + 900, CENTER); put(t, from.x, from.y); Object.assign(t, { restUntil: 0, thinkAt: 0, hp: 100, bag: new Pack() }); t.nature.greedy = 0.9; s.seesGuard = () => true;
+    let wet = false; for (let i = 0; i < 24; i++) { run(0.5); wet = wet || s.lakeGap(t) < 0; } ok(!wet && s.lakeGap(t) < 70, `waits on the shore, ${Math.round(s.lakeGap(t))} px off`);
+    s.seesGuard = () => false; let beamed = false; for (let i = 0; i < 80 && hoard.goods.length > 2; i++) { run(0.5); beamed = beamed || !!s.onBeam(t); } delete s.seesGuard;
+    ok(beamed, 'over a beam'); equal(hoard.goods.length, 2, 'takes two things');
   },
   // ----- a crash the lake playtests ran into -----
   'a rival up a tree can hide from tracker jackers'() {
