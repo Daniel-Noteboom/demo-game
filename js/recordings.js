@@ -1,4 +1,4 @@
-// Recorded sound: the music and the announcer, from the files in sound/ (made by tools/sound). Without sound, or before the first
+// Recorded sound: effects, the music and the announcer, from the files in sound/ (made by tools/sound). Without sound, or before the first
 // click, all of this quietly does nothing. When to play what is up to the scenes and js/score.js.
 const Recordings = {
   loading: {},
@@ -18,7 +18,33 @@ const Recordings = {
   },
 };
 
-// One piece at a time, on repeat, each fading into the next. MUSIC in js/config.js lists them.
+// Short effects. EFFECTS in js/config.js lists them. Each file holds several takes end to end, and no two in a row are the same.
+const Effects = {
+  VARY: 0.06, // how much faster or slower than recorded one may play
+  clips: {}, last: {},
+
+  open() { Object.keys(EFFECTS).forEach(async (name) => { this.clips[name] = await Recordings.load(`effects/${name}`); }); },
+  // loud is from 0 to 1, and pan from -1 (left) to 1. What is far off is dull as well as faint.
+  play(name, { loud = 1, pan = 0, far = false } = {}) {
+    const clip = this.clips[name];
+    if (!audioCtx || !clip) return; // still loading: too late is worse than not at all
+    const { takes, seconds, level } = EFFECTS[name], gain = audioCtx.createGain(), side = audioCtx.createStereoPanner(), source = Recordings.source(clip, gain);
+    const take = this.last[name] = ((this.last[name] || 0) + 1 + Math.floor(Math.random() * (takes - 1))) % takes;
+    gain.gain.value = level * loud;
+    side.pan.value = clamp(pan, -1, 1);
+    let end = gain;
+    if (far) {
+      end = gain.connect(audioCtx.createBiquadFilter());
+      end.frequency.value = 500 + 6500 * loud ** 1.5;
+    }
+    end.connect(side).connect(speakers);
+    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * this.VARY;
+    source.start(audioCtx.currentTime, take * seconds, seconds);
+  },
+};
+
+// One piece at a time, on repeat, each fading into the next. MUSIC in js/config.js lists them. Pieces
+// that share a `tune` are as long as each other, and one takes over from the other mid-bar.
 const Music = {
   LEAD: 0.5, // seconds in each file before the loop begins, and after it ends
   playing: null, current: null, output: null, duckedUntil: 0,
@@ -39,14 +65,15 @@ const Music = {
     if (!this.output || !name) return;
     const clip = await Recordings.load(`music/${name}`);
     if (!clip || this.playing !== name || (this.current && this.current.name === name)) return;
-    const { seconds, level, fade } = MUSIC[name], now = audioCtx.currentTime, gain = audioCtx.createGain(), source = Recordings.source(clip, gain);
+    const { seconds, level, fade, tune } = MUSIC[name], now = audioCtx.currentTime, gain = audioCtx.createGain(), source = Recordings.source(clip, gain);
+    const into = tune && this.current && MUSIC[this.current.name].tune === tune ? (now - this.current.startedAt) % seconds : 0;
     if (this.current) this.fadeOut(this.current, fade);
     gain.connect(this.output);
     gain.gain.setValueAtTime(0, now);
     gain.gain.setTargetAtTime(level, now, fade / 3);
     Object.assign(source, { loop: true, loopStart: this.LEAD, loopEnd: this.LEAD + seconds });
-    source.start(now, this.LEAD);
-    this.current = { name, source, gain };
+    source.start(now, this.LEAD + into);
+    this.current = { name, source, gain, startedAt: now - into };
   },
   fadeOut({ source, gain }, fade) {
     const now = audioCtx.currentTime;

@@ -84,7 +84,7 @@ const HearingMixin = {
     const p = this.player, angle = Phaser.Math.Angle.Between(p.x, p.y, at.x, at.y) + this.luck.realInRange(-off, off);
     const loud = clamp(1 - dist(p, at) / (carries * this.keenness(p)), 0.25, 1);
     this.view.heard(angle, loud);
-    sound(loud, Math.cos(angle));
+    sound(loud, this.view.controls.pan(angle));
     Music.duck(1);
     this.stir('wary');
   },

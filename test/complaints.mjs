@@ -57,6 +57,25 @@ const RULES = {
     quiet(); put(p, CENTER, CENTER + 100); plays('cornucopia', 'at the Cornucopia');
     s.elapsed = 5; s.stir('battle'); plays('cornucopia', 'the bloodbath');
   },
+  'losing a fight, or facing two, makes the battle music fiercer'() {
+    const [a, b] = [rival('Rowan'), rival('Pia')]; away();
+    Object.assign(s, { updateHearing() {}, updateCover() {}, updateAI() {} });
+    const fight = (...foes) => { away(); s.moodUntil = { battle: 0, fierce: 0, bolt: 0, wary: 0 }; foes.forEach((t, i) => { place(t, 60, i * 40); Object.assign(t, { mode: 'fight', target: p, concealed: false }); }); s.cameras.main.centerOn(p.x, p.y); s.cameras.main.preRender(); run(0.6); return Music.playing; };
+    p.hp = 100; equal(fight(a), 'battle', 'one of them'); equal(fight(a, b), 'fierce', 'two of them'); p.hp = CFG.HURT_LOOK - 1; equal(fight(a), 'fierce', 'badly hurt');
+    equal(MUSIC.battle.seconds, MUSIC.fierce.seconds, 'they are as long as each other, to cross over in step');
+  },
+  // ----- "more interesting sound effects when people are running, birds flapping, splashing in pond" -----
+  'feet sound of what they run on, and only yours and those in sight are heard'() {
+    const t = rival('Rowan'), { footstep, plunge, dripping } = SFX; let heard = [];
+    Object.assign(SFX, { footstep: (ground, loud, pan) => heard.push([ground, loud, pan]), plunge: () => heard.push(['plunge']), dripping: () => heard.push(['dripping']) });
+    try {
+      const tread = (who, x, y) => { heard = []; put(who, x, y); who.running = true; who.body.velocity.set(140, 0); s.hearFeet(0.5); return heard.map(([what]) => what).join(); };
+      away(); const pond = s.ponds[0], [mud] = s.mud; tread(p, p.x, p.y); equal(tread(p, mud.x, mud.y), 'mud', 'in mud'); equal(tread(p, pond.x, pond.y), 'plunge', 'running into a pond'); equal(tread(p, pond.x, pond.y), 'water', 'wading');
+      ok(tread(p, mud.x, mud.y).startsWith('dripping'), 'climbing out'); equal(tread(p, s.cave.x, s.cave.y), 'rock', 'in the cave');
+      away(); p.body.velocity.set(0, 0); s.view.shows = () => true; s.isLit = () => true; t.concealed = false; tread(t, p.x + 150, p.y); equal(heard.length, 1, 'someone running in sight'); ok(heard[0][1] < 1 && heard[0][2] > 0.5, 'fainter than your own, and from the right');
+      t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
+    } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');

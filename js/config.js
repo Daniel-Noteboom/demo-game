@@ -266,11 +266,21 @@ const CFG = {
   LISTEN_REST_MS: 1500,
   // the music (js/score.js). MUSIC lists the pieces
   SCORE_EVERY_MS: 250,
-  MOOD_MS: { battle: 6000, bolt: 8000, wary: 7000 }, // how long each lingers after its last cause
+  MOOD_MS: { battle: 6000, fierce: 5000, bolt: 8000, wary: 7000 }, // how long each lingers after its last cause
   WARY_RANGE: 380, // someone in sight walking toward you from closer than this
   WARY_SPEED: 30,
+  OUTNUMBERED: 2, // this many on you at once
   MUSIC_DUCKED: 0.35, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
+
+  // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
+  EARSHOT: 450, // px from which you hear a blow, an arrow or a branch
+  EARSHOT_FEET: 260, // and the feet of someone in sight
+  FARTHEST: 0.3, // loudness of what is only just in earshot
+  FEET_AT_ONCE: 3, // no more people than this, the nearest
+  FEET: { run: 1, walk: 0.5, sneak: 0.12 },
+  STRIDE_RUN: 62, // px between footfalls
+  STRIDE_WALK: 44,
 
   // tracker jackers (js/jackers.js)
   NESTS: 3,
@@ -596,7 +606,7 @@ const THRUST = { id: 'thrust', label: 'Thrust', windup: 480, arc: 0.24, pierces:
 
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, stagger: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, blunt: true, stagger: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
   knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
   spear: { label: 'Spear', blurb: 'the longest thrust', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.45, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 98, damage: 40 }, move: THROW },
   axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: { ...THRUST, windup: 620, range: 68, damage: 36 }, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
@@ -686,6 +696,31 @@ const MUSIC = {
   night: { seconds: 48, level: 0.08, fade: 4 },
   wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
   bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
-  battle: { seconds: 32, level: 0.28, fade: 0.4 },
+  battle: { seconds: 32, level: 0.36, fade: 0.4, tune: 'fight' },
+  fierce: { seconds: 32, level: 0.42, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
   cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
+};
+
+// The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes
+// them, and prints these. SFX in js/audio.js plays them.
+const EFFECTS = {
+  grass: { takes: 6, seconds: 0.6, level: 0.52 },
+  forest: { takes: 6, seconds: 0.6, level: 0.39 },
+  rock: { takes: 6, seconds: 0.6, level: 0.45 },
+  mud: { takes: 6, seconds: 0.6, level: 0.51 },
+  water: { takes: 6, seconds: 0.8, level: 0.51 },
+  step: { takes: 6, seconds: 0.6, level: 0.79 }, // someone out of sight
+  plunge: { takes: 2, seconds: 2.4, level: 0.59 },
+  dripping: { takes: 2, seconds: 2.6, level: 0.26 },
+  swing: { takes: 5, seconds: 0.5, level: 0.53 },
+  slash: { takes: 5, seconds: 0.7, level: 1.19 },
+  thud: { takes: 4, seconds: 0.6, level: 0.98 },
+  parry: { takes: 4, seconds: 1.1, level: 0.8 },
+  block: { takes: 4, seconds: 0.7, level: 0.69 },
+  bow: { takes: 3, seconds: 0.7, level: 0.52 },
+  stuck: { takes: 4, seconds: 0.6, level: 0.59 },
+  chop: { takes: 5, seconds: 0.6, level: 0.63 },
+  breath: { takes: 4, seconds: 0.5, level: 0.16 },
+  flock: { takes: 3, seconds: 4.2, level: 0.81 },
+  flutter: { takes: 2, seconds: 1.2, level: 0.35 },
 };

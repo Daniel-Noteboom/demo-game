@@ -42,7 +42,7 @@ const MockingjayMixin = {
     const free = this.trees.filter((tr) => tr.canopy && !tr.nest && !this.doomedAt(tr) && dist(tr, jay) > 150 && !this.jays.some((j) => j.tree === tr));
     const tree = this.nearest(free, jay);
     if (!tree) return;
-    if (dist(jay, this.player) < 450) SFX.flutter();
+    this.soundAt(jay, SFX.flutter);
     Object.assign(jay, { x: tree.x, y: tree.y, tree, echo: null });
   },
 

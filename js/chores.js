@@ -73,7 +73,8 @@ const ChoreMixin = {
     if (dist(t, at) > 5) t.setRotation(Phaser.Math.Angle.Between(t.x, t.y, at.x, at.y));
     if (this.time.now < (t.knockAt || 0)) return;
     t.knockAt = this.time.now + 700;
-    if (dist(t, this.player) < 350) { SFX.chop(); this.view.chipped(t, at); }
+    this.soundAt(t, SFX.chop);
+    if (dist(t, this.player) < 350) this.view.chipped(t, at);
   },
 
   // ----- gathering -----

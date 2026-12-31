@@ -249,7 +249,7 @@ const CraftingMixin = {
     const now = this.time.now, p = this.player, { owner } = snare, near = dist(snare, p) < 500, hold = this.snareHold(owner);
     this.removeSnare(snare);
     this.view.snareSprung(snare);
-    if (near) SFX.chop();
+    this.soundAt(snare, SFX.chop);
     if (t.kind === 'rabbit') {
       if (owner.isPlayer) this.log(near ? 'Your snare catches a rabbit.' : 'Somewhere, one of your snares has sprung.');
       this.killAnimal(t);
