@@ -316,9 +316,9 @@ const CFG = {
   // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
   EARSHOT: 450, // px from which you hear a blow, an arrow or a branch
   EARSHOT_FEET: 260, // and the feet of someone in sight
-  FARTHEST: 0.3, // loudness of what is only just in earshot
+  FARTHEST: 0.45, // loudness of what is only just in earshot
   FEET_AT_ONCE: 3, // no more people than this, the nearest
-  FEET: { run: 1, walk: 0.5, sneak: 0.12 },
+  FEET: { run: 1, walk: 0.6, sneak: 0.12 },
   STRIDE_RUN: 62, // px between footfalls
   STRIDE_WALK: 44,
 
@@ -760,31 +760,31 @@ const MUSIC = {
   night: { seconds: 48, level: 0.08, fade: 4 },
   wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
   bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
-  battle: { seconds: 32, level: 0.36, fade: 0.4, tune: 'fight' },
-  fierce: { seconds: 32, level: 0.42, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
+  battle: { seconds: 32, level: 0.25, fade: 0.4, tune: 'fight' },
+  fierce: { seconds: 32, level: 0.3, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
   cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
 };
 
 // The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes
 // them, and prints these. SFX in js/audio.js plays them.
 const EFFECTS = {
-  grass: { takes: 6, seconds: 0.6, level: 0.52 },
-  forest: { takes: 6, seconds: 0.6, level: 0.39 },
-  rock: { takes: 6, seconds: 0.6, level: 0.45 },
-  mud: { takes: 6, seconds: 0.6, level: 0.51 },
-  water: { takes: 6, seconds: 0.8, level: 0.51 },
-  step: { takes: 6, seconds: 0.6, level: 0.79 }, // someone out of sight
-  plunge: { takes: 2, seconds: 2.4, level: 0.59 },
-  dripping: { takes: 2, seconds: 2.6, level: 0.26 },
-  swing: { takes: 5, seconds: 0.5, level: 0.53 },
-  slash: { takes: 5, seconds: 0.7, level: 1.19 },
-  thud: { takes: 4, seconds: 0.6, level: 0.98 },
-  parry: { takes: 4, seconds: 1.1, level: 0.8 },
-  block: { takes: 4, seconds: 0.7, level: 0.69 },
+  grass: { takes: 6, seconds: 0.6, level: 0.65 },
+  forest: { takes: 6, seconds: 0.6, level: 0.53 },
+  rock: { takes: 6, seconds: 0.6, level: 0.69 },
+  mud: { takes: 6, seconds: 0.6, level: 0.40 },
+  water: { takes: 6, seconds: 0.8, level: 0.56 },
+  step: { takes: 6, seconds: 0.6, level: 1.01 }, // someone out of sight
+  plunge: { takes: 2, seconds: 2.4, level: 0.90 },
+  dripping: { takes: 2, seconds: 2.6, level: 0.36 },
+  swing: { takes: 5, seconds: 0.5, level: 0.32 },
+  slash: { takes: 5, seconds: 0.7, level: 0.75 },
+  thud: { takes: 4, seconds: 0.6, level: 1.24 },
+  parry: { takes: 4, seconds: 1.1, level: 0.99 },
+  block: { takes: 4, seconds: 0.7, level: 0.73 },
   bow: { takes: 3, seconds: 0.7, level: 0.52 },
-  stuck: { takes: 4, seconds: 0.6, level: 0.59 },
-  chop: { takes: 5, seconds: 0.6, level: 0.63 },
-  breath: { takes: 4, seconds: 0.5, level: 0.16 },
-  flock: { takes: 3, seconds: 4.2, level: 0.81 },
-  flutter: { takes: 2, seconds: 1.2, level: 0.35 },
+  stuck: { takes: 4, seconds: 0.6, level: 0.77 },
+  chop: { takes: 5, seconds: 0.6, level: 0.50 },
+  breath: { takes: 4, seconds: 0.5, level: 0.10 },
+  flock: { takes: 3, seconds: 4.2, level: 0.40 },
+  flutter: { takes: 2, seconds: 1.2, level: 0.30 },
 };
