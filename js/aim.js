@@ -46,23 +46,13 @@ const AimMixin = {
     return Math.atan2(y + vy * flight, x + vx * flight);
   },
 
-  // ----- a word of advice in a fight -----
-  chargeHint(p) {
-    if (!p.charging) return '';
-    const who = p.mark ? this.nameOf(p.mark) : '', { ranged, range } = this.stats(p);
-    if (this.lockOf(p) < 1) return who ? `Locking on to ${who}…` : 'Drawing back…';
-    if (who && !ranged && dist(p, p.mark) > range) return `Locked on to ${who}. Step closer, then let go`;
-    return `${who ? `Locked on to ${who}. ` : ''}${this.chargeOf(p) < 1 ? 'Let go to strike, or hold on to charge' : 'Fully charged: let go!'}`;
+  // What to show at whoever you've locked on to or, with hints on, could: { who, lock, charge, text }, or null.
+  aiming() {
+    const p = this.player;
+    if (p.charging) return p.mark && { who: p.mark, lock: this.lockOf(p), charge: this.chargeOf(p), text: this.chargeHint(p) };
+    if (!this.givesHints() || !this.canPointOut(p)) return null;
+    const who = this.markFor(p);
+    return who && !this.isFriendly(who) ? { who, lock: 0, charge: 0, text: 'Hold click to lock on' } : null;
   },
-  // What answers whoever is on you, or what to try when nobody is about to strike.
-  battleHint(p) {
-    const foe = this.nearest(this.attackers(p).filter((o) => !o.isAnimal && this.canMakeOut(o)), p), now = this.time.now;
-    if (!foe || p.winded) return '';
-    if (now < p.riposteUntil) return `Click  Strike back now, ${harder(CFG.RIPOSTE_DAMAGE)} harder`;
-    const w = this.stats(foe), near = dist(foe, p) < this.blowOf(foe).range + CFG.GUARD_NEAR;
-    if (foe.windupUntil && near && !w.ranged) return this.isHeavy(foe) ? 'Space  Roll clear. No guard stops this' : foe.move ? 'Step aside, or guard at the last moment' : 'Right click  Guard';
-    if (foe.guarding) return 'Q  Break their guard   ·   Click while guarding  Thrust past it';
-    if (this.isStaggered(foe) || now < foe.openUntil) return 'Click  Strike while they are open';
-    return near && !w.ranged ? 'Click  Strike   ·   Hold click  Lock on and charge' : 'Hold click  Lock on and charge, before they reach you';
-  },
+  canPointOut(p) { return p.alive && !this.over && !this.frozen && !p.windupUntil && !p.guarding && !p.up && !p.down && !p.action && !p.glassing && !p.running && this.isOnFeet(p) && !this.isWading(p) && !(this.talkHeld > 0); },
 };

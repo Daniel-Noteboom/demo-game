@@ -147,7 +147,20 @@ const RULES = {
   'in a fight, the hint line says what to do'() {
     s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Sable'), hint = () => s.battleHint(p); away(); s.items.slice().forEach((i) => s.removeItem(i)); s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; Object.assign(p, { weapon: 'knife' }); Object.assign(t, { weapon: 'knife', mode: 'fight', target: p, concealed: false }); place(t, 45, 0); t.setRotation(Math.PI);
     ok(hint().includes('Hold click'), hint()); s.windUp(t); ok(hint().includes('Guard'), hint()); s.windUp(t, WEAPONS.knife.thrust); ok(hint().includes('aside'), hint()); s.windUp(t, WEAPONS.knife.move); ok(hint().includes('Roll'), hint()); s.dropWindup(t);
-    pointer.buttons = 1; s.startSwing(p); run(0.4); ok(s.hintText.includes('hold on to charge'), s.hintText); run(0.8); ok(s.hintText.includes('Fully charged'), s.hintText); pointer.buttons = 0; t.mode = 'wander'; equal(hint(), '', 'when nobody is after you');
+    p.hp = 30; ok(hint().includes('Run'), hint()); p.hp = 100; t.mode = 'wander'; equal(hint(), '', 'when nobody is after you');
+  },
+  // ----- "It's still not clear how the lock on works" -----
+  'pointing at someone shows you can lock on, and the mark on them says what to do next'() {
+    s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Sable'), said = () => (s.aiming() || { text: 'nothing' }).text, says = (what) => ok(said().includes(what), said()); away(); s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; p.weapon = 'knife'; t.concealed = false; place(t, 100, 0); const point = (x) => { pointer.worldX = p.x + x; pointer.worldY = p.y; };
+    point(-100); equal(said(), 'nothing', 'pointing elsewhere'); point(100); says('Hold click to lock on'); s.isUnseen = (o) => o === t; equal(said(), 'nothing', 'someone hidden'); delete s.isUnseen;
+    pointer.buttons = 1; s.startSwing(p); run(0.15); says('keep holding'); run(0.2); says('Step closer'); place(t, 40, 0); says('Let go to strike'); run(0.8); says('Fully charged'); equal(s.hintText, '', 'said once'); pointer.buttons = 0;
+  },
+  // ----- "I want hints for commands when they are useful (hints can be toggled on and off in the menu)" -----
+  'a hint names the command that would help, and hints can be turned off'() {
+    s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; const t = rival('Sable'), start = () => { away(); s.items.slice().forEach((i) => s.removeItem(i)); p.pack.slots.fill(null); Object.assign(p, { hp: 100, hunger: 100, thirst: 100, weapon: 'knife', wounds: s.freshWounds(), action: null }); put(p, CENTER + 230, CENTER + 420); }, says = (what) => { run(0.05); ok(s.hintText.includes(what), `${what}? ${s.hintText}`); };
+    start(); says('M  Open the map'); give({ fibre: 1, food: 1, bandage: 1, water: 1 }); p.pack.bottle.full = true; p.hunger = 30; says('2  Eat your ration'); p.hunger = 100; p.thirst = 30; says('4  Drink'); p.hp = 40; says('3  Use your bandage'); start(); give({ axe: 1 }); says('1  Switch to your axe');
+    start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face');
+    start(); p.hunger = 30; give({ food: 1 }); Hints.next(); run(0.05); equal(s.hintText, '', 'turned off'); ok(!s.aiming(), 'nor at anyone'); s.addItem('food', p.x + 5, p.y); run(0.05); ok(s.hintText.startsWith('E  '), `but what E does stays: ${s.hintText}`); Hints.next(); says('E  ');
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {
