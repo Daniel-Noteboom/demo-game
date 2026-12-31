@@ -248,10 +248,11 @@ await Promise.all(SEEDS.map(async (seed) => {
     report(`${seed} plays out the same in 2D and ${['3D', 'full 3D'][i]}`, (parted >= 0 || flat.story.length !== story.length) && `they part ways by second ${parted * 5}`);
   });
 }));
-await Promise.all([['smooth', 'full'], ['storybook', '3d'], ['comic', 'full']].map(async ([look, view]) => {
+await Promise.all(['3d', 'full'].map(async (view) => {
+  const look = 'smooth';
   const { page, errors } = await openArena(SEEDS[0], { view, look }), { story, is3D } = await page.evaluate(play, { seed: SEEDS[0], seconds: SECONDS }), parted = told[SEEDS[0]].findIndex((line, n) => line !== story[n]);
   await page.close();
-  report(`${SEEDS[0]} plays out the same in ${look}`, errors[0] || (!is3D && 'the wrong view was drawn') || (parted >= 0 && `they part ways by second ${parted * 5}`));
+  report(`${SEEDS[0]} plays out the same in ${look} ${view}`, errors[0] || (!is3D && 'the wrong view was drawn') || (parted >= 0 && `they part ways by second ${parted * 5}`));
 }));
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), [classic, ...others] = await page.evaluate(brightness);
@@ -259,7 +260,7 @@ await Promise.all([['smooth', 'full'], ['storybook', '3d'], ['comic', 'full']].m
   others.forEach(({ look, dark, mist, drawn }) => report(`the dark and the mist hide as much in ${look} as in classic`, errors[0] || (drawn.toLowerCase() !== look && `${drawn} was drawn`)
     || ((Math.abs(dark - classic.dark) > 3 || Math.abs(mist - classic.mist) > 12) && JSON.stringify({ classic, dark, mist }))));
 }
-for (const look of ['classic', 'smooth', 'comic']) {
+for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d', look });
   await page.setViewportSize({ width: 480, height: 300 }); // drawing is slow without a graphics card
   const closing = await page.evaluate(shadersWhileClosing);

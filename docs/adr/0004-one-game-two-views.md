@@ -25,8 +25,8 @@ It plays differently, though: you face the way you walk, where the other two hav
 
 ## Looks for 3D
 
-Since 2026-12-31 both 3D views can be drawn in several looks, chosen beside the view: the classic facets, which stay the default, and three versions of a smooth cartoon to compare (`js/styles3d.js`). A look is data, plus smoother plants and people. It changes no rule, no place and no size.
+Since 2026-12-31 both 3D views can be drawn in two looks, chosen beside the view: the classic facets, which stay the default, and a smooth cartoon (`js/styles3d.js`). We tried three versions of the cartoon, and Daniel picked this one over a warm storybook and an inked comic. A look is data, plus smoother plants and people. It changes no rule, no place and no size.
 
-- A smooth look finishes the whole picture after drawing it (`js/finish3d.js`), which could brighten the dark or outline someone in the mist. So the dark and the mist are mixed into the picture before that, exactly as in the classic look, and shade, ink and contrast fade as they come. `test/views.mjs` checks that they hide as much in every look.
-- New models go in `js/models.js` as before. Its basic shapes round themselves off in a smooth look, so a new feature shows in all of them without extra work.
-- The smooth looks draw about twice the triangles. If one of them wins, the others should go.
+- The smooth look finishes the whole picture after drawing it (`js/finish3d.js`), which could brighten the dark or outline someone in the mist. So the dark and the mist are mixed into the picture before that, exactly as in the classic look, and shade and contrast fade as they come. `test/views.mjs` checks that they hide as much in both looks.
+- New models go in `js/models.js` as before. Its basic shapes round themselves off in the smooth look, so a new feature shows in both without extra work.
+- The smooth look draws two to three times the triangles.
