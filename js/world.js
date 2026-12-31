@@ -182,5 +182,5 @@ const WorldMixin = {
     this.bushes.forEach((b, i) => { b.berries = bushes[i]; });
     if (shelter) this.placeShelter(shelter.x, shelter.y);
   },
-  regrowBushes() { this.bushes.forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); }); },
+  regrowBushes() { this.bushes.filter((b) => !b.frozen).forEach((b) => { b.berries = Math.min(CFG.BERRIES_PER_BUSH, b.berries + 1); }); },
 };

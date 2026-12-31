@@ -4,6 +4,7 @@
 
 const TRAIL_SECONDS = 0.16; // how long the air a blade cut through shows
 const KNOCK = 9; // how hard a solid blow bends whoever it hits
+const FROSTED = [2, 2.3, 5]; // red, green and blue: brighter than white, so that dark leaves turn pale
 
 class View3D extends View {
   constructor(arena, Lens) {
@@ -18,7 +19,7 @@ class View3D extends View {
     this.motes = new Motes(this.stage);
     this.floor = new Marks(this.stage);
     this.signs = new Marks(this.stage, { over: true });
-    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color() });
+    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color(), frosted: new THREE.Color(...FROSTED) });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
     this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
     this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
@@ -309,11 +310,12 @@ class View3D extends View {
   }
 
   // The colour of something that stands on the ground, which turns with it as fire or poison takes it.
-  stained({ x, y, tint = 0xffffff }) {
+  stained({ x, y, tint }) {
+    if (!tint && this.arena.inFrost({ x, y })) return this.frosted;
     return [...((this.drawings.hazards || new Map()).values())].reduce((color, { mesh: { userData: { picture } } }) => {
       const cover = picture.coverAt({ x, y });
-      return cover && HAZARDS[picture.zone.kind].deadly ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
-    }, tint);
+      return cover && !HAZARDS[picture.zone.kind].trodden ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
+    }, tint || 0xffffff);
   }
 
   // Everything that stands still, a few times a second: what is near, sorted by model.
@@ -534,7 +536,9 @@ class View3D extends View {
       figure.dustAt = now + 280;
       if (arena.isWading(t)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
     }
-    if (t.isPlayer || now <= (figure.breathAt || 0)) return;
+    if (now <= (figure.breathAt || 0)) return;
+    if (arena.breathShows(t) && !t.winded) { figure.breathAt = now + 1300; this.before(t, 14, 'breath', 2, 1.4); }
+    if (t.isPlayer) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
   }
@@ -668,9 +672,9 @@ class View3D extends View {
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);
-      if (!z || !HAZARDS[z.kind].deadly) continue;
+      if (!z || HAZARDS[z.kind].trodden) continue;
       if (z.kind === 'fire' && arena.hazardAt(spot)) this.motes.burst('blaze', spot, 2, 0.3, 0.4);
-      else if (i % 7 === 0) this.motes.burst(z.kind === 'fire' ? 'smoke' : 'fog', spot, 1, z.kind === 'fire' ? 0.3 : 0.9, 0.4);
+      else if (i % 7 === 0) this.motes.burst({ fire: 'smoke', poison: 'fog', frost: 'mist' }[z.kind], spot, 1, z.kind === 'fire' ? 0.3 : 0.9, 0.4);
     }
   }
 

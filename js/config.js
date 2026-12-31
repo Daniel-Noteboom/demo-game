@@ -341,7 +341,7 @@ const CFG = {
   VENOM_PACE: 0.85,
   VENOM_SWAY: 0.03, // radians
 
-  // water is for drinking, not for fighting
+  // the cold (js/cold.js). Water is for drinking, not for fighting.
   CHILL_GRACE: 3, // seconds in a pond before it hurts
   CHILL_MAX: 8,
   CHILL_DPS: 3,
@@ -423,10 +423,13 @@ const CFG = {
   BRINDLE_CHEW_MS: 5000, // and notice nobody while they eat it
   BRINDLE_LAUGH: 420, // you hear one this far off
   BRINDLE_LAUGH_MS: [9000, 16000],
-  BRINDLE_BOLD: 0.6, // rivals this bold follow someone onto their ground
-  BRINDLE_GREED: 0.65, // and those this greedy go in for what lies there,
-  BRINDLE_HEALTH: 55, // if they're in better shape than this
-  BRINDLE_REACH: 700, // and it's no farther than this
+  FROST_ZONES: 1, // far zones that freeze
+  FROST_DPS: 6, // once the cold is all the way into you (CHILL_MAX)
+  FROST_CLOAK: 0.25, // share of the cold that gets through a hide cloak
+  DARE_BOLD: 0.6, // rivals this bold follow someone onto the Brindles' ground
+  DARE_GREED: 0.65, // and those this greedy go in for bait, there or in the frost,
+  DARE_HEALTH: 55, // if they're in better shape than this
+  DARE_REACH: 700, // and it's no farther than this
   FIRE_DPS: 14,
   POISON_DPS: 2,
   POISON_RAMP: 0.7, // extra damage per second for each second spent breathing it
@@ -711,7 +714,7 @@ const ITEMS = {
   wood: { label: 'Wood', stack: 6, about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
   stone: { label: 'Stone', stack: 4, about: 'For blades, spears and arrowheads.' },
   fibre: { label: 'Fibre', stack: 4, about: 'For bandages, snares and bindings.' },
-  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire.' },
+  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire. It keeps out the cold.' },
   herbs: { label: 'Herbs', stack: 4, about: 'Bind a cut at once, or make a salve at a fire.' },
   food: { label: 'Ration', stack: 1, about: 'A good meal. It keeps.' },
   cooked: { label: 'Cooked meat', stack: 1, about: 'A decent meal. It keeps.' },
@@ -744,7 +747,7 @@ const RECIPES = [
   { id: 'cooked', label: 'Cooked meat', cost: { meat: 1 }, seconds: 3, atFire: true, blurb: 'more filling, and keeps' },
   { id: 'salve', label: 'Salve', cost: { herbs: 2, fibre: 1 }, seconds: 4, atFire: true, blurb: 'closes wounds, +30 health' },
   { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
-  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, not 20' },
+  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, frost a quarter' },
 ];
 // Listed with them, but built where you stand with a key of its own: see buildShelter in js/player.js.
 const SHELTER_RECIPE = { id: 'shelter', key: 'B', label: 'Shelter', cost: { wood: CFG.WOOD_FOR_SHELTER }, blurb: `hold B for ${CFG.BUILD_SECONDS} seconds; sleep there to heal` };

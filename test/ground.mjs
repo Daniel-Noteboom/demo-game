@@ -1,13 +1,14 @@
-// Checks the ground that beasts take in place of fire and poison.
+// Checks the ground that beasts or frost take in place of fire and poison.
 //   node test/ground.mjs [part of a name]
 import { close } from './arena-page.mjs';
 import { runChecks } from './checks.mjs';
 
 const CHECKS = {
-  'Brindles get two far zones, and the near ones all burn or fill with poison'() {
+  'Brindles get two far zones and frost one, and the near ones all burn or fill with poison'() {
     const far = s.zones.filter((z) => z.outer), near = s.zones.filter((z) => !z.outer);
     equal(far.filter((z) => z.kind === 'brindles').length, CFG.BRINDLE_ZONES, 'theirs'); ok(near.every((z) => HAZARDS[z.kind].deadly), 'near zones');
     ok(far.filter((z) => z.kind === 'brindles').every((z) => BRINDLE_LAND.includes(s.biomes[z.wedge])), 'on land that suits them');
+    const cold = far.filter((z) => z.kind === 'frost'); equal(cold.length, CFG.FROST_ZONES, 'frozen'); ok(cold.every((z) => FROST_LAND.includes(s.biomes[z.wedge])), 'on land that suits it');
     s.setupClosing(s.zones.map(() => null)); ok(s.zones.every((z) => HAZARDS[z.kind].deadly), 'a run saved before them keeps its fire and poison');
   },
   'they come in from the rim, keep to their ground, and leave you alone outside it'() {
@@ -61,14 +62,42 @@ const CHECKS = {
     t.nature = { ...t.nature, greedy: 0.95 }; t.thinkAt = 0; put(t, from.x, from.y); let crept = false; for (let i = 0; i < 60 && t.weapon !== 'axe'; i++) { run(0.2); crept = crept || t.sneaking; } equal(t.weapon, 'axe', 'taken'); ok(crept, 'creeping');
     for (let i = 0; i < 30 && s.takenAt(t); i++) run(0.2); ok(!s.takenAt(t), 'and out again');
   },
+  'the frost gets into you the longer you stay, less in a cloak and not at all by a fire'() {
+    const z = frostGround(), cost = (more = {}) => { stand(z, -100); Object.assign(p, { hp: 100, chill: 0, cloak: false, ...more }); for (let i = 0; i < 100; i++) { stand(z, 100); run(0.1); } return 100 - p.hp; };
+    ok(!s.hazardAt(inside(z, 100)) && s.inFrost(inside(z, 100)), 'it can be entered'); const bare = cost(), cloaked = cost({ cloak: true }); ok(bare > 25 && bare < 45, `${bare.toFixed(1)} health in 10 seconds, bare`); ok(cloaked < bare * 0.45, `${cloaked.toFixed(1)} in a cloak`);
+    const { nearFire } = s; s.nearFire = () => true; near(cost(), 0, 'by a fire'); s.nearFire = nearFire;
+    p.chill = CFG.CHILL_MAX; stand(z, -100); run(1); ok(p.chill < CFG.CHILL_MAX && p.hp > 0, 'you warm up outside'); const hp = p.hp; run(2); ok(p.hp >= hp - 0.5, 'and it stops hurting');
+  },
+  'it shows before it comes, and turns the land white'() {
+    away(); s.elapsed = 70; const z = s.zones.find((o) => o.kind === 'frost'); stand(z, 100); ok(!s.breathShows(p), 'no breath yet'); z.at = s.clock() + CFG.CLOSE_SIGNS - 1; run(0.1); ok(s.breathShows(p), 'breath'); ok(s.hazardFelt() && !s.hazardFelt().text, 'a haze, and no words'); equal(p.chill, 0, 'not cold yet');
+    z.at = s.clock() - CFG.CLOSE_SWEEP - 1; run(0.1); ok(z.scenery.length && z.scenery.every((o) => o.frozen && !o.ruinedBy), 'all of it white, and still standing'); const bushes = s.bushes.filter((b) => s.inFrost(b)); s.regrowBushes(); ok(bushes.every((b) => !b.berries), 'no berries'); ok(s.isSoft(s.spotOn(z, 60)), 'footprints');
+  },
+  'a shelter lasts one night in it, a cloak costs you, and without either you die'() {
+    const z = frostGround(); stand(z, 100); Object.assign(p, { hp: 80, cloak: false, sheltered: false }); ok(s.nightOutcome().fatal, 'bare'); p.cloak = true; const night = s.nightOutcome(); ok(!night.fatal && night.cost > CFG.CLOAK_COLD_DAMAGE, `${night.cost} in a cloak`);
+    s.placeShelter(p.x, p.y); run(0.1); ok(!!s.shelter && s.nightOutcome().sheltered, 'it shelters you'); s.over = false; s.elapsed = CFG.DAY_SECONDS + 5; s.nextDay(); game.scene.stop('dayEnd'); ok(!s.shelter, 'gone by morning'); ok(p.hp > 75, `${p.hp} health`);
+  },
+  'rivals follow you into the frost only in a cloak'() {
+    const z = frostGround(), t = loneHider(); t.weapon = 'knife';
+    const chase = (cloak) => {
+      Object.assign(t, { hp: 100, cloak, chill: 0, restUntil: 0, choice: null, dest: null, mode: 'wander' }); t.nature = { ...t.nature, bold: 0.9 }; stand(z, 60); const o = inside(z, -90); put(t, o.x, o.y); s.provoke(t, p); t.hp = 100; let deep = 0;
+      for (let i = 0; i < 25; i++) { p.hp = 100; t.notice[p.index] = 1; stand(z, 60 + i * 3); run(0.1); if (s.takenAt(t) === z) deep += 1; } return deep;
+    };
+    equal(chase(false), 0, 'not without one'); ok(chase(true) > 5, 'in a cloak'); stand(z, -700); const at = inside(z, 80); s.items.slice().forEach((i) => s.removeItem(i)); s.addItem('axe', at.x, at.y); put(t, at.x, at.y);
+    t.weapon = 'stoneknife'; ok(s.baitFor(t), 'the bait is worth it in a cloak'); t.cloak = false; ok(!s.baitFor(t), 'and not without'); ok(s.escapeFrom(t), 'who gets out');
+  },
+  'bait falls once on ground you can enter, and never on deadly ground'() {
+    const z = frostGround(); equal(s.gifts.length, 1, 'bait'); ok(s.inFrost(s.gifts[0]), 'in the frost'); run(0.5); equal(s.gifts.length, 1, 'once'); const deadly = s.zones.find((o) => o.outer && HAZARDS[o.kind].deadly); deadly.at = s.clock() - CFG.CLOSE_SWEEP - 1; run(0.5); equal(s.gifts.length, 1, 'none in fire or poison');
+  },
   'fire sent for the near zone takes the far one first, and the Brindles with it'() {
     const z = brindleGround(), near = s.zones.find((o) => !o.outer && o.wedge === z.wedge); s.closeZone(near); equal(z.kind, near.kind, 'the same'); run(0.1); equal(s.brindles().length, 0, 'called off');
     ok(near.at >= z.at + CFG.CLOSE_SWEEP, 'far before near'); const at = inside(z, 100); s.elapsed += CFG.CLOSE_SIGNS + CFG.CLOSE_SWEEP + 1; run(0.1); ok(s.hazardAt(at), 'deadly now');
   },
 };
-// Their ground, taken and quiet, on the first day.
+// Ground that has been taken and is quiet, on the first day.
 const helpers = `
-  window.brindleGround = () => { away(); s.elapsed = 70; const z = s.zones.find((o) => o.kind === 'brindles' && s.zoneAt({ x: 60, y: 60 }) !== o); z.at = s.clock() - CFG.CLOSE_SWEEP - 1; Object.assign(s, { stirThingsUp() {}, sendGifts() {} }); run(0.1); return z; };
+  window.takenBy = (kind) => { away(); s.elapsed = 70; const z = s.zones.find((o) => o.kind === kind && s.zoneAt({ x: 60, y: 60 }) !== o) || s.zones.find((o) => o.kind === kind); z.at = s.clock() - CFG.CLOSE_SWEEP - 1; Object.assign(s, { stirThingsUp() {}, sendGifts() {} }); run(0.1); return z; };
+  window.brindleGround = () => takenBy('brindles');
+  window.frostGround = () => takenBy('frost');
   window.inside = (z, depth) => { const a = z.wedge * WEDGE_ANGLE; return { x: CENTER + Math.cos(a) * (z.inner + depth), y: CENTER + Math.sin(a) * (z.inner + depth) }; };
   window.stand = (z, depth) => { const at = inside(z, depth); put(p, at.x, at.y); };`;
 

@@ -167,7 +167,7 @@ The code is in `js/show.js`, `js/wearing.js` and `js/mines.js`; tuning is under 
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison or beasts. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts. The centre and one last pond stay open.
 
 ### Fire and poison
 
@@ -185,6 +185,19 @@ Two of the far zones, in the forest, the hills or the ruins, go to beasts instea
 - **Rivals** stay out unless they are greedy or starving and see something worth having. The bold follow you in, and get bitten as hard as you do.
 
 When the near zone in front of them closes, the same fire or poison takes their ground first. The code is in `js/brindles.js`; tuning is the `BRINDLE_` settings and `ANIMALS.brindle` in `js/config.js`.
+
+### Frost
+
+One far zone, the meadow or the hills, freezes. You see your breath and hear ice crack, then white creeps in over the grass.
+
+- **It builds up.** At first it only slows you. After 8 seconds you lose 6 health a second, and are 40% slower until you warm up again.
+- **A hide cloak** lets in only a quarter of it. A campfire, a shelter or the cave keeps all of it out.
+- **Bait falls there too**, a weapon, as it does on the Brindles' ground. Berries are lost for good, but wood, stone and fibre can still be gathered.
+- **Everyone leaves footprints**, unless they sneak.
+- **A shelter lasts one night.** Without one, a cloak brings you through at the price of a cold night, and nobody else wakes up.
+- **Rivals** treat it like poison, unless they wear a cloak. Then they follow you in, and go for the bait if they are greedy or starving.
+
+The code is in `js/cold.js`, and the bait in `js/bait.js`; tuning is the `FROST_`, `CHILL_` and `DARE_` settings in `js/config.js`.
 
 ## Map
 
@@ -386,7 +399,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
 - `js/hazard-art.js`: the soft-edged picture of scorched or poisoned ground that every view lays down
-- `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
+- `js/closing.js`: how the arena closes, zone by zone, and who avoids it. `js/brindles.js`, `js/cold.js` and `js/bait.js` are the ground that can still be entered
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in
 - `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract

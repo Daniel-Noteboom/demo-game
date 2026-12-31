@@ -1,4 +1,5 @@
-// The arena closes in, a zone at a time: with fire, with poison, or with beasts that keep the ground for themselves (js/brindles.js).
+// The arena closes in, a zone at a time: with fire, with poison, with frost (js/cold.js),
+// or with beasts that keep the ground for themselves (js/brindles.js).
 // Five wedges (one per pond), each split into an outer and an inner zone. In each, the outer zone closes first.
 // The centre and one inner zone, with the last pond, stay open. js/show.js decides when, and near whom.
 // A zone's state follows from when it started closing (`at`, null while it's open) and the clock.
@@ -8,10 +9,11 @@ const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
 // Which wedge a point is in, by its bearing from the centre.
 const wedgeOf = ({ x, y }) => (Math.round(Math.atan2(y - CENTER, x - CENTER) / WEDGE_ANGLE) + WEDGES.length) % WEDGES.length;
 // What can take a zone. `deadly` ground hurts whoever is on it and ruins what stands there. The rest is only dangerous.
-// `trodden` ground shows a worn path round its edge, and nothing else.
+// `cold` ground spares whoever dresses for it. `trodden` ground shows a worn path round its edge, and nothing else.
 const HAZARDS = {
   fire: { deadly: true, label: 'Fire', cause: 'burned in the fire', ground: 0x1c0d07, groundAlpha: 0.62, edge: 0xff7a2f, scenery: 0x40342d, text: '#ff8a4a' },
   poison: { deadly: true, label: 'Poison', cause: 'choked by poison', ground: 0x5b2a80, groundAlpha: 0.42, edge: 0xb06ae0, scenery: 0x9a7fb0, text: '#d6a2f7' },
+  frost: { cold: true, label: 'Frost', ground: 0xe3eef6, groundAlpha: 0.72, edge: 0xffffff, scenery: 0xc4dcf0, text: '#cfe8ff' },
   brindles: { trodden: true, label: 'Brindles', ground: 0x4a3a24, groundAlpha: 0, edge: 0x6b5233 },
 };
 
@@ -30,9 +32,11 @@ const ClosingMixin = {
       const zone = this.zoneAt(o);
       if (zone) zone.scenery.push(o);
     }
-    // Runs saved before there were Brindles keep the ground they had.
     if (kinds) this.zones.forEach((z, i) => { z.kind = kinds[i]; });
-    else if (!saved) rnd.shuffle(BRINDLE_LAND.slice()).slice(0, CFG.BRINDLE_ZONES).forEach((biome) => { this.zones[this.biomes.indexOf(biome)].kind = 'brindles'; });
+    if (saved) return; // runs saved before there were other kinds keep their fire and poison
+    const give = (kind, land, count) => rnd.shuffle(land.map((biome) => this.zones[this.biomes.indexOf(biome)]).filter((z) => HAZARDS[z.kind].deadly)).slice(0, count).forEach((z) => { z.kind = kind; });
+    give('brindles', BRINDLE_LAND, CFG.BRINDLE_ZONES);
+    give('frost', FROST_LAND, CFG.FROST_ZONES);
   },
 
   closingSnapshot() { return { zones: this.zones.map((z) => z.at), zoneKinds: this.zones.map((z) => z.kind) }; },
@@ -124,6 +128,7 @@ const ClosingMixin = {
       const age = this.zoneAge(z);
       z.stage = age < -CFG.CLOSE_SIGNS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP ? 'sweeping' : 'closed';
       if (z.stage === 'signs' || z.stage === 'sweeping') this.showSigns(z);
+      if (age >= 0 && HAZARDS[z.kind].cold) this.freeze(z);
       if (age >= 0 && z.scenery.length && HAZARDS[z.kind].deadly) {
         const front = this.zoneFront(z);
         z.scenery = z.scenery.filter((o) => {
@@ -147,7 +152,7 @@ const ClosingMixin = {
     if (!near) return;
     z.signAt = now + 1700;
     const here = this.zoneAt(p) === z;
-    if (z.kind === 'brindles') this.laughFrom(this.insideOf(z, near, 120)); else SFX.rumble(here ? 0.5 : 0.25);
+    if (z.kind === 'brindles') this.laughFrom(this.insideOf(z, near, 120)); else if (z.kind === 'frost') SFX.ice(here ? 0.3 : 0.15); else SFX.rumble(here ? 0.5 : 0.25);
     if (z.stage !== 'signs') return;
     this.view.birdsScattered(near);
     this.stir('bolt');
@@ -179,17 +184,18 @@ const ClosingMixin = {
     return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r };
   },
   // Does this rival choose to be on ground that is only dangerous? The bold follow whoever they're after, an ally follows you,
-  // and some go in for what lies there (`dare` in js/choices.js).
+  // and some go in for what lies there (`dare` in js/choices.js). Nobody goes into the frost without a cloak.
   braves(t, z) {
-    if (HAZARDS[z.kind].deadly) return false;
+    if (HAZARDS[z.kind].deadly || !this.canBear(t, z)) return false;
     if (this.isAlly(t)) return this.zoneAt(this.player) === z;
-    return t.choice === 'dare' || [t.aggro, t.target].some((foe) => foe && !foe.isAnimal && this.zoneAt(foe) === z && this.followsIn(t));
+    return t.choice === 'dare' || [t.aggro, t.target].some((foe) => foe && !foe.isAnimal && this.zoneAt(foe) === z && this.followsIn(t, z));
   },
-  followsIn(t) { return t.nature.bold >= CFG.BRINDLE_BOLD && t.hp > CFG.BRINDLE_HEALTH; },
+  canBear(t, z) { return !HAZARDS[z.kind].cold || t.cloak; },
+  followsIn(t, z) { return this.canBear(t, z) && t.hp > CFG.DARE_HEALTH && (HAZARDS[z.kind].cold || t.nature.bold >= CFG.DARE_BOLD); },
   // Would going after someone take t onto ground they won't set foot on?
   wontFollow(t, foe) {
     const z = this.takenAt(foe);
-    return !!z && (!!HAZARDS[z.kind].deadly || (this.takenAt(t) !== z && !this.followsIn(t)));
+    return !!z && (!!HAZARDS[z.kind].deadly || !this.canBear(t, z) || (this.takenAt(t) !== z && !this.followsIn(t, z)));
   },
   // Turn aside rather than walk into fire or poison.
   skirtHazard(who, ang) {
@@ -204,8 +210,9 @@ const ClosingMixin = {
   hazardFelt() {
     const here = this.hazardAt(this.player);
     if (here) return { kind: here.kind, burning: true, strength: 1, text: here.kind === 'fire' ? 'You are in the fire. Get out!' : 'You are breathing poison. Get out!' };
-    const z = this.doomedAt(this.player);
-    if (!z || !HAZARDS[z.kind].deadly) return null;
+    const p = this.player, z = this.doomedAt(p);
+    if (!z || HAZARDS[z.kind].trodden) return null;
+    if (this.inFrost(p)) return { kind: z.kind, burning: false, strength: 0.4 + p.chill / CFG.CHILL_MAX, text: p.chill > CFG.CHILL_GRACE ? 'The cold is getting into your bones. Find a fire, or get out!' : '' };
     return { kind: z.kind, burning: false, strength: clamp(1 + this.zoneAge(z) / CFG.CLOSE_SIGNS, 0, 1), text: '' };
   },
 };

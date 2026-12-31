@@ -385,7 +385,7 @@ const HOWTO_PAGES = [
         g.fillStyle(color, alpha).beginPath().arc(cx, cy, to, mid - half, mid + half).arc(cx, cy, from, mid + half, mid - half, true).closePath().fillPath();
       };
       g.fillStyle(0x4b6b33, 1).fillCircle(cx, cy, 130);
-      wedge(4, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(4, 78, 130, HAZARDS.frost.ground, 0.85);
       wedge(3, 78, 130, HAZARDS.brindles.edge, 0.95);
       wedge(2, 78, 130, HAZARDS.poison.edge, 0.8);
       wedge(1, 78, 130, HAZARDS.fire.edge, 0.85);
@@ -402,14 +402,14 @@ const HOWTO_PAGES = [
         'Nobody tells you which ground is next, but it\'s often',
         'where someone has hidden too long. Animals bolt,',
         'birds scatter, the ground rumbles, a haze builds.',
-        'You have about 10 seconds, then it sweeps in.',
-        'Fire kills in seconds. Never run through it.',
-        'Poison builds up: a short dash is survivable,',
-        'and rivals won\'t follow you in.',
-        'Some far zones go to Brindles instead. You can go',
-        'in, but they hunt whoever they notice there.',
-        'Fire and poison take shelters, and every pond but',
-        'one. Plan where you sleep.',
+        'About 10 seconds later it sweeps in from the edge.',
+        'Fire kills in seconds. Poison builds up: a short dash',
+        'is survivable, and rivals won\'t follow you in.',
+        'Three far zones can still be entered, and hold bait.',
+        'Brindles own two, and hunt whoever they notice.',
+        'Frost takes one. It kills slowly, but a hide cloak',
+        'lets in only a quarter, and a fire none of it.',
+        'Fire and poison take shelters, frost after a night.',
       ].join('\n'), textStyle(15)));
     },
   },
@@ -624,7 +624,7 @@ const ARENA_RULES = [
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
-  ['Brindles', 'Striped beasts. Past the bones, the ground is theirs. Sneak in for the bait, or lead a hunter in.'],
+  ['Far ground', 'Past the bones, Brindles hunt whoever they see. Frost kills slowly, less in a hide cloak. Both hold bait.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
   ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
   ['Blood', 'A wound leaves a trail. Hold F while you sneak and a hand on it stops that, but binds half as fast.'],
@@ -694,7 +694,8 @@ class HowToScene extends Phaser.Scene {
     this.next.label.setText(this.page === HOWTO_PAGES.length - 1 ? 'Done' : 'Next');
     const cx = CFG.WIDTH / 2, n = HOWTO_PAGES.length;
     this.dots.clear();
-    for (let i = 0; i < n; i++) this.dots.fillStyle(i === this.page ? 0xffd166 : 0x5a5548, 1).fillCircle(cx - (n - 1) * 10 + i * 20, 548, i === this.page ? 6 : 4.5);
+    const gap = Math.min(20, 390 / n); // between the buttons
+    for (let i = 0; i < n; i++) this.dots.fillStyle(i === this.page ? 0xffd166 : 0x5a5548, 1).fillCircle(cx + (i - (n - 1) / 2) * gap, 548, i === this.page ? 6 : 4.5);
   }
   close() {
     if (this.from === 'pause') { this.scene.resume('pause'); this.scene.stop(); }
