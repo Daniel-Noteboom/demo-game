@@ -18,6 +18,7 @@ class View3D extends View {
     this.motes = new Motes(this.stage);
     this.floor = new Marks(this.stage);
     this.signs = new Marks(this.stage, { over: true });
+    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color() });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
     this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
     this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
@@ -301,6 +302,14 @@ class View3D extends View {
     return found;
   }
 
+  // The colour of something that stands on the ground, which turns with it as fire or poison takes it.
+  stained({ x, y, tint = 0xffffff }) {
+    return [...((this.drawings.hazards || new Map()).values())].reduce((color, { mesh: { userData: { picture } } }) => {
+      const cover = picture.coverAt({ x, y });
+      return cover ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
+    }, tint);
+  }
+
   // Everything that stands still, a few times a second: what is near, sorted by model.
   drawLand(dt) {
     this.landIn = (this.landIn || 0) - dt;
@@ -308,7 +317,7 @@ class View3D extends View {
     this.landIn = 0.25;
     const { arena } = this, shown = {};
     const show = (name, thing, more = {}) => {
-      const place = { x: thing.x, y: thing.y, up: this.groundAt(thing), turn: thing.turn, scale: thing.scale, tint: thing.ruinedBy ? HAZARDS[thing.ruinedBy].scenery : thing.tint, ...more };
+      const place = { x: thing.x, y: thing.y, up: this.groundAt(thing), turn: thing.turn, scale: thing.scale, tint: this.stained(thing), ...more };
       (shown[name] = shown[name] || []).push(place);
       if (hasTop(name) && !this.lens.clears(thing)) (shown[`${name}:top`] = shown[`${name}:top`] || []).push(place);
     };
@@ -317,10 +326,7 @@ class View3D extends View {
     // The small plants are many, so they are looked up by where they are, and only when you've moved or the ground is being taken.
     const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5 || Math.abs(this.plantedWide - this.wider) > 0.04, taking = arena.zones.some((z) => z.stage === 'sweeping'), replant = moved || taking;
     if (replant) Object.assign(this, { plantedAt: this.focus.clone(), plantedWide: this.wider });
-    [...near(this.forest), ...(replant ? this.plantsNear() : [])].forEach((plant) => {
-      plant.ruinedBy = plant.ruinedBy || (arena.hazardAt(plant) || {}).kind;
-      show(plant.art, plant);
-    });
+    [...near(this.forest), ...(replant ? this.plantsNear() : [])].forEach((plant) => show(plant.art, plant));
     near(arena.grass).forEach((g) => show(g.left > 0 ? 'grass0' : 'stubble', g, { turn: g.x }));
     near(arena.bushes).forEach((b) => show(b.berries <= 0 ? 'bush2' : b.nightlock ? 'bush1' : 'bush0', b));
     near(arena.herbs.filter((h) => h.left > 0)).forEach((h) => show('herbs', h));
@@ -619,24 +625,15 @@ class View3D extends View {
   // ----- fire and poison closing in -----
   drawHazards(dt) {
     const { arena, stage } = this;
-    this.draw('hazards', arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'), ({ kind }) => {
-      const { ground, groundAlpha } = HAZARDS[kind];
-      const material = stage.veil(new THREE.MeshBasicMaterial({ color: ground, transparent: true, opacity: groundAlpha, side: THREE.DoubleSide, depthWrite: false }));
-      return { mesh: this.add(new THREE.Mesh(new THREE.BufferGeometry(), material), { x: 0, y: 0 }, 0.02) };
-    }, ({ mesh }, z) => {
-      const front = arena.zoneFront(z), { edge } = HAZARDS[z.kind];
-      if (front !== mesh.userData.front) {
-        // Only the shape changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
-        const outline = arena.zoneOutline(z, front);
-        mesh.geometry.dispose();
-        mesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x / UNIT, y / UNIT)))).rotateX(Math.PI / 2);
-        mesh.userData = { front, outline, own: [mesh.geometry, mesh.material] };
-      }
-      mesh.userData.outline.forEach((at, i, outline) => {
-        const next = outline[(i + 1) % outline.length];
-        if (this.isNear(at) || this.isNear(next)) this.floor.line(at, next, 6, edge, 0.55);
-      });
-    });
+    // Only the picture changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
+    this.draw('hazards', arena.takenZones(), (z) => {
+      const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, across = (width * HAZARD_DOT) / UNIT, down = (height * HAZARD_DOT) / UNIT;
+      const map = new THREE.DataTexture(picture.data, width, height), geometry = new THREE.PlaneGeometry(across, down).scale(1, -1, 1).rotateX(-Math.PI / 2).translate(across / 2, 0, down / 2);
+      Object.assign(map, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      const mesh = this.add(new THREE.Mesh(geometry, stage.veil(new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }))), { x, y }, 0.02, 0);
+      mesh.userData = { picture, own: [geometry, mesh.material, map] };
+      return { mesh };
+    }, ({ mesh }) => { if (mesh.userData.picture.update()) mesh.material.map.needsUpdate = true; });
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);

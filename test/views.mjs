@@ -87,6 +87,24 @@ async function brightness() {
   return results;
 }
 
+// Runs in the page: closes every zone part way, and says where its soft-edged picture misleads: bare ground that hurts, or stained ground far from any that does.
+function edgesMislead() {
+  const a = window.__arena, wrong = [];
+  a.zones.forEach((zone) => {
+    zone.at = a.clock() - CFG.CLOSE_SWEEP * (zone.outer ? 2 : 0.4);
+    zone.stage = zone.outer ? 'closed' : 'sweeping';
+  });
+  const pictures = a.zones.map((zone) => { const picture = new HazardPicture(a, zone); picture.update(); return picture; }), step = 13;
+  const hurts = (x, y) => !!a.hazardAt({ x, y }), around = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 75, Math.sin((i * Math.PI) / 4) * 75]);
+  for (let x = 0; x < CFG.WORLD; x += step) {
+    for (let y = 0; y < CFG.WORLD; y += step) {
+      const cover = Math.max(...pictures.map((picture) => picture.coverAt({ x, y })));
+      if (hurts(x, y) ? cover < 0.1 : cover > 0 && !around.some(([dx, dy]) => hurts(x + dx, y + dy))) wrong.push([x, y, cover]);
+    }
+  }
+  return wrong;
+}
+
 // Runs in the page: carries a spear in 3D, slashes, thrusts and guards with it, and says how far its point strays from straight ahead, in degrees.
 function spearStrays() {
   const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, strays = {};
@@ -306,6 +324,11 @@ await Promise.all(['3d', 'full'].map(async (view) => {
   others.forEach(({ look, dark, mist, drawn }) => report(`the dark and the mist hide as much in ${look} as in classic`, errors[0] || (drawn.toLowerCase() !== look && `${drawn} was drawn`)
     || ((Math.abs(dark - classic.dark) > 3 || Math.abs(mist - classic.mist) > 12) && JSON.stringify({ classic, dark, mist }))));
 }
+{
+  const { page, errors } = await openArena('arena-1'), wrong = await page.evaluate(edgesMislead);
+  await page.close();
+  report('fire and poison show wherever they hurt, and nowhere far from it', errors[0] || (wrong.length && `${wrong.length} spots, such as ${wrong[0]}`));
+}
 for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d', look });
   await page.setViewportSize({ width: 480, height: 300 }); // drawing is slow without a graphics card
@@ -340,7 +363,9 @@ for (const look of ['classic', 'smooth']) {
   report('in full 3D the camera swings round behind you when the mouse is still', errors[0] || (!(Math.abs(W) < 5 && Math.abs(S) < 5 && D > 40 && A < -40) && JSON.stringify({ W, D, S, A })));
 }
 {
-  const { page, errors } = await openArena('arena-1', { view: 'full' }), stops = await mouseStopsAfter(page);
+  const { page, errors } = await openArena('arena-1', { view: 'full' });
+  await page.setViewportSize({ width: 480, height: 320 }); // it is played as it runs, which is too slow at full size without a graphics card
+  const stops = await mouseStopsAfter(page);
   await page.close();
   report('in full 3D the mouse turns the camera again after every pause and night', errors[0] || stops.join(', '));
 }
