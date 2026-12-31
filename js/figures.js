@@ -138,7 +138,7 @@ class Person extends Figure {
     // Undo every turn of the body and arm, so that it points ahead, or across them on guard; or else where the blow has it.
     const points = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, fold.guard * (spear ? 0.3 : 1.2), 0)), arm = bow ? left : right;
     if (blow.share > 0.01 && !bow) points.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...blow.at('points')).normalize()), blow.share);
-    this.held.quaternion.copy(hips.quaternion).multiply(arm.joint.quaternion).multiply(arm.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), blow.spin)).multiply(points);
+    this.held.quaternion.copy(hips.quaternion).multiply(arm.joint.quaternion).multiply(arm.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), blow.spin)).multiply(points).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (blow.stroke.rolls || 0) * blow.share));
     if (blow.share > 0.01 && blow.stroke.hands === 2) this.grip(left, blow);
   }
   // The body behind a blow, and the arm that strikes it.

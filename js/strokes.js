@@ -4,11 +4,12 @@
 //   hand   where the right hand is, from the middle of the hips, as [right to left, up, ahead]
 //   points which way the weapon points from there, whichever way the body turns
 //   turn   how far the body is turned to their left, stoop how far it bends over, and step how far it moves ahead
-// hands: 2 puts the left hand on the haft as well, and 'both' has it do the same as the right. `spins` goes right round after it lands.
+// hands: 2 puts the left hand on the haft as well, and 'both' has it do the same as the right. `spins` goes right round after it
+// lands, and `rolls` turns the weapon on its side, so that its edge goes first.
 const STROKES = {
   slash: { trail: 1, back: { hand: [-0.52, 0.66, 0], points: [-0.75, 0.55, 0.1], turn: -0.75, stoop: -0.04, step: -0.05 }, lands: { hand: [-0.14, 0.44, 0.42], points: [-0.05, 0.05, 1], turn: 0.1, stoop: 0.12, step: 0.12 }, after: { hand: [0.12, 0.2, 0.26], points: [1, -0.35, 0.15], turn: 0.75, stoop: 0.22, step: 0.14 } },
   chop: { trail: 1, hands: 2, back: { hand: [-0.26, 0.86, -0.02], points: [-0.35, 0.75, -0.6], turn: -0.5, stoop: -0.18, step: -0.08 }, lands: { hand: [-0.08, 0.42, 0.4], points: [0, 0.15, 1], turn: 0.05, stoop: 0.26, step: 0.14 }, after: { hand: [0.06, 0.06, 0.3], points: [0.3, -0.75, 0.6], turn: 0.42, stoop: 0.5, step: 0.18 } },
-  cleave: { trail: 1, hands: 2, spins: true, back: { hand: [-0.42, 0.42, 0.12], points: [-1, 0.1, -0.35], turn: -0.95, stoop: 0.1, step: -0.04 }, lands: { hand: [-0.1, 0.34, 0.42], points: [0, 0, 1], turn: 0, stoop: 0.18, step: 0.05 }, after: { hand: [-0.05, 0.32, 0.42], points: [0.25, -0.05, 1], turn: 0.2, stoop: 0.2, step: 0.05 } },
+  cleave: { trail: 1, hands: 2, spins: true, rolls: Math.PI / 2, back: { hand: [-0.42, 0.42, 0.12], points: [-1, 0.1, -0.35], turn: -0.95, stoop: 0.1, step: -0.04 }, lands: { hand: [-0.1, 0.34, 0.42], points: [0, 0, 1], turn: 0, stoop: 0.18, step: 0.05 }, after: { hand: [-0.05, 0.32, 0.42], points: [0.25, -0.05, 1], turn: 0.2, stoop: 0.2, step: 0.05 } },
   stab: { back: { hand: [-0.36, 0.3, -0.16], points: [0, 0.05, 1], turn: -0.55, stoop: 0.05, step: -0.08 }, lands: { hand: [-0.16, 0.44, 0.42], points: [0, 0, 1], turn: 0.4, stoop: 0.16, step: 0.26 }, after: { hand: [-0.16, 0.44, 0.42], points: [0, 0, 1], turn: 0.45, stoop: 0.18, step: 0.28 } },
   spear: { back: { hand: [-0.27, 0.23, 0], points: [0, 0, 1], turn: 0, stoop: 0, step: -0.08 }, lands: { hand: [-0.25, 0.33, 0.42], points: [0, 0, 1], turn: 0, stoop: 0.06, step: 0.24 }, after: { hand: [-0.25, 0.33, 0.43], points: [0, 0, 1], turn: 0, stoop: 0.06, step: 0.27 } },
   throw: { back: { hand: [-0.36, 0.82, -0.18], points: [0, 0.2, 1], turn: -0.6, stoop: -0.15, step: -0.1 }, lands: { hand: [-0.22, 0.78, 0.3], points: [0, 0, 1], turn: 0.25, stoop: 0.15, step: 0.18 }, after: { hand: [0, 0.16, 0.3], points: [0, -0.5, 1], turn: 0.6, stoop: 0.42, step: 0.24 } },

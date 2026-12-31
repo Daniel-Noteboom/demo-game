@@ -225,13 +225,22 @@ function scenery(name) {
 const hasTop = (name) => `${name.replace(/\d+$/, '')}:top` in SCENERY;
 
 // ---------- what people hold and leave lying about ----------
-// Weapons point along +z from the hand.
+// Weapons point along +z from the hand, and an axe's edge is below its haft.
+function axeBlade() {
+  const outline = new THREE.Shape(); // as [along the haft, down]
+  outline.moveTo(-0.05, 0.02); outline.quadraticCurveTo(-0.06, 0.12, -0.14, 0.2); outline.quadraticCurveTo(0, 0.29, 0.15, 0.19); outline.quadraticCurveTo(0.06, 0.12, 0.05, 0.02);
+  return new THREE.ExtrudeGeometry(outline, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -0.008).rotateY(-Math.PI / 2).rotateZ(Math.PI);
+}
 const STEEL = '#dfe7ea', GEAR = {
   knife(add) { add(box(0.05, 0.05, 0.2), '#4a3020'); add(cone(0.06, 0.46, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.32]); },
   stoneknife(add) { add(box(0.05, 0.05, 0.2), '#7a5a38'); add(cone(0.08, 0.36, 4).rotateX(Math.PI / 2), '#7f837f', [0, 0, 0.27], { size: [1, 0.6, 1] }); },
   spear(add) { add(rod(0.03, 0.03, 1.9, 5).rotateX(Math.PI / 2), '#85602f', [0, 0, 0.1]); add(cone(0.08, 0.36, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 1.2]); },
   woodspear(add) { add(rod(0.035, 0.03, 1.85, 5).rotateX(Math.PI / 2), '#9a7544', [0, 0, 0.1]); add(cone(0.07, 0.26, 4).rotateX(Math.PI / 2), '#7f837f', [0, 0, 1.12]); },
-  axe(add) { add(rod(0.03, 0.035, 0.95, 6).rotateX(Math.PI / 2), '#6e4a28', [0, 0, 0.25]); add(rod(0.24, 0.24, 0.05, 9).rotateZ(Math.PI / 2), STEEL, [0, 0.1, 0.64], { size: [1, 1.1, 0.75] }); add(box(0.08, 0.14, 0.16), '#5c6368', [0, 0, 0.64]); },
+  axe(add) {
+    add(rod(0.03, 0.035, 0.95, 6).rotateX(Math.PI / 2), '#6e4a28', [0, 0, 0.25]);
+    if (carving.smooth) { add(axeBlade(), STEEL, [0, 0, 0.62]); add(box(0.08, 0.13, 0.13), '#5c6368', [0, 0.02, 0.62]); return; }
+    add(rod(0.24, 0.24, 0.05, 9).rotateZ(Math.PI / 2), STEEL, [0, 0.1, 0.64], { size: [1, 1.1, 0.75] }); add(box(0.08, 0.14, 0.16), '#5c6368', [0, 0, 0.64]);
+  },
   bow(add) { add(hoop(0.62, 0.032, 2.1).rotateZ(-1.05).rotateY(-Math.PI / 2), '#6b4222', [0, 0, -0.42]); add(rod(0.008, 0.008, 1.07, 3), '#efe9d6', [0, 0, -0.11]); },
   arrow(add) { add(rod(0.018, 0.018, 0.75, 4).rotateX(Math.PI / 2), '#c8a06a'); add(cone(0.045, 0.14, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.42]); add(box(0.1, 0.02, 0.14), '#d8d2c0', [0, 0, -0.34]); },
   arrows(add) { [-0.09, 0, 0.09].forEach((x) => { add(rod(0.018, 0.018, 0.8, 4).rotateX(Math.PI / 2), '#c8a06a', [x, 0, 0]); add(cone(0.045, 0.14, 4).rotateX(Math.PI / 2), STEEL, [x, 0, 0.45]); add(box(0.07, 0.02, 0.14), '#d8d2c0', [x, 0, -0.36]); }); add(box(0.3, 0.07, 0.07), '#7a5530'); },
