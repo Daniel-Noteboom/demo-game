@@ -126,13 +126,6 @@ class GameScene extends Phaser.Scene {
   }
 
   isDusk() { return this.elapsed > CFG.DAY_SECONDS * CFG.DUSK; }
-  // Standing in a pond chills you: first it slows you, then it hurts.
-  updateChill(t, dt) {
-    const wet = this.isWading(t);
-    t.chill = clamp(t.chill + (wet ? dt : -dt * 0.7), 0, CFG.CHILL_MAX);
-    if (!wet || t.chill < CFG.CHILL_GRACE) return;
-    this.harm(t, CFG.CHILL_DPS * dt, 'water', 'froze in the water');
-  }
   moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t) * (t.winded ? CFG.WINDED_SPEED : 1) * (t.glassing ? CFG.BINOCULARS_PACE : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
 
   // ----- tributes -----
@@ -324,6 +317,7 @@ class GameScene extends Phaser.Scene {
     this.updatePact(dt);
     this.updateTrust(dt);
     this.updateClosing();
+    this.updateBait();
     this.updateBrindles();
     this.updateShow(dt);
     for (const t of this.aliveTributes()) this.updateCover(t);
@@ -371,7 +365,7 @@ class GameScene extends Phaser.Scene {
     });
 
     for (const b of this.bushes) {
-      if (b.berries >= CFG.BERRIES_PER_BUSH) continue;
+      if (b.frozen || b.berries >= CFG.BERRIES_PER_BUSH) continue;
       b.regen += dt;
       if (b.regen > CFG.BERRY_REGROW_SECONDS) { b.regen = 0; b.berries += 1; }
     }
@@ -399,4 +393,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

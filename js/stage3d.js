@@ -548,6 +548,7 @@ const MOTES = {
   flame: { color: ['#ffd166', '#ff8a3c', '#e5484d'], speed: [0, 0.3], rise: [1, 2.2], life: [0.35, 0.8], size: [0.55, 0.08], alpha: 0.85, glow: true },
   blaze: { color: ['#ffc34d', '#ff7a2f', '#e5484d'], speed: [0, 0.4], rise: [1.2, 2.8], life: [0.5, 1.1], size: [1.1, 0.15], alpha: 0.8, glow: true },
   fog: { color: ['#c98bf0'], speed: [0.1, 0.5], rise: [0.05, 0.3], life: [1.8, 3], size: [1.8, 3.6], alpha: 0.32 },
+  mist: { color: ['#eef6ff'], speed: [0.1, 0.5], rise: [0.05, 0.3], life: [1.8, 3], size: [1.8, 3.6], alpha: 0.16 },
   smoke: { color: ['#8a837c'], speed: [0.1, 0.4], rise: [0.8, 1.7], life: [1.8, 3.2], size: [0.6, 2.4], alpha: 0.4 },
   jacker: { color: ['#f2c33a', '#2a1c0c'], speed: [0.6, 2.2], rise: [-0.8, 0.8], life: [0.2, 0.3], size: [0.13, 0.11], alpha: 1 },
 };

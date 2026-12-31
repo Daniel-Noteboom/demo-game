@@ -49,6 +49,7 @@ const DayMixin = {
     this.clearBodies();
     this.craftingNight();
     this.campNight();
+    this.frostNight();
     this.restockHoard();
     this.debtNight();
     this.allyNight(night.sheltered);

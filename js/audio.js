@@ -82,6 +82,8 @@ const SFX = {
   stuck(loud, pan) { Effects.play('stuck', { loud, pan }); }, // an arrow, in whatever stopped it
   chop(loud, pan) { Effects.play('chop', { loud, pan }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
+  // ice, splitting under its own weight
+  ice(vol) { [0, 90, 150, 420, 470].forEach((wait, i) => setTimeout(() => { noiseBurst(0.04, 5200 - i * 500, vol); tone({ type: 'triangle', from: 1900 - i * 260, to: 500, dur: 0.09, vol: vol * 0.2 }); }, wait)); },
   hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   snort(loud) { [0, 420].forEach((wait) => setTimeout(() => { noiseBurst(0.24, 700, 0.5 * loud); tone({ type: 'sawtooth', from: 105, to: 60, dur: 0.22, vol: 0.09 * loud }); }, wait)); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },

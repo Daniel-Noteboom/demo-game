@@ -81,9 +81,9 @@ const OPTIONS = {
     const spare = !s.isGuard(t) && s.spareSupply(t, c.careers ? c.items.filter((i) => !s.isForPile(t, i)) : c.items, 260 + 200 * t.nature.greedy);
     return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
   },
-  // something worth having on ground that is only dangerous (js/brindles.js), for the greedy and the starving
+  // something worth having on ground that is only dangerous (js/bait.js), for the greedy and the starving
   dare(s, t, c) {
-    const prize = !c.careers && !c.near && t.hp > CFG.BRINDLE_HEALTH && (t.nature.greedy >= CFG.BRINDLE_GREED || s.needFor(t.hunger) >= 1) && s.prizeFor(t);
+    const prize = !c.careers && !c.near && t.hp > CFG.DARE_HEALTH && (t.nature.greedy >= CFG.DARE_GREED || s.needFor(t.hunger) >= 1) && s.baitFor(t);
     return prize && { score: 0.7 + 0.5 * t.nature.greedy, act: () => s.setMode(t, 'goto', null, prize) };
   },
   // someone's body, with their pack still on
