@@ -633,7 +633,7 @@ const RULES = {
     away(); const { map } = game.scene.getScene('hud'), spots = () => { map.refresh(); return map.areas.commandBuffer.length; }; s.snares = []; const none = spots(); s.snares = [{ x: 300, y: 300, owner: rival('Lio') }]; equal(spots(), none, 'nothing of theirs'); s.snares[0].owner = p; ok(spots() > none, 'yours'); s.snares = [];
   },
   'a closing zone is never announced, but you can notice it'() {
-    const z = s.zones[0]; s.day = 2; s.elapsed = 60; z.at = s.clock() + 60; const middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);
+    const z = s.zones.find((o) => HAZARDS[o.kind].deadly); s.day = 2; s.elapsed = 60; z.at = s.clock() + 60; const middle = (r) => ({ x: CENTER + Math.cos(z.wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(z.wedge * WEDGE_ANGLE) * r }), at = middle(z.inner + 120);
     p.body.reset(at.x, at.y); p.setPosition(at.x, at.y); p.hp = 100;
     const { rumble } = SFX, { map, hazardText } = game.scene.getScene('hud'); let rumbles = 0; SFX.rumble = () => { rumbles += 1; };
     const birds = () => s.children.list.filter((o) => o.texture && o.texture.key === 'bird').length;
@@ -656,7 +656,7 @@ const RULES = {
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----
   'fire and poison close ground every day'() {
-    away(); ok(new Set(s.zones.map((z) => z.kind)).size === 2, 'both kinds');
+    away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds');
     [1, 2, 3, 4].forEach((day) => { s.day = day; s.quiet = 0; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); run(0.6); ok(s.zones.filter((z) => z.at !== null).length >= day, `something closes on day ${day}, however busy it was`); });
     s.elapsed = CFG.DAY_SECONDS * 0.95; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 4');
     s.day = 5; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); s.feast = { at: s.clock() + 30, laid: false, over: false }; const shut = s.zones.filter((z) => z.at !== null).length; run(0.6); equal(s.zones.filter((z) => z.at !== null).length, shut + 1, 'closed on the day of the feast');

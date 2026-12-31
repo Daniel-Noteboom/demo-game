@@ -386,6 +386,7 @@ const HOWTO_PAGES = [
       };
       g.fillStyle(0x4b6b33, 1).fillCircle(cx, cy, 130);
       wedge(4, 78, 130, HAZARDS.fire.edge, 0.85);
+      wedge(3, 78, 130, HAZARDS.brindles.edge, 0.95);
       wedge(2, 78, 130, HAZARDS.poison.edge, 0.8);
       wedge(1, 78, 130, HAZARDS.fire.edge, 0.85);
       wedge(1, 40, 78, HAZARDS.poison.edge, 0.8);
@@ -396,8 +397,8 @@ const HOWTO_PAGES = [
       }
       add(g);
       add(s.add.text(cx, 450, 'A far zone closes first, then the near one\nbehind it. The centre never closes.', textStyle(14, true, UI.muted)).setOrigin(0.5, 0));
-      add(s.add.text(470, 170, 'Fire and poison close the arena, bit by bit.', textStyle(18, false, UI.gold)));
-      add(s.add.text(470, 210, [
+      add(s.add.text(470, 170, 'The arena closes, bit by bit.', textStyle(18, false, UI.gold)));
+      add(s.add.text(470, 204, [
         'Nobody tells you which ground is next, but it\'s often',
         'where someone has hidden too long. Animals bolt,',
         'birds scatter, the ground rumbles, a haze builds.',
@@ -405,9 +406,10 @@ const HOWTO_PAGES = [
         'Fire kills in seconds. Never run through it.',
         'Poison builds up: a short dash is survivable,',
         'and rivals won\'t follow you in.',
-        '',
-        'A shelter in a closed zone is lost. Ponds too,',
-        'until only one is left. Plan where you sleep.',
+        'Some far zones go to Brindles instead. You can go',
+        'in, but they hunt whoever they notice there.',
+        'Fire and poison take shelters, and every pond but',
+        'one. Plan where you sleep.',
       ].join('\n'), textStyle(15)));
     },
   },
@@ -416,7 +418,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'All of it is watched. Be worth watching.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or wolves to whoever hid longest.'],
+        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or beasts to whoever hid longest.'],
         ['parachute', 0.85, 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
         ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
@@ -435,20 +437,21 @@ const HOWTO_PAGES = [
     draw(s, add) {
       const rows = [
         ['rabbit', 2.2, 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
-        ['boar', 1.6, 'Boars', 'One that snorts and paws the ground is warning you. Back away. Run or come closer and it charges.'],
-        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. They crouch before a leap. Sprint away, or kill one and the rest run.'],
+        ['boar', 1.6, 'Boars', 'One that snorts and paws the ground is warning you. Back away, or it charges.'],
+        ['wolf', 1.6, 'Wolves', 'Hunt in threes, bolder at dusk. Sprint away, or kill one and the rest run.'],
+        ['brindle', 1.5, 'Brindles', 'Faster than you, but their collars turn them back at the edge of their ground.'],
       ];
       rows.forEach(([k, sc, name, text], i) => {
-        const y = 170 + i * 76;
+        const y = 158 + i * 62;
         add(s.add.sprite(190, y, `an_${k}`, 'w1').setScale(sc));
         add(s.add.text(260, y - 13, name, textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(260, y + 14, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.image(190, 398, 'nest').setScale(1.3));
-      add(s.add.text(260, 372, 'Tracker jackers', textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
-      add(s.add.text(260, 408, 'They nest in three trees, new ones every Games. Climb or chop one and they swarm.\nOutrun them, or reach water or a fire. An arrow brings one down on whoever is there.', textStyle(14)).setOrigin(0, 0.5));
-      add(s.add.image(200, 480, 'meat').setScale(1.6));
-      add(s.add.text(230, 480, 'Animals drop meat to cook. Boars and wolves also leave a hide.', textStyle(15)).setOrigin(0, 0.5));
+      add(s.add.image(190, 414, 'nest').setScale(1.3));
+      add(s.add.text(260, 390, 'Tracker jackers', textStyle(19, false, UI.gold)).setOrigin(0, 0.5));
+      add(s.add.text(260, 425, 'They nest in three trees, new ones every Games. Climb or chop one and they swarm.\nOutrun them, or reach water or a fire. An arrow brings one down on whoever is there.', textStyle(14)).setOrigin(0, 0.5));
+      add(s.add.image(200, 484, 'meat').setScale(1.6));
+      add(s.add.text(230, 484, 'Animals drop meat to cook. Boars and wolves also leave a hide.', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
@@ -610,8 +613,7 @@ function drawHighGround(s, add) {
 const ARENA_RULES = [
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
-  ['Careers\' supplies', 'What the bloodbath leaves, they pile up. By day one of them guards it, but goes to look at smoke or noise.'],
-  ['Raiding them', 'E steals from the pile. A campfire or a mine beside it destroys it. If three things go, they notice.'],
+  ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],
   ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
   ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
@@ -622,6 +624,7 @@ const ARENA_RULES = [
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
+  ['Brindles', 'Striped beasts. Past the bones, the ground is theirs. Sneak in for the bait, or lead a hunter in.'],
   ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
   ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
   ['Blood', 'A wound leaves a trail. Hold F while you sneak and a hand on it stops that, but binds half as fast.'],

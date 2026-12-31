@@ -1,4 +1,5 @@
-// How the ground looks where fire or poison takes a zone, for every view: scorched or stained, fading out over a ragged edge that glows.
+// How the ground looks where something takes a zone, for every view: scorched or stained, fading out over a ragged edge that glows,
+// or untouched but for the path its new owners wear along the edge.
 // It starts to show a little before the line where it hurts, so the soft edge never makes the ground look safer than it is.
 const HAZARD_DOT = 8; // px of the arena to a dot of the picture, which is then drawn smoothly
 const HAZARD_FADE = { from: -44, to: 40, ragged: 22, glow: 17 }; // px inside the line where it starts to show and where it shows in full; how far the edge wanders, and how wide it glows
@@ -43,15 +44,15 @@ class HazardPicture {
 
   // Follows the zone, and says whether the picture changed.
   update() {
-    const { arena, zone, data } = this, front = arena.zoneFront(zone), beside = (step) => arena.zones.find((z) => z.outer === zone.outer && z.wedge === (zone.wedge + step + WEDGES.length) % WEDGES.length);
-    const joined = [beside(-1), beside(1)].map((z) => z.stage === 'closed'), done = front === zone.inner;
-    if (this.front !== undefined && joined.join() === this.joined.join() && Math.abs(front - this.front) < (done ? 0.001 : HAZARD_DOT / 4)) return false;
-    Object.assign(this, { front, joined });
+    const { arena, zone, data } = this, { trodden } = HAZARDS[zone.kind], front = arena.groundFrom(zone), worn = trodden ? clamp(arena.zoneAge(zone) / CFG.CLOSE_SWEEP, 0, 1) : 1, beside = (step) => arena.zones.find((z) => z.outer === zone.outer && z.wedge === (zone.wedge + step + WEDGES.length) % WEDGES.length);
+    const joined = [beside(-1), beside(1)].map((z) => z.stage === 'closed' && (z.kind === zone.kind || (HAZARDS[z.kind].deadly && HAZARDS[zone.kind].deadly))), done = front === zone.inner;
+    if (this.front !== undefined && joined.join() === this.joined.join() && (worn === this.worn || worn - this.worn < 0.1 && worn < 1) && Math.abs(front - this.front) < (done ? 0.001 : HAZARD_DOT / 4)) return false;
+    Object.assign(this, { front, joined, worn });
     const { ground, groundAlpha, edge } = HAZARDS[zone.kind], parts = (color) => [color >> 16, (color >> 8) & 255, color & 255], [dull, bright] = [parts(ground), parts(edge)];
     this.places.forEach((place, i) => {
       const { cover, glow } = this.shadeOf(place);
       this.covers[i] = cover;
-      const alpha = Math.max(cover * groundAlpha, glow * 0.45), hot = glow * 0.85;
+      const alpha = Math.max(cover * groundAlpha, glow * (trodden ? 0.6 * worn : 0.45)), hot = glow * 0.85;
       for (let c = 0; c < 3; c++) data[i * 4 + c] = dull[c] + (bright[c] - dull[c]) * hot;
       data[i * 4 + 3] = alpha * 255;
     });

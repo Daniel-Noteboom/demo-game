@@ -60,7 +60,7 @@ class GameScene extends Phaser.Scene {
     this.setupTracks();
     this.setupWeather();
     this.spawnTributes();
-    this.setupClosing(saved.zones);
+    this.setupClosing(saved.zones, saved.zoneKinds);
     this.setupExploring(saved.explored);
     this.setupAnimals(saved.animals);
     this.setupRims();
@@ -324,6 +324,7 @@ class GameScene extends Phaser.Scene {
     this.updatePact(dt);
     this.updateTrust(dt);
     this.updateClosing();
+    this.updateBrindles();
     this.updateShow(dt);
     for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
@@ -398,4 +399,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

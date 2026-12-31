@@ -70,7 +70,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
   // Put a marker at a spot in the arena.
   place(marker, spot) { marker.setPosition(spot.x * this.unit, spot.y * this.unit); }
 
-  // Dark where you haven't been, and tinted where you've seen fire or poison take the ground.
+  // Dark where you haven't been, and tinted where you've seen ground taken.
   drawFog() {
     const { explored, zones } = this.arena, tex = this.scene.textures.get('mapFog'), ctx = tex.getContext();
     const image = ctx.createImageData(EXPLORE_COLS, EXPLORE_COLS), size = CFG.EXPLORE_CELL;

@@ -167,9 +167,24 @@ The code is in `js/show.js`, `js/wearing.js` and `js/mines.js`; tuning is under 
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison or beasts. The centre and one last pond stay open.
+
+### Fire and poison
 
 Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
+
+### Brindles
+
+Two of the far zones, in the forest, the hills or the ruins, go to beasts instead. Three Brindles come in from the rim, laughing, and the ground is theirs from then on. Bones and a trodden path show where it begins.
+
+- **They keep to it.** Their collars turn them back at the edge, but a chase carries them 60 to 160 px past it, different each time. Whoever stands near the edge has one pacing along beside them.
+- **They are faster than you.** Run for the edge, not for a head start. Up a tree or a crag they can't reach you, though they circle beneath. Sneaking cuts how far they notice you by more than half, and running or fighting brings them from farther off.
+- **A weapon falls on their ground** as bait, once, by parachute. Your shelter and whatever else was there stay too, but you can't sleep while any of them lives.
+- **Raw meat** keeps them busy for five seconds a piece, and they notice nobody while they eat.
+- **Hurt one** from outside and it comes for you, collar or not, as far as an arrow does full damage. The others eat what it leaves. Those killed are replaced at dawn, and none of it wins favor.
+- **Rivals** stay out unless they are greedy or starving and see something worth having. The bold follow you in, and get bitten as hard as you do.
+
+When the near zone in front of them closes, the same fire or poison takes their ground first. The code is in `js/brindles.js`; tuning is the `BRINDLE_` settings and `ANIMALS.brindle` in `js/config.js`.
 
 ## Map
 

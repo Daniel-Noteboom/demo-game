@@ -350,6 +350,19 @@ function drawAnimal(ctx, cx, cy, kind, pose) {
     ctx.beginPath(); ctx.moveTo(hx + 4, -3); ctx.lineTo(hx + 7, -5.5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(hx + 4, 3); ctx.lineTo(hx + 7, 5.5); ctx.stroke();
     ctx.fillStyle = '#3a2a1e'; ellipse(ctx, hx - 4, -6, 2.4, 1.4); ctx.fill(); ellipse(ctx, hx - 4, 6, 2.4, 1.4); ctx.fill();
+  } else if (kind === 'brindle') { // high shoulders, a heavy head, dark stripes on sand
+    drawQuadLegs(ctx, 5, -10, 8, 7.5, leg, '#3a2d20');
+    ctx.beginPath(); ctx.moveTo(-13, -1.5); ctx.quadraticCurveTo(-19, leg * 3, -21, leg * 4); ctx.quadraticCurveTo(-17, 2 + leg, -13, 1.5); ctx.closePath(); ctx.fillStyle = '#2c2119'; ctx.fill(); // tail
+    ellipse(ctx, -5, 0, 10, 6); ctx.fillStyle = '#a98a56'; ctx.fill();
+    ellipse(ctx, 6, 0, 10, 8.5); ctx.fillStyle = radial(ctx, 6, 0, 1, 11, [[0, '#d0b27a'], [0.7, '#a98a56'], [1, '#6e5634']], -2, -2); ctx.fill();
+    ctx.strokeStyle = '#2c2119'; ctx.lineWidth = 1.7;
+    [-12, -8.5, -5, -1, 3].forEach((x, i) => [-1, 1].forEach((s) => { ctx.beginPath(); ctx.moveTo(x, s * 1.4); ctx.quadraticCurveTo(x - 1.5, s * 4, x - 0.5, s * (5 + i * 0.5)); ctx.stroke(); }));
+    ellipse(ctx, 0, 0, 13, 1.3); ctx.fillStyle = '#2c2119'; ctx.fill(); // mane
+    const hx = 16 + attack * 5;
+    ctx.strokeStyle = '#23262a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(hx - 5, -5.5); ctx.lineTo(hx - 5, 5.5); ctx.stroke(); // the collar
+    circle(ctx, hx, 0, 5.6); ctx.fillStyle = '#b3945f'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx + 2, -4); ctx.lineTo(hx + 9.5, -2.4); ctx.lineTo(hx + 9.5, 2.4); ctx.lineTo(hx + 2, 4); ctx.closePath(); ctx.fillStyle = '#2c2119'; ctx.fill();
+    [-1, 1].forEach((s) => { circle(ctx, hx - 2.5, s * 5.4, 2.3); ctx.fillStyle = '#6e5634'; ctx.fill(); circle(ctx, hx + 2.6, s * 2.6, 0.9); ctx.fillStyle = '#ffd98a'; ctx.fill(); });
   } else if (kind === 'wolf') {
     drawQuadLegs(ctx, 5, -8, 7, 6, leg, '#5c5b58');
     ctx.beginPath(); ctx.moveTo(-11, -2); ctx.quadraticCurveTo(-22, leg * 2, -24, leg * 3); ctx.quadraticCurveTo(-21, 2 + leg * 2, -11, 2.5); ctx.closePath();
@@ -751,6 +764,13 @@ function generateArt(scene) {
   canvasTex(scene, 'shelter', 96, 70, (ctx) => drawShelter(ctx, 96, 70));
   canvasTex(scene, 'chip', 8, 6, (ctx) => { ctx.fillStyle = '#c9a26a'; roundRect(ctx, 0, 1, 8, 4, 1.5); ctx.fill(); });
   Object.keys(ANIMALS).forEach((k) => makeAnimalSheets(scene, k));
+  canvasTex(scene, 'bones', 44, 30, (ctx) => { // ribs, a long bone and a skull
+    ctx.strokeStyle = '#e6dcc2'; ctx.lineCap = 'round'; ctx.lineWidth = 2;
+    [0, 1, 2, 3].forEach((i) => { ctx.beginPath(); ctx.moveTo(8 + i * 5, 6); ctx.quadraticCurveTo(3 + i * 5, 13, 9 + i * 5, 19); ctx.stroke(); });
+    ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(26, 5); ctx.moveTo(24, 25); ctx.lineTo(39, 20); ctx.stroke();
+    circle(ctx, 34, 9, 4.6); ctx.fillStyle = '#efe7d2'; ctx.fill(); ellipse(ctx, 38, 11, 3.4, 2.4, 0.4); ctx.fill();
+    ctx.fillStyle = '#4a3a24'; circle(ctx, 34.5, 7.6, 1.2); ctx.fill(); circle(ctx, 33.4, 11, 1.2); ctx.fill();
+  });
 
   // particles + effects
   canvasTex(scene, 'dust', 16, 16, (ctx) => { circle(ctx, 8, 8, 8); ctx.fillStyle = radial(ctx, 8, 8, 0, 8, [[0, 'rgba(200,180,140,0.9)'], [1, 'rgba(200,180,140,0)']]); ctx.fill(); });
