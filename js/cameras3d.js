@@ -50,13 +50,14 @@ class TiltedCamera {
   end() {}
 }
 
-// Close over your right shoulder at eye level, turned by the mouse (js/mouselook.js).
+// Close over your right shoulder at eye level, turned by the mouse (js/mouselook.js), or by whoever you've turned on (js/lockon.js).
 class FollowCamera {
   static BACK = 2.5; // units behind you
   static SIDE = 0.62; // to your right, so that you don't stand in front of what you aim at
   static OVER = 1.15; // above the middle of your body
   static OVER_LYING = 0.35; // the same once you lie flat: it comes down with you
   static AIM_FAR = 12; // where your aim and the middle of the screen meet when there's nobody there
+  static TURNED_TO = 0.7; // radians. Someone within this of the way you walk or face is who you've turned to
   static TRAIL = 1.5; // radians a second, at most, that it swings round behind you
   static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
   static TRAIL_EASE = 500; // picking up speed over this long
@@ -67,15 +68,19 @@ class FollowCamera {
     Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, pitch: 0.08, back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
     this.mouse = new MouseLook(arena, (across, down) => {
       const steady = this.fov / FollowCamera.FOV; // magnified, the same turn sweeps past more
-      this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across * steady);
+      this.lock.tug(across);
+      if (!this.lock.foe) this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across * steady);
       this.pitch = clamp(this.pitch + down * steady, ...FollowCamera.PITCH);
     });
+    this.lock = new LockOn(arena, this.mouse.crosshair);
   }
   get opensFor() { return this.arena.player.glassing ? MAX_CUTS : 1; } // through binoculars you see into the leaves
   update(dt) {
     const { arena } = this;
     this.mouse.hold(!arena.over);
-    if (!arena.over) this.trail(arena.player, dt);
+    if (!arena.over && !arena.frozen) arena.explain('lock-on', 'Tab turns you on whoever is after you. Tab again lets go.');
+    this.yaw = this.lock.update(dt, this.yaw, FollowCamera.SIDE * UNIT);
+    if (!arena.over && !this.lock.foe) this.trail(arena.player, dt);
   }
   // While you walk and leave the mouse alone, it swings round behind you, so the keys alone can steer. Not when you walk straight at it, nor
   // in the middle of a blow or behind a guard, which go where it looks.
@@ -107,11 +112,18 @@ class FollowCamera {
     }
     return most;
   }
-  // What the middle of the screen is on: whoever stands there, or else a spot far ahead. The camera is off to one side of you, so how far matters.
+  // Where your blows go: at whoever you've turned on; or what the middle of the screen is on, whoever stands there or else a spot far ahead.
+  // The camera is off to one side of you, so how far matters. With nobody close there, it's whoever is after you the way you walk or face,
+  // out of the camera's sight: you turned to them, not away.
   aim() {
+    const { foe } = this.lock;
+    if (foe) return { x: foe.x, y: foe.y };
     const { arena } = this, { position } = this.view.stage.camera, x = position.x * UNIT, y = position.z * UNIT, cos = Math.cos(this.yaw), sin = Math.sin(this.yaw);
     const along = (o) => (o.x - x) * cos + (o.y - y) * sin, aside = (o) => Math.abs((o.y - y) * cos - (o.x - x) * sin);
     const inFront = [...arena.aliveTributes(), ...arena.aliveAnimals()].filter((o) => o !== arena.player && !arena.isUnseen(o) && aside(o) < 14 && along(o) > (this.back + 0.3) * UNIT);
+    const p = arena.player, way = arena.steering ?? p.rotation, off = (o, angle) => Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(p.x, p.y, o.x, o.y) - angle));
+    const behind = !inFront.some((o) => dist(o, p) < CFG.PRESSED_RANGE) && this.lock.nearest((o) => off(o, this.yaw) > Math.PI / 2 && off(o, way) < FollowCamera.TURNED_TO);
+    if (behind) return { x: behind.x, y: behind.y };
     const far = Math.min(FollowCamera.AIM_FAR * UNIT, ...inFront.map(along));
     return { x: x + cos * far, y: y + sin * far };
   }
