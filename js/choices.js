@@ -56,7 +56,7 @@ const OPTIONS = {
   // the Careers' supplies (js/hoard.js): theirs to live off, add to and guard, and anyone's to rob
   larder: (s, t, c) => c.careers && !c.near && s.larder(t),
   stack: (s, t, c) => c.careers && !c.near && !s.isNight() && !s.isFinale() && { score: 1, act: () => s.thinkStack(t) },
-  guard: (s, t, c) => s.isGuard(t) && !c.near && { score: 1, act: () => s.thinkGuard(t) },
+  guard: (s, t, c) => s.isGuard(t) && !(c.near && s.guardsAgainst(t, c.near)) && { score: 1, act: () => s.thinkGuard(t) },
   raid: (s, t, c) => !c.careers && !c.near && s.wantsRaid(t) && { score: s.carries(t, 'mine') ? 1.2 : 0.7 + 0.5 * t.nature.greedy, act: () => s.thinkRaid(t) },
   // work that won't wait, like making a knife
   urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.careers ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
@@ -66,7 +66,7 @@ const OPTIONS = {
   await: (s, t) => s.isWaiting(t) && { score: 1, act: () => s.waitForYou(t) },
   // pick a fight, if looking ahead says it's worth it
   hunt(s, t, c) {
-    if (c.near && s.rank(t) && s.guardsAgainst(t, c.near)) return { score: 1.2, act: () => s.startFight(t, c.near) }; // on guard, there's no choice
+    if (s.isGuard(t)) return c.near && s.rank(t) && s.guardsAgainst(t, c.near) ? { score: 1.2, act: () => s.startFight(t, c.near) } : null; // on guard, there's no choice
     if (!c.daring || !s.rank(t) || c.resting || !c.near) return null;
     const range = CFG.HUNT_RANGE * (1 + 0.2 * (s.day - 1)) * s.appeal(t, c.near) * (1 + t.weights.grudge * s.grudge(t, c.near)); // bolder every day
     if (c.nd > range || !s.wantsFight(t, c.near)) return null;
