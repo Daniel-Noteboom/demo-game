@@ -45,7 +45,7 @@ class HazardPicture {
   // Follows the zone, and says whether the picture changed.
   update() {
     const { arena, zone, data } = this, { trodden } = HAZARDS[zone.kind], front = arena.groundFrom(zone), worn = trodden ? clamp(arena.zoneAge(zone) / CFG.CLOSE_SWEEP, 0, 1) : 1, beside = (step) => arena.zones.find((z) => z.outer === zone.outer && z.wedge === (zone.wedge + step + WEDGES.length) % WEDGES.length);
-    const joined = [beside(-1), beside(1)].map((z) => z.stage === 'closed'), done = front === zone.inner;
+    const joined = [beside(-1), beside(1)].map((z) => z.stage === 'closed' && (z.kind === zone.kind || (HAZARDS[z.kind].deadly && HAZARDS[zone.kind].deadly))), done = front === zone.inner;
     if (this.front !== undefined && joined.join() === this.joined.join() && (worn === this.worn || worn - this.worn < 0.1 && worn < 1) && Math.abs(front - this.front) < (done ? 0.001 : HAZARD_DOT / 4)) return false;
     Object.assign(this, { front, joined, worn });
     const { ground, groundAlpha, edge } = HAZARDS[zone.kind], parts = (color) => [color >> 16, (color >> 8) & 255, color & 255], [dull, bright] = [parts(ground), parts(edge)];

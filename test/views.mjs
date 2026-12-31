@@ -95,11 +95,11 @@ function edgesMislead() {
     zone.stage = zone.outer ? 'closed' : 'sweeping';
   });
   const pictures = a.zones.map((zone) => { const picture = new HazardPicture(a, zone); picture.update(); return picture; }), step = 13;
-  const hurts = (x, y) => !!a.hazardAt({ x, y }), around = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 75, Math.sin((i * Math.PI) / 4) * 75]);
+  const taken = (x, y) => !!a.takenAt({ x, y }), around = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 75, Math.sin((i * Math.PI) / 4) * 75]);
   for (let x = 0; x < CFG.WORLD; x += step) {
     for (let y = 0; y < CFG.WORLD; y += step) {
       const cover = Math.max(...pictures.map((picture) => picture.coverAt({ x, y })));
-      if (hurts(x, y) ? cover < 0.1 : cover > 0 && !around.some(([dx, dy]) => hurts(x + dx, y + dy))) wrong.push([x, y, cover]);
+      if (taken(x, y) ? cover < 0.1 : cover > 0 && !around.some(([dx, dy]) => taken(x + dx, y + dy))) wrong.push([x, y, cover]);
     }
   }
   return wrong;
@@ -327,7 +327,7 @@ await Promise.all(['3d', 'full'].map(async (view) => {
 {
   const { page, errors } = await openArena('arena-1'), wrong = await page.evaluate(edgesMislead);
   await page.close();
-  report('fire and poison show wherever they hurt, and nowhere far from it', errors[0] || (wrong.length && `${wrong.length} spots, such as ${wrong[0]}`));
+  report('what takes the ground shows wherever it has, and nowhere far from it', errors[0] || (wrong.length && `${wrong.length} spots, such as ${wrong[0]}`));
 }
 for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d', look });
