@@ -101,6 +101,8 @@ class View {
   makeLabel({ info }, size) {
     return this.arena.add.text(0, 0, `${info.name}\nDistrict ${info.district} · Score ${info.score}`, { fontFamily: UI.sans, fontSize: `${size}px`, color: '#ffffff', stroke: '#000', strokeThickness: size / 4, align: 'center' }).setOrigin(0.5, 1);
   }
+  // Green for your ally, gold for whoever owes you, and blue for whoever you owe.
+  labelColor(t) { const { arena } = this, p = arena.player; return arena.isAlly(t) ? '#9fd68a' : arena.owes(t, p) ? UI.gold : arena.owes(p, t) ? '#8fd0ff' : '#ffffff'; }
   // Hands someone's drawing over to their body, which draws from here on (see drawBodies). False if there is nothing to hand over.
   layToRest(who) {
     const drawn = this.drawings.people, parts = drawn && drawn.get(who), body = this.arena.bodies.find((b) => b.who === who);

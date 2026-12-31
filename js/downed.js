@@ -14,7 +14,7 @@ const DownedMixin = {
     if (!t.isPlayer) this.setMode(t, 'down');
     if (t.isPlayer) this.noteCause('down', 3, `${by.info.name} put you on the ground.`, by);
     if (t.isPlayer) this.log(`${by.info.name} puts you on the ground. Crawl!`);
-    else if (by.isPlayer) this.log(`${t.info.name} is down. One more blow ends it.`);
+    else if (by.isPlayer) this.log(`${t.info.name} is down. One more blow ends it.${t.info.pack ? '' : ' Walk away, and they owe you their life.'}`);
     if (this.spares(by, t)) this.walkAway(by, t);
   },
   getUp(t) {
@@ -26,6 +26,7 @@ const DownedMixin = {
   // Careers finish what they start, and near the end so does everyone.
   spares(by, t) { return !by.isPlayer && !by.info.pack && !this.isFinale() && !(t.isPlayer && by.grudge) && this.rnd.frac() < CFG.MERCY * (0.5 + by.nature.loyal); },
   walkAway(by, t) {
+    t.down.spared = true;
     const pack = this.packOf(by);
     if (pack && pack.target === t) pack.target = null;
     Object.assign(by, { aggro: null, lost: null, mode: 'wander', target: null, dest: null, restUntil: this.time.now + CFG.CHASE_REST_MS });
@@ -35,7 +36,12 @@ const DownedMixin = {
   // Each frame, for whoever is down. You steer your own crawl (updatePlayer).
   updateDowned(t) {
     const now = this.time.now;
-    if (now > t.down.until) return this.getUp(t);
+    if (now > t.down.until) {
+      const { by, spared, robbed } = t.down;
+      this.getUp(t);
+      if (by.alive && !robbed && (by.isPlayer || spared)) this.owe(t, by, 'spared');
+      return;
+    }
     if (t.isPlayer) return;
     const threat = this.nearest(this.aliveTributes().filter((o) => o !== t && !o.down && !this.packmates(o, t)), t, 260);
     const away = threat ? Phaser.Math.Angle.Between(threat.x, threat.y, t.x, t.y) : t.rotation;

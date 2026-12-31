@@ -141,7 +141,7 @@ Rivals do all of this by the same rules, and hunters outside the Career pack cli
 ## The show
 
 - **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
-- **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
+- **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **What wins them:** the bar under the day shows your favor and names whatever just raised it. The white line is what a gift costs today. The guide's "Sponsors" page, also shown before every Games, lists what each deed is worth.
 - **Rare gifts:** every day, around midday, one falls on a golden parachute to somebody, you or a rival. Whoever has twice the favor has twice the chance. It costs no favor and never replaces help. Bells tell everyone which way it fell, and whoever reaches it first has it. It is one of the four below, the kind sent least so far. Only you are sent binoculars.
 - **Body armor:** worn as soon as you carry it. Each of its four plates takes one blow to the body and breaks. Legs stay open, so spears and blows from behind get through. You run slower and tire sooner.
@@ -175,6 +175,17 @@ Ponds are for drinking from the bank: you can't attack in water, and standing in
 You can have one ally at a time, from anyone outside the Career pack who isn't already in a band. Sneak up on them and they hesitate for a few seconds; hold T nearby to offer a pact. It costs 20 hunger and thirst, and lone hunters want to see a weapon. Your partner from home joins for free. Hit someone's attacker and they'll join you for free. Anyone you've hurt will refuse.
 
 Allies follow you, call out hunters, and fight if armed. Their loyalty (shown in the HUD) drains faster as the field shrinks, and rises when you share supplies or make kills together. A disloyal ally strikes when you're weak or slips off in the night with your weapon, so part ways first. Alliances end when only the two of you are left.
+
+## Debts
+
+Do something for someone and they owe you once: walk away from them when they are down (and don't rob them), hit whoever is attacking them, or tap T beside a stranger to feed them. Each wins a little favor, and their name turns gold. Whoever is loyal enough leaves you alone and pays it back in one of these ways:
+
+- **Stepping in:** if they are near and armed when someone comes for you, they fight on your side for a while.
+- **A warning:** they call out where a hunter is. For a meal, that makes you even.
+- **Something in the night:** food from their own pack beside your shelter at dawn, and medicine too if you saved their life.
+- **An alliance:** it costs nothing if they owe you.
+
+The disloyal say nothing and may still come for you. Careers owe nobody. Drawing blood ends a debt, and near the end nobody honors one. You can owe too: a rival who spares you turns blue. Feed, save or spare them and the crowd loves it. Attack them and it costs you favor. Rivals owe each other by the same rules. The code is in `js/debts.js`; tuning is under `debts` in `js/config.js`.
 
 ## Weapons
 
@@ -311,6 +322,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/wounds.js`: how hits land, wounds, binding and blood trails
 - `js/partner.js`: where your partner waits for you, and their whistle
 - `js/allies.js`: alliances (offers, loyalty, betrayal, ally behaviour)
+- `js/debts.js`: who owes whom, and how the loyal pay it back
 - `js/stamina.js`: running, stamina, giving up a chase and searching for someone who hid
 - `js/packs.js`: the Career pack and the smaller bands, and how they fall apart
 - `js/camps.js`: what rivals carry, their shelters and fires, sleep, and robbing them

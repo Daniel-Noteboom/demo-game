@@ -21,6 +21,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Band** | Two or three rivals who stay together, usually from one district. |
 | **Pack** | In code, any group that moves as one: the Careers or a band. To the player, what you carry. |
 | **Ally, pact** | The one rival who has agreed to stay with you, and that agreement. Its strength is **loyalty**. |
+| **Debt** | What a tribute owes whoever spared, fed or saved them. It is paid back once. In code, `t.debt`, and whoever is loyal enough **honours** it. |
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
 | **Zone** | One of ten pieces of ground, far or near, that fire or poison can close for good. |
 | **Crag** | A slab of bare rock standing above the land, which anyone can climb. Its edge is the **rim** in code. |
