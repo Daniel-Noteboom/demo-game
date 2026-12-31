@@ -75,7 +75,7 @@ const HOWTO_PAGES = [
       add(s.add.text(200, y0 + 40, 'Move\n(or arrow keys)', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(mouseIcon(s, 480, y0 - 12));
-      add(s.add.text(480, y0 + 40, 'Aim with the mouse, click to attack\nHold right click (or X) to guard', textStyle(15, true)).setOrigin(0.5, 0));
+      add(s.add.text(480, y0 + 40, 'Aim with the mouse, click to attack,\nhold to lock on and charge\nHold right click (or X) to guard', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(...keyCap(s, 760, y0 - 12, 'E'));
       add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
@@ -165,7 +165,7 @@ const HOWTO_PAGES = [
         add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 484, 'Click to slash. Click while guarding to thrust: slower, but it goes past a raised guard.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 484, 'Click to strike, or hold it to lock on and charge. Click while guarding to thrust past a raised guard.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
@@ -175,6 +175,7 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals fight by the same rules.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
+        ['Charge', 'Hold the click, then let go', `Locks on in ${secondsText(CFG.AIM_MS / 1000)}, full in ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend, and a hit spoils it.`],
         ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. Parry it or step aside.'],
         ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
         ['Guard', 'Hold right click, or X', 'Stops most of a slash from the front, and its wound. Each one costs stamina.'],
@@ -182,7 +183,7 @@ const HOWTO_PAGES = [
         ['Roll', 'Space', 'Out of the way, the way you\'re moving. It takes a moment to get up, so roll past them.'],
       ];
       rows.forEach(([name, control, text], i) => {
-        const y = 176 + i * 48;
+        const y = 172 + i * 42;
         add(s.add.text(150, y - 9, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
         add(s.add.text(270, y - 9, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
         add(s.add.text(150, y + 10, text, textStyle(15)).setOrigin(0, 0.5));
@@ -614,6 +615,8 @@ const ARENA_RULES = [
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
+  ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)} and let go: it follows them, and hits ${harder(CFG.AIMED_DAMAGE)} harder. An arrow is aimed at where they're heading.`],
+  ['Charging', `Hold on for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend meanwhile, a hit spoils it, and wary rivals keep away until it's spent.`],
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
@@ -632,6 +635,8 @@ function drawArenaRules(s, add) {
 
 // 2:30
 function clockText(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`; }
+// 1.25 is 25%
+function harder(scale) { return `${Math.round((scale - 1) * 100)}%`; }
 // 0.5 s, 0.75 s
 function secondsText(seconds) { return `${Number(seconds.toFixed(2))} s`; }
 

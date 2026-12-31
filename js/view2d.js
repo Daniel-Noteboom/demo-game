@@ -306,7 +306,8 @@ class View2D extends View {
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
-      if (t.move) this.drawWindup(t, signs, 0xffe9b0);
+      if (t.move || t.charging) this.drawWindup(t, signs, 0xffe9b0);
+      if (t.charging) this.drawMark(t, signs);
       if (t.glassing) {
         const { from, to, r } = this.searched(t);
         signs.fillStyle(0xfff6d0, 0.1).slice(t.x, t.y, r, from, to).fillPath().lineStyle(1.5, 0xfff6d0, 0.35).beginPath().arc(t.x, t.y, r, from, to).strokePath();
@@ -393,7 +394,7 @@ class View2D extends View {
   }
   // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, g, color) {
-    const { arena } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
+    const { arena } = this, w = arena.blowOf(t), progress = arena.windupDone(t);
     if (w.ranged) {
       g.lineStyle(1 + progress * 2, color, 0.2 + progress * 0.5);
       g.lineBetween(t.x + Math.cos(t.rotation) * 24, t.y + Math.sin(t.rotation) * 24, t.x + Math.cos(t.rotation) * Math.min(w.range, 420), t.y + Math.sin(t.rotation) * Math.min(w.range, 420));
@@ -403,6 +404,15 @@ class View2D extends View {
     const band = (r0, r1, alpha) => g.fillStyle(color, alpha).beginPath().arc(t.x, t.y, r1, from, to).arc(t.x, t.y, r0, to, from, true).closePath().fillPath();
     band(0, w.range + SWING_RIM, 0.14);
     band(near, near + (w.range - near) * progress, 0.28);
+  }
+
+  // A ring that tightens on whoever you're locking on to, and an arc round you that fills as the blow charges.
+  drawMark(p, g) {
+    const { arena } = this, lock = arena.lockOf(p), charge = arena.chargeOf(p), color = charge < 1 ? 0xffd166 : 0xff8a3c;
+    if (charge) g.lineStyle(5, color, 0.95).beginPath().arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge).strokePath();
+    if (!p.mark) return;
+    const { x, y } = this.figureAt(p.mark), r = 36 - 14 * lock;
+    g.lineStyle(lock < 1 ? 2 : 3.5, color, 0.95).strokeCircle(x, y, r);
   }
 
   makeAnimal(a) {

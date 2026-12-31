@@ -18,10 +18,9 @@ class LockOn {
   // The nearest of those attacking you, or of the ones that `suits` picks out.
   nearest(suits = () => true) {
     const { arena } = this, { player } = arena;
-    return this.handsFree() ? arena.nearest(arena.attackers(player).filter((o) => this.canMakeOut(o) && suits(o)), player) : null;
+    return this.handsFree() ? arena.nearest(arena.attackers(player).filter((o) => arena.canMakeOut(o) && suits(o)), player) : null;
   }
   handsFree() { const p = this.arena.player; return p.alive && !p.up && !p.down && !p.glassing; }
-  canMakeOut(o) { const { arena } = this; return !arena.isUnseen(o) && arena.isLit(o) && !arena.isLostInMist(o); }
   // The mouse moved this far across, in radians.
   tug(across) { if (this.foe && (this.pulled += Math.abs(across)) > LockOn.FLICK) this.hold(null); }
 
@@ -29,7 +28,7 @@ class LockOn {
   update(dt, yaw, side) {
     const { arena, foe } = this, p = arena.player;
     if (!foe) return yaw;
-    if (arena.over || !foe.alive || !this.handsFree() || dist(p, foe) > LockOn.REACH || !this.canMakeOut(foe) || arena.isAlly(foe)) { this.hold(null); return yaw; }
+    if (arena.over || !foe.alive || !this.handsFree() || dist(p, foe) > LockOn.REACH || !arena.canMakeOut(foe) || arena.isAlly(foe)) { this.hold(null); return yaw; }
     this.pulled = Math.max(0, this.pulled - LockOn.FLICK_FADE * dt);
     const inward = Math.min(LockOn.CLOSEST, Math.asin(Math.min(1, side / Math.max(1, dist(p, foe)))));
     return Phaser.Math.Angle.RotateTo(yaw, Phaser.Math.Angle.Between(p.x, p.y, foe.x, foe.y) - inward, LockOn.SWING * dt);

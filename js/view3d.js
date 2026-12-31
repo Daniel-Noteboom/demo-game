@@ -483,7 +483,8 @@ class View3D extends View {
     if (t.guarding) this.drawGuard(t);
     if (now < t.riposteUntil) signs.arc(t, 28, 3, 0, Math.PI * 2, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)); // their chance to strike back
     if (t.isPlayer) {
-      if (t.move) this.drawWindup(t, 0xffe9b0);
+      if (t.move || t.charging) this.drawWindup(t, 0xffe9b0);
+      if (t.charging) this.drawMark(t);
       if (t.glassing && !this.magnifies) {
         const { from, to, r } = this.searched(t);
         signs.band(t, 0, r, from, to, 0xfff6d0, 0.1);
@@ -503,7 +504,7 @@ class View3D extends View {
     figure.pose({
       ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: (t.weapon && WEAPONS[t.weapon].art) || t.weapon, thrusts: t.windupUntil ? isThrust(arena.blowOf(t)) : figure.thrust,
-      drawn: t.windupUntil ? clamp(1 - (t.windupUntil - now) / arena.windupMs(t), 0, 1) : 0,
+      charge: arena.chargeOf(t), drawn: t.charging ? 1 : t.windupUntil ? arena.windupDone(t) : 0,
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
@@ -577,7 +578,7 @@ class View3D extends View {
   }
   // The warning before a blow: the area it will hit fills in, in the colour of the answer it needs (see blowColor). The faint part only grazes.
   drawWindup(t, color) {
-    const { arena, signs } = this, w = arena.blowOf(t), progress = clamp(1 - (t.windupUntil - arena.time.now) / arena.windupMs(t), 0, 1);
+    const { arena, signs } = this, w = arena.blowOf(t), progress = arena.windupDone(t);
     if (w.ranged) {
       const at = (r) => ({ x: t.x + Math.cos(t.rotation) * r, y: t.y + Math.sin(t.rotation) * r });
       signs.line(at(24), at(Math.min(w.range, 420)), 1.5 + progress * 2, color, 0.2 + progress * 0.5);
@@ -586,6 +587,14 @@ class View3D extends View {
     const near = w.tooClose || 0, band = (r0, r1, alpha) => signs.band(t, r0, r1, t.rotation - w.arc, t.rotation + w.arc, color, alpha);
     band(0, w.range + SWING_RIM, 0.2);
     band(near, near + (w.range - near) * progress, 0.34);
+  }
+  // A ring that tightens on whoever you're locking on to, and an arc round you that fills as the blow charges.
+  drawMark(p) {
+    const { arena, signs } = this, lock = arena.lockOf(p), charge = arena.chargeOf(p), color = charge < 1 ? 0xffd166 : 0xff8a3c;
+    if (charge) signs.arc(p, 28, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge, color, 0.95);
+    if (!p.mark) return;
+    const at = this.figureAt(p.mark);
+    signs.arc(at, 36 - 14 * lock, lock < 1 ? 2.5 : 4, 0, Math.PI * 2, color, 0.95, 0.06 + (at.perched || 0) * PERCH);
   }
   drawAnimal(figure, a, dt) {
     const now = this.arena.time.now, { pounce } = a.def;
@@ -641,7 +650,7 @@ class View3D extends View {
     figure.material.emissive.set(color).multiplyScalar(0.7);
     this.arena.time.delayedCall(130, () => figure.material.emissive.set(0));
   }
-  strike(who) { const figure = this.figureOf(who); if (figure) figure.struck = 0; }
+  strike(who, power = 0) { const figure = this.figureOf(who); if (figure) Object.assign(figure, { struck: 0, power }); }
 
   // Birds break from the rim, away from the zone about to close, over this spot.
   birdsScattered(near) {
@@ -697,7 +706,7 @@ class View3D extends View {
 
   // ----- blows -----
   swung(a, w) {
-    this.strike(a);
+    this.strike(a, w.power || 0);
     const figure = this.figureOf(a);
     if (figure) figure.thrust = isThrust(w);
     if (w.ranged) return;

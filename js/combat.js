@@ -2,7 +2,7 @@
 // A blow is judged in js/wounds.js first; `defend` then says what a raised guard makes of it.
 // Mixed into GameScene, like the animals.
 const CombatMixin = {
-  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, risenAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, moveReadyAt: 0, moveThinkAt: 0 }),
+  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, risenAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, charging: false, mark: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
   // ----- what they fight with -----
   skill(t) { return SKILLS[t.info.pack ? 'careers' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
@@ -32,17 +32,23 @@ const CombatMixin = {
   // t.move is what they're winding up: null for a slash, or the weapon's thrust or heavy move.
   isHeavy(t) { return !!t.move && t.move !== this.stats(t).thrust; },
   // what the blow being wound up will do
-  blowOf(t) { return t.move ? { ...this.stats(t), ...t.move } : this.stats(t); },
+  blowOf(t) {
+    const w = this.stats(t);
+    return t.charging ? this.charged(t, w) : t.move ? { ...w, ...t.move } : w;
+  },
+  // how far through their wind-up they are, from 0 to 1
+  windupDone(t) { return clamp(1 - (t.windupUntil - this.time.now) / this.windupMs(t), 0, 1); },
   // the wind-up is over
   landBlow(t, foe = null) {
     const w = this.blowOf(t), heavy = this.isHeavy(t);
+    if (w.mark) t.setRotation(this.angleToMark(t));
     this.dropWindup(t);
     if (!heavy) return this.attack(t, foe, w);
     t.moveReadyAt = this.time.now + w.rest;
     if (w.dash) this.rush(t, t.rotation, w.dash, w.dashMs);
     return w.thrown ? this.throwWeapon(t, w) : this.attack(t, foe, w);
   },
-  dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null }); },
+  dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null, charging: false, mark: null }); },
 
   // ----- blows and arrows (animals share damage and arrowHit) -----
   attack(a, wantTarget = null, w = this.stats(a)) {
@@ -69,7 +75,7 @@ const CombatMixin = {
     const riposte = !w.rest && now < a.riposteUntil;
     a.riposteUntil = 0;
     const reached = [];
-    let hit = null, best = Infinity, above = null;
+    let hit = null, best = Infinity, above = null, marked = null;
     for (const t of [...this.aliveTributes(), ...this.aliveAnimals()]) {
       if (t === a || this.packmates(a, t)) continue;
       // Someone in the tree right above is within reach whichever way you face, but anyone in front of you takes the blow first.
@@ -80,10 +86,11 @@ const CombatMixin = {
       if (!ahead && overhead && !above) above = [t, d];
       if (!ahead) continue;
       if (w.sweeps) reached.push([t, d]);
+      if (t === w.mark) marked = [t, d];
       if (wantTarget && t !== wantTarget && d > best) continue;
       if (d < best) { best = d; hit = t; }
     }
-    const inFront = w.sweeps ? reached : hit ? [[hit, best]] : [];
+    const inFront = w.sweeps ? reached : marked ? [marked] : hit ? [[hit, best]] : [];
     if (a.isPlayer && !inFront.length && !above) this.sayTooHigh(a);
     const struck = (inFront.length || !above ? inFront : [above]).filter(([t]) => !this.pullsUp(t));
     struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, riposte, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
@@ -101,7 +108,7 @@ const CombatMixin = {
   shoot(a, w) {
     if (!w.thrown) a.arrows -= 1;
     const moving = a.body.velocity.length() > 60;
-    const spread = a.isPlayer ? (moving ? 0.14 : 0.03) : 0.09; // stand still to shoot straight
+    const spread = w.mark ? 0 : a.isPlayer ? (moving ? 0.14 : 0.03) : 0.09; // stand still to shoot straight
     const ang = a.rotation + this.rnd.realInRange(-spread, spread);
     const from = this.aliveTributes().some((t) => this.isOverhead(a, t)) ? 0 : 20; // it mustn't start out past someone right above
     const x = a.x + Math.cos(ang) * from, y = a.y + Math.sin(ang) * from;
@@ -170,6 +177,7 @@ const CombatMixin = {
     return this.rnd.frac() < (foe.guarding ? CFG.THRUST_AT_GUARD : guards ? CFG.THRUST_AT_GUARDER : CFG.THRUST_SHARE);
   },
   windupMs(t) {
+    if (t.charging) return CFG.CHARGE_MS;
     if (!t.isPlayer || this.isHeavy(t)) return this.blowOf(t).windup;
     return t.move && this.time.now >= t.riposteUntil ? CFG.PLAYER_THRUST : CFG.PLAYER_WINDUP; // a riposte is always quick
   },
@@ -244,7 +252,7 @@ const CombatMixin = {
   updateStance(p) {
     const k = this.keys, dash = this.wantsRoll(p), heavy = k.Q.isDown && !this.moveHeld;
     this.moveHeld = k.Q.isDown;
-    if (p.windupUntil && this.time.now >= p.windupUntil) this.landBlow(p);
+    if (p.charging ? !this.holdsBlow() || this.time.now > p.windupUntil + CFG.CHARGE_KEEPS_MS : p.windupUntil && this.time.now >= p.windupUntil && !this.startCharging(p)) this.landBlow(p);
     if (heavy) this.startMove(p);
     if (dash && !p.sneaking) this.dodge(p, this.steering ?? p.rotation + Math.PI);
     this.setGuard(p, !p.action && this.wantsGuard());
@@ -279,15 +287,19 @@ const CombatMixin = {
     if (threatened && now - t.facedAt > CFG.SIZE_UP_MS) this.planGuard(t); // a new fight
     if (threatened) t.facedAt = now;
     // a slow blow is read, a beat late, and met once: with a guard, a step aside, or not at all
-    const coming = threatened && !!foe.windupUntil && this.faces(foe, t, w.arc + 0.3) && now > foe.windupUntil - this.windupMs(foe) + CFG.REACT_MS;
-    if (coming && t.readBlow !== foe.windupUntil) {
-      t.readBlow = foe.windupUntil;
+    // Someone holding a blow back is met like anyone striking at first, and again once it's clear that no guard will stop it: they get out of
+    // the way, and strike while there's no defence against them.
+    const full = this.isCharging(foe), blow = foe.windupUntil + (full ? 0.5 : 0);
+    if (full) t.coverUntil = 0;
+    const coming = threatened && !!foe.windupUntil && this.faces(foe, t, w.arc + 0.3) && now > foe.windupUntil + CFG.REACT_MS - this.windupMs(foe);
+    if (coming && t.readBlow !== blow) {
+      t.readBlow = blow;
       const roll = this.rnd.frac();
       if (w.pierces) { // time a parry, or step aside. A guard already up can't parry.
         const sidestep = roll < skill.parry + skill.dodge && (t.guarding || roll >= skill.parry);
         if (sidestep) this.dodge(t, foe.rotation + (Math.PI / 2) * t.strafe);
         else if (roll < skill.parry) t.parryBlow = foe.windupUntil;
-      } else if (foe.move) { // no guard will hold: get out of the way
+      } else if (foe.move || full) { // no guard will hold: get out of the way
         t.guardsNext = false;
         if (roll < skill.guard + skill.dodge - CFG.HEAVY_MISREAD) this.dodge(t, foe.rotation + (w.arc > 1 ? 0 : (Math.PI / 2) * t.strafe));
       } else if (roll < skill.guard) t.guardsNext = true;
