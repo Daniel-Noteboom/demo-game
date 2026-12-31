@@ -401,7 +401,8 @@ const RULES = {
   'hunters keep watch from a crag, lying flat'() {
     away(); s.quiet = -1e6; const crag = single(0), t = rival('Thorne'); s.aliveTributes().forEach((o) => { if (o !== p && o !== t) s.kill(o, 'x', null, true); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
     s.isFinale = () => false; s.doomedAt = () => false; Object.assign(t, { restUntil: 0, watchAgainAt: 0, hp: 100, hunger: 100, thirst: 100, weapon: 'knife' }); put(t, crag.x, crag.y + crag.ry + 60);
-    for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
+    const { x, y } = p; put(p, 100, CFG.WORLD - 100); // out of sight, or they fight instead
+    for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); put(p, x, y); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
     s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; run(2); ok(s.isOnFeet(t), 'up again to fight'); delete s.isFinale; delete s.doomedAt;
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
