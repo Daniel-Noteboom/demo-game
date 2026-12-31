@@ -73,6 +73,7 @@ const RivalMixin = {
   // Is this fight worth starting? Hunters weigh health, weapons and who else is around.
   wantsFight(t, foe) {
     if (this.isBloodbath()) return true;
+    if (this.wontFollow(t, foe)) return false;
     if (!foe.isPlayer && this.aiKills >= this.killsDue()) return false;
     if (!t.weights.foresight) return !this.outmatched(t, foe);
     const odds = this.foresee(t, foe), fight = this.worth(t, odds.fight) + 0.25 * this.grudge(t, foe);
@@ -146,6 +147,7 @@ const RivalMixin = {
 
     // nothing matters more than getting out of a closing zone
     if (exit) return this.setMode(t, 'evacuate', null, exit);
+    if (t.aggro && !t.aggro.isAnimal && this.wontFollow(t, t.aggro)) return this.flee(t, t.aggro);
 
     if (this.isBloodbath() && t.aggro && this.gotClear(t.aggro)) Object.assign(t, { aggro: null, lost: null });
     if (this.isBloodbath() && !t.aggro) return this.thinkBloodbath(t, seen, pack);
@@ -184,7 +186,7 @@ const RivalMixin = {
       return this.flee(t, t.aggro);
     }
     const call = this.isScouting() ? CFG.PACK_CALL_SCOUTING : CFG.PACK_CALL;
-    if (pack && (hunter || this.rank(t) > 0) && pack.target && pack.target.alive && !this.honours(t, pack.target) && !this.hazardAt(pack.target) && now < pack.until && dist(t, pack.target) < call) {
+    if (pack && (hunter || this.rank(t) > 0) && pack.target && pack.target.alive && !this.honours(t, pack.target) && !this.wontFollow(t, pack.target) && now < pack.until && dist(t, pack.target) < call) {
       if (now > t.chaseUntil && t.mode !== 'fight' && t.mode !== 'search') t.chaseUntil = now + CFG.CHASE_MS;
       if (!this.beaten(t, pack.target)) return this.pursue(t, pack.target);
       this.callOff(t, pack.target);

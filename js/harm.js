@@ -11,7 +11,7 @@ const HarmMixin = {
     this.noteBlow(t, src);
     if (src && (t.isPlayer || (src.isPlayer && !t.isAnimal))) this.stir('battle');
     if (t.isPlayer && src) { this.noteStruck(src, hit); this.sense(src); }
-    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? CFG.ANIMAL_VS_AI_DAMAGE : this.isBloodbath() ? 1 : CFG.AI_VS_AI_DAMAGE;
+    const severity = !src || t.isAnimal || t.isPlayer || src.isPlayer ? 1 : src.isAnimal ? src.def.vsRivals ?? CFG.ANIMAL_VS_AI_DAMAGE : this.isBloodbath() ? 1 : CFG.AI_VS_AI_DAMAGE;
     amount *= hit.scale * severity;
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);

@@ -401,6 +401,23 @@ const CFG = {
   CLOSE_SWEEP: 24, // seconds for the fire or poison to cross the zone
   CLOSE_CORE: 560, // the centre never closes
   CLOSE_MID: 1100, // boundary between inner and outer zones
+  BRINDLE_ZONES: 2, // far zones that go to the Brindles instead of fire or poison
+  BRINDLE_PACK: 3, // to a zone. Those killed are replaced at dawn.
+  BRINDLE_LEASH: [60, 160], // px past the edge of their ground that a chase may carry them, different each time
+  BRINDLE_ENRAGED: 340, // and if whoever they're after has drawn blood. Farther than an arrow does full damage.
+  BRINDLE_HEEL_MS: 1600, // how long the collar keeps one busy after that
+  BRINDLE_ALERT: 1.5, // times as far that they notice someone running or fighting
+  BRINDLE_SNEAK: 0.65, // share of that at which they notice someone sneaking in the open, compared with other animals
+  BRINDLE_CALL: 330, // others this close join a chase
+  BRINDLE_PACE: 170, // they walk beside whoever is this close to their edge
+  BRINDLE_BAIT: 260, // they go to raw meat they smell this far off,
+  BRINDLE_CHEW_MS: 5000, // and notice nobody while they eat it
+  BRINDLE_LAUGH: 420, // you hear one this far off
+  BRINDLE_LAUGH_MS: [9000, 16000],
+  BRINDLE_BOLD: 0.6, // rivals this bold follow someone onto their ground
+  BRINDLE_GREED: 0.65, // and those this greedy go in for what lies there,
+  BRINDLE_HEALTH: 55, // if they're in better shape than this
+  BRINDLE_REACH: 700, // and it's no farther than this
   FIRE_DPS: 14,
   POISON_DPS: 2,
   POISON_RAMP: 0.7, // extra damage per second for each second spent breathing it
@@ -740,6 +757,8 @@ const WEATHER = {
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
   boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  // no hide, and what little meat there is the others go for
+  brindle: { label: 'Brindle', hp: 65, speed: 80, chase: 210, damage: 12, vsRivals: 1, cooldown: 1200, sight: 205, duskSight: 290, meat: 1, hide: 0, pounce: { from: 95, crouch: 300, speed: 470, ms: 260, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };
 

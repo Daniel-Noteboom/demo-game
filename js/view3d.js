@@ -303,7 +303,7 @@ class View3D extends View {
   stained({ x, y, tint = 0xffffff }) {
     return [...((this.drawings.hazards || new Map()).values())].reduce((color, { mesh: { userData: { picture } } }) => {
       const cover = picture.coverAt({ x, y });
-      return cover ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
+      return cover && HAZARDS[picture.zone.kind].deadly ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
     }, tint);
   }
 
@@ -428,6 +428,7 @@ class View3D extends View {
       mesh.rotation.z = swing * 0.25;
     });
 
+    this.draw('bones', arena.bones(), (at) => { const mesh = this.add(this.stage.scenery('bones'), at); mesh.rotation.y = at.turn; return { mesh }; });
     this.draw('nests', arena.nests.filter((n) => n.hanging), (n) => ({ mesh: this.add(this.stage.scenery('nest'), { x: n.x, y: n.y + 34 }, 1.9, this.groundAt(n.tree)) }), ({ mesh }, n) => { mesh.rotation.z = Math.sin(now / 700 + n.x) * 0.12; });
     this.draw('swarms', arena.swarms, () => ({}), (parts, w) => { if (this.isNear(w)) this.motes.burst('jacker', w, 3, 1, 0.5); });
     const perch = ({ x, y }) => ({ x: x / UNIT, y: 2.5 + this.groundAt({ x, y }), z: (y + 26) / UNIT });
@@ -593,10 +594,21 @@ class View3D extends View {
     band(0, w.range + SWING_RIM, 0.2);
     band(near, near + (w.range - near) * progress, 0.34);
   }
+  // The light on a Brindle's collar.
+  drawCollar(figure, a) {
+    if (!figure.collar) {
+      figure.collar = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), this.stage.veil(new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false })));
+      figure.collar.position.set(0, 1.24, 0.6);
+      figure.lean.add(figure.collar);
+      figure.root.userData.own.push(figure.collar.geometry, figure.collar.material);
+    }
+    figure.collar.scale.setScalar(1 + 1.4 * this.arena.collarOf(a).flare);
+  }
   drawAnimal(figure, a, dt) {
     const now = this.arena.time.now, { pounce } = a.def;
     figure.root.visible = this.isNear(a, this.sight);
     figure.pose({ x: a.x, y: a.y, rotation: a.rotation, dt, now: this.now, speed: a.body.velocity.length() / UNIT, crouching: a.crouchUntil > now, pawing: a.mode === 'warn' });
+    if (a.keeps) this.drawCollar(figure, a);
     if (a.mode === 'warn' && Math.random() < 0.12) this.motes.burst('dust', { x: a.x + Math.cos(a.rotation) * 12, y: a.y + Math.sin(a.rotation) * 12 }, 1, 0.1);
     if (a.crouchUntil <= now) return;
     // the ground they're about to cross
@@ -621,7 +633,7 @@ class View3D extends View {
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);
-      if (!z) continue;
+      if (!z || !HAZARDS[z.kind].deadly) continue;
       if (z.kind === 'fire' && arena.hazardAt(spot)) this.motes.burst('blaze', spot, 2, 0.3, 0.4);
       else if (i % 7 === 0) this.motes.burst(z.kind === 'fire' ? 'smoke' : 'fog', spot, 1, z.kind === 'fire' ? 0.3 : 0.9, 0.4);
     }

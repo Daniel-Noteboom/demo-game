@@ -217,6 +217,7 @@ class View2D extends View {
       shadow.setScale(1.2 - left * 0.7);
     });
 
+    this.draw('bones', arena.bones(), ({ x, y, turn }) => ({ sprite: this.add.image(x, y, 'bones').setDepth(2.6).setRotation(turn).setScale(0.8) }));
     this.draw('nests', arena.nests.filter((n) => n.hanging), ({ x, y }) => ({ sprite: this.add.image(x, y, 'nest').setDepth(22) }), ({ sprite }, n) => { sprite.rotation = Math.sin(now / 700 + n.x) * 0.08; });
     this.draw('swarms', arena.swarms, () => ({
       cloud: this.add.particles(0, 0, 'jacker', { x: { min: -16, max: 16 }, y: { min: -16, max: 16 }, speed: { min: 20, max: 70 }, lifespan: 260, rotate: { min: 0, max: 360 }, frequency: 14 }).setDepth(27),
@@ -266,6 +267,10 @@ class View2D extends View {
     this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a));
+    this.draw('collars', arena.brindles(), () => ({ light: this.add.circle(0, 0, 1.8, 0xff3b30).setDepth(12) }), ({ light }, a) => {
+      const { x, y, flare } = arena.collarOf(a);
+      light.setPosition(x, y).setScale(1 + flare * 3).setAlpha(0.75 + 0.25 * flare);
+    });
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
   }
   makeFigure(who, { CX, CY, W, H }) {
@@ -446,7 +451,7 @@ class View2D extends View {
       const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, key = `hazard-${arena.zones.indexOf(z)}`;
       if (arena.textures.exists(key)) arena.textures.remove(key);
       const texture = arena.textures.createCanvas(key, width, height), image = arena.add.image(x, y, key).setOrigin(0).setScale(HAZARD_DOT);
-      return { image: image.setDepth(z.kind === 'fire' ? 2.5 : 23).setData({ picture, texture }) }; // scorched earth lies under everyone's feet, and poison hangs over the treetops
+      return { image: image.setDepth(z.kind === 'poison' ? 23 : 2.5).setData({ picture, texture }) }; // scorched earth lies under everyone's feet, and poison hangs over the treetops
     }, ({ image }) => {
       const { picture, texture } = image.data.values;
       if (!picture.update()) return;
@@ -458,7 +463,7 @@ class View2D extends View {
     for (let i = 0; i < 5; i++) {
       const spot = { x: worldView.x + Math.random() * worldView.width, y: worldView.y + Math.random() * worldView.height };
       const z = arena.doomedAt(spot);
-      if (!z) continue;
+      if (!z || !HAZARDS[z.kind].deadly) continue;
       if (z.kind === 'fire' && arena.hazardAt(spot)) this.hazardFx.fire.emitParticleAt(spot.x, spot.y);
       else if (i < 2) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
     }

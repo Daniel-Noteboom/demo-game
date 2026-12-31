@@ -17,6 +17,8 @@ const NightMixin = {
     const lit = this.fire && !this.fire.hidden && dist(p, this.fire) < CFG.FIRE_WARMTH ? CFG.SLEEP_SAFE.lit : 0;
     const awake = (t) => !t.isPlayer && !t.asleep && !this.isAlly(t) && !this.isPartner(t, p) && (t.info.type === 'hunter' || t.target === p);
     if (this.nearest(this.aliveTributes().filter(awake), p, Math.max(range, lit))) return 'Someone is moving about, close by. You don\'t dare sleep.';
+    const ground = this.takenAt(p);
+    if (ground && this.brindlesOf(ground).length) return 'Something is laughing out there. You don\'t dare sleep on its ground.';
     const wolves = !lit && this.aliveAnimals().filter((a) => a.kind === 'wolf');
     if (wolves && this.nearest(wolves, p, range * 0.7)) return 'Wolves are close. You don\'t dare sleep.';
     return null;
@@ -91,7 +93,7 @@ const NightMixin = {
   lightSources() {
     const p = this.player;
     const glints = this.aliveTributes().filter((t) => !t.isPlayer && !t.concealed && !t.asleep && this.seesInDark(t)); // lenses, which give their wearer away
-    return [{ x: p.x, y: p.y, r: this.darkSight(p) }, ...this.flames(), ...glints.map(({ x, y }) => ({ x, y, r: CFG.GLINT }))];
+    return [{ x: p.x, y: p.y, r: this.darkSight(p) }, ...this.flames(), ...[...glints, ...this.brindles().map((a) => this.collarOf(a))].map(({ x, y }) => ({ x, y, r: CFG.GLINT }))];
   },
   // Fires, and the Careers' torches.
   flames() {

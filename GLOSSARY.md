@@ -23,7 +23,9 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Ally, pact** | The one rival who has agreed to stay with you, and that agreement. Its strength is **loyalty**. |
 | **Debt** | What a tribute owes whoever spared, fed or saved them. It is paid back once. In code, `t.debt`, and whoever is loyal enough **honours** it. |
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
-| **Zone** | One of ten pieces of ground, far or near, that fire or poison can close for good. |
+| **Zone** | One of ten pieces of ground, far or near, that the Gamemakers can close for good, with fire, poison or Brindles. Ground is **taken** once they have reached it, and **deadly** if it is fire or poison. |
+| **Brindles** | Striped beasts that keep a far zone for themselves. A collar turns them back at its edge. |
+| **Bait** | The weapon the Gamemakers drop on the Brindles' ground, to tempt people in. |
 | **Crag** | A slab of bare rock standing above the land, which anyone can climb. Its edge is the **rim** in code. |
 | **Double crag** | Two crags, one on the other. The walkway round the upper one is the **ledge**. In code, each half is a crag with its **tier**. |
 | **Sighting** | Where you last made out someone, or smoke, from a crag. Your map keeps it for a while. |

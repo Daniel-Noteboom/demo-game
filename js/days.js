@@ -86,7 +86,7 @@ const DayMixin = {
       explored: this.exploringSnapshot(),
       crafting: this.craftingSnapshot(),
       camps: this.campsSnapshot(),
-      zones: this.closingSnapshot(),
+      ...this.closingSnapshot(),
       nests: this.nestSnapshot(),
       jays: this.jaySnapshot(),
       mines: this.mineSnapshot(),
