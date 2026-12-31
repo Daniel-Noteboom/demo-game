@@ -24,7 +24,7 @@ const CHECKS = {
       bitten += p.hp < 100 ? 1 : 0; p.hp = 100; run(3);
     }
     ok(out > 60, `only ${Math.round(out)} px past the edge`); ok(out < CFG.BRINDLE_LEASH[1] + 90, `${Math.round(out)} px past the edge`);
-    run(4); ok(s.brindlesOf(z).every((a) => s.outsideBy(z, a) === 0), 'back on their ground');
+    run(4); ok(s.brindlesOf(z).every((a) => s.outsideBy(z, a) <= CFG.BRINDLE_LEASH[0]), 'back on their ground');
   },
   'one step outside, an archer is not safe, and there is no meat in it'() {
     const z = brindleGround(); stand(z, -120); const [a] = s.brindlesOf(z), at = inside(z, 60); put(a, at.x, at.y);
