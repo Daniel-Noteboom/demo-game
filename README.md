@@ -358,6 +358,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
+- `js/hazard-art.js`: the soft-edged picture of scorched or poisoned ground that every view lays down
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in
@@ -379,6 +380,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/plants3d.js`, `js/people3d.js`: plants, soil and people for the smooth look
 - `js/stage3d.js`: the 3D canvas, its light, dark and mist, and tools for drawing many small things
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
+- `js/strokes.js`: how each kind of blow moves, and how whoever it hits gives way, for every view
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/menus.js`: title, How to Play, pause and end-of-day screens

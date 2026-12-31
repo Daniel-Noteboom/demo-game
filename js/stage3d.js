@@ -481,6 +481,18 @@ class Marks {
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = ((b.y - a.y) / d) * (width / 2), ny = (-(b.x - a.x) / d) * (width / 2);
     this.quad([[a.x + nx, a.y + ny], [b.x + nx, b.y + ny], [b.x - nx, b.y - ny], [a.x - nx, a.y - ny]], color, alpha, height);
   }
+  // What a blade swept through: from edge to edge of it, at each moment since, as { from, to, alpha } with places in the air.
+  sweep(edges, color) {
+    this.paint.set(color);
+    for (let i = 1; i < edges.length && this.count + 6 <= this.room; i++) {
+      const a = edges[i - 1], b = edges[i];
+      [[a.from, 0], [a.to, a.alpha], [b.to, b.alpha], [a.from, 0], [b.to, b.alpha], [b.from, 0]].forEach(([at, alpha]) => {
+        this.places.setXYZ(this.count, at.x, at.y, at.z);
+        this.colors.setXYZW(this.count, this.paint.r, this.paint.g, this.paint.b, alpha);
+        this.count += 1;
+      });
+    }
+  }
   // An oval lying at an angle.
   spot({ x, y }, rx, ry, angle, color, alpha) {
     const at = (a) => { const u = Math.cos(a) * rx, v = Math.sin(a) * ry; return [x + u * Math.cos(angle) - v * Math.sin(angle), y + u * Math.sin(angle) + v * Math.cos(angle)]; };
@@ -526,6 +538,8 @@ const MOTES = {
   breath: { color: ['#ffffff'], speed: [0.2, 0.5], rise: [0.2, 0.4], life: [0.4, 0.7], size: [0.14, 0.34], alpha: 0.5 },
   splash: { color: ['#d9f1fa'], speed: [0.5, 1.4], rise: [1.5, 2.6], life: [0.3, 0.45], size: [0.17, 0.05], alpha: 0.8, falls: 7 },
   hit: { color: ['#ffffff', '#ffe08a', '#ff9a7a'], speed: [1.5, 4.5], rise: [0, 2], life: [0.15, 0.32], size: [0.26, 0.04], alpha: 1, glow: true },
+  impact: { color: ['#fff6dc'], speed: [0, 0], rise: [0, 0], life: [0.09, 0.12], size: [0.75, 0.3], alpha: 1, glow: true },
+  blood: { color: ['#a3161a', '#7d0f14', '#c22a26'], speed: [1.2, 4.2], rise: [0.4, 2.4], life: [0.3, 0.6], size: [0.15, 0.07], alpha: 0.95, falls: 9 },
   graze: { color: ['#b8b8b8'], speed: [1, 3], rise: [0, 1.4], life: [0.1, 0.22], size: [0.17, 0.04], alpha: 1 },
   parry: { color: ['#fff3c4', '#ffd166'], speed: [2, 5], rise: [0, 2.5], life: [0.15, 0.35], size: [0.2, 0.04], alpha: 1, glow: true },
   puff: { color: ['#c9b991'], speed: [0.4, 2], rise: [0.3, 1.1], life: [0.6, 1.1], size: [0.7, 0.2], alpha: 0.6 },
@@ -560,11 +574,11 @@ class Motes {
     stage.scene.add(points);
     return cloud;
   }
-  // Throws n of a kind from a spot in the arena, `up` units off the ground.
-  burst(kind, { x, y }, n, up = 0.6, spread = 0.1) {
+  // Throws n of a kind from a spot in the arena, `up` units off the ground: every way, or along the angle `towards`.
+  burst(kind, { x, y }, n, up = 0.6, spread = 0.1, towards = null) {
     const look = MOTES[kind], ground = this.groundAt({ x, y }), { live, room } = this.kinds[!!look.glow], between = ([a, b]) => a + Math.random() * (b - a);
     for (let i = 0; i < n && live.length < room; i++) {
-      const a = Math.random() * Math.PI * 2, speed = between(look.speed), off = Math.sqrt(Math.random()) * spread, b = Math.random() * Math.PI * 2;
+      const a = towards === null ? Math.random() * Math.PI * 2 : towards + (Math.random() - 0.5) * 1.3, speed = between(look.speed), off = Math.sqrt(Math.random()) * spread, b = Math.random() * Math.PI * 2;
       const color = new THREE.Color().setStyle(look.color[Math.floor(Math.random() * look.color.length)], THREE.LinearSRGBColorSpace); // drawn as is, like the 2D ones
       live.push({ look, color, x: x / UNIT + Math.cos(b) * off, z: y / UNIT + Math.sin(b) * off, y: ground + up, ground, vx: Math.cos(a) * speed, vz: Math.sin(a) * speed, vy: between(look.rise), age: 0, life: between(look.life) });
     }

@@ -87,6 +87,24 @@ async function brightness() {
   return results;
 }
 
+// Runs in the page: closes every zone part way, and says where its soft-edged picture misleads: bare ground that hurts, or stained ground far from any that does.
+function edgesMislead() {
+  const a = window.__arena, wrong = [];
+  a.zones.forEach((zone) => {
+    zone.at = a.clock() - CFG.CLOSE_SWEEP * (zone.outer ? 2 : 0.4);
+    zone.stage = zone.outer ? 'closed' : 'sweeping';
+  });
+  const pictures = a.zones.map((zone) => { const picture = new HazardPicture(a, zone); picture.update(); return picture; }), step = 13;
+  const hurts = (x, y) => !!a.hazardAt({ x, y }), around = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 75, Math.sin((i * Math.PI) / 4) * 75]);
+  for (let x = 0; x < CFG.WORLD; x += step) {
+    for (let y = 0; y < CFG.WORLD; y += step) {
+      const cover = Math.max(...pictures.map((picture) => picture.coverAt({ x, y })));
+      if (hurts(x, y) ? cover < 0.1 : cover > 0 && !around.some(([dx, dy]) => hurts(x + dx, y + dy))) wrong.push([x, y, cover]);
+    }
+  }
+  return wrong;
+}
+
 // Runs in the page: carries a spear in 3D, slashes, thrusts and guards with it, and says how far its point strays from straight ahead, in degrees.
 function spearStrays() {
   const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, strays = {};
@@ -111,6 +129,49 @@ function spearStrays() {
     }
   }
   return strays;
+}
+
+// Runs in the page: a rival goes through each weapon's quick blow, thrust and heavy move at you in 3D. Says which don't arrive as they land or
+// jump from one place to another, and which don't move you.
+function blowsAstray() {
+  const { game } = window, a = window.__arena, p = a.player, step = 1000 / 60, wrong = [];
+  let t = 1e6, landed = false;
+  game.loop.stop();
+  Object.assign(a, { frozen: false, elapsed: CFG.BLOODBATH_SECONDS, updateAI: (o) => o.setVelocity(0, 0) });
+  const rival = a.tributes.find((o) => o !== p), swung = a.view.swung.bind(a.view), figure = a.view.figureOf(rival), tip = new THREE.Vector3();
+  a.view.swung = (who, w) => { swung(who, w); if (who === rival) landed = true; };
+  a.aliveTributes().forEach((o) => { if (o !== p && o !== rival) o.body.reset(60, 60); });
+  a.aliveAnimals().forEach((o) => o.body.reset(60, 60));
+  // where the end of the weapon is, from their feet, a frame later
+  const run = () => {
+    t += step; p.hp = rival.hp = 100;
+    game.headlessStep(t, step);
+    const { held, arms, root } = figure;
+    root.updateWorldMatrix(true, true);
+    if (held) held.geometry.computeBoundingBox();
+    return tip.set(0, 0, held ? held.geometry.boundingBox.max.z : 0).applyMatrix4((held || arms[0].grip).matrixWorld).clone().sub(root.position);
+  };
+  for (const weapon of [null, 'knife', 'axe', 'spear']) for (const act of ['quick', 'thrust', 'move']) {
+    if (weapon === 'spear' && act === 'move') continue; // it leaves their hand
+    const place = () => { p.body.reset(CENTER, CENTER + 260); rival.body.reset(CENTER + (weapon ? 46 : 36), CENTER + 260); rival.setRotation(Math.PI); };
+    Object.assign(rival, { weapon, lastAttack: -Infinity, wounds: a.freshWounds() });
+    let was, farthest = 0, bent = 0;
+    for (let i = 0; i < 40; i++) { place(); was = run(); }
+    a.windUp(rival, act === 'quick' ? null : a.stats(rival)[act]);
+    for (let i = 0; i < 110; i++) {
+      if (rival.windupUntil) place();
+      if (rival.windupUntil && a.time.now >= rival.windupUntil) a.landBlow(rival);
+      const at = run();
+      farthest = Math.max(farthest, at.distanceTo(was));
+      bent = Math.max(bent, Math.abs(a.view.figureOf(p).knock.ahead));
+      was = at;
+      if (landed && (at.x > -0.4 || Math.abs(Math.atan2(at.z, -at.x)) > 0.5)) wrong.push(`${weapon} ${act} landed with its end at ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+      landed = false;
+    }
+    if (farthest > 0.75) wrong.push(`${weapon} ${act} jumps ${farthest.toFixed(2)} in a frame`);
+    if (bent < 0.1) wrong.push(`${weapon} ${act} doesn't move you`);
+  }
+  return wrong;
 }
 
 // Runs in the page: in full 3D, walks each way from where the camera looks, then strikes while walking. Says how far, in degrees, your path and
@@ -263,6 +324,11 @@ await Promise.all(['3d', 'full'].map(async (view) => {
   others.forEach(({ look, dark, mist, drawn }) => report(`the dark and the mist hide as much in ${look} as in classic`, errors[0] || (drawn.toLowerCase() !== look && `${drawn} was drawn`)
     || ((Math.abs(dark - classic.dark) > 3 || Math.abs(mist - classic.mist) > 12) && JSON.stringify({ classic, dark, mist }))));
 }
+{
+  const { page, errors } = await openArena('arena-1'), wrong = await page.evaluate(edgesMislead);
+  await page.close();
+  report('fire and poison show wherever they hurt, and nowhere far from it', errors[0] || (wrong.length && `${wrong.length} spots, such as ${wrong[0]}`));
+}
 for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d', look });
   await page.setViewportSize({ width: 480, height: 300 }); // drawing is slow without a graphics card
@@ -274,6 +340,11 @@ for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), strays = await page.evaluate(spearStrays);
   await page.close();
   report('a spear stabs straight ahead in 3D, without turning sideways or shaking', errors[0] || (!(strays.carry <= 3 && strays.slash <= 3 && strays.thrust <= 20 && strays.guard <= 20) && JSON.stringify(strays)));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: '3d' }), wrong = await page.evaluate(blowsAstray);
+  await page.close();
+  report('in 3D every weapon arrives as its blow lands, without a jump, and moves whoever it hits', errors[0] || wrong.join(', '));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), walks = await page.evaluate(facesTheWayYouGo);
@@ -292,7 +363,9 @@ for (const look of ['classic', 'smooth']) {
   report('in full 3D the camera swings round behind you when the mouse is still', errors[0] || (!(Math.abs(W) < 5 && Math.abs(S) < 5 && D > 40 && A < -40) && JSON.stringify({ W, D, S, A })));
 }
 {
-  const { page, errors } = await openArena('arena-1', { view: 'full' }), stops = await mouseStopsAfter(page);
+  const { page, errors } = await openArena('arena-1', { view: 'full' });
+  await page.setViewportSize({ width: 480, height: 320 }); // it is played as it runs, which is too slow at full size without a graphics card
+  const stops = await mouseStopsAfter(page);
   await page.close();
   report('in full 3D the mouse turns the camera again after every pause and night', errors[0] || stops.join(', '));
 }

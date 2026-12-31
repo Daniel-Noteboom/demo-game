@@ -206,9 +206,10 @@ function drawFallen(ctx, cx, cy, look) {
   ctx.restore();
 }
 
-const WALK_FRAMES = 8, ATTACK_FRAMES = 4, CLIMB_FRAMES = 4; // climbers have their hands empty
-const ATTACK_CURVE = [0.25, 0.75, 1, 0.45];
-const BOW_CURVE = [0.5, 1, 1, 0];
+const STRIKES = [-0.5, 0.25, 0.5, 0.75, 1]; // how far the arm is out in each drawing of a blow, from drawn back to full stretch. For a bow, how far it is drawn
+const WALK_FRAMES = 8, ATTACK_FRAMES = STRIKES.length, CLIMB_FRAMES = 4; // climbers have their hands empty
+// The drawing nearest to an arm this far out, or null for one at rest.
+const strikeFrame = (out) => (Math.abs(out) < 0.13 ? null : `a${STRIKES.reduce((best, at, i) => (Math.abs(at - out) < Math.abs(STRIKES[best] - out) ? i : best), 0)}`);
 
 function makeTributeSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
@@ -222,7 +223,7 @@ function makeTributeSheets(scene, info) {
       }
       for (let i = 0; i < ATTACK_FRAMES; i++) {
         const x = (WALK_FRAMES + i) * FRAME.W;
-        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: (variant === 'bow' ? BOW_CURVE : ATTACK_CURVE)[i], weapon: variant });
+        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: variant === 'bow' ? Math.max(0, STRIKES[i]) : STRIKES[i], weapon: variant });
         tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
       }
       for (let i = 0; i < climbs; i++) {
@@ -236,7 +237,6 @@ function makeTributeSheets(scene, info) {
     });
     const frames = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${prefix}${i}` }));
     if (!scene.anims.exists(`${key}_walk`)) scene.anims.create({ key: `${key}_walk`, frames: frames('w', WALK_FRAMES), frameRate: 12, repeat: -1 });
-    if (!scene.anims.exists(`${key}_attack`)) scene.anims.create({ key: `${key}_attack`, frames: frames('a', ATTACK_FRAMES), frameRate: 18, repeat: 0 });
   });
   canvasTex(scene, `${info.key}_portrait`, 96, 96, (ctx) => drawPortrait(ctx, 48, 48, 46, info.look));
 }

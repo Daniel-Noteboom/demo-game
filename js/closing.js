@@ -52,6 +52,8 @@ const ClosingMixin = {
     const swept = clamp(this.zoneAge(z) / CFG.CLOSE_SWEEP, 0, 1);
     return z.rim - (z.rim - z.inner) * swept;
   },
+  // Those that fire or poison has reached.
+  takenZones() { return this.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'); },
   // The zone this point belongs to, whatever state it's in. The centre belongs to none.
   zoneAt({ x, y }) {
     const r = Math.hypot(x - CENTER, y - CENTER);
