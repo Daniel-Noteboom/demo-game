@@ -7,7 +7,7 @@ const StoryMixin = {
       allies: [], // { name, end: died, killed, betrayed, left, parted or last }
       low: { hp: 100, day: 1, by: null }, // the closest call
       armed: false, // came out of the bloodbath with a real weapon
-      gifts: 0, robbed: 0, raided: 0, nights: 0, // raided: things stolen from the Careers, nights: spent awake
+      gifts: 0, robbed: 0, raided: 0, repaid: 0, nights: 0, // raided: things stolen from the Careers, repaid: debts others paid you, nights: spent awake
       ruined: false, // destroyed the Careers' supplies
     };
   },
@@ -22,7 +22,7 @@ const listNames = (names) => (names.length < 2 ? names.join('') : `${names.slice
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The interview, as [host's words, your words] pairs. `day` and `retries` are how long it took and how many second chances.
-function interview({ kills, allies, low, armed, gifts, robbed, nights, raided, ruined }, { day, retries, score, district }) {
+function interview({ kills, allies, low, armed, gifts, robbed, nights, raided, ruined, repaid }, { day, retries, score, district }) {
   const said = [[`District ${district}, your victor! ${day === 1 ? 'One day' : `${day} days`}. Twenty-three others. And here you sit.`, 'Here I sit.']];
   said.push(score >= 9 ? [`A ${score} in training. The Careers had marked you before the gong.`, 'I noticed. Every time I stopped to drink.']
     : score <= 5 ? [`A ${score} in training. We all looked straight past you.`, 'That was the idea.']
@@ -56,6 +56,7 @@ function interview({ kills, allies, low, armed, gifts, robbed, nights, raided, r
 
   if (ruined) said.push(["All that food, all those weapons, up in smoke. What did the Careers ever do to you?", 'They had never been hungry before. I wanted them to know what it was like.']);
   else if (raided) said.push([`You robbed the Careers. ${plural(raided, 'thing')}, from under their noses!`, 'They guard it from people who want to fight. I wanted the bread.']);
+  else if (repaid) said.push(['You let someone go. Or you fed them. And they came back to pay for it.', 'You don\'t do it for that. But I have never been so glad to see anybody.']);
   else if (gifts) said.push([`The sponsors adored you. ${plural(gifts, 'parachute')}!`, 'You hear that chime and you remember somebody is watching. It helps, until you think about it.']);
   else if (robbed) said.push(['You robbed people in their sleep.', 'I let them sleep. Ask yourself who else would have.']);
   else if (nights) said.push([`You were up while the rest of the arena slept. ${plural(nights, 'whole night')}!`, 'I haven\'t got the habit back yet.']);

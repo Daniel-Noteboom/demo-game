@@ -304,7 +304,7 @@ class View2D extends View {
     }
     if (t.windupUntil) this.drawWindup(t, signs, blowColor(t));
     if (this.isPickedOut(t)) signs.lineStyle(2.5, 0xffffff, 0.9).strokeCircle(perch.x, perch.y, 20);
-    recolor(parts.label.setPosition(t.x, t.y - 22), arena.isAlly(t) ? '#9fd68a' : '#ffffff');
+    recolor(parts.label.setPosition(t.x, t.y - 22), this.labelColor(t));
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }

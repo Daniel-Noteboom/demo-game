@@ -162,6 +162,7 @@ const CampMixin = {
     this.startAction('Going through their things', CFG.ROB_SECONDS, () => {
       const { down } = t;
       if (!t.asleep && !down) return;
+      if (down) down.robbed = true; // nobody is grateful for that
       this.log(`You take ${this.takeAll(t)} ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.`);
       this.pleaseCrowd(this.player, 'robbed');
       this.story.robbed += 1;

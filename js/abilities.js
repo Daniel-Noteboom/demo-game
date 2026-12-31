@@ -102,10 +102,10 @@ const AbilityMixin = {
   // Whether they could strike someone in the tree above them. Anyone's arrow gets there.
   reachesUp(t) { return this.knows(t, 'climbing') || t.info.stats.strength >= CFG.REACH_UP_STRENGTH; },
   isOverhead(a, t) { return !!t.up && this.isBeneath(a, t); },
-  // Whoever they're running from has found them, is right beneath and can hurt them: the tree is no refuge any more.
+  // Whoever they're running from has found them, is right beneath and can hurt them: the tree is no refuge any more. Only other tributes count.
   isTreed(t) {
     const foe = t.mode === 'flee' && t.up && t.target;
-    return !!foe && !foe.isAnimal && (t.aggro === foe || foe.target === t) && dist(t, foe) < CFG.TREED && (this.reachesUp(foe) || !!this.stats(foe).ranged);
+    return !!foe && !!foe.info && (t.aggro === foe || foe.target === t) && dist(t, foe) < CFG.TREED && (this.reachesUp(foe) || !!this.stats(foe).ranged);
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
   updatePerch(t, dt) {
