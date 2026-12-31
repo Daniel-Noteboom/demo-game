@@ -37,7 +37,7 @@ const HarmMixin = {
         t.knockUntil = this.time.now + 120;
         this.knockOff(t, src, ang, knock);
       }
-      if (!stopped && (src.isPlayer || t.isPlayer || dist(t, this.player) < 450)) (hit.graze ? SFX.graze : SFX.hit)();
+      if (!stopped) this.soundAt(t, hit.graze ? SFX.graze : blow && blow.def.blunt ? SFX.thud : SFX.hit, src.isPlayer ? CFG.WORLD : undefined); // your own arrow's hit, however far
       if (!t.isPlayer) {
         this.provoke(t, src);
         // the pack rallies around a member who is attacked

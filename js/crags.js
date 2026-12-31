@@ -151,7 +151,7 @@ const CragMixin = {
     t.wounds.binding = 0;
     Object.assign(t, { leap: { kind, to, crag, from: { x: t.x, y: t.y }, at: this.time.now, ms: CFG.LEAP_MS[kind] }, action: null, climbing: null });
     this.view.leapt(t);
-    if (dist(t, this.player) < 450) SFX.dash();
+    this.soundAt(t, SFX.dash);
   },
   leapVelocity(t) { const { from, to, ms } = t.leap; t.setVelocity(((to.x - from.x) / ms) * 1000, ((to.y - from.y) / ms) * 1000); },
   // Coming down hard: off balance for a moment, and heard. Those who climb know how to land.
@@ -163,7 +163,7 @@ const CragMixin = {
     if (!crag || kind === 'mantle' || kind === 'lower') return;
     t.landedAt = this.time.now;
     this.view.landed(t);
-    if (dist(t, this.player) < 450) SFX.hit();
+    this.soundAt(t, SFX.thud);
     if (kind === 'fall' || !this.knows(t, 'climbing')) this.stagger(t);
     if (kind === 'fall') this.harm(t, CFG.FALL_DAMAGE, 'fall', 'fell from a crag', t.pushedBy);
   },

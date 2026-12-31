@@ -2,7 +2,7 @@
 // is sneaking up on you. It changes nothing in the Games. Mixed into GameScene.
 const ScoreMixin = {
   setupScore() {
-    this.moodUntil = { battle: 0, bolt: 0, wary: 0 };
+    this.moodUntil = { battle: 0, bolt: 0, wary: 0, fierce: 0 };
     this.scoreAt = 0;
     Music.play(this.mood());
   },
@@ -12,7 +12,9 @@ const ScoreMixin = {
     const now = this.time.now;
     if (now < this.scoreAt) return;
     this.scoreAt = now + CFG.SCORE_EVERY_MS;
-    if (this.isInFight()) this.stir('battle');
+    const foes = this.foesOnYou();
+    if (foes.length) this.stir('battle');
+    if (foes.length >= CFG.OUTNUMBERED || (foes.length && this.player.hp < CFG.HURT_LOOK)) this.stir('fierce');
     if (this.aliveAnimals().some((a) => a.mode === 'evacuate' && this.inPlainSight(a))) this.stir('bolt');
     if (this.aliveTributes().some((t) => this.isComing(t))) this.stir('wary');
     Music.play(this.mood());
@@ -20,13 +22,13 @@ const ScoreMixin = {
   mood() {
     const now = this.time.now, out = dist(this.player, { x: CENTER, y: CENTER });
     if (this.isBloodbath() && out < CFG.BLOODBATH_GROUND) return 'cornucopia';
-    const stirred = ['battle', 'bolt', 'wary'].find((mood) => now < this.moodUntil[mood]);
+    const stirred = ['fierce', 'battle', 'bolt', 'wary'].find((mood) => now < this.moodUntil[mood]);
     return stirred || (out < CFG.CORNUCOPIA_AREA ? 'cornucopia' : this.isNight() ? 'night' : 'calm');
   },
-  // Someone is on you, and you can see them.
-  isInFight() {
+  // Whoever is on you, as far as you can see.
+  foesOnYou() {
     const p = this.player, close = (o) => dist(o, p) < CFG.PRESSED_RANGE && this.inPlainSight(o);
-    return this.aliveTributes().some((t) => t.mode === 'fight' && t.target === p && close(t)) || this.aliveAnimals().some((a) => a.aggro === p && close(a));
+    return [...this.aliveTributes().filter((t) => t.mode === 'fight' && t.target === p && close(t)), ...this.aliveAnimals().filter((a) => a.aggro === p && close(a))];
   },
   // Walking your way in plain sight, whatever they have in mind: you can't know that, so nor does the music.
   isComing(t) {

@@ -1,22 +1,57 @@
-// What you hear without listening for it: your own feet and breath, birds by day and insects by night. It changes nothing in the Games,
-// so it draws on Math.random and never on the arena's own chance. Mixed into GameScene.
+// What you hear without listening for it: feet in sight and your own, your breath, birds by day and insects by night. It changes nothing in the
+// Games, so it draws on Math.random and never on the arena's own chance. Mixed into GameScene.
 const SONGS = 3; // see SFX.birdsong
 const SoundscapeMixin = {
-  setupSoundscape() { this.ownSounds = { stride: 0, breathAt: 0, callAt: 0, hushedUntil: 0 }; },
+  setupSoundscape() { this.ownSounds = { breathAt: 0, callAt: 0, hushedUntil: 0, feet: new Map() }; }, // feet: { px since the last footfall, side, wet }
   updateSoundscape(dt) {
-    this.hearYourself(dt);
+    this.hearFeet(dt);
+    this.hearBreath();
     this.hearForest();
   },
-  hearYourself(dt) {
-    const p = this.player, now = this.time.now, own = this.ownSounds, speed = p.body.velocity.length();
-    own.stride += speed * dt;
-    if (speed > CFG.STRIDE && own.stride > (p.running ? 62 : 44)) {
-      own.stride = 0;
-      if (this.inPond(p.x, p.y)) SFX.wade(0.16); else SFX.footstep(p.running ? 0.16 : p.sneaking ? 0.02 : 0.07);
+  // Plays a sound as you'd hear it from where it happens, if that's in earshot.
+  soundAt(at, sound, earshot = CFG.EARSHOT) {
+    const p = this.player, d = dist(at, p);
+    if (d > earshot) return;
+    const side = this.view.controls.pan(Phaser.Math.Angle.Between(p.x, p.y, at.x, at.y));
+    sound(1 - (1 - CFG.FARTHEST) * (d / earshot), side * Math.min(1, d / 150)); // up close, it's all around you
+  },
+
+  // Those you can't see are up to your ears: see updateHearing.
+  hearFeet(dt) {
+    const p = this.player, { feet } = this.ownSounds;
+    const near = this.aliveTributes().filter((t) => t !== p && dist(t, p) < CFG.EARSHOT_FEET && this.inPlainSight(t)).sort((a, b) => dist(a, p) - dist(b, p));
+    const heard = [p, ...near.slice(0, CFG.FEET_AT_ONCE)];
+    [...feet.keys()].filter((t) => !heard.includes(t)).forEach((t) => feet.delete(t));
+    heard.forEach((t) => {
+      if (!feet.has(t)) feet.set(t, { px: 0, side: 0.12, wet: this.inPond(t.x, t.y) });
+      this.tread(t, feet.get(t), dt);
+    });
+  },
+  tread(t, foot, dt) {
+    const speed = t.body.velocity.length(), wet = this.inPond(t.x, t.y), pace = CFG.FEET[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
+    const sound = (play) => this.soundAt(t, (loud, pan) => play(loud * pace, pan + foot.side), CFG.EARSHOT_FEET);
+    foot.px += speed * dt;
+    if (wet !== foot.wet) {
+      foot.wet = wet;
+      if (!wet) sound(SFX.dripping);
+      else if (t.running) { foot.px = 0; return sound(SFX.plunge); }
     }
+    if (speed <= CFG.STRIDE || t.leap || foot.px < (t.running ? CFG.STRIDE_RUN : CFG.STRIDE_WALK)) return;
+    Object.assign(foot, { px: 0, side: -foot.side });
+    sound((loud, pan) => SFX.footstep(this.groundAt(t), loud, pan));
+  },
+  // What is underfoot, as EFFECTS names it.
+  groundAt(t) {
+    if (this.inPond(t.x, t.y)) return 'water';
+    if (this.inMud(t.x, t.y)) return 'mud';
+    if (this.tierAt(t) || this.inCave(t) || this.isIn(t, 'hills') || this.isIn(t, 'ruins')) return 'rock';
+    return this.isIn(t, 'forest') ? 'forest' : 'grass';
+  },
+  hearBreath() {
+    const p = this.player, now = this.time.now, own = this.ownSounds;
     if (now < own.breathAt || (!p.winded && p.stamina > 35)) return;
     own.breathAt = now + (p.winded ? 480 : 850);
-    SFX.breath(p.winded ? 0.1 : 0.04);
+    SFX.breath(p.winded ? 1 : 0.4);
   },
   // Now and then, never on a beat. They fall silent around a fight or a flock going up, and in the rain.
   hearForest() {
