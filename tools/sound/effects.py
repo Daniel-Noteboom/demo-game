@@ -107,8 +107,10 @@ def slash(t):
 
 
 def thud(t):
-    t.put(one_of(PUNCH), .5)
-    t.put(lowpass(one_of(THUMP), 250), .5)
+    t.put(one_of(PUNCH), .4)
+    t.put(lowpass(one_of(THUMP), 250), .3)
+    t.put(highpass(one_of(SOFT_PUNCH), 500), .5)
+    t.put(highpass(one_of(CLOTH), 1200), .3)
 
 
 def parry(t):
@@ -118,8 +120,10 @@ def parry(t):
 
 
 def block(t):
-    t.put(one_of(HEAVY_WOOD, .06), .42)
-    t.put(lowpass(one_of(PUNCH), 400), .35)
+    t.put(one_of(HEAVY_WOOD, .06), .35)
+    t.put(lowpass(one_of(PUNCH), 400), .2)
+    t.put(highpass(one_of(WOOD, .08), 500), .5)
+    t.put(highpass(one_of(CHOP), 1000), .3)
 
 
 def bow(t):
@@ -180,11 +184,12 @@ def flock(t):
 def flutter(t): bird(t, 0, .6, 0, .4, .9, 1.1)
 
 
-EFFECTS = [  # what, takes, seconds each, and whether it spreads across both ears
-    (grass, 6, .6, False), (forest, 6, .6, False), (rock, 6, .6, False), (mud, 6, .6, False), (water, 6, .8, False), (step, 6, .6, False),
-    (plunge, 2, 2.4, True), (dripping, 2, 2.6, True), (swing, 5, .5, False), (slash, 5, .7, False), (thud, 4, .6, False),
-    (parry, 4, 1.1, False), (block, 4, .7, False), (bow, 3, .7, False), (stuck, 4, .6, False), (chop, 5, .6, False), (breath, 4, .5, False),
-    (flock, 3, 4.2, True), (flutter, 2, 1.2, True),
+# What, takes, seconds each, how loud (see loudness; the battle music's loud moments are about -38), and whether it spreads across both ears.
+EFFECTS = [
+    (grass, 6, .6, -27, False), (forest, 6, .6, -27, False), (rock, 6, .6, -27, False), (mud, 6, .6, -27, False), (water, 6, .8, -25, False), (step, 6, .6, -23, False),
+    (plunge, 2, 2.4, -19, True), (dripping, 2, 2.6, -27, True), (swing, 5, .5, -25, False), (slash, 5, .7, -19, False), (thud, 4, .6, -21, False),
+    (parry, 4, 1.1, -19, False), (block, 4, .7, -21, False), (bow, 3, .7, -22, False), (stuck, 4, .6, -23, False), (chop, 5, .6, -23, False), (breath, 4, .5, -31, False),
+    (flock, 3, 4.2, -17, True), (flutter, 2, 1.2, -23, True),
 ]
 
 
@@ -195,16 +200,30 @@ def open_air(x):
     return x + .07 * fftconvolve(x, echo / np.sqrt((echo ** 2).sum(0)), axes=0)[:len(x)]
 
 
-def build(fill, takes, seconds, wide):
+def carry(x):
+    """Makes it carry on small speakers, which play little below 400 Hz: more edge, and the peak pressed into the body of the sound."""
+    x = x + .8 * highpass(x, 1000)
+    return np.tanh(2.5 * x / np.abs(x).max()) / np.tanh(2.5)
+
+
+def loudness(x):
+    """The loudest tenth of a second in dB, counting only what small speakers can play."""
+    x = highpass(highpass(x, 400), 400)
+    n = RATE // 10
+    power = (x ** 2 if x.ndim == 1 else (x ** 2).mean(1))[:len(x) // n * n].reshape(-1, n).mean(1).max()
+    return 10 * np.log10(power) - (3 if x.ndim == 1 else 0)  # a mono file is shared between two ears
+
+
+def build(fill, takes, seconds, loud, wide):
     def perform():
         t = Take(seconds)
         fill(t)
         x = open_air(t.x)
-        x = cut(x if wide else x.sum(1) / 2 ** .5, seconds - .08, .1)  # the gap keeps takes apart, however a browser decodes them
+        x = cut(carry(x if wide else x.sum(1)), seconds - .08, .1)  # the gap keeps takes apart, however a browser decodes them
         return np.concatenate([x, np.zeros((int(seconds * RATE) - len(x), *x.shape[1:]))])
-    x = np.concatenate([perform() for _ in range(takes)])
-    level = np.abs(x).max() / PEAK
-    mp3(x / level, OUT / f'{fill.__name__}.mp3', 128 if wide else 80)
+    performed = [PEAK * perform() for _ in range(takes)]
+    level = 10 ** ((loud - np.median([loudness(x) for x in performed])) / 20)
+    mp3(np.concatenate(performed), OUT / f'{fill.__name__}.mp3', 128 if wide else 80)
     print(f'  {fill.__name__}: {{ takes: {takes}, seconds: {seconds}, level: {level:.2f} }},')
 
 

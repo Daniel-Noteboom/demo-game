@@ -3,10 +3,18 @@
 // On one you go along it, not off its side. What you press across it goes into your balance: `lean`, from -1 to 1, and at either end you fall in.
 // The same rules bind you and every rival. Mixed into GameScene.
 
-// Which Games have one follows from the seed. ?start=lake or ?start=field decides it for this visit.
+// Which Games have one follows from the seed, so retries and saved runs keep it. ?start=lake or ?start=field decides it for this visit.
 const startsOnLake = (seed) => {
   const start = params.get('start');
-  return start ? start === 'lake' : new Phaser.Math.RandomDataGenerator([`${seed}-start`]).frac() < CFG.LAKE_CHANCE;
+  return ['lake', 'field'].includes(start) ? start === 'lake' : new Phaser.Math.RandomDataGenerator([`${seed}-start`]).frac() < CFG.LAKE_CHANCE;
+};
+// Where new Games start, picked in training.
+const ChosenStart = new Choice('Start', { param: 'start', key: 'arena-start', options: { chance: { label: 'Chance' }, field: { label: 'Open ground' }, lake: { label: 'Lake' } }, usual: 'chance' });
+// A seed for new Games that start there.
+const newSeed = () => {
+  let at = Date.now();
+  while (ChosenStart.id !== 'chance' && startsOnLake(String(at)) !== (ChosenStart.id === 'lake')) at += 1;
+  return String(at);
 };
 const wrapAngle = (angle) => Phaser.Math.Angle.Wrap(angle);
 

@@ -313,7 +313,7 @@ class View2D extends View {
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
       if (t.move || t.charging) this.drawWindup(t, signs, 0xffe9b0);
-      if (t.charging) this.drawMark(t, signs);
+      if (t.charging) this.drawCharge(t, signs);
       if (t.glassing) {
         const { from, to, r } = this.searched(t);
         signs.fillStyle(0xfff6d0, 0.1).slice(t.x, t.y, r, from, to).fillPath().lineStyle(1.5, 0xfff6d0, 0.35).beginPath().arc(t.x, t.y, r, from, to).strokePath();
@@ -432,13 +432,10 @@ class View2D extends View {
     band(near, near + (w.range - near) * progress, 0.28);
   }
 
-  // A ring that tightens on whoever you're locking on to, and an arc round you that fills as the blow charges.
-  drawMark(p, g) {
-    const { arena } = this, lock = arena.lockOf(p), charge = arena.chargeOf(p), color = charge < 1 ? 0xffd166 : 0xff8a3c;
-    if (charge) g.lineStyle(5, color, 0.95).beginPath().arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge).strokePath();
-    if (!p.mark) return;
-    const { x, y } = this.figureAt(p.mark), r = 36 - 14 * lock;
-    g.lineStyle(lock < 1 ? 2 : 3.5, color, 0.95).strokeCircle(x, y, r);
+  // An arc round you that fills as a blow charges. The HUD marks whoever it's meant for.
+  drawCharge(p, g) {
+    const charge = this.arena.chargeOf(p);
+    if (charge) g.lineStyle(5, charge < 1 ? 0xffd166 : 0xff8a3c, 0.95).beginPath().arc(p.x, p.y, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge).strokePath();
   }
 
   makeAnimal(a) {
