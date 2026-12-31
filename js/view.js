@@ -1,6 +1,7 @@
 const POLES = 8; // in a shelter's roof
 const TRUNK_SIDE = 14; // how far from the middle of a trunk a climber holds on, in px
 const PERCH = 1.9, CRAG_HEIGHT = 1.5; // how high a climber sits in a tree, and how high the crags stand, in units of 32 px
+const HIT_STOP = 0.075; // seconds a weapon stops in whoever it hits, for a solid blow
 const SCRAMBLE_MS = 350, LEAP_MS = 320, BEAM_HEIGHT = 0.3; // the least time shown going all the way up a tree, and down
 
 // What both ways of drawing the arena share (docs/adr/0004-one-game-two-views.md), and the choice between them.
@@ -67,6 +68,21 @@ class View {
     if (kind === 'mantle') return end - 0.35 * (1 - k);
     if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
+  }
+  // How far someone is into a blow, for their Swing (js/strokes.js).
+  blowPose(t) {
+    const { arena } = this, left = t.windupUntil - arena.time.now;
+    if (!t.windupUntil) return { stroke: null, drawn: 0 };
+    // a quick blow of yours may still be held back, so only the rest are sure to land on time
+    return { stroke: strokeFor(arena.blowOf(t), t.weapon), drawn: clamp(1 - left / arena.windupMs(t), 0, 1), due: t.isPlayer && !arena.isHeavy(t) ? undefined : left / 1000 };
+  }
+  // What a blow that landed looks like: the angle it came along, where it met them, how heavy it was from 0 to about 2, and whether it cut.
+  // `striker` is the Swing of whoever struck it, if they have one. It stops dead in what it hit for a moment, in the picture only.
+  impactOf(t, src, hit, striker) {
+    const angle = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y), stopped = !!(hit.parried || hit.blocked || hit.broken), close = dist(src, t) < CFG.PRESSED_RANGE;
+    const weight = (hit.parried ? 0 : hit.graze ? 0.35 : hit.blocked ? 0.45 : hit.stagger || hit.ambush || hit.riposte || hit.broken ? 1.4 : 1) + (striker && !stopped ? striker.power * 0.5 : 0);
+    if (striker && close) striker.meet(HIT_STOP * (0.4 + weight * 0.6), stopped);
+    return { angle, stopped, weight, cuts: !stopped && !hit.graze && !!hit.wound, felt: src.isPlayer && close && !hit.graze, at: { x: t.x - Math.cos(angle) * 8, y: t.y - Math.sin(angle) * 8 } };
   }
   // What the camera follows, seen from above: you, or ahead of you while you look through binoculars.
   lookingAt() {
