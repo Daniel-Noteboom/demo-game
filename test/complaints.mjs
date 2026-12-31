@@ -790,6 +790,12 @@ const RULES = {
     run(1.9); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
   // ----- "sometimes the center is water where you have to balance and not fall in to get weapons faster" -----
+  // ----- "I would like to choose starting area" -----
+  'you choose whether Games start on a lake, and Games already under way keep theirs'() {
+    const starts = (id) => { ChosenStart.choose(id); return new Set(Array.from({ length: 12 }, () => { const seed = newSeed(); ChosenStart.choose(id === 'lake' ? 'field' : 'lake'); const kept = startsOnLake(seed); ChosenStart.choose(id); return kept; })); };
+    equal([...starts('lake')].join(), 'true', 'the lake'); equal([...starts('field')].join(), 'false', 'open ground'); ChosenStart.choose('chance'); equal(ChosenStart.label, 'Start: Chance', 'or chance');
+    const lakes = Array.from({ length: 200 }, (_, i) => startsOnLake(`c-${i}`)).filter(Boolean).length; ok(lakes > 50 && lakes < 110, `${lakes} of 200 by chance`);
+  },
   'some Games start on a lake, and the same seed always does or never does'() {
     params.delete('start'); const lakes = Array.from({ length: 200 }, (_, i) => startsOnLake(`any-${i}`)), share = lakes.filter(Boolean).length / 200; ok(share > 0.25 && share < 0.55, `${share} of them`); ok(lakes.every((lake, i) => lake === startsOnLake(`any-${i}`)), 'every time');
   },
