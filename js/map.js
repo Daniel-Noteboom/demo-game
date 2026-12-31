@@ -10,10 +10,12 @@ function paintMap(scene, arena) {
     ctx.drawImage(scene.textures.get('ground').getSourceImage(), LAND.from, LAND.from);
     if (arena.lake) arena.lake.beams.forEach((b) => { const [from, to] = ['island', 'shore'].map((bank) => arena.bankAt(bank, b, 0)); ctx.strokeStyle = '#a07d50'; ctx.lineWidth = 24; ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); });
     const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
+    arena.hills.forEach((hill) => { ctx.save(); ctx.translate(hill.x - hill.rx, hill.y - hill.ry); drawHill(ctx, hill, (at) => arena.riseAt(at)); ctx.restore(); });
     arena.crags.forEach((c) => { ellipse(ctx, c.x, c.y, c.rx, c.ry); ctx.fillStyle = '#a5a091'; ctx.fill(); ctx.strokeStyle = '#4f4b40'; ctx.lineWidth = 12; ctx.stroke(); });
     dots(arena.grass, '#9aab55', (g) => g.r);
     dots(arena.trees.filter((t) => t.canopy), '#24401f', (t) => t.r);
-    dots(arena.trees.filter((t) => !t.canopy), '#8c877a', () => 20);
+    dots(arena.trees.filter((t) => !t.canopy && !t.hurdle), '#8c877a', () => 20);
+    dots(arena.trees.filter((t) => t.hurdle), '#c2b48e', () => 15);
     dots([arena.cave], '#332c24', (c) => c.r);
     dots([{ x: CENTER, y: CENTER }], '#e3b84a', () => 48);
   });
@@ -68,7 +70,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
   // Put a marker at a spot in the arena.
   place(marker, spot) { marker.setPosition(spot.x * this.unit, spot.y * this.unit); }
 
-  // Dark where you haven't been, and tinted where you've seen fire or poison take the ground.
+  // Dark where you haven't been, and tinted where you've seen ground taken.
   drawFog() {
     const { explored, zones } = this.arena, tex = this.scene.textures.get('mapFog'), ctx = tex.getContext();
     const image = ctx.createImageData(EXPLORE_COLS, EXPLORE_COLS), size = CFG.EXPLORE_CELL;

@@ -49,6 +49,7 @@ const DayMixin = {
     this.clearBodies();
     this.craftingNight();
     this.campNight();
+    this.frostNight();
     this.restockHoard();
     this.debtNight();
     this.allyNight(night.sheltered);
@@ -86,7 +87,7 @@ const DayMixin = {
       explored: this.exploringSnapshot(),
       crafting: this.craftingSnapshot(),
       camps: this.campsSnapshot(),
-      zones: this.closingSnapshot(),
+      ...this.closingSnapshot(),
       nests: this.nestSnapshot(),
       jays: this.jaySnapshot(),
       mines: this.mineSnapshot(),

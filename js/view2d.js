@@ -116,6 +116,10 @@ class View2D extends View {
       this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.45 + crag.tier * 0.1) });
       return { sprite, crag };
     });
+    this.arena.hills.forEach((hill, i) => {
+      canvasTex(this.arena, `hill${i}`, hill.rx * 2, hill.ry * 2, (ctx) => drawHill(ctx, hill, (at) => this.arena.riseAt(at)));
+      this.add.image(hill.x, hill.y, `hill${i}`).setDepth(0.4);
+    });
     plates.forEach(({ x, y }) => { // a metal launch plate under each starting spot
       this.add.circle(x, y, 20, 0x8f979c).setDepth(3).setStrokeStyle(3, 0x5b6266).setAlpha(0.95);
       this.add.circle(x, y, 13, 0xa9b1b5).setDepth(3);
@@ -172,8 +176,8 @@ class View2D extends View {
     const { worldView } = this.camera;
     sprite.setPosition(x + (x - worldView.centerX) * 0.05, y + (y - worldView.centerY) * 0.05);
   }
-  // The colour things turn once fire or poison has passed over them.
-  scorch(sprite, { ruinedBy }) { if (ruinedBy) sprite.setTint(HAZARDS[ruinedBy].scenery); }
+  // The colour things turn once fire, poison or frost has passed over them.
+  scorch(sprite, { ruinedBy, frozen }) { if (ruinedBy || frozen) sprite.setTint(HAZARDS[ruinedBy || 'frost'].scenery); }
 
   // ----- what people and animals leave, lose and build -----
   drawThings() {
@@ -219,6 +223,7 @@ class View2D extends View {
       shadow.setScale(1.2 - left * 0.7);
     });
 
+    this.draw('bones', arena.bones(), ({ x, y, turn }) => ({ sprite: this.add.image(x, y, 'bones').setDepth(2.6).setRotation(turn).setScale(0.8) }));
     this.draw('nests', arena.nests.filter((n) => n.hanging), ({ x, y }) => ({ sprite: this.add.image(x, y, 'nest').setDepth(22) }), ({ sprite }, n) => { sprite.rotation = Math.sin(now / 700 + n.x) * 0.08; });
     this.draw('swarms', arena.swarms, () => ({
       cloud: this.add.particles(0, 0, 'jacker', { x: { min: -16, max: 16 }, y: { min: -16, max: 16 }, speed: { min: 20, max: 70 }, lifespan: 260, rotate: { min: 0, max: 360 }, frequency: 14 }).setDepth(27),
@@ -268,6 +273,10 @@ class View2D extends View {
     this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => this.makeAnimal(a), (parts, a) => this.drawAnimal(parts, a, dt));
+    this.draw('collars', arena.brindles(), () => ({ light: this.add.circle(0, 0, 1.8, 0xff3b30).setDepth(12) }), ({ light }, a) => {
+      const { x, y, flare } = arena.collarOf(a);
+      light.setPosition(x, y).setScale(1 + flare * 3).setAlpha(0.75 + 0.25 * flare);
+    });
     this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
   }
   makeFigure(who, { CX, CY, W, H }) {
@@ -325,6 +334,7 @@ class View2D extends View {
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);
     if (now <= (parts.shadow.getData('breathAt') || 0)) return;
     if (t.winded && !unseen) { shadow.setData('breathAt', now + 420); this.before(t, 14, this.fx.breath, 3); }
+    else if (!unseen && arena.breathShows(t)) { shadow.setData('breathAt', now + 1300); this.before(t, 14, this.fx.breath, 2); }
     else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
   }
   // Plates across the shoulders, and two green lenses.
@@ -469,6 +479,7 @@ class View2D extends View {
       fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
       poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.4, end: 0 }, tint: 0xc98bf0 }).setDepth(24),
       smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.6, end: 0 }, tint: 0x8a837c }).setDepth(24),
+      frost: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.5, end: 1.3 }, alpha: { start: 0.22, end: 0 }, tint: 0xe8f4ff }).setDepth(24),
     };
   }
   drawHazards() {
@@ -477,7 +488,8 @@ class View2D extends View {
       const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, key = `hazard-${arena.zones.indexOf(z)}`;
       if (arena.textures.exists(key)) arena.textures.remove(key);
       const texture = arena.textures.createCanvas(key, width, height), image = arena.add.image(x, y, key).setOrigin(0).setScale(HAZARD_DOT);
-      return { image: image.setDepth(z.kind === 'fire' ? 2.5 : 23).setData({ picture, texture }) }; // scorched earth lies under everyone's feet, and poison hangs over the treetops
+      image.setDepth(z.kind === 'poison' ? 23 : 2.5).setData({ picture, texture }); // scorched earth lies under everyone's feet, and poison hangs over the treetops
+      return { image, ...(HAZARDS[z.kind].cold && { onTop: arena.add.image(x, y, key).setOrigin(0).setScale(HAZARD_DOT).setDepth(23).setAlpha(0.35) }) }; // frost lies on both
     }, ({ image }) => {
       const { picture, texture } = image.data.values;
       if (!picture.update()) return;
@@ -489,9 +501,9 @@ class View2D extends View {
     for (let i = 0; i < 5; i++) {
       const spot = { x: worldView.x + Math.random() * worldView.width, y: worldView.y + Math.random() * worldView.height };
       const z = arena.doomedAt(spot);
-      if (!z) continue;
+      if (!z || HAZARDS[z.kind].trodden) continue;
       if (z.kind === 'fire' && arena.hazardAt(spot)) this.hazardFx.fire.emitParticleAt(spot.x, spot.y);
-      else if (i < 2) this.hazardFx[z.kind === 'fire' ? 'smoke' : 'poison'].emitParticleAt(spot.x, spot.y);
+      else if (i < 2) this.hazardFx[z.kind === 'fire' ? 'smoke' : z.kind].emitParticleAt(spot.x, spot.y);
     }
   }
 

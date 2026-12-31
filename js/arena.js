@@ -61,7 +61,7 @@ class GameScene extends Phaser.Scene {
     this.setupTracks();
     this.setupWeather();
     this.spawnTributes();
-    this.setupClosing(saved.zones);
+    this.setupClosing(saved.zones, saved.zoneKinds);
     this.setupExploring(saved.explored);
     this.setupAnimals(saved.animals);
     this.setupRims();
@@ -127,14 +127,7 @@ class GameScene extends Phaser.Scene {
   }
 
   isDusk() { return this.elapsed > CFG.DAY_SECONDS * CFG.DUSK; }
-  // Standing in a pond chills you: first it slows you, then it hurts.
-  updateChill(t, dt) {
-    const wet = this.isWading(t);
-    t.chill = clamp(t.chill + (wet ? dt : -dt * 0.7), 0, CFG.CHILL_MAX);
-    if (!wet || t.chill < CFG.CHILL_GRACE) return;
-    this.harm(t, CFG.CHILL_DPS * dt, 'water', 'froze in the water');
-  }
-  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t) * (t.winded ? CFG.WINDED_SPEED : 1) * (t.glassing ? CFG.BINOCULARS_PACE : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
+  moveScale(t) { return this.ability(t, 'speed', CFG.SPEED_PACE) * this.woundPace(t) * this.stancePace(t) * this.groundScale(t) * this.slopePace(t) * (t.winded ? CFG.WINDED_SPEED : 1) * (t.glassing ? CFG.BINOCULARS_PACE : 1) * (1 - CFG.CHILL_SLOW * (t.chill / CFG.CHILL_MAX)); }
 
   // ----- tributes -----
   spawnTributes() {
@@ -152,7 +145,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, fords: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, onWatch: false, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, fords: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, stareUntil: -Infinity, staringAt: null, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, effort: { x: 0, y: 0, at: -Infinity }, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         ...this.freshStance(), down: null, track: null, grudge: false, debt: null, standsUntil: 0, parleyUntil: -Infinity, truceUntil: 0,
@@ -171,7 +164,7 @@ class GameScene extends Phaser.Scene {
     this.arrowGroup = this.physics.add.group();
     this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t), (arrow, t) => this.arrowMeets(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow),
-      (arrow, solid) => !this.aliveTributes().some((t) => t.up && t.up.solid === solid && t !== arrow.owner)); // aimed up at someone in a tree, it clears the trunk
+      (arrow, solid) => !solid.hurdle && !this.aliveTributes().some((t) => t.up && t.up.solid === solid && t !== arrow.owner)); // aimed up at someone in a tree, it clears the trunk
     this.blockTributes();
     this.physics.add.collider(this.tributeGroup, this.tributeGroup, null, (a, b) => this.jostle(a, b));
   }
@@ -325,6 +318,8 @@ class GameScene extends Phaser.Scene {
     this.updatePact(dt);
     this.updateTrust(dt);
     this.updateClosing();
+    this.updateBait();
+    this.updateBrindles();
     this.updateShow(dt);
     for (const t of this.aliveTributes()) this.updateCover(t);
     this.updatePlayer(dt);
@@ -371,7 +366,7 @@ class GameScene extends Phaser.Scene {
     });
 
     for (const b of this.bushes) {
-      if (b.berries >= CFG.BERRIES_PER_BUSH) continue;
+      if (b.frozen || b.berries >= CFG.BERRIES_PER_BUSH) continue;
       b.regen += dt;
       if (b.regen > CFG.BERRY_REGROW_SECONDS) { b.regen = 0; b.berries += 1; }
     }
@@ -399,4 +394,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

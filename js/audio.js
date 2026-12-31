@@ -85,9 +85,14 @@ const SFX = {
   stuck(loud, pan) { Effects.play('stuck', { loud, pan }); }, // an arrow, in whatever stopped it
   chop(loud, pan) { Effects.play('chop', { loud, pan }); },
   rumble(vol) { tone({ from: 42, to: 30, dur: 1.6, vol }); noiseBurst(1.6, 160, vol); },
+  // ice, splitting under its own weight
+  ice(vol) { [0, 90, 150, 420, 470].forEach((wait, i) => setTimeout(() => { noiseBurst(0.04, 5200 - i * 500, vol); tone({ type: 'triangle', from: 1900 - i * 260, to: 500, dur: 0.09, vol: vol * 0.2 }); }, wait)); },
   hovercraft(loud) { [[62, 88], [124, 170]].forEach(([from, to]) => tone({ type: 'sawtooth', from, to, dur: 4, vol: 0.05 * loud })); noiseBurst(4, 300, 0.25 * loud); },
   snort(loud) { [0, 420].forEach((wait) => setTimeout(() => { noiseBurst(0.24, 700, 0.5 * loud); tone({ type: 'sawtooth', from: 105, to: 60, dur: 0.22, vol: 0.09 * loud }); }, wait)); },
   howl() { tone({ from: 340, to: 620, dur: 0.5, vol: 0.05 }); tone({ from: 640, to: 300, dur: 1.5, vol: 0.06 }); },
+  // a hoarse, climbing laugh, and the crack of a collar
+  laugh(loud, pan) { [0, 130, 250, 360, 460, 640].forEach((wait, i) => setTimeout(() => { tone({ type: 'sawtooth', from: 300 + i * 34, to: 520 + i * 46, dur: 0.1, vol: 0.05 * loud }); noiseBurst(0.09, 1500, 0.16 * loud, pan * 0.8); }, wait)); },
+  collar(loud, pan) { [0, 60, 130].forEach((wait) => setTimeout(() => noiseBurst(0.05, 4200, 0.3 * loud, pan), wait)); },
   steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => Effects.play('step', { loud, pan: pan * 0.8, far: true }), wait)); },
   // feet you can see, your own included, by the ground they're on (see groundAt)
   footstep(ground, loud, pan) { Effects.play(ground, { loud, pan }); },

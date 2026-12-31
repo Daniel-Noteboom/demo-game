@@ -1,4 +1,4 @@
-// Wild animals: rabbits (food), boars (charge when startled or hurt), wolves (hunt in packs, bolder at dusk).
+// Wild animals: rabbits (food), boars (charge when startled or hurt), wolves (hunt in packs, bolder at dusk). Brindles have their own rules (js/brindles.js).
 // Mixed into GameScene so animals share the arena's combat and helpers.
 const AnimalMixin = {
   setupAnimals(saved) {
@@ -9,7 +9,7 @@ const AnimalMixin = {
     this.physics.add.overlap(this.arrowGroup, this.animalGroup, (arrow, a) => this.arrowHit(arrow, a));
     this.wolfPacks = [];
     if (saved) {
-      saved.forEach((s) => this.spawnAnimal(s.kind, s.x, s.y, s.pack, s.hp));
+      saved.forEach((s) => { this.spawnAnimal(s.kind, s.x, s.y, s.pack, s.hp).keeps = this.zones[s.keeps] || null; });
       return;
     }
     this.replenishAnimals();
@@ -20,7 +20,7 @@ const AnimalMixin = {
     }
   },
 
-  animalSnapshot() { return this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack })); },
+  animalSnapshot() { return this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack, keeps: a.keeps ? this.zones.indexOf(a.keeps) : undefined })); },
 
   // somewhere away from the Cornucopia, not in water or a tree
   wildSpot(minCenter = 520, biome = null) {
@@ -28,7 +28,7 @@ const AnimalMixin = {
       if (i === 200) biome = null; // it may be all closed
       const x = this.rnd.between(80, CFG.WORLD - 80), y = this.rnd.between(80, CFG.WORLD - 80);
       if (Math.hypot(x - CENTER, y - CENTER) < minCenter || (biome && !this.isIn({ x, y }, biome))) continue;
-      if (this.inPond(x, y, 1.6) || this.onRock({ x, y }) || this.hazardAt({ x, y })) continue;
+      if (this.inPond(x, y, 1.6) || this.onRock({ x, y }) || this.takenAt({ x, y })) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
       return { x, y };
     }
@@ -37,13 +37,13 @@ const AnimalMixin = {
 
   spawnAnimal(kind, x, y, pack = null, hp = null) {
     const def = ANIMALS[kind];
-    const radius = { rabbit: 6, boar: 11, wolf: 9 }[kind];
+    const radius = { rabbit: 6, boar: 11, wolf: 9, brindle: 10 }[kind];
     const a = this.addBody(this.animalGroup, x, y, radius);
     a.setCollideWorldBounds(true).setRotation(this.rnd.realInRange(0, Math.PI * 2));
     Object.assign(a, {
       isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, pack,
       mode: 'wander', dest: null, target: null, aggro: null, aggroUntil: 0, thinkAt: 0, lastAttack: -9999,
-      wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0, crouchUntil: 0,
+      wounds: this.freshWounds(), idleUntil: 0, knockUntil: 0, attackingUntil: 0, calmUntil: 0, crouchUntil: 0, keeps: null,
     });
     if (pack !== null && kind === 'wolf') {
       this.wolfPacks[pack] = this.wolfPacks[pack] || { members: [], target: null, until: 0, restUntil: 0, scaredUntil: 0 };
@@ -58,14 +58,14 @@ const AnimalMixin = {
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
     if (this.beyondReach(a, t) || this.wallBetween(a, t)) return false;
-    let r = range * this.clearness();
-    if (t.concealed) r *= 0.3;
-    else if (t.hidden || t.sneaking) r *= 0.6;
-    if (t.sheltered) r *= 0.25;
-    return dist(a, t) <= r;
+    return dist(a, t) <= range * this.showing(t);
   },
 
+  // How plain to an animal's senses someone is: 1 out in the open.
+  showing(t) { return this.clearness() * (t.concealed ? 0.3 : t.hidden || t.sneaking ? 0.6 : 1) * (t.sheltered ? 0.25 : 1); },
+
   thinkAnimal(a) {
+    if (a.keeps) return this.thinkBrindle(a);
     const now = this.time.now;
     const def = a.def;
     const dusk = this.isDusk();
@@ -148,7 +148,7 @@ const AnimalMixin = {
     } else if (a.mode === 'warn') a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y), 0.12));
     else if (a.dest && !(a.mode === 'wander' && now < a.idleUntil)) {
       tx = a.dest.x; ty = a.dest.y;
-      if (a.mode === 'follow') speed = def.speed * 1.2;
+      if (a.mode === 'follow' || a.mode === 'pace') speed = def.speed * 1.2;
       if (a.mode === 'evacuate') speed = def.flee || def.chase || def.charge;
     }
 
@@ -213,7 +213,7 @@ const AnimalMixin = {
     }
     for (let i = 0; i < a.def.meat; i++) this.addItem('meat', a.x + this.rnd.between(-10, 10), a.y + this.rnd.between(-10, 10));
     if (a.def.hide) this.addItem('hide', a.x + 12, a.y + 12);
-    if (src && !src.isAnimal && a.kind !== 'rabbit') this.pleaseCrowd(src, 'beast');
+    if (src && !src.isAnimal && a.kind !== 'rabbit' && !a.keeps) this.pleaseCrowd(src, 'beast');
     if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}${a.def.hide ? ' and a hide' : ''}.`);
   },
 

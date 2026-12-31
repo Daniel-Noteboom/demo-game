@@ -110,7 +110,6 @@ const CragMixin = {
   mantle(t, crag) {
     this.leap(t, 'mantle', this.edgeOf(crag, t).at(-CFG.CRAG_STEP), crag);
     if (t.isPlayer) this.explain('crag', 'A crag. You see farther from up here, and are seen from farther. H lies flat, to be harder to spot. Wolves can\'t follow, but people can.');
-    else if (crag === t.post) this.beginWatch(t);
   },
   // R at a crag, for you. True if there was one.
   tryCrag(p) {
@@ -231,7 +230,7 @@ const CragMixin = {
     if (!foe || this.cragAt(foe) !== crag || dist(near.at(0), foe) > CFG.CRAG_WATCHED) return near.at(CFG.CRAG_STEP);
     return this.edgeOf(crag, { x: crag.x * 2 - foe.x, y: crag.y * 2 - foe.y }).at(CFG.CRAG_STEP);
   },
-  // A runner clears a rock in their way instead of going round it.
+  // A runner clears a rock, a log or a low wall in their way instead of going round it.
   vaults(t, angle) {
     if (!t.running) return false;
     const inWay = this.trees.some((r) => {

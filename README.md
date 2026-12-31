@@ -141,7 +141,15 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules, and hunters outside the Career pack climb one now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters outside the Career pack climb a crag or hill now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+
+### Hills, and things to jump over
+
+- **Hills:** one in the hills and one in the meadow, where there is room, and always at least one. You walk up, 15% slower where it is steepest. From the top you see as far as from a crag, are spotted from as far, and can lie flat. A hill hides people on its far side.
+- **High ground:** blows and arrows from well above hit 25% harder, and from well below 20% softer. It counts for everyone, also for arrows shot from a crag. Rivals work their way uphill as they circle.
+- **Things to jump over:** five low walls and three fallen columns in the ruins, and four logs in the forest, meadow and marsh. V clears them, and so do rivals on the run. Wolves and boars go round. They stop neither sight nor arrows.
+
+The code is in `js/hills.js` and `buildHurdles` in `js/world.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.
 
 ## The show
 
@@ -161,9 +169,37 @@ The code is in `js/show.js`, `js/wearing.js` and `js/mines.js`; tuning is under 
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then fire or poison sweeps in from the edge, slower than you walk. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts. The centre and one last pond stay open.
+
+### Fire and poison
 
 Fire kills in seconds. Poison builds up, so a short dash is survivable and shakes off pursuers. Rivals and animals clear out of a closing zone, and a shelter caught in one is lost. Times and damage are the `CLOSE_`, `FIRE_` and `POISON_` settings in `js/config.js`.
+
+### Brindles
+
+Two of the far zones, in the forest, the hills or the ruins, go to beasts instead. Three Brindles come in from the rim, laughing, and the ground is theirs from then on. Bones and a trodden path show where it begins.
+
+- **They keep to it.** Their collars turn them back at the edge, but a chase carries them 60 to 160 px past it, different each time. Whoever stands near the edge has one pacing along beside them.
+- **They are faster than you.** Run for the edge, not for a head start. Up a tree or a crag they can't reach you, though they circle beneath. Sneaking cuts how far they notice you by more than half, and running or fighting brings them from farther off.
+- **A weapon falls on their ground** as bait, once, by parachute. Your shelter and whatever else was there stay too, but you can't sleep while any of them lives.
+- **Raw meat** keeps them busy for five seconds a piece, and they notice nobody while they eat.
+- **Hurt one** from outside and it comes for you, collar or not, as far as an arrow does full damage. The others eat what it leaves. Those killed are replaced at dawn, and none of it wins favor.
+- **Rivals** stay out unless they are greedy or starving and see something worth having. The bold follow you in, and get bitten as hard as you do.
+
+When the near zone in front of them closes, the same fire or poison takes their ground first. The code is in `js/brindles.js`; tuning is the `BRINDLE_` settings and `ANIMALS.brindle` in `js/config.js`.
+
+### Frost
+
+One far zone, the meadow or the hills, freezes. You see your breath and hear ice crack, then white creeps in over the grass.
+
+- **It builds up.** At first it only slows you. After 8 seconds you lose 6 health a second, and are 40% slower until you warm up again.
+- **A hide cloak** lets in only a quarter of it. A campfire, a shelter or the cave keeps all of it out.
+- **Bait falls there too**, a weapon, as it does on the Brindles' ground. Berries are lost for good, but wood, stone and fibre can still be gathered.
+- **Everyone leaves footprints**, unless they sneak.
+- **A shelter lasts one night.** Without one, a cloak brings you through at the price of a cold night, and nobody else wakes up.
+- **Rivals** treat it like poison, unless they wear a cloak. Then they follow you in, and go for the bait if they are greedy or starving.
+
+The code is in `js/cold.js`, and the bait in `js/bait.js`; tuning is the `FROST_`, `CHILL_` and `DARE_` settings in `js/config.js`.
 
 ## Map
 
@@ -315,6 +351,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/river.js`: the river through the forest, swimming in it or the lake, and how rivals cross or go round
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
+- `js/hills.js`: hills, how high anyone stands, and what high ground does in a fight
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
 - `js/binoculars.js`: finding people who hide, through a sponsor's binoculars
 - `js/wearing.js`: body armor, night glasses and camouflage paint, for you and for rivals
@@ -365,7 +402,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
 - `js/hazard-art.js`: the soft-edged picture of scorched or poisoned ground that every view lays down
-- `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
+- `js/closing.js`: how the arena closes, zone by zone, and who avoids it. `js/brindles.js`, `js/cold.js` and `js/bait.js` are the ground that can still be entered
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in
 - `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract

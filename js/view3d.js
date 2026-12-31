@@ -4,6 +4,7 @@
 
 const TRAIL_SECONDS = 0.16; // how long the air a blade cut through shows
 const KNOCK = 9; // how hard a solid blow bends whoever it hits
+const FROSTED = [2, 2.3, 5]; // red, green and blue: brighter than white, so that dark leaves turn pale
 
 class View3D extends View {
   constructor(arena, Lens) {
@@ -18,7 +19,7 @@ class View3D extends View {
     this.motes = new Motes(this.stage);
     this.floor = new Marks(this.stage);
     this.signs = new Marks(this.stage, { over: true });
-    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color() });
+    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color(), frosted: new THREE.Color(...FROSTED) });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
     this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
     this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
@@ -85,7 +86,7 @@ class View3D extends View {
   aim() { return this.lens.aim(this.stage.camera); }
   shows(point) {
     if (!this.isNear(point, this.sight)) return false;
-    const { x, y } = this.toScreen(point);
+    const { x, y } = this.toScreen(point, this.hillAt(point));
     return x >= 0 && y >= 0 && x <= CFG.WIDTH && y <= CFG.HEIGHT;
   }
   // `up` is how many units off the ground. Somewhere far off comes out at the screen's edge or past it, in the right direction.
@@ -125,7 +126,7 @@ class View3D extends View {
     stage.setLamps(lamps.map((lamp) => ({ x: lamp.x / UNIT, z: lamp.y / UNIT, r: (lamp.r / UNIT) * flicker })), this.focus);
     const fires = arena.fires().filter((f) => this.isNear(f)).sort((a, b) => dist(a, p) - dist(b, p));
     stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
-      at: new THREE.Vector3(f.x / UNIT, 1.5, f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
+      at: new THREE.Vector3(f.x / UNIT, 1.5 + this.groundAt(f), f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
     const mist = arena.weather('mist'), grey = Math.max(rain, mist);
     uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
@@ -150,7 +151,7 @@ class View3D extends View {
       const light = lights[i];
       glow.visible = !!light;
       if (!light) return;
-      glow.position.set(light.x / UNIT, light.up, light.y / UNIT);
+      glow.position.set(light.x / UNIT, light.up + this.groundAt(light), light.y / UNIT);
       glow.scale.setScalar(light.size * (1 + 0.04 * Math.sin(this.now * 9 + i * 2)));
       glow.material.opacity = light.power * this.stage.clearness(light) * (1 + 0.1 * Math.sin(this.now * 13 + i)); // the mist hides it like the fire itself
     });
@@ -191,12 +192,18 @@ class View3D extends View {
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-    const material = this.stage.veil(new THREE.MeshLambertMaterial({ map }), this.stage.style.smooth ? { GRAINY: 1 } : {}), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    const paint = (more) => this.stage.veil(new THREE.MeshLambertMaterial({ map, ...more }), this.stage.style.smooth ? { GRAINY: 1 } : {}), material = paint(), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
     ground.position.set(middle, 0, middle);
     ground.userData.own = [geometry, material, map];
     this.stage.scene.add(ground);
+    this.arena.hills.forEach((hill) => {
+      const mesh = this.stage.mesh(hillModel(hill, (point) => this.hillAt(point)), paint({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); // over the level ground beneath it
+      mesh.castShadow = false;
+      mesh.userData.own = [mesh.geometry, mesh.material];
+      this.stage.scene.add(mesh);
+    });
     this.coverPaintedForest();
   }
   // The picture has the forest round the arena painted in, as seen from above. Here real trees stand on dark earth instead.
@@ -310,11 +317,12 @@ class View3D extends View {
   }
 
   // The colour of something that stands on the ground, which turns with it as fire or poison takes it.
-  stained({ x, y, tint = 0xffffff }) {
+  stained({ x, y, tint }) {
+    if (!tint && this.arena.inFrost({ x, y })) return this.frosted;
     return [...((this.drawings.hazards || new Map()).values())].reduce((color, { mesh: { userData: { picture } } }) => {
       const cover = picture.coverAt({ x, y });
-      return cover ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
-    }, tint);
+      return cover && !HAZARDS[picture.zone.kind].trodden ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;
+    }, tint || 0xffffff);
   }
 
   // Everything that stands still, a few times a second: what is near, sorted by model.
@@ -438,6 +446,7 @@ class View3D extends View {
       mesh.rotation.z = swing * 0.25;
     });
 
+    this.draw('bones', arena.bones(), (at) => { const mesh = this.add(this.stage.scenery('bones'), at); mesh.rotation.y = at.turn; return { mesh }; });
     this.draw('nests', arena.nests.filter((n) => n.hanging), (n) => ({ mesh: this.add(this.stage.scenery('nest'), { x: n.x, y: n.y + 34 }, 1.9, this.groundAt(n.tree)) }), ({ mesh }, n) => { mesh.rotation.z = Math.sin(now / 700 + n.x) * 0.12; });
     this.draw('swarms', arena.swarms, () => ({}), (parts, w) => { if (this.isNear(w)) this.motes.burst('jacker', w, 3, 1, 0.5); });
     const perch = ({ x, y }) => ({ x: x / UNIT, y: 2.5 + this.groundAt({ x, y }), z: (y + 26) / UNIT });
@@ -534,7 +543,9 @@ class View3D extends View {
       figure.dustAt = now + 280;
       if (arena.isWading(t)) this.motes.burst('splash', t, 4, 0.2, 0.3); else this.before(t, -6, 'dust', 1, 0.1);
     }
-    if (t.isPlayer || now <= (figure.breathAt || 0)) return;
+    if (now <= (figure.breathAt || 0)) return;
+    if (arena.breathShows(t) && !t.winded) { figure.breathAt = now + 1300; this.before(t, 14, 'breath', 2, 1.4); }
+    if (t.isPlayer) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
   }
@@ -617,6 +628,16 @@ class View3D extends View {
     band(0, w.range + SWING_RIM, 0.2);
     band(near, near + (w.range - near) * progress, 0.34);
   }
+  // The light on a Brindle's collar.
+  drawCollar(figure, a) {
+    if (!figure.collar) {
+      figure.collar = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), this.stage.veil(new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false })));
+      figure.collar.position.set(0, 1.24, 0.6);
+      figure.lean.add(figure.collar);
+      figure.root.userData.own.push(figure.collar.geometry, figure.collar.material);
+    }
+    figure.collar.scale.setScalar(1 + 1.4 * this.arena.collarOf(a).flare);
+  }
   // An arc round you that fills as a blow charges. The HUD marks whoever it's meant for.
   drawCharge(p) {
     const charge = this.arena.chargeOf(p);
@@ -626,6 +647,7 @@ class View3D extends View {
     const now = this.arena.time.now, { pounce } = a.def;
     figure.root.visible = this.isNear(a, this.sight);
     figure.pose({ x: a.x, y: a.y, rotation: a.rotation, dt, now: this.now, speed: a.body.velocity.length() / UNIT, crouching: a.crouchUntil > now, pawing: a.mode === 'warn' });
+    if (a.keeps) this.drawCollar(figure, a);
     if (a.mode === 'warn' && Math.random() < 0.12) this.motes.burst('dust', { x: a.x + Math.cos(a.rotation) * 12, y: a.y + Math.sin(a.rotation) * 12 }, 1, 0.1);
     if (a.crouchUntil <= now) return;
     // the ground they're about to cross
@@ -635,13 +657,20 @@ class View3D extends View {
     line(length * part, 0.26);
   }
 
+  // Lays something flat over the hills beneath it.
+  overHills(geometry, { x, y }) {
+    const at = geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) { const up = this.hillAt({ x: x + at.getX(i) * UNIT, y: y + at.getZ(i) * UNIT }); at.setY(i, up + Math.min(0.06, up)); }
+    return geometry;
+  }
+
   // ----- fire and poison closing in -----
   drawHazards(dt) {
     const { arena, stage } = this;
     // Only the picture changes as it sweeps in. A new material each frame would be a new shader each frame, which can crash the browser's graphics.
     this.draw('hazards', arena.takenZones(), (z) => {
       const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, across = (width * HAZARD_DOT) / UNIT, down = (height * HAZARD_DOT) / UNIT;
-      const map = new THREE.DataTexture(picture.data, width, height), geometry = new THREE.PlaneGeometry(across, down).scale(1, -1, 1).rotateX(-Math.PI / 2).translate(across / 2, 0, down / 2);
+      const map = new THREE.DataTexture(picture.data, width, height), geometry = this.overHills(new THREE.PlaneGeometry(across, down, Math.ceil(across * 1.5), Math.ceil(down * 1.5)).scale(1, -1, 1).rotateX(-Math.PI / 2).translate(across / 2, 0, down / 2), { x, y });
       Object.assign(map, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       const mesh = this.add(new THREE.Mesh(geometry, stage.veil(new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }))), { x, y }, 0.02, 0);
       mesh.userData = { picture, own: [geometry, mesh.material, map] };
@@ -650,9 +679,9 @@ class View3D extends View {
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);
-      if (!z) continue;
+      if (!z || HAZARDS[z.kind].trodden) continue;
       if (z.kind === 'fire' && arena.hazardAt(spot)) this.motes.burst('blaze', spot, 2, 0.3, 0.4);
-      else if (i % 7 === 0) this.motes.burst(z.kind === 'fire' ? 'smoke' : 'fog', spot, 1, z.kind === 'fire' ? 0.3 : 0.9, 0.4);
+      else if (i % 7 === 0) this.motes.burst({ fire: 'smoke', poison: 'fog', frost: 'mist' }[z.kind], spot, 1, z.kind === 'fire' ? 0.3 : 0.9, 0.4);
     }
   }
 

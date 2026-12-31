@@ -351,7 +351,7 @@ const CFG = {
   VENOM_PACE: 0.85,
   VENOM_SWAY: 0.03, // radians
 
-  // water is for drinking, not for fighting
+  // the cold (js/cold.js). Water is for drinking, not for fighting.
   CHILL_GRACE: 3, // seconds in a pond before it hurts
   CHILL_MAX: 8,
   CHILL_DPS: 3,
@@ -420,6 +420,26 @@ const CFG = {
   CLOSE_SWEEP: 24, // seconds for the fire or poison to cross the zone
   CLOSE_CORE: 560, // the centre never closes
   CLOSE_MID: 1100, // boundary between inner and outer zones
+  BRINDLE_ZONES: 2, // far zones that go to the Brindles instead of fire or poison
+  BRINDLE_PACK: 3, // to a zone. Those killed are replaced at dawn.
+  BRINDLE_LEASH: [60, 160], // px past the edge of their ground that a chase may carry them, different each time
+  BRINDLE_ENRAGED: 340, // and if whoever they're after has drawn blood. Farther than an arrow does full damage.
+  BRINDLE_HEEL_MS: 1600, // how long the collar keeps one busy after that
+  BRINDLE_ALERT: 1.5, // times as far that they notice someone running or fighting
+  BRINDLE_SNEAK: 0.65, // share of that at which they notice someone sneaking in the open, compared with other animals
+  BRINDLE_CALL: 330, // others this close join a chase
+  BRINDLE_PACE: 170, // they walk beside whoever is this close to their edge
+  BRINDLE_BAIT: 260, // they go to raw meat they smell this far off,
+  BRINDLE_CHEW_MS: 5000, // and notice nobody while they eat it
+  BRINDLE_LAUGH: 420, // you hear one this far off
+  BRINDLE_LAUGH_MS: [9000, 16000],
+  FROST_ZONES: 1, // far zones that freeze
+  FROST_DPS: 6, // once the cold is all the way into you (CHILL_MAX)
+  FROST_CLOAK: 0.25, // share of the cold that gets through a hide cloak
+  DARE_BOLD: 0.6, // rivals this bold follow someone onto the Brindles' ground
+  DARE_GREED: 0.65, // and those this greedy go in for bait, there or in the frost,
+  DARE_HEALTH: 55, // if they're in better shape than this
+  DARE_REACH: 700, // and it's no farther than this
   FIRE_DPS: 14,
   POISON_DPS: 2,
   POISON_RAMP: 0.7, // extra damage per second for each second spent breathing it
@@ -585,6 +605,15 @@ const CFG = {
   CRAG_REFUGE: 260, // how far a rival will run to climb out of an animal's reach
   CRAG_KNOCK: 230, // a blow this hard, near the edge, sends you over it: spear, axe and shove
   FALL_DAMAGE: 12,
+  // hills
+  HILL_FLAT: 0.3, // this share of the way out from the middle is level
+  HILL_TOP: 0.7, // from this share of the way up you see as from a crag, and can lie flat
+  HILL_HIDES: 0.4, // a hill this much higher than both hides people from each other
+  HIGH_GROUND: 0.25, // this much higher than someone and the advantage is whole
+  DOWNHILL_DAMAGE: 1.25, // striking or shooting down at them
+  UPHILL_DAMAGE: 0.8, // and up
+  UPHILL_PACE: 0.85, // going up the steepest part
+  // jumping
   JUMP_WALK: 62, // px
   JUMP_RUN: 96,
   JUMP_STAMINA: 12,
@@ -695,7 +724,7 @@ const ITEMS = {
   wood: { label: 'Wood', stack: 6, about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
   stone: { label: 'Stone', stack: 4, about: 'For blades, spears and arrowheads.' },
   fibre: { label: 'Fibre', stack: 4, about: 'For bandages, snares and bindings.' },
-  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire.' },
+  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire. It keeps out the cold.' },
   herbs: { label: 'Herbs', stack: 4, about: 'Bind a cut at once, or make a salve at a fire.' },
   food: { label: 'Ration', stack: 1, about: 'A good meal. It keeps.' },
   cooked: { label: 'Cooked meat', stack: 1, about: 'A decent meal. It keeps.' },
@@ -728,7 +757,7 @@ const RECIPES = [
   { id: 'cooked', label: 'Cooked meat', cost: { meat: 1 }, seconds: 3, atFire: true, blurb: 'more filling, and keeps' },
   { id: 'salve', label: 'Salve', cost: { herbs: 2, fibre: 1 }, seconds: 4, atFire: true, blurb: 'closes wounds, +30 health' },
   { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
-  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, not 20' },
+  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, frost a quarter' },
 ];
 // Listed with them, but built where you stand with a key of its own: see buildShelter in js/player.js.
 const SHELTER_RECIPE = { id: 'shelter', key: 'B', label: 'Shelter', cost: { wood: CFG.WOOD_FOR_SHELTER }, blurb: `hold B for ${CFG.BUILD_SECONDS} seconds; sleep there to heal` };
@@ -747,6 +776,16 @@ const CRAGS = [
   { biome: 'hills', holds: 'salve', double: true }, { biome: 'meadow', holds: 'snare', double: true }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
   { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' },
 ];
+// Long, low things that you jump over or walk round, most of them in the ruins. No tribute's sight or arrow is stopped by one.
+const HURDLES = [
+  { art: 'sill', biome: 'ruins', count: 5 }, { art: 'column', biome: 'ruins', count: 3 },
+  { art: 'log', biome: 'forest', count: 2 }, { art: 'log', biome: 'meadow', count: 1 }, { art: 'log', biome: 'marsh', count: 1 },
+];
+const HURDLE_NAMES = { sill: 'low wall', column: 'fallen column', log: 'log' };
+// Half their length and half their width, in px.
+const HILLS = [
+  { biome: 'hills', long: [250, 290], short: [205, 235] }, { biome: 'meadow', long: [215, 250], short: [180, 205] },
+];
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
 
 // When the weather comes, if it does that day, and for how long, in shares of the day.
@@ -759,6 +798,8 @@ const WEATHER = {
 const ANIMALS = {
   rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
   boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  // no hide, and what little meat there is the others go for
+  brindle: { label: 'Brindle', hp: 65, speed: 80, chase: 210, damage: 12, vsRivals: 1, cooldown: 1200, sight: 205, duskSight: 290, meat: 1, hide: 0, pounce: { from: 95, crouch: 300, speed: 470, ms: 260, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
   wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };
 

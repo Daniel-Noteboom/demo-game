@@ -2,7 +2,7 @@
 import { openArena } from './arena-page.mjs';
 
 // Runs in the page: small helpers, then the check itself.
-function runCheck(source) {
+function runCheck({ source, helpers }) {
   window.s = window.__arena; window.p = s.player; window.keys = s.keys;
   const game = window.game; game.loop.stop();
   let t = game.loop.now || performance.now();
@@ -26,20 +26,22 @@ function runCheck(source) {
     // and a clear sky, with today's rare gift behind you
     away() { s.rareDay = s.day; s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.BLOODBATH_SECONDS); s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },
   });
+  (0, eval)(helpers);
   away();
   run(0.05);
   try { (0, eval)(`({ ${source} })`)[Object.keys((0, eval)(`({ ${source} })`))[0]](); return null; } catch (e) { return e.message; }
 }
 
 // Returns how many of the checks failed, after printing each result.
-export async function runChecks(checks, filter = '') { // a check whose name starts with 'lake: ' gets an arena with one
+// `helpers` is more script for the checks to use.
+export async function runChecks(checks, filter = '', helpers = '') { // a check whose name starts with 'lake: ' gets an arena with one
   const queue = Object.entries(checks).filter(([name]) => name.includes(filter)), total = queue.length;
   let failed = 0;
   const worker = async () => {
     while (queue.length) {
       const [name, check] = queue.shift();
       const { page, errors } = await openArena('crafting', { cast: 'roster', start: name.startsWith('lake: ') ? 'lake' : 'field' });
-      const problem = await page.evaluate(runCheck, check.toString()) || errors[0];
+      const problem = await page.evaluate(runCheck, { source: check.toString(), helpers }) || errors[0];
       await page.close();
       console.log(`${problem ? 'FAIL' : 'ok  '}  ${name}${problem ? `\n        ${problem}` : ''}`);
       failed += problem ? 1 : 0;

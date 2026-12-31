@@ -41,7 +41,8 @@ const HintMixin = {
   hintAround(p, { packFull, water, drinkable, fire, source, climbable, crag }, talk) {
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
-    if (this.tierAt(p)) return 'H  Lie flat, to be harder to spot';
+    const hurdle = this.nearest(this.trees.filter((o) => o.hurdle), p, 56);
+    if (hurdle) return `V  Jump over the ${HURDLE_NAMES[hurdle.hurdle]}`;
     const carried = this.packHint(p);
     if (carried) return carried;
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
@@ -53,6 +54,7 @@ const HintMixin = {
     if (climbable && !p.sheltered) return 'R  Climb up and hide';
     if (canBuild) return `Hold B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (talk) return talk.text;
+    if (this.isHigh(p) && !this.isNight()) return 'H  Lie flat, to be harder to spot';
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
     if (p.concealed && this.inCave(p)) return 'In the cave: hidden while you keep still, and out of the cold tonight';
@@ -99,6 +101,7 @@ const HintMixin = {
     if (p.hp < CFG.HURT_LOOK || (!p.weapon && foe.weapon)) return 'Hold Space  Run, and get out of their sight';
     if (foe.guarding) return 'Q  Break their guard   ·   Click while guarding  Thrust past it';
     if (this.isStaggered(foe) || now < foe.openUntil) return 'Click  Strike while they are open';
+    if (this.advantage(foe, p) > 0.5) return 'They hit harder from up there. Get level with them, or back off';
     return near && !w.ranged ? 'Click  Strike   ·   Hold click  Lock on and charge' : 'Hold click  Lock on and charge, before they reach you';
   },
   // Someone close by with their back to you. Whether they've heard you is for you to guess.

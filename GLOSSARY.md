@@ -24,9 +24,15 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Ally, pact** | The one rival who has agreed to stay with you, and that agreement. Its strength is **loyalty**. |
 | **Debt** | What a tribute owes whoever spared, fed or saved them. It is paid back once. In code, `t.debt`, and whoever is loyal enough **honours** it. |
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
-| **Zone** | One of ten pieces of ground, far or near, that fire or poison can close for good. |
+| **Zone** | One of ten pieces of ground, far or near, that the Gamemakers can close for good, with fire, poison, frost or Brindles. Ground is **taken** once they have reached it, and **deadly** if it is fire or poison. |
+| **Brindles** | Striped beasts that keep a far zone for themselves. A collar turns them back at its edge. |
+| **Frost** | Cold that takes a far zone. It builds up in whoever is there, and a hide cloak keeps most of it out. |
+| **Bait** | The weapon the Gamemakers drop on ground that can still be entered, the Brindles' or the frost, to tempt people in. |
 | **Crag** | A slab of bare rock standing above the land, which anyone can climb. Its edge is the **rim** in code. |
 | **Double crag** | Two crags, one on the other. The walkway round the upper one is the **ledge**. In code, each half is a crag with its **tier**. |
+| **Hill** | A broad rise that anyone walks up. How far up someone is, from 0 to 1, is its **rise** in code. |
+| **High ground** | Standing higher than whoever you fight, on a hill or a crag. |
+| **Hurdle** | In code, a log, fallen column or low wall: something long to jump over. To the player, its own name. |
 | **Sighting** | Where you last made out someone, or smoke, from a crag. Your map keeps it for a while. |
 | **Leap** | In code, any move through the air or over a crag's edge: a jump, a climb's last heave, letting yourself down, a fall. |
 | **Signs** | What you can notice in the ten seconds before a zone closes. Never a message. |

@@ -5,7 +5,7 @@
 // How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
-  spare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, stack: 1.1, guard: 0.6, raid: 1.1, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  spare: 0.95, dare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, stack: 1.1, guard: 0.6, raid: 1.1, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
@@ -80,6 +80,11 @@ const OPTIONS = {
   spare(s, t, c) {
     const spare = !s.isGuard(t) && s.spareSupply(t, c.careers ? c.items.filter((i) => !s.isForPile(t, i)) : c.items, 260 + 200 * t.nature.greedy);
     return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
+  },
+  // something worth having on ground that is only dangerous (js/bait.js), for the greedy and the starving
+  dare(s, t, c) {
+    const prize = !c.careers && !c.near && t.hp > CFG.DARE_HEALTH && (t.nature.greedy >= CFG.DARE_GREED || s.needFor(t.hunger) >= 1) && s.baitFor(t);
+    return prize && { score: 0.7 + 0.5 * t.nature.greedy, act: () => s.setMode(t, 'goto', null, prize) };
   },
   // someone's body, with their pack still on
   search(s, t, c) {

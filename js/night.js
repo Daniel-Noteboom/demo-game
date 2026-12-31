@@ -17,6 +17,8 @@ const NightMixin = {
     const lit = this.fire && !this.fire.hidden && dist(p, this.fire) < CFG.FIRE_WARMTH ? CFG.SLEEP_SAFE.lit : 0;
     const awake = (t) => !t.isPlayer && !t.asleep && !this.isAlly(t) && !this.isPartner(t, p) && (t.info.type === 'hunter' || t.target === p);
     if (this.nearest(this.aliveTributes().filter(awake), p, Math.max(range, lit))) return 'Someone is moving about, close by. You don\'t dare sleep.';
+    const ground = this.takenAt(p);
+    if (ground && this.brindlesOf(ground).length) return 'Something is laughing out there. You don\'t dare sleep on its ground.';
     const wolves = !lit && this.aliveAnimals().filter((a) => a.kind === 'wolf');
     if (wolves && this.nearest(wolves, p, range * 0.7)) return 'Wolves are close. You don\'t dare sleep.';
     return null;
@@ -26,9 +28,11 @@ const NightMixin = {
     const p = this.player, left = this.nightLeft(), part = left < 0.95 ? ' for what is left of the night' : '';
     if (this.hazardAt(p)) return { sheltered: false, fatal: true, cause: HAZARDS[this.hazardAt(p).kind].cause, text: `Night falls with you still in the ${this.hazardAt(p).kind}.` };
     if (p.sheltered) return { sheltered: true, heal: CFG.NIGHT_SHELTER_HEAL * left, text: `You can sleep in your shelter${part}. +${Math.round(CFG.NIGHT_SHELTER_HEAL * left)} health.` };
-    const warm = this.isWarm(p), bleeding = this.isBleeding(p);
-    const cold = warm ? 0 : (p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) * left, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE * left : 0);
-    const where = this.inCave(p) ? 'The cave is out of the wind' : warm ? 'The fire keeps you warm' : `You are out in the open${p.cloak ? ', wrapped in your cloak' : ''}`;
+    const frost = this.inFrost(p) && !this.inCave(p); // no fire lasts long enough
+    if (frost && !p.cloak) return { sheltered: false, fatal: true, cause: 'froze in the frost', text: 'You are out in the frost, without a shelter or a cloak.' };
+    const warm = !frost && this.isWarm(p), bleeding = this.isBleeding(p);
+    const cold = warm ? 0 : (p.cloak && !frost ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) * left, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE * left : 0);
+    const where = this.inCave(p) ? 'The cave is out of the wind' : warm ? 'The fire keeps you warm' : `You are out in the ${frost ? 'frost' : 'open'}${p.cloak ? ', wrapped in your cloak' : ''}`;
     if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: `${where}, too weak to last the cold.` };
     if (p.hp <= cost) return { sheltered: false, fatal: true, cause: 'bled to death in the night', text: `${where}, with a wound you never bound.` };
     const causes = [cold && 'the cold', bleeding && 'your open wound'].filter(Boolean).join(' and ');
@@ -91,7 +95,7 @@ const NightMixin = {
   lightSources() {
     const p = this.player;
     const glints = this.aliveTributes().filter((t) => !t.isPlayer && !t.concealed && !t.asleep && this.seesInDark(t)); // lenses, which give their wearer away
-    return [{ x: p.x, y: p.y, r: this.darkSight(p) }, ...this.flames(), ...glints.map(({ x, y }) => ({ x, y, r: CFG.GLINT }))];
+    return [{ x: p.x, y: p.y, r: this.darkSight(p) }, ...this.flames(), ...[...glints, ...this.brindles().map((a) => this.collarOf(a))].map(({ x, y }) => ({ x, y, r: CFG.GLINT }))];
   },
   // Fires, and the Careers' torches.
   flames() {

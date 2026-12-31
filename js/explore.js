@@ -1,5 +1,5 @@
 // What the player has seen of the arena. The map shows only this.
-// The arena is a grid of small squares: UNSEEN, SEEN, or CLOSED if there was fire or poison on it when last in view.
+// The arena is a grid of small squares: UNSEEN, SEEN, or CLOSED if something had taken it when last in view.
 // Mixed into GameScene.
 const UNSEEN = 0, SEEN = 1, CLOSED = 2;
 const EXPLORE_COLS = Math.ceil(CFG.WORLD / CFG.EXPLORE_CELL);
@@ -28,7 +28,7 @@ const ExploreMixin = {
       for (let col = first(from.x); col <= last(from.x); col++) {
         const at = { x: (col + 0.5) * size, y: (row + 0.5) * size };
         if (dist(at, from) > range) continue;
-        const i = row * EXPLORE_COLS + col, state = this.zones && this.hazardAt(at) ? CLOSED : SEEN;
+        const i = row * EXPLORE_COLS + col, state = this.zones && this.takenAt(at) ? CLOSED : SEEN;
         if (this.explored[i] !== state) { this.explored[i] = state; this.exploreCount += 1; }
       }
     }
