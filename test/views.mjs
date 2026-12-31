@@ -185,6 +185,9 @@ function turnsOnChasers() {
   lens.lock.tug(0.4); check(!lens.lock.foe, 'a flick of the mouse does not let go');
   start(); tab(); tab(); check(!lens.lock.foe, 'Tab again does not let go');
   start(); tab(); foe.body.reset(p.x - 400, p.y); run(2); check(!lens.lock.foe, 'it holds on to someone far away');
+  const hint = () => { a.sensedAt.clear(); a.listenAt = Infinity; return (known) => { if (known) a.sense(foe); run(1); return a.hintText.startsWith('Tab'); }; };
+  start(-90); check(!hint()(false), 'the hint gives away someone you have not noticed'); check(hint()(true), 'no hint that Tab turns you to a chaser');
+  tab(); run(30); check(!hint()(true), 'the hint stays once you have turned'); start(90); check(!hint()(true), 'it says so of someone in front of you');
   start(); a.isUnseen = () => true; tab(); check(!lens.lock.foe, 'it finds someone hidden'); delete a.isUnseen;
   start(); attackers.length = 0; tab(); check(!lens.lock.foe, 'it finds someone who is not after you'); attackers.push(foe);
 
