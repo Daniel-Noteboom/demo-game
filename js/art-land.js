@@ -119,6 +119,23 @@ function drawCrag(ctx, cx, cy, { rx, ry }, ground, seed) {
   ctx.restore();
   outline(-8); ctx.strokeStyle = 'rgba(235,230,212,0.55)'; ctx.lineWidth = 2; ctx.stroke();
 }
+// A hill from above, painted over the ground with its near corner at 0, 0: bright on the side towards the sun, dark on the other, with a few lines round it at
+// even heights, as on a map.
+function drawHill(ctx, { x, y, rx, ry }, riseAt) {
+  const dot = 4, w = Math.ceil((rx * 2) / dot), h = Math.ceil((ry * 2) / dot), small = document.createElement('canvas');
+  small.width = w; small.height = h;
+  const brush = small.getContext('2d'), image = brush.createImageData(w, h), rise = (i, j) => riseAt({ x: x - rx + (i + 0.5) * dot, y: y - ry + (j + 0.5) * dot });
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const up = rise(i, j), lit = (rise(i + 1, j) - up + rise(i, j + 1) - up) * 9 + up * 0.1, light = lit > 0;
+      image.data.set(light ? [255, 244, 205, Math.min(0.5, lit) * 255] : [22, 26, 10, Math.min(0.55, -lit * 1.2) * 255], (j * w + i) * 4);
+    }
+  }
+  brush.putImageData(image, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, rx * 2, ry * 2);
+  [0.98, 0.78, 0.63, 0.47].forEach((r, i) => { ctx.strokeStyle = `rgba(60,48,24,${0.16 + i * 0.05})`; ctx.lineWidth = 2; ellipse(ctx, rx, ry, rx * r, ry * r); ctx.stroke(); });
+}
 function generateLandArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['land']);
   const shadow = (ctx, x, y, rx, ry = 3) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, x, y, rx, ry); ctx.fill(); };
@@ -127,6 +144,31 @@ function generateLandArt(scene) {
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
   };
 
+  // what you jump over, in pieces: 0 is an end, on the left, and 1 a middle
+  [0, 1].forEach((i) => {
+    const moss = (ctx, n) => { for (let m = 0; m < n; m++) { ctx.fillStyle = 'rgba(96,124,58,0.75)'; ellipse(ctx, rnd.between(8, 34), rnd.between(12, 20), rnd.realInRange(1.5, 4), rnd.realInRange(1, 2)); ctx.fill(); } };
+    const round = (ctx, dark, mid, light) => { const g = ctx.createLinearGradient(0, 9, 0, 33); g.addColorStop(0, dark); g.addColorStop(0.3, light); g.addColorStop(0.65, mid); g.addColorStop(1, dark); ctx.fillStyle = g; ctx.fillRect(i ? 0 : 5, 9, i ? 42 : 37, 24); };
+    canvasTex(scene, `log${i}`, 42, 42, (ctx) => {
+      round(ctx, '#3f2c1b', '#6b4d33', '#8d6a47');
+      for (let k = 0; k < 5; k++) line(ctx, 'rgba(40,26,14,0.45)', 1, [i ? 0 : 8, 12 + k * 4.5], [42, 12 + k * 4.5 + rnd.realInRange(-1, 1)]);
+      if (!i) { ellipse(ctx, 6, 21, 4, 12); ctx.fillStyle = '#d0ab78'; ctx.fill(); ctx.strokeStyle = '#8a6640'; ctx.lineWidth = 1.2; ctx.stroke(); ellipse(ctx, 6, 21, 2, 6); ctx.stroke(); }
+      moss(ctx, 5);
+    });
+    canvasTex(scene, `column${i}`, 42, 42, (ctx) => {
+      round(ctx, '#6f6b5e', '#aaa595', '#d2cdbc');
+      for (let k = 0; k < 4; k++) line(ctx, 'rgba(80,76,64,0.5)', 1.2, [i ? 0 : 8, 13 + k * 5.3], [42, 13 + k * 5.3]);
+      if (!i) { ctx.fillStyle = '#c4bfae'; roundRect(ctx, 1, 6, 8, 30, 2); ctx.fill(); ctx.strokeStyle = 'rgba(60,56,46,0.6)'; ctx.lineWidth = 1; ctx.stroke(); }
+      moss(ctx, 3);
+    });
+    canvasTex(scene, `sill${i}`, 42, 42, (ctx) => {
+      ctx.fillStyle = '#4e4c44'; ctx.fillRect(i ? 0 : 3, 10, 42, 23);
+      [[i ? 1 : 4, 11, 18], [i ? 21 : 24, 11, 20], [i ? 1 : 4, 22, 11], [i ? 14 : 17, 22, 26]].forEach(([x, y, w]) => {
+        ctx.fillStyle = rnd.pick(['#a39f90', '#928e80', '#b1ad9d']); roundRect(ctx, x, y, w, 10, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + 2, y + 1, w - 4, 1.5);
+      });
+      moss(ctx, 5);
+    });
+  });
   for (let i = 0; i < 2; i++) {
     canvasTex(scene, `wall${i}`, 44, 44, (ctx) => {
       ctx.fillStyle = '#4e4c44'; roundRect(ctx, 3, 7, 38, 30, 4); ctx.fill();

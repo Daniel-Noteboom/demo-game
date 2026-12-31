@@ -168,7 +168,9 @@ const FootworkMixin = {
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
     const at = (angle, r) => [t.x + Math.cos(angle) * r, t.y + Math.sin(angle) * r];
     const side = facing + (Math.PI / 2) * t.strafe;
+    const uphill = this.uphillFrom(t);
     if (this.rnd.frac() < 0.006) t.strafe *= -1;
+    if (uphill !== null) t.strafe = Math.sin(uphill - facing) < 0 ? -1 : 1; // circling, they work their way up
 
     if (!w.ranged && this.apart(t, foe)) return [foe.x, foe.y, speed * 1.1]; // up or down after them
     if (w.ranged) {

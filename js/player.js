@@ -40,7 +40,7 @@ const PlayerMixin = {
   isUnseen(t) {
     if (t.isPlayer || this.isAlly(t) || this.isFound(t)) return false;
     if (t.up) return t.concealed && !this.isBeneath(this.player, t);
-    const overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
+    const overEdge = this.isFlat(t) && this.heightAt(this.player) < this.heightAt(t) - CFG.HIGH_GROUND; // flat on high ground above you
     return (t.concealed || overEdge) && dist(t, this.player) > 100;
   },
   canMakeOut(o) { return !this.isUnseen(o) && this.isLit(o) && !this.isLostInMist(o); },
@@ -102,7 +102,9 @@ const PlayerMixin = {
     if (advice) return advice;
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
-    if (this.tierAt(p)) return 'H  Lie flat, to be harder to spot';
+    const hurdle = this.nearest(this.trees.filter((o) => o.hurdle), p, 56);
+    if (hurdle) return `V  Jump over the ${HURDLE_NAMES[hurdle.hurdle]}`;
+    if (this.isHigh(p)) return 'H  Lie flat, to be harder to spot';
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';
     if (fire) return 'C  Craft at the fire   ·   E  Stamp it out';
     const canBuild = p.pack.count('wood') >= CFG.WOOD_FOR_SHELTER;

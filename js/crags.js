@@ -110,7 +110,6 @@ const CragMixin = {
   mantle(t, crag) {
     this.leap(t, 'mantle', this.edgeOf(crag, t).at(-CFG.CRAG_STEP), crag);
     if (t.isPlayer) this.explain('crag', 'A crag. You see farther from up here, and are seen from farther. H lies flat, to be harder to spot. Wolves can\'t follow, but people can.');
-    else if (crag === t.post) this.beginWatch(t);
   },
   // R at a crag, for you. True if there was one.
   tryCrag(p) {

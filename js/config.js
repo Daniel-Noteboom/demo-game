@@ -574,6 +574,15 @@ const CFG = {
   CRAG_REFUGE: 260, // how far a rival will run to climb out of an animal's reach
   CRAG_KNOCK: 230, // a blow this hard, near the edge, sends you over it: spear, axe and shove
   FALL_DAMAGE: 12,
+  // hills
+  HILL_FLAT: 0.3, // this share of the way out from the middle is level
+  HILL_TOP: 0.7, // from this share of the way up you see as from a crag, and can lie flat
+  HILL_HIDES: 0.4, // a hill this much higher than both hides people from each other
+  HIGH_GROUND: 0.25, // this much higher than someone and the advantage is whole
+  DOWNHILL_DAMAGE: 1.25, // striking or shooting down at them
+  UPHILL_DAMAGE: 0.8, // and up
+  UPHILL_PACE: 0.85, // going up the steepest part
+  // jumping
   JUMP_WALK: 62, // px
   JUMP_RUN: 96,
   JUMP_STAMINA: 12,
@@ -735,6 +744,16 @@ const BIOMES = {
 const CRAGS = [
   { biome: 'hills', holds: 'salve', double: true }, { biome: 'meadow', holds: 'snare', double: true }, { biome: 'hills', holds: 'bandage' }, { biome: 'forest', holds: 'water' },
   { biome: 'ruins', holds: 'salve' }, { biome: 'marsh', holds: 'bandage' },
+];
+// Long, low things that you jump over or walk round, most of them in the ruins. No tribute's sight or arrow is stopped by one.
+const HURDLES = [
+  { art: 'sill', biome: 'ruins', count: 5 }, { art: 'column', biome: 'ruins', count: 3 },
+  { art: 'log', biome: 'forest', count: 2 }, { art: 'log', biome: 'meadow', count: 1 }, { art: 'log', biome: 'marsh', count: 1 },
+];
+const HURDLE_NAMES = { sill: 'low wall', column: 'fallen column', log: 'log' };
+// Half their length and half their width, in px.
+const HILLS = [
+  { biome: 'hills', long: [250, 290], short: [205, 235] }, { biome: 'meadow', long: [215, 250], short: [180, 205] },
 ];
 const CENTRE_GROWTH = { trees: 14, rocks: 3, bushes: 2, grass: 4, herbs: 0, far: [] };
 

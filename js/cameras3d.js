@@ -33,8 +33,12 @@ class TiltedCamera {
   groundUnder(camera, x, y) {
     const ray = (this.ray = this.ray || new THREE.Raycaster()), spot = new THREE.Vector3();
     ray.setFromCamera({ x: (x / (CFG.WIDTH * DOTS)) * 2 - 1, y: 1 - (y / (CFG.HEIGHT * DOTS)) * 2 }, camera);
-    ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TiltedCamera.AIM_HEIGHT - this.view.groundAt(this.arena.player)), spot);
-    return { x: spot.x * UNIT, y: spot.z * UNIT };
+    const { player } = this.arena, level = TiltedCamera.AIM_HEIGHT + this.view.groundAt(player) - this.view.hillAt(player), at = { x: player.x, y: player.y };
+    for (let i = 0; i < 4; i++) { // on a hillside, a little closer each time
+      ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -level - this.view.hillAt(at)), spot);
+      Object.assign(at, { x: spot.x * UNIT, y: spot.z * UNIT });
+    }
+    return at;
   }
   // Whoever is drawn up a tree at a spot on screen. The ground behind them there is somewhere else.
   climberAt(x, y) {
