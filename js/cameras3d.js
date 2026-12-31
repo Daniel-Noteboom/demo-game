@@ -65,16 +65,15 @@ class FollowCamera {
   static TRAIL = 1.5; // radians a second, at most, that it swings round behind you
   static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
   static TRAIL_EASE = 500; // picking up speed over this long
-  static PITCH = [-0.6, 0.95]; // from looking up to looking down
   static FOV = 62;
   static GLASS_FOV = 24; // through binoculars
   constructor(arena, view) {
-    Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, pitch: 0.08, back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
+    Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, nod: new Nod(arena), back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
     this.mouse = new MouseLook(arena, (across, down) => {
       const steady = this.fov / FollowCamera.FOV; // magnified, the same turn sweeps past more
       this.lock.tug(across);
       if (!this.lock.foe) this.yaw = Phaser.Math.Angle.Wrap(this.yaw + across * steady);
-      this.pitch = clamp(this.pitch + down * steady, ...FollowCamera.PITCH);
+      this.nod.by(down * steady);
     });
     this.lock = new LockOn(arena, this.mouse.crosshair);
   }
@@ -83,6 +82,7 @@ class FollowCamera {
     const { arena } = this;
     this.mouse.hold(!arena.over);
     if (!arena.over && !arena.frozen) arena.explain('lock-on', 'Tab turns you on whoever is after you. Tab again lets go.');
+    this.nod.update(dt);
     this.yaw = this.lock.update(dt, this.yaw, FollowCamera.SIDE * UNIT);
     if (!arena.over && !this.lock.foe) this.trail(arena.player, dt);
   }
@@ -99,7 +99,7 @@ class FollowCamera {
   heightOf(p) { return this.view.figureAt(p).lift; } // up a tree with you
   place(camera, focus) {
     const { SIDE, OVER, OVER_LYING, FOV, GLASS_FOV } = FollowCamera, { glassing, lying } = this.arena.player, most = glassing ? 0 : FollowCamera.BACK; // through binoculars, from your own eyes
-    const over = OVER + (OVER_LYING - OVER) * lying, level = Math.cos(this.pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(this.pitch), Math.sin(this.yaw) * level);
+    const over = OVER + (OVER_LYING - OVER) * lying, { pitch } = this.nod, level = Math.cos(pitch), ahead = new THREE.Vector3(Math.cos(this.yaw) * level, -Math.sin(pitch), Math.sin(this.yaw) * level);
     const from = focus.clone().add(new THREE.Vector3(-Math.sin(this.yaw) * SIDE, over, Math.cos(this.yaw) * SIDE)), room = this.roomBehind(from, ahead, most);
     this.back = Math.min(room, this.back + (room - this.back) * 0.08); // in at once, out again gently
     camera.position.copy(from).addScaledVector(ahead, -this.back);

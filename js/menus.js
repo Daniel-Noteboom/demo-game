@@ -82,25 +82,23 @@ const HOWTO_PAGES = [
       add(s.add.text(760, y0 + 40, 'Pick up items, eat berries\nHold by water to drink', textStyle(15, true)).setOrigin(0.5, 0));
 
       add(s.add.text(760, y0 + 90, 'Hold at trees, rocks, tall grass\nand herbs to gather', textStyle(13, true, UI.muted)).setOrigin(0.5, 0));
-      add(...keyCap(s, 300, 336, 'Space', { w: 54 }));
-      add(s.add.text(340, 336, 'Tap to roll, hold to run', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 376, 'Shift', { w: 54 }));
-      add(s.add.text(340, 376, 'Hold to sneak: harder to spot', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 416, 'B'));
-      add(s.add.text(340, 416, `Hold for ${CFG.BUILD_SECONDS} seconds to build a shelter (6 wood)`, textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 456, 'M'));
-      add(s.add.text(340, 456, 'Open or close the map. It fills in where you have been', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 300, 496, 'Esc', { w: 54 }));
-      add(s.add.text(340, 496, 'Pause, turn hints on or off, or restart the day  (P also pauses)', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 620, 336, 'V'));
-      add(s.add.text(660, 336, 'Jump over rocks and snares', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 620, 376, 'R'));
-      add(s.add.text(660, 376, 'Climb a crag, or a tree if trained', textStyle(15)).setOrigin(0, 0.5));
-      add(...keyCap(s, 620, 416, 'F'));
-      add(s.add.text(660, 416, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
-      if (!ChosenView.chosen.turnsWithMouse) return;
-      add(...keyCap(s, 620, 456, 'Tab', { w: 54 }));
-      add(s.add.text(660, 456, 'Turn on whoever is after you', textStyle(15)).setOrigin(0, 0.5));
+      const column = (x, rows) => rows.forEach(([key, about], i) => {
+        add(...keyCap(s, x, 352 + i * 36, key, key.length > 1 ? { w: 54 } : {}));
+        add(s.add.text(x + 40, 352 + i * 36, about, textStyle(15)).setOrigin(0, 0.5));
+      });
+      column(130, [
+        ['Space', 'Tap to roll, hold to run'],
+        ['Shift', 'Hold to sneak: harder to spot'],
+        ['B', `Hold for ${CFG.BUILD_SECONDS} seconds to build a shelter (6 wood)`],
+        ['M', 'Open or close the map. It fills in where you have been'],
+        ['Esc', 'Pause (or P), turn hints on or off, or restart the day'],
+      ]);
+      column(620, [
+        ['V', 'Jump over rocks and snares'],
+        ['R', 'Climb a crag, or a tree if trained'],
+        ['F', 'Hold to bind a wound'],
+        ...(ChosenView.chosen.turnsWithMouse ? [['Tab', 'Turn on whoever is after you'], ['Y', 'Hold to look fully up or down']] : []),
+      ]);
     },
   },
   {

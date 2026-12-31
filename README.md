@@ -35,6 +35,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
 | Tab | In full 3D: turn on whoever is after you, and stay on them |
+| Hold Y | In full 3D: look all the way up and down with the mouse |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
 | H | Lie flat on top of a crag, and get up again |
@@ -45,7 +46,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
+In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
 
 ## Training
 
