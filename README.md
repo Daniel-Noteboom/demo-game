@@ -185,7 +185,7 @@ A blade does double damage to anyone who hasn't noticed you.
 
 Six things decide a fight, and rivals use them all by the same rules.
 
-- **Slash:** click. Quick and wide, landing a tenth of a second after the click, but a guard stops it.
+- **Slash:** click. Quick and wide, landing a tenth of a second after the click, but a guard stops it. A spear stabs instead: longer and narrower.
 - **Thrust:** click while guarding. Narrow and longer, and it goes past a held guard, but it takes 0.38 seconds, so it can be parried or sidestepped.
 - **Heavy move:** Q. Slower, and plain to see, but it breaks a guard. Each needs a few seconds to come back.
 - **Guard:** stops 85% of a slash from the front (half with fists or a bow) and prevents its wound. Each block costs stamina, but leaves them open and you free to hit back. It does nothing against arrows or from behind, and enough blows break it.

@@ -148,7 +148,7 @@ const HOWTO_PAGES = [
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
-        ['spear', 1, -0.3, 'Spear', 'The longest thrust. Three hits, weak up close. Q throws it: then go and fetch it.'],
+        ['spear', 1, -0.3, 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it: then go and fetch it.'],
         ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
         ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
       ];
