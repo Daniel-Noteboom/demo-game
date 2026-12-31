@@ -1,4 +1,4 @@
-// Training, before the Games: share out points, pick one skill, decide what to show the judges, see everyone's scores, then hear what waits in the arena and at the Cornucopia.
+// Training, before the Games: share out points, pick one skill and where the Games start, decide what to show the judges, see everyone's scores, then hear what waits in the arena and at the Cornucopia.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
   ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
@@ -13,8 +13,7 @@ class TrainingScene extends Phaser.Scene {
     layOut(this);
     const cx = CFG.WIDTH / 2, me = PLAYER_INFO;
     me.talent = me.talent || 'climbing';
-    this.seed = String(Date.now());
-    castGames(this.seed); // so the scores are theirs
+    this.drawLots();
     this.add.image(0, 0, 'menuBg').setOrigin(0);
     panel(this, 60, 30, CFG.WIDTH - 120, CFG.HEIGHT - 60, { alpha: 0.92 });
     this.title = this.add.text(cx, 48, 'Training', { fontFamily: UI.font, fontSize: '34px', color: UI.cream }).setOrigin(0.5, 0);
@@ -25,6 +24,8 @@ class TrainingScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
+  // Which Games these are, before anyone hears the scores.
+  drawLots() { this.seed = newSeed(); castGames(this.seed); }
   put(...objects) { this.page.push(...objects); return objects[0]; }
   text(x, y, words, style) { return this.put(this.add.text(x, y, words, style)); }
 
@@ -60,8 +61,15 @@ class TrainingScene extends Phaser.Scene {
       this.put(button(this, 420, y, '−', () => change(-1), { width: 34, height: 30, size: 19 }), button(this, 610, y, '+', () => change(1), { width: 34, height: 30, size: 19 }));
       this.painters.push(() => { pips.clear(); for (let n = 0; n < 5; n++) pips.fillStyle(n < me.stats[stat] ? 0xffd166 : 0x3a3f33, 1).fillRoundedRect(450 + n * 28, y - 9, 22, 18, 4); });
     });
-    this.put(this.add.image(755, 192, `${me.key}_portrait`));
-    this.text(755, 250, 'District 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
+    this.put(this.add.image(755, 146, `${me.key}_portrait`).setScale(0.8));
+    this.text(755, 190, 'District 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
+
+    this.text(640, 218, 'Where the Cornucopia stands', textStyle(16, false, UI.gold));
+    Object.entries(ChosenStart.options).forEach(([id, { label }], i) => {
+      const [x, w] = [[640, 64], [710, 92], [808, 60]][i];
+      this.option(x, 242, w, 32, () => ChosenStart.id === id, () => { ChosenStart.choose(id); this.drawLots(); });
+      this.text(x + w / 2, 258, label, textStyle(12, false, UI.cream)).setOrigin(0.5);
+    });
 
     this.text(110, 290, 'One skill you bring with you', textStyle(16, false, UI.gold));
     Object.entries(TALENTS).forEach(([id, { label, icon, about }], i) => {
