@@ -87,7 +87,8 @@ const OPTIONS = {
   },
   // a quiet moment: make something of it
   cache: (s, t, c) => c.quiet && !c.careers && c.leads && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkCache(t) },
-  mine: (s, t, c) => c.quiet && !c.careers && { score: 0.8 + 0.4 * t.nature.patient - (s.minePlate(t) ? s.riskAt(t, s.minePlate(t)) : 0), act: () => s.thinkMine(t) },
+  // never past supplies in plain sight
+  mine: (s, t, c) => c.quiet && !c.careers && !OPTIONS.spare(s, t, c) && { score: 0.8 + 0.4 * t.nature.patient - (s.minePlate(t) ? s.riskAt(t, s.minePlate(t)) : 0), act: () => s.thinkMine(t) },
   snare: (s, t, c) => c.quiet && !c.careers && { score: 0.8 + 0.4 * t.nature.patient, act: () => s.thinkSnare(t, c.range) },
   chores: (s, t, c) => c.quiet && { score: 1, act: () => s.thinkChores(t, { only: (chore) => !c.careers || chore.quick, range: c.range }) },
   follow(s, t, c) {
