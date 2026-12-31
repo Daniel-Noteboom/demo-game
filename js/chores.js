@@ -15,7 +15,7 @@ const CHORES = [
   { id: 'warmth', evening: true, atFire: true, wants: (s, t) => s.isCampTime(t) && !s.campOf(t).fire },
   { id: 'snare', wants: (s, t) => !t.bag.count('snare') && s.wantsSnare(t) },
 ].map((chore) => ({ cost: {}, ...RECIPES.find((r) => r.id === chore.id), ...chore }));
-CHORES.find((c) => c.id === 'shelter').cost = { wood: CFG.WOOD_FOR_SHELTER };
+CHORES.find((c) => c.id === 'shelter').cost = SHELTER_RECIPE.cost;
 const CAMPFIRE = RECIPES.find((r) => r.id === 'campfire');
 
 const ChoreMixin = {

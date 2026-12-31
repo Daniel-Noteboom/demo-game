@@ -46,17 +46,18 @@ class CraftPanel extends Phaser.GameObjects.Container {
     super(scene, 12, 205);
     scene.add.existing(this);
     this.arena = arena;
-    const width = 318, row = 29, height = 40 + RECIPES.length * row;
+    const recipes = [SHELTER_RECIPE, ...RECIPES.map((recipe, i) => ({ ...recipe, key: i + 1 }))];
+    const width = 318, row = 26, height = 40 + recipes.length * row;
     const g = scene.add.graphics();
     g.fillStyle(0x0c100b, 0.88).fillRoundedRect(0, 0, width, height, 12);
     g.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(0, 0, width, height, 12);
     const text = (x, y, size, color, label = '') => scene.add.text(x, y, label, { fontFamily: UI.sans, fontSize: `${size}px`, color });
-    this.add([g, text(14, 9, 15, UI.gold, 'Craft').setFontStyle('bold'), text(width - 12, 11, 12, UI.muted, 'press a number  ·  C to close').setOrigin(1, 0)]);
-    this.rows = RECIPES.map((recipe, i) => {
+    this.add([g, text(14, 9, 15, UI.gold, 'Craft').setFontStyle('bold'), text(width - 12, 11, 12, UI.muted, 'hold B, or press a number  ·  C to close').setOrigin(1, 0)]);
+    this.rows = recipes.map((recipe, i) => {
       const y = 36 + i * row;
       const parts = {
         recipe,
-        name: text(14, y, 13, UI.cream, `${i + 1}  ${recipe.label}`).setFontStyle('bold'),
+        name: text(14, y, 13, UI.cream, `${recipe.key}  ${recipe.label}`).setFontStyle('bold'),
         blurb: text(27, y + 14, 10, UI.muted, recipe.atFire ? `at a fire · ${recipe.blurb}` : recipe.blurb),
         cost: Object.entries(recipe.cost).map(([kind, n], j) => {
           const x = width - 50 - j * 48;

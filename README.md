@@ -22,8 +22,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | E | Pick up items, eat berries; hold at trees, rocks, tall grass and herbs to gather |
 | 1-6 | Use what is in that pack slot |
 | G + 1-6 | Drop that slot |
-| C | Open crafting, then a number to make something |
-| B | Build a shelter (6 wood) |
+| C | Open crafting, then a number to make something, or hold B for a shelter |
+| Hold B | Build a shelter (6 wood) |
 | Z | Sleep, once night has fallen |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
 | Hold E by water | Drink |
@@ -42,7 +42,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike; Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
+In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
 
 ## Training
 
@@ -353,6 +353,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
+- `js/hazard-art.js`: the soft-edged picture of scorched or poisoned ground that every view lays down
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in

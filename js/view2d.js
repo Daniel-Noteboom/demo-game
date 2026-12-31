@@ -433,8 +433,6 @@ class View2D extends View {
 
   // ----- fire and poison closing in -----
   setupHazards() {
-    this.groundG = this.add.graphics().setDepth(2.5); // scorched earth, under everyone's feet
-    this.fogG = this.add.graphics().setDepth(23); // poison hangs over the treetops
     const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
     this.hazardFx = {
       fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
@@ -443,17 +441,18 @@ class View2D extends View {
     };
   }
   drawHazards() {
-    const { arena } = this, taken = arena.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed');
-    const fronts = taken.map((z) => arena.zoneFront(z)).join();
-    if (fronts !== this.fronts) {
-      this.fronts = fronts;
-      this.groundG.clear(); this.fogG.clear();
-      taken.forEach((z) => {
-        const hazard = HAZARDS[z.kind], outline = arena.zoneOutline(z, arena.zoneFront(z));
-        (z.kind === 'fire' ? this.groundG : this.fogG).fillStyle(hazard.ground, hazard.groundAlpha).fillPoints(outline, true, true);
-        this.groundG.lineStyle(6, hazard.edge, 0.55).strokePoints(outline, true, true);
-      });
-    }
+    const { arena } = this;
+    this.draw('hazards', arena.takenZones(), (z) => {
+      const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, key = `hazard-${arena.zones.indexOf(z)}`;
+      if (arena.textures.exists(key)) arena.textures.remove(key);
+      const texture = arena.textures.createCanvas(key, width, height), image = arena.add.image(x, y, key).setOrigin(0).setScale(HAZARD_DOT);
+      return { image: image.setDepth(z.kind === 'fire' ? 2.5 : 23).setData({ picture, texture }) }; // scorched earth lies under everyone's feet, and poison hangs over the treetops
+    }, ({ image }) => {
+      const { picture, texture } = image.data.values;
+      if (!picture.update()) return;
+      texture.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
+      texture.refresh();
+    });
     // flames, fog and the first smoke, only where the camera is looking
     const { worldView } = this.camera;
     for (let i = 0; i < 5; i++) {
