@@ -40,7 +40,7 @@ const PlayerMixin = {
   isUnseen(t) {
     if (t.isPlayer || this.isAlly(t) || this.isFound(t)) return false;
     if (t.up) return t.concealed && !this.isBeneath(this.player, t);
-    const overEdge = this.isFlat(t) && this.tierAt(this.player) < this.tierAt(t); // flat on a rock above you
+    const overEdge = this.isFlat(t) && this.heightAt(this.player) < this.heightAt(t) - CFG.HIGH_GROUND; // flat on high ground above you
     return (t.concealed || overEdge) && dist(t, this.player) > 100;
   },
   canMakeOut(o) { return !this.isUnseen(o) && this.isLit(o) && !this.isLostInMist(o); },

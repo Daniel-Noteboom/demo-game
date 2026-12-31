@@ -54,7 +54,7 @@ const BiomeMixin = {
   // Speed on this ground, for people and animals alike.
   groundScale(t) { return this.isWading(t) ? (this.lakeGap(t) < 0 ? CFG.LAKE_PACE : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : 1; },
   // How much farther or nearer someone standing in the open here is spotted.
-  exposure(t) { const biome = this.biomeAt(t); return (biome ? BIOMES[biome].sight : 1) * CFG.CRAG_EXPOSED[this.tierAt(t)] * (1 - (1 - CFG.LYING_EXPOSED) * (t.lying || 0)); },
+  exposure(t) { const biome = this.biomeAt(t); return (biome ? BIOMES[biome].sight : 1) * this.byHeight(CFG.CRAG_EXPOSED, t) * (1 - (1 - CFG.LYING_EXPOSED) * (t.lying || 0)); },
   // A random point in a biome's far or near zone (or the centre, for null).
   somewhereIn(biome, far, rnd = this.rnd) {
     for (let tries = 0; tries < 2000; tries++) {
@@ -64,10 +64,10 @@ const BiomeMixin = {
     }
     return { x: 120, y: 120 };
   },
-  // Do ruined walls, the cave's wall or a crag stand between two people?
+  // Do ruined walls, the cave's wall, a hill or a crag stand between two people?
   wallBetween(a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
-    return this.cragBetween(a, b) || this.walls.some((w) => {
+    return this.cragBetween(a, b) || this.hillBetween(a, b) || this.walls.some((w) => {
       const along = ((w.x - a.x) * dx + (w.y - a.y) * dy) / len2;
       return along > 0 && along < 1 && Math.hypot(a.x + dx * along - w.x, a.y + dy * along - w.y) < 14;
     });

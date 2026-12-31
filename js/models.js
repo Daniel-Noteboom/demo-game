@@ -84,6 +84,23 @@ const SCENERY = {
     [[-0.28, 0.25, 0.5], [0.27, 0.25, 0.56], [-0.12, 0.72, 0.8], [0.4, 0.72, 0.24], [i ? 0.2 : -0.24, 1.17, 0.52]].forEach(([x, y, w]) => add(rough(box(w, 0.45, 0.62), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, y, 0]));
     for (let m = 0; m < 5; m++) add(ball(0.11, 0), '#6f8a48', [rnd.between(-0.5, 0.5), rnd.between(0.4, 1.4), rnd.pick([-0.3, 0.3])], { size: [1.3, 0.8, 0.4] });
   },
+  // Pieces of what you jump over, end to end along x: 0 is an end, with the rest of it towards +x, and 1 a middle.
+  log(add, i, rnd) {
+    add(rough(rod(0.33, 0.35, 1.12, 10).rotateZ(Math.PI / 2), 0.02, rnd), '#6b4d33', [0.02, 0.3, 0]);
+    if (!i) { add(rod(0.29, 0.29, 0.03, 12).rotateZ(Math.PI / 2), '#c9a472', [-0.56, 0.3, 0]); add(rod(0.15, 0.15, 0.04, 10).rotateZ(Math.PI / 2), '#a9834f', [-0.57, 0.3, 0]); }
+    else add(rod(0.07, 0.1, 0.42, 5), '#5f432b', [0.1, 0.62, 0.16], { turn: [0.6, 0, 0.3] });
+    for (let k = 0; k < 6; k++) add(ball(0.12, 0), rnd.pick(['#6f8a48', '#5f7a3e']), [rnd.between(-0.45, 0.45), rnd.between(0.5, 0.6), rnd.between(-0.2, 0.2)], { size: [1.4, 0.45, 1] });
+  },
+  column(add, i, rnd) {
+    add(rod(0.32, 0.32, 1.1, 12).rotateZ(Math.PI / 2), '#b9b4a4', [0, 0.31, 0]);
+    for (let k = 0; k < 9; k++) { const a = k * 0.7; add(rod(0.035, 0.035, 1.1, 4).rotateZ(Math.PI / 2), '#a19c8c', [0, 0.31 + Math.sin(a) * 0.31, Math.cos(a) * 0.31]); }
+    if (!i) add(box(0.22, 0.76, 0.8), '#c4bfae', [-0.5, 0.36, 0]);
+    for (let k = 0; k < 3; k++) add(ball(0.1, 0), '#6f8a48', [rnd.between(-0.4, 0.4), 0.61, rnd.between(-0.12, 0.12)], { size: [1.5, 0.4, 1] });
+  },
+  sill(add, i, rnd) {
+    [[-0.28, 0.16, 0.52], [0.27, 0.16, 0.56], ...(i ? [[-0.1, 0.46, 0.7], [0.38, 0.46, 0.26]] : [[0.24, 0.46, 0.6]])].forEach(([x, y, w]) => add(rough(box(w, 0.31, 0.6), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, y, 0]));
+    for (let m = 0; m < 4; m++) add(ball(0.1, 0), '#6f8a48', [rnd.between(-0.4, 0.45), rnd.between(0.2, 0.6), rnd.pick([-0.29, 0.29])], { size: [1.3, 0.8, 0.4] });
+  },
   bush(add, i, rnd) { [[0, 0.32, 0, 0.44], [0.34, 0.24, 0.1, 0.32], [-0.32, 0.25, 0.14, 0.33]].forEach(([x, y, z, r]) => { const leaf = i === 2 ? '#4c7040' : '#3f7a3a'; add(rough(ball(r), 0.04, rnd), shade(leaf, 0.9), [x, y, z]); leaves(add, rnd, [x, y, z], r, 40, leaf, 0.11); }); if (i < 2) for (let b = 0; b < 13; b++) { const a = rnd.next() * 6.28, y = rnd.between(0.3, 0.68); add(ball(0.065, 0), ['#d8323c', '#241a3a'][i], [Math.cos(a) * (0.62 - y * 0.45), y, Math.sin(a) * (0.56 - y * 0.45)]); } },
   herbs(add) { [-0.4, 0, 0.4].forEach((x, k) => [-0.8, -0.3, 0.3, 0.8].forEach((lean) => { add(cone(0.05, 0.5, 3), '#3f8a4a', [x + lean * 0.14, 0.25, k * 0.12 - 0.1], { turn: [0, 0, -lean * 0.6] }); add(ball(0.06, 0), '#f3f0ff', [x + lean * 0.27, 0.5, k * 0.12 - 0.1]); })); },
   grass(add, i, rnd) { for (let b = 0; b < 190; b++) { const a = rnd.next() * 6.28, d = Math.sqrt(rnd.next()) * 1.45, h = rnd.between(0.7, 1.35); add(new THREE.ConeGeometry(0.05, h, 3, 1, true).translate(0, h / 2, 0), rnd.pick(['#8fb044', '#a4bd52', '#7da03c']), [Math.cos(a) * d, 0, Math.sin(a) * d], { turn: [rnd.between(-0.2, 0.2), rnd.next() * 6, rnd.between(-0.2, 0.2)] }); } },
@@ -189,6 +206,21 @@ function ringModel(inner, outer) {
   const ring = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('shore', new THREE.Float32BufferAttribute(shore, 2)).setIndex(faces);
   ring.computeVertexNormals();
   return ring;
+}
+// A hill, in the arena's place: rings of ground, each as high as the arena has it there, wearing the picture of the ground.
+function hillModel({ x, y, rx, ry }, heightAt) {
+  const rings = 26, sides = 72, at = [], uv = [], faces = [];
+  for (let r = 0; r <= rings; r++) {
+    for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * Math.PI * 2, spot = { x: x + Math.cos(a) * rx * (r / rings), y: y + Math.sin(a) * ry * (r / rings) };
+      at.push(spot.x / UNIT, heightAt(spot), spot.y / UNIT);
+      uv.push((spot.x - LAND.from) / LAND.size, 1 - (spot.y - LAND.from) / LAND.size);
+      if (r && i) { const n = r * (sides + 1) + i, inner = n - sides - 1; faces.push(inner - 1, inner, n, inner - 1, n, n - 1); }
+    }
+  }
+  const hill = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(faces);
+  hill.computeVertexNormals();
+  return hill;
 }
 // A crag: a rough wall of rock round an oval, with a worn, level top in the colours of the land. Each is its own shape.
 function cragModel({ rx, ry }, ground, seed) {

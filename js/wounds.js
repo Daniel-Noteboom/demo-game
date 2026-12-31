@@ -72,6 +72,7 @@ const WoundMixin = {
     else if (hit.pierced) this.view.word(t, 'Past the guard', '#ff7a6b');
     else if (wounded) this.view.word(t, hit.wound.kind === 'bleed' ? 'Bleeding' : 'Leg hit', '#ff7a6b');
     else if (staggered) this.view.word(t, 'Staggered', UI.gold);
+    else if (Math.abs(this.advantage(src, t)) === 1) this.view.word(t, this.advantage(src, t) > 0 ? 'From above' : 'From below', '#d5d5d5');
   },
 
   // ----- treatment -----
