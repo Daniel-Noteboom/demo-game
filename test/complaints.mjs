@@ -817,7 +817,7 @@ const RULES = {
     ok(s.plates.every((plate) => s.lakeGap(plate) > 20), 'plates on dry land'); ok(s.lakeGap(PACK_CAMP) > 20, 'the Careers can camp there'); [...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud].forEach((o) => ok(s.lakeGap(o) > 30, 'nothing grows in it'));
   },
   'lake: running over a beam you fall in unless you press against the lean, and walking or sneaking is safer'() {
-    s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
+    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
     const go = (keep, how) => { start(); let secs = 0, most = 0; keys.A.isDown = true; keys[how || 'W'].isDown = !!how; while (secs < 6 && !p.swims && s.bankOf(p) + (s.lakeGap(p) > 2) !== 'islandtrue') { keys.W.isDown = keep && p.lean > 0.25; keys.S.isDown = keep && p.lean < -0.25; run(1 / 60); most = Math.max(most, Math.abs(p.lean)); secs += 1 / 60; } Object.values(keys).forEach((k) => { k.isDown = false; }); return { fell: p.swims, secs, most }; };
     keys.W.isDown = keys.S.isDown = false; const tries = (n, ...how) => Array.from({ length: n }, () => go(...how)), falls = (list) => list.filter((r) => r.fell).length;
     const careless = tries(10, false, 'SPACE'), careful = tries(10, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
@@ -841,6 +841,41 @@ const RULES = {
     let wet = false; for (let i = 0; i < 24; i++) { run(0.5); wet = wet || s.lakeGap(t) < 0; } ok(!wet && s.lakeGap(t) < 70, `waits on the shore, ${Math.round(s.lakeGap(t))} px off`);
     s.seesGuard = () => false; let beamed = false; for (let i = 0; i < 80 && hoard.goods.length > 2; i++) { run(0.5); beamed = beamed || !!s.onBeam(t); } delete s.seesGuard;
     ok(beamed, 'over a beam'); equal(hoard.goods.length, 2, 'takes two things');
+  },
+  // ----- "in one area add a river you can swim across", swimming goes with speed, helps you get away, and arrows hit less -----
+  'river: it runs through the forest only, and nothing lies or stands in it'() {
+    const { points, pond } = s.river, here = points.filter(({ x, y }) => Math.min(x, y) > 0 && Math.max(x, y) < CFG.WORLD); ok(here.length > 6 && here.every((o) => s.biomeAt(o) === 'forest'), 'in the forest'); ok(s.ponds.includes(pond), 'to a pond');
+    [...s.items, ...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud, s.cave, s.cache].forEach((o) => ok(!s.inRiver(o), `${o.kind || o.art || 'something'} in the river`));
+  },
+  'river: you swim it, faster for each point of speed, and faster still with Space'() {
+    away(); s.quiet = -1e6; s.think = () => {}; const at = s.riverAt(s.river.points[8]), cross = (speed, run_ = false) => {
+      const from = s.riverBank(at, 1, 6), over = s.riverBank(at, -1, 6); p.info.stats.speed = speed; s.elapsed = 70; put(p, from.x, from.y); Object.assign(p, { chill: 0, hp: 100, stamina: 100, winded: false, swims: false }); s.view.controls.steering = () => Math.atan2(over.y - p.y, over.x - p.x); keys.SPACE.isDown = run_;
+      let secs = 0, swam = false; run(0.2); while (secs < 12 && (s.riverBetween(p, from) === false || p.swims)) { run(0.1); secs += 0.1; if (p.swims) { swam = true; ok(!s.attack(p), 'no blows in the water'); } } keys.SPACE.isDown = false; ok(swam && !p.swims, `got across with speed ${speed}`); return secs;
+    }, [slow, usual, fast, hard] = [cross(1), cross(3), cross(5), cross(5, true)]; ok(slow > usual * 1.3 && usual > fast * 1.2 && fast > hard * 1.2, [slow, usual, fast, hard].map((n) => n.toFixed(1)).join(', ')); ok(hard < 2.2, `${hard.toFixed(1)} s at best`);
+  },
+  'river: it carries a swimmer toward the pond'() {
+    away(); s.quiet = -1e6; const at = s.river.points[8]; put(p, at.x, at.y); const before = dist(p, s.river.pond); run(1.5); const went = before - dist(p, s.river.pond); ok(went > 12 && went < 40, `${Math.round(went)} px`);
+  },
+  'river: arrows miss swimmers far more often'() {
+    away(); s.quiet = -1e6; s.think = () => {}; const t = rival('Sable'), { along } = s.riverAt(s.river.points[8]), mid = s.riverAt(s.river.points[8]), dry = { x: CENTER, y: CENTER + 420 }, shots = (spot, wet) => { let hits = 0; for (let i = 0; i < 40; i++) { put(p, spot.x, spot.y); p.swims = wet; const from = { x: spot.x + Math.cos(along) * 200, y: spot.y + Math.sin(along) * 200 }; put(t, from.x, from.y); Object.assign(t, { rotation: Math.atan2(spot.y - from.y, spot.x - from.x) }); const spread = 0.09 * (i / 19.5 - 1), arrow = { x: from.x, y: from.y, body: { velocity: { x: Math.cos(t.rotation + spread) * 540, y: Math.sin(t.rotation + spread) * 540 } } }, miss = Math.abs(Math.sin(spread)) * 200; if (miss < 14 && s.arrowMeets(arrow, p)) hits += 1; } return hits; };
+    const onLand = shots(dry, false), inWater = shots(mid, true); ok(inWater * 2 < onLand && inWater > 0, `${inWater} hits of 40 in the water, ${onLand} on land`);
+    let struck = 0; const { damage } = s; s.damage = () => { struck += 1; }; const loose = (aside) => { put(p, mid.x, mid.y); run(0.05); put(t, mid.x + Math.cos(along) * 120, mid.y + Math.sin(along) * 120); t.rotation = along + Math.PI + aside / 120; Object.assign(t, { weapon: 'bow', arrows: 5 }); s.shoot(t, { ...WEAPONS.bow, mark: {} }); run(0.4); }; loose(10); equal(struck, 0, 'past the head'); loose(0); s.damage = damage; ok(struck === 1, 'at the head');
+  },
+  'river: a hunter who swims well follows you over, and the rest go round'() {
+    const chase = (speed) => {
+      away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Thorne'), at = s.riverAt(s.river.points[8]), from = s.riverBank(at, 1, 60), over = s.riverBank(at, -1, 60); put(t, from.x, from.y); put(p, over.x, over.y); t.info.stats.speed = speed; Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p, swims: false, stamina: 100, winded: false, chill: 0, hp: 100 });
+      let swam = false, secs = 0; const { damage } = s; s.damage = () => {}; while (secs < 30 && dist(t, p) > 90) { p.hp = 100; s.elapsed = 70; run(0.25); secs += 0.25; swam = swam || t.swims; } s.damage = damage; ok(dist(t, p) <= 90, `speed ${speed} got there`); return { swam, secs };
+    }, good = chase(4), poor = chase(3); ok(good.swam, 'one who swims well goes in'); ok(!poor.swam && poor.secs > good.secs + 2, `the other goes round: ${poor.secs} s against ${good.secs}`);
+  },
+  'river: they wait on the bank for someone in the water, and wolves will not go in'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), at = s.riverAt(s.river.points[8]), bank = s.riverBank(at, 1, 90); let wet = 0; const { damage } = s; s.damage = () => {}; s.thinkAnimal = () => {};
+    put(t, bank.x, bank.y); put(wolf, bank.x, bank.y + 30); Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p }); Object.assign(wolf, { mode: 'chase', target: p, def: { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } } });
+    for (let i = 0; i < 30; i++) { put(p, at.x, at.y); Object.assign(p, { hp: 100, chill: 0 }); run(0.1); wet += s.inRiver(t) || s.inRiver(wolf) ? 1 : 0; } s.damage = damage; equal(wet, 0, 'times in the water'); ok(s.riverGap(t) < 40, 'close to it');
+  },
+  'river: rivals get where they are going on the other side, swim to get away, and do not stand about in it'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; s.think = () => {}; const t = rival('Sable');
+    [4, 7, 10].forEach((n) => [1, -1].forEach((side) => { const at = s.riverAt(s.river.points[n]), from = s.riverBank(at, side, 80), to = s.riverBank(at, -side, 80); put(t, from.x, from.y); Object.assign(t, { swims: false, mode: 'wander', dest: to, chill: 0, hp: 100 }); let secs = 0, wet = 0; while (secs < 40 && dist(t, to) > 30) { s.elapsed = 70; run(0.25); secs += 0.25; wet += t.swims ? 0.25 : 0; } ok(dist(t, to) <= 30 && wet < 6, `point ${n}, side ${side}: ${Math.round(dist(t, to))} px off at ${Math.round(t.x)}, ${Math.round(t.y)}, ${t.mode}, hp ${Math.round(t.hp)}, ${wet} s in the water`); }));
+    const at = s.riverAt(s.river.points[8]), from = s.riverBank(at, 1, 40), foe = s.riverBank(at, 1, 160); put(t, from.x, from.y); put(p, foe.x, foe.y); Object.assign(t, { mode: 'flee', target: p, refuge: null, chill: 0 }); run(6); ok(s.riverBetween(t, p) && !t.swims, 'over the river and away');
   },
   // ----- a crash the lake playtests ran into -----
   'a rival up a tree can hide from tracker jackers'() {

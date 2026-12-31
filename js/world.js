@@ -18,7 +18,7 @@ const WorldMixin = {
 
     const free = (x, y, minCenter, gap) => {
       if (Math.hypot(x - CENTER, y - CENTER) < Math.max(minCenter, this.lake ? CFG.LAKE_PLATES + 40 : 0)) return false; // nothing on or between the plates
-      if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7)) return false;
+      if (this.ponds.some((p) => this.pondValue(p, x, y) < 1.7) || this.riverGap({ x, y }) < 30) return false;
       if (dist(this.cache, { x, y }) < 80 || dist(this.cave, { x, y }) < CFG.CAVE_WALL.r + 60) return false;
       return !this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < gap);
     };
@@ -97,14 +97,16 @@ const WorldMixin = {
     const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry;
     return dx * dx + dy * dy; // < 1 means inside
   },
-  inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin) || this.lakeGap({ x, y }) < (Math.sqrt(margin) - 1) * 100; }, // the lake counts, as if it were 100 px from its middle to its bank
+  inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin) || Math.min(this.lakeGap({ x, y }), this.riverGap({ x, y })) < (Math.sqrt(margin) - 1) * 100; }, // the lake and river count, as if they were 100 px from its middle to its bank
   // The nearest dry ground: where things that fall in a pond wash up, and as close as a rival will go.
   ashore(x, y) {
     if (this.lakeGap({ x, y }) < 14) return this.nearestBank({ x, y }, 14);
+    if (this.riverGap({ x, y }) < 14 && this.pondValue(this.river.pond, x, y) >= 1.3) return this.riverBank({ x, y }, 1, 14);
     const pond = this.ponds.find((p) => this.pondValue(p, x, y) < 1.3);
     if (!pond) return { x, y };
     const a = Math.atan2((y - pond.y) / pond.ry, (x - pond.x) / pond.rx), out = Math.sqrt(1.3);
-    return { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
+    const at = { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
+    return this.riverGap(at) < 14 ? this.riverBank(at, 1, 14) : at; // not in the river's mouth
   },
   inCover(t) { return this.underCanopy(t) || this.inCave(t) || this.standingGrass().some((g) => Math.hypot(g.x - t.x, g.y - t.y) < g.r); },
   standingGrass() { return this.grass.filter((g) => g.left > 0); }, // stripped clumps hide no one
@@ -148,6 +150,7 @@ const WorldMixin = {
       return [0, 1, -1, 2, -2, 3].map((turn) => ({ x: p.x + Math.cos(facing + turn) * p.rx * 1.08, y: p.y + Math.sin(facing + turn) * p.ry * 1.08 }));
     });
     if (this.lake) banks.push(this.nearestBank(from, 8));
+    banks.push(this.riverBank(from, 1, 8));
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   },
 

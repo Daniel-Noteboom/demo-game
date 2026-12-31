@@ -71,13 +71,14 @@ class View2D extends View {
   }
 
   // ----- the land -----
-  // Slowly drifting ripples, clipped to each pond
+  // Slowly drifting ripples, clipped to each pond, the lake and the river
   drawPonds() {
-    const { ponds, lake } = this.arena;
+    const { ponds, lake, river } = this.arena, rows = riverRows(river, river.half - 3), banks = [...rows[0], ...rows.slice(1).map((row) => row.at(-1)), ...rows.slice(1).map((row) => row[0]).reverse()];
+    const [left, right, top, bottom] = [Math.min(...banks.map((p) => p.x)), Math.max(...banks.map((p) => p.x)), Math.min(...banks.map((p) => p.y)), Math.max(...banks.map((p) => p.y))];
     if (lake) this.drawBeams(lake);
-    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : [])];
+    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), { x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2, banks }];
     const round = ({ x, y }, r) => Array.from({ length: 97 }, (_, i) => ({ x: x + Math.cos((i / 48) * Math.PI) * r, y: y + Math.sin((i / 48) * Math.PI) * r }));
-    const lay = (g, p, color, alpha) => (p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
+    const lay = (g, p, color, alpha) => (p.banks ? g.fillStyle(color, alpha).fillPoints(p.banks, true, true) : p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
     this.waves = waters.flatMap((p) => {
       const shape = this.arena.make.graphics({ add: false });
       lay(shape, p, 0xffffff, 1);

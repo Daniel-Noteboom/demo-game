@@ -614,6 +614,7 @@ const ARENA_RULES = [
   ['Raiding them', 'E steals from the pile. A campfire or a mine beside it destroys it. If three things go, they notice.'],
   ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
+  ['The river', 'More speed, faster swimming. Arrows mostly miss you and slow hunters go round, but the cold soon hurts.'],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over rocks and snares, or off a crag. Untrained in climbing, you land off balance.'],
   ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],

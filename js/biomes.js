@@ -5,6 +5,7 @@ const BiomeMixin = {
   setupBiomes() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-biomes`]);
     this.biomes = rnd.shuffle(Object.keys(BIOMES)); // by wedge
+    this.layoutRiver();
     const middle = (kind) => this.biomes.indexOf(kind) * WEDGE_ANGLE;
     const spot = (kind, r) => { const a = middle(kind) + rnd.realInRange(-0.35, 0.35); return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
 
@@ -52,7 +53,7 @@ const BiomeMixin = {
   },
   inMud(x, y) { return this.mud.some((m) => this.pondValue(m, x, y) < 1); },
   // Speed on this ground, for people and animals alike.
-  groundScale(t) { return this.isWading(t) ? (this.lakeGap(t) < 0 ? CFG.LAKE_PACE : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : 1; },
+  groundScale(t) { return this.isWading(t) ? (this.isDeep(t) ? this.swimPace(t) : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : 1; },
   // How much farther or nearer someone standing in the open here is spotted.
   exposure(t) { const biome = this.biomeAt(t); return (biome ? BIOMES[biome].sight : 1) * CFG.CRAG_EXPOSED[this.tierAt(t)] * (1 - (1 - CFG.LYING_EXPOSED) * (t.lying || 0)); },
   // A random point in a biome's far or near zone (or the centre, for null).

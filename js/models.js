@@ -183,6 +183,15 @@ function ringModel(inner, outer) {
   ring.computeVertexNormals();
   return ring;
 }
+// The river's water, bank to bank along its course, in the arena's own coordinates.
+function riverModel(river) {
+  const rows = riverRows(river), n = rows[0].length, at = [], shore = [], faces = [];
+  rows.forEach((row) => row.forEach(({ x, y }, k) => { at.push(x / UNIT, 0, y / UNIT); shore.push((k / (n - 1)) * 2 - 1, 0); }));
+  for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < n - 1; k++) { const a = i * n + k, b = a + n; faces.push(a, a + 1, b, b, a + 1, b + 1); }
+  const water = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('shore', new THREE.Float32BufferAttribute(shore, 2)).setIndex(faces);
+  water.computeVertexNormals();
+  return water;
+}
 // A crag: a rough wall of rock round an oval, with a worn, level top in the colours of the land. Each is its own shape.
 function cragModel({ rx, ry }, ground, seed) {
   const rnd = chance(911 + seed * 37), sides = 30, w = rx / UNIT, d = ry / UNIT, high = CRAG_HEIGHT, turn = rnd.next() * 6;

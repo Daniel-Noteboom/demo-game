@@ -215,7 +215,7 @@ class View3D extends View {
     this.stage.scene.add(cover);
   }
   drawPonds() {
-    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake } = this.arena;
+    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake, river } = this.arena;
     geometry.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(Array.from({ length: geometry.attributes.position.count }, (_, i) => [geometry.attributes.position.getX(i), geometry.attributes.position.getZ(i)]).flat()), 2));
     const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#888888', transparent: true, depthWrite: false }), { RIPPLES: 1 });
     const lay = (shape, x, y, rx, ry) => {
@@ -226,7 +226,14 @@ class View3D extends View {
       water.userData.own = [shape, material];
       this.stage.scene.add(water);
     };
-    this.arena.ponds.forEach(({ x, y, rx, ry }) => lay(geometry, x, y, rx, ry));
+    // The river's pond has no shore, and so no foam, across the river's mouth.
+    const open = geometry.clone(), { position, shore } = open.attributes, { pond } = river;
+    for (let i = 0; i < position.count; i++) {
+      const gap = this.arena.riverGap({ x: pond.x + position.getX(i) * pond.rx * 1.05, y: pond.y + position.getZ(i) * pond.ry * 1.05 }), k = gap < 0 ? Math.max(0.55, 1 + gap / 40) : 1;
+      shore.setXY(i, shore.getX(i) * k, shore.getY(i) * k);
+    }
+    this.arena.ponds.forEach((p) => lay(p === pond ? open : geometry, p.x, p.y, p.rx, p.ry));
+    lay(riverModel(river), 0, 0, UNIT, UNIT);
     if (!lake) return;
     lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
     lake.beams.forEach((b) => {
@@ -270,7 +277,7 @@ class View3D extends View {
     for (let gx = LAND.from; gx <= LAND.to; gx += step) {
       for (let gy = LAND.from; gy <= LAND.to; gy += step) {
         const x = gx + rnd.between(-16, 16), y = gy + rnd.between(-16, 16), art = rnd.pick(['pine0', 'pine1', 'pine1', 'tree0', 'tree2']), scale = rnd.between(1, 1.35), turn = rnd.next() * 6;
-        if (Math.max(off(x), off(y)) > edge) this.forest.push({ x, y, art, scale, turn, canopy: true });
+        if (Math.max(off(x), off(y)) > edge && arena.riverGap({ x, y }) > 20) this.forest.push({ x, y, art, scale, turn, canopy: true });
       }
     }
     const small = document.createElement('canvas'), size = 172;

@@ -358,6 +358,39 @@ function paintLake(ctx, { x, y, inner, outer }) {
   ring(inner - 8, outer + 8, '#a8946a');
   ring(inner, outer, radial(ctx, x, y, inner, outer, [[0, '#cfeadf'], [0.05, '#7cc6c8'], [0.14, '#3f9db4'], [0.32, '#1f7396'], [0.5, '#155577'], [0.68, '#1f7396'], [0.86, '#3f9db4'], [0.95, '#7cc6c8'], [1, '#cfeadf']]));
 }
+// The river: its banks before the pond it runs into, and its water after, so that the one opens into the other.
+function paintRiver(ctx, { pond, points, half }, water) {
+  const layers = water ? [[0, '#cfeadf'], [4, '#7cc6c8'], [12, '#3f9db4'], [34, '#2b86a5'], [60, '#1f7396'], [90, '#1a6487']] : [[-44, 'rgba(110,92,58,0.3)'], [-30, 'rgba(110,92,58,0.6)'], [-14, '#a8946a']];
+  ctx.save();
+  ctx.lineJoin = 'round';
+  layers.forEach(([less, color]) => {
+    ctx.beginPath();
+    points.forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.strokeStyle = color; ctx.lineWidth = half * 2 - less; ctx.stroke();
+  });
+  if (water) { // the pond's own colours again, fading out towards its edge
+    ctx.translate(pond.x, pond.y);
+    ctx.scale(1, pond.ry / pond.rx);
+    circle(ctx, 0, 0, pond.rx);
+    ctx.fillStyle = radial(ctx, 0, 0, 0, pond.rx, [[0, '#155577'], [0.6, '#1f7396'], [0.75, 'rgba(47,136,166,0.7)'], [1, 'rgba(63,157,180,0)']]);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+// Its surface as rows of points from bank to bank, `half` px either side of the middle. The first row follows the edge of the pond.
+function riverRows({ pond, points, half: bank }, half = bank, columns = 9) {
+  const value = ({ x, y }) => WorldMixin.pondValue(pond, x, y), rows = points.map((p, i) => {
+    const from = points[Math.max(0, i - 1)], to = points[Math.min(points.length - 1, i + 1)], along = Math.atan2(to.y - from.y, to.x - from.x);
+    return Array.from({ length: columns }, (_, k) => { const off = (k / (columns - 1)) * 2 - 1; return { x: p.x - Math.sin(along) * half * off, y: p.y + Math.cos(along) * half * off }; });
+  });
+  const start = rows.findIndex((row) => row.every((p) => value(p) > 1)), mouth = rows[start].map((p, k) => {
+    const q = rows[0][k]; // straight back into the pond
+    let on = 0;
+    while (on < 1 && value({ x: p.x + (q.x - p.x) * on, y: p.y + (q.y - p.y) * on }) > 1) on += 0.01;
+    return { x: p.x + (q.x - p.x) * on, y: p.y + (q.y - p.y) * on };
+  });
+  return [mouth, ...rows.slice(start)];
+}
 // A beam from above, lying along x: planks on two long logs, wider where it meets each bank.
 function drawBeam(ctx, long, w) {
   const { BEAM_HALF: half, BEAM_FLARE: flare } = CFG, rnd = new Phaser.Math.RandomDataGenerator(['beam']);
