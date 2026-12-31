@@ -230,7 +230,7 @@ const CragMixin = {
     if (!foe || this.cragAt(foe) !== crag || dist(near.at(0), foe) > CFG.CRAG_WATCHED) return near.at(CFG.CRAG_STEP);
     return this.edgeOf(crag, { x: crag.x * 2 - foe.x, y: crag.y * 2 - foe.y }).at(CFG.CRAG_STEP);
   },
-  // A runner clears a rock in their way instead of going round it.
+  // A runner clears a rock, a log or a low wall in their way instead of going round it.
   vaults(t, angle) {
     if (!t.running) return false;
     const inWay = this.trees.some((r) => {

@@ -66,12 +66,14 @@ class HudScene extends Phaser.Scene {
     this.hazardShade = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
     this.hazardText = this.add.text(W / 2, 24, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 370 } }).setOrigin(0.5, 0);
     this.map = new ArenaMap(this, this.arena);
-    this.input.keyboard.on('keydown-M', (e) => { if (!e.repeat && this.arena.scene.isActive() && !this.arena.over) this.map.toggle(); });
+    this.input.keyboard.on('keydown-M', (e) => { if (!e.repeat && this.arena.scene.isActive() && !this.arena.over) { this.map.toggle(); this.arena.known.add('map'); } });
 
     this.pack = new PackBar(this, this.arena);
     this.craftPanel = new CraftPanel(this, this.arena);
     this.biomeText = this.add.text(W - 90, H - MAP_SMALL - 52, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1);
 
+    this.aimG = this.add.graphics();
+    this.aimText = this.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '15px', fontStyle: 'bold', color: UI.gold, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5, 0);
     this.balanceG = this.add.graphics();
     this.hintBg = this.add.graphics();
     this.hint = this.add.text(W / 2, H - 134, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
@@ -84,6 +86,22 @@ class HudScene extends Phaser.Scene {
     this.shelterArrow = this.add.triangle(0, 0, 0, 0, 0, 16, 14, 8, 0xf2e6c9).setAlpha(0.8).setVisible(false);
     this.shelterLabel = this.add.text(0, 0, 'Shelter', { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0.8).setVisible(false);
     this.shown = { hint: null, center: null, log: null };
+  }
+
+  // Brackets round whoever you're aiming at. They close in as you lock on, join up into a ring once you have, and the ring fills as the blow charges.
+  drawAim(a) {
+    const g = this.aimG.clear(), aim = this.map.open ? null : a.aiming();
+    this.aimText.setVisible(!!aim);
+    if (!aim) return;
+    const { who, lock, charge, text } = aim, spot = a.view.figureAt(who), foot = a.view.toScreen(spot, spot.lift), head = a.view.toScreen(spot, spot.lift + (who.isAnimal ? 0.8 : 1.6));
+    const x = (foot.x + head.x) / 2, y = (foot.y + head.y) / 2, locked = lock === 1, color = charge === 1 ? 0xff8a3c : 0xffd166;
+    const r = clamp(Math.abs(foot.y - head.y) * 0.62, 30, 120) * (1.2 - 0.2 * lock), arc = (from, to, width, tint, alpha) => g.lineStyle(width, tint, alpha).beginPath().arc(x, y, r, from, to).strokePath();
+    if (locked) {
+      arc(0, Math.PI * 2, 7, 0x000000, 0.45);
+      arc(0, Math.PI * 2, 2.5, color, 1);
+      if (charge) arc(-Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge, 7, color, 1);
+    } else [0, 1, 2, 3].forEach((n) => { const from = Math.PI * (0.25 + n / 2), half = 0.3 + 0.45 * lock; arc(from - half, from + half, 6, 0x000000, 0.35); arc(from - half, from + half, 3, color, a.player.charging ? 1 : 0.6); });
+    recolor(this.aimText.setText(text).setPosition(clamp(x, 150, CFG.WIDTH - 150), Math.min(y + r + 6, CFG.HEIGHT - 178)), charge === 1 ? '#ffa866' : UI.gold);
   }
 
   // How far you lean on a beam, on the side you'd fall: press the other way.
@@ -102,6 +120,7 @@ class HudScene extends Phaser.Scene {
     if (!a || !a.player) return;
     const p = a.player, g = this.barG, now = this.time.now;
     this.map.refresh();
+    this.drawAim(a);
     this.drawBalance(a);
     this.pack.refresh();
     this.craftPanel.refresh();

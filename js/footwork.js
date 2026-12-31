@@ -215,7 +215,8 @@ const FootworkMixin = {
     }
     const round = this.roundCrag(t, ang, { x: px, y: py });
     if (round !== null) return round;
-    const near = [...this.trees, ...this.cave.stones].filter((tr) => dist(tr, t) < 60);
+    const jumps = t.running && this.canJump(t); // straight at it, then (vaults, js/crags.js)
+    const near = [...this.trees, ...this.cave.stones].filter((tr) => dist(tr, t) < 60 && !(jumps && tr.hurdle));
     const clear = (a) => near.every((tr) => {
       const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);
       return along < 0 || along > reach || Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) >= 24;

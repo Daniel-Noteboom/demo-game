@@ -147,7 +147,20 @@ const RULES = {
   'in a fight, the hint line says what to do'() {
     s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Sable'), hint = () => s.battleHint(p); away(); s.items.slice().forEach((i) => s.removeItem(i)); s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; Object.assign(p, { weapon: 'knife' }); Object.assign(t, { weapon: 'knife', mode: 'fight', target: p, concealed: false }); place(t, 45, 0); t.setRotation(Math.PI);
     ok(hint().includes('Hold click'), hint()); s.windUp(t); ok(hint().includes('Guard'), hint()); s.windUp(t, WEAPONS.knife.thrust); ok(hint().includes('aside'), hint()); s.windUp(t, WEAPONS.knife.move); ok(hint().includes('Roll'), hint()); s.dropWindup(t);
-    pointer.buttons = 1; s.startSwing(p); run(0.4); ok(s.hintText.includes('hold on to charge'), s.hintText); run(0.8); ok(s.hintText.includes('Fully charged'), s.hintText); pointer.buttons = 0; t.mode = 'wander'; equal(hint(), '', 'when nobody is after you');
+    p.hp = 30; ok(hint().includes('Run'), hint()); p.hp = 100; t.mode = 'wander'; equal(hint(), '', 'when nobody is after you');
+  },
+  // ----- "It's still not clear how the lock on works" -----
+  'pointing at someone shows you can lock on, and the mark on them says what to do next'() {
+    s.quiet = -1e6; const pointer = s.input.activePointer, t = rival('Sable'), said = () => (s.aiming() || { text: 'nothing' }).text, says = (what) => ok(said().includes(what), said()); away(); s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; p.weapon = 'knife'; t.concealed = false; place(t, 100, 0); const point = (x) => { pointer.worldX = p.x + x; pointer.worldY = p.y; };
+    point(-100); equal(said(), 'nothing', 'pointing elsewhere'); point(100); says('Hold click to lock on'); s.isUnseen = (o) => o === t; equal(said(), 'nothing', 'someone hidden'); delete s.isUnseen;
+    pointer.buttons = 1; s.startSwing(p); run(0.15); says('keep holding'); run(0.2); says('Step closer'); place(t, 40, 0); says('Let go to strike'); run(0.8); says('Fully charged'); equal(s.hintText, '', 'said once'); pointer.buttons = 0;
+  },
+  // ----- "I want hints for commands when they are useful (hints can be toggled on and off in the menu)" -----
+  'a hint names the command that would help, and hints can be turned off'() {
+    s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; const t = rival('Sable'), start = () => { away(); s.items.slice().forEach((i) => s.removeItem(i)); p.pack.slots.fill(null); Object.assign(p, { hp: 100, hunger: 100, thirst: 100, weapon: 'knife', wounds: s.freshWounds(), action: null }); put(p, CENTER + 230, CENTER + 420); }, says = (what) => { run(0.05); ok(s.hintText.includes(what), `${what}? ${s.hintText}`); };
+    start(); says('M  Open the map'); give({ fibre: 1, food: 1, bandage: 1, water: 1 }); p.pack.bottle.full = true; p.hunger = 30; says('2  Eat your ration'); p.hunger = 100; p.thirst = 30; says('4  Drink'); p.hp = 40; says('3  Use your bandage'); start(); give({ axe: 1 }); says('1  Switch to your axe');
+    start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face');
+    start(); p.hunger = 30; give({ food: 1 }); Hints.next(); run(0.05); equal(s.hintText, '', 'turned off'); ok(!s.aiming(), 'nor at anyone'); s.addItem('food', p.x + 5, p.y); run(0.05); ok(s.hintText.startsWith('E  '), `but what E does stays: ${s.hintText}`); Hints.next(); says('E  ');
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {
@@ -392,6 +405,14 @@ const RULES = {
     for (let i = 0; i < 60; i++) { p.body.setVelocity(Math.cos(over) * 100, Math.sin(over) * 100); s.propel = () => {}; run(0.02); } delete s.propel; ok((p.x - o.x) * Math.cos(over) + (p.y - o.y) * Math.sin(over) < 0, 'stopped');
     Object.assign(p, { weapon: 'bow', arrows: 5 }); p.setRotation(over); const { hp } = t; s.shoot(p, { ...WEAPONS.bow, mark: t }); run(0.5); ok(t.hp < hp, 'the arrow flies over');
   },
+  'a rival on the run goes over a log, not round it'() {
+    away(); const o = s.trees.find((q) => q.hurdle === 'log' && q.art === 'log1'), t = rival('Rowan'), over = o.turn + Math.PI / 2; let jumps = 0;
+    s.trees = s.trees.filter((q) => q.hurdle); Object.assign(t, { thinkAt: Infinity, stamina: 100, jumpReadyAt: 0 }); put(t, o.x - Math.cos(over) * 110, o.y - Math.sin(over) * 110);
+    const { jump } = s; s.jump = (...args) => { const done = jump.apply(s, args); jumps += done ? 1 : 0; return done; };
+    s.wantsToRun = (who) => who === t; s.setMode(t, 'wander', null, { x: o.x + Math.cos(over) * 160, y: o.y + Math.sin(over) * 160 });
+    try { run(2); } finally { delete s.jump; delete s.wantsToRun; }
+    ok(jumps >= 1, 'jumped');
+  },
   'high ground wins fights: harder from above, softer from below'() {
     away(); ok(s.hills.length >= 1, 'a hill'); const h = s.hills[0], t = rival('Rowan'), spot = (part) => [h.x, h.y + h.ry * part]; t.thinkAt = Infinity;
     const hurt = (from, to) => { put(p, ...from); put(t, ...to); Object.assign(t, { hp: 100, knockUntil: 0, guarding: false, stamina: 100 }); t.wounds = s.freshWounds(); t.setRotation(0); t.notice[p.index] = 1; t.body.setVelocity(0, 0); s.damage(t, 10, p, 0, { def: WEAPONS.fists, reach: 25, angle: 0 }); return 100 - t.hp; };
@@ -450,6 +471,11 @@ const RULES = {
     const { x, y } = p; put(p, 100, CFG.WORLD - 100); // out of sight, or they fight instead
     for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); put(p, x, y); ok(s.isFlat(t) && s.cragAt(t) === crag, 'flat on top'); ok(!s.makesOut(p, t), 'you cannot make them out');
     s.provoke(t, p); s.setMode(t, 'fight', p); t.thinkAt = Infinity; run(2); ok(s.isOnFeet(t), 'up again to fight'); delete s.isFinale; delete s.doomedAt;
+  },
+  'and from a hill, when that is nearer'() {
+    away(); s.quiet = -1e6; const h = s.hills[0], t = rival('Thorne'); s.aliveTributes().forEach((o) => { if (o !== p && o !== t) s.kill(o, 'x', null, true); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
+    s.isFinale = () => false; s.doomedAt = () => false; Object.assign(t, { restUntil: 0, watchAgainAt: 0, hp: 100, hunger: 100, thirst: 100, weapon: 'knife' }); put(t, h.x, h.y + h.ry * 0.8); put(p, 100, CFG.WORLD - 100);
+    try { for (let i = 0; i < 40 && !s.isFlat(t); i++) run(0.5); equal(t.mode, 'watch', 'what they do'); ok(s.isFlat(t) && t.post === h, 'flat on top'); } finally { delete s.isFinale; delete s.doomedAt; }
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {
@@ -815,6 +841,12 @@ const RULES = {
     run(1.9); const out = (o) => Math.hypot(o.x - CENTER, o.y - CENTER); ok(sprinters.every((o) => o.mode === 'goto'), 'on their way'); ok(sprinters.some((o) => s.runSpeed(o) > CFG.PLAYER_RUN && out(o) < CFG.START_RADIUS - 150), 'faster than you');
   },
   // ----- "sometimes the center is water where you have to balance and not fall in to get weapons faster" -----
+  // ----- "I would like to choose starting area" -----
+  'you choose whether Games start on a lake, and Games already under way keep theirs'() {
+    const starts = (id) => { ChosenStart.choose(id); return new Set(Array.from({ length: 12 }, () => { const seed = newSeed(); ChosenStart.choose(id === 'lake' ? 'field' : 'lake'); const kept = startsOnLake(seed); ChosenStart.choose(id); return kept; })); };
+    equal([...starts('lake')].join(), 'true', 'the lake'); equal([...starts('field')].join(), 'false', 'open ground'); ChosenStart.choose('chance'); equal(ChosenStart.label, 'Start: Chance', 'or chance');
+    const lakes = Array.from({ length: 200 }, (_, i) => startsOnLake(`c-${i}`)).filter(Boolean).length; ok(lakes > 50 && lakes < 110, `${lakes} of 200 by chance`);
+  },
   'some Games start on a lake, and the same seed always does or never does'() {
     params.delete('start'); const lakes = Array.from({ length: 200 }, (_, i) => startsOnLake(`any-${i}`)), share = lakes.filter(Boolean).length / 200; ok(share > 0.25 && share < 0.55, `${share} of them`); ok(lakes.every((lake, i) => lake === startsOnLake(`any-${i}`)), 'every time');
   },
