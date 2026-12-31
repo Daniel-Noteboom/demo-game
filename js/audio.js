@@ -24,7 +24,10 @@ function initAudio() {
   if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    speakers = Volumes.all.open(audioCtx.destination);
+    // Several loud sounds at once are pressed together instead of crackling.
+    const limiter = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.002, release: 0.15 });
+    limiter.connect(audioCtx.destination);
+    speakers = Volumes.all.open(limiter);
   } catch (e) { audioCtx = null; return; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
   Effects.open();
@@ -74,8 +77,8 @@ const SFX = {
   thud(loud, pan) { Effects.play('thud', { loud, pan }); }, // a blow with nothing sharp, or a hard landing
   block(loud, pan) { Effects.play('block', { loud, pan }); },
   parry(loud, pan) { Effects.play('parry', { loud, pan }); },
-  dash(loud, pan) { noiseBurst(0.14, 1100, 0.2 * loud, pan); },
-  graze(loud, pan) { noiseBurst(0.06, 2600, 0.25 * loud, pan); },
+  dash(loud, pan) { noiseBurst(0.14, 1800, 0.6 * loud, pan); },
+  graze(loud, pan) { noiseBurst(0.06, 2600, 0.6 * loud, pan); },
   pickup() { tone({ type: 'square', from: 520, to: 880, dur: 0.09, vol: 0.05 }); },
   click() { tone({ type: 'triangle', from: 600, to: 420, dur: 0.06, vol: 0.06 }); },
   bow(loud, pan) { Effects.play('bow', { loud, pan }); },
