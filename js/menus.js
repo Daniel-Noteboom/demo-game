@@ -90,6 +90,9 @@ const HOWTO_PAGES = [
       add(s.add.text(660, 376, 'Climb a crag, or a tree if trained', textStyle(15)).setOrigin(0, 0.5));
       add(...keyCap(s, 620, 416, 'F'));
       add(s.add.text(660, 416, 'Hold to bind a wound', textStyle(15)).setOrigin(0, 0.5));
+      if (!Look.turnsWithMouse) return;
+      add(...keyCap(s, 620, 456, 'Tab', { w: 54 }));
+      add(s.add.text(660, 456, 'Turn on whoever is after you', textStyle(15)).setOrigin(0, 0.5));
     },
   },
   {
