@@ -353,6 +353,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/bloodbath.js`: the first minute: pulling weapons from the pile, and what each rival does
 - `js/downed.js`: going down before dying, and mercy
 - `js/training.js`: the training screen and the scores
+- `js/hazard-art.js`: the soft-edged picture of scorched or poisoned ground that every view lays down
 - `js/closing.js`: the fire and poison that close the arena, and how everyone avoids it
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in
