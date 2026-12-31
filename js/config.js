@@ -640,7 +640,7 @@ ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R by a trunk takes you up a tree, and you can strike others in one. You climb crags twice as fast, land on your feet, and sway half as much on a beam.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R takes you up trees, where you can strike others. Climb crags twice as fast, land on your feet, sway half as much on beams.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
