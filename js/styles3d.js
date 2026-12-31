@@ -24,4 +24,4 @@ const STYLES = {
     ],
   },
 };
-const ChosenLook = new Choice('Look', { param: 'look', key: 'arena-look', options: STYLES, usual: 'classic' });
+const ChosenLook = new Choice('Look', { param: 'look', key: 'arena-look', options: STYLES, usual: 'smooth' });

@@ -249,7 +249,7 @@ await Promise.all(SEEDS.map(async (seed) => {
   });
 }));
 await Promise.all(['3d', 'full'].map(async (view) => {
-  const look = 'smooth';
+  const look = 'classic';
   const { page, errors } = await openArena(SEEDS[0], { view, look }), { story, is3D } = await page.evaluate(play, { seed: SEEDS[0], seconds: SECONDS }), parted = told[SEEDS[0]].findIndex((line, n) => line !== story[n]);
   await page.close();
   report(`${SEEDS[0]} plays out the same in ${look} ${view}`, errors[0] || (!is3D && 'the wrong view was drawn') || (parted >= 0 && `they part ways by second ${parted * 5}`));
