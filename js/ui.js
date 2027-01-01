@@ -88,3 +88,16 @@ function mouseIcon(scene, x, y, { depth = 0, leftHighlight = true } = {}) {
   g.lineBetween(x - 15, y - 4, x + 15, y - 4);
   return g;
 }
+
+// ----- words -----
+const capital = (words) => words[0].toUpperCase() + words.slice(1);
+// 2:30
+function clockText(seconds) { return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`; }
+// 1.25 is 25%
+function harder(scale) { return `${Math.round((scale - 1) * 100)}%`; }
+// 0.5 s, 0.75 s
+function secondsText(seconds) { return `${Number(seconds.toFixed(2))} s`; }
+
+function textStyle(size, center = false, color = UI.cream) {
+  return { fontFamily: UI.sans, fontSize: `${size}px`, color, align: center ? 'center' : 'left', lineSpacing: 5 };
+}
