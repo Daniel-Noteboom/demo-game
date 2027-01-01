@@ -38,9 +38,11 @@ const HideoutMixin = {
     t.leaving = t.stay.seconds > this.longestStay() * (t.leaving ? CFG.STAY_BACK : CFG.STAY_LEAVE);
     return t.leaving && !this.isCampTime(t);
   },
-  // Pack up and find other cover. False once they're there.
+  // Pack up and find other cover, all the way there: stopping just past the line, work near the old place would draw them back.
+  // False once they've arrived.
   moveOut(t) {
-    if (!this.isAroundStay(t)) return false;
+    if (this.isAroundStay(t)) t.onTheMove = true; else if (t.moveTo && dist(t, t.moveTo) < 60) t.onTheMove = false;
+    if (!t.onTheMove) return false;
     if (!t.moveTo || this.doomedAt(t.moveTo) || dist(t.moveTo, t.stay) < CFG.STAY_RANGE) {
       t.moveTo = this.nearest(this.coverSpots().filter((spot) => dist(spot, t.stay) > CFG.STAY_RANGE + 100 && !this.doomedAt(spot) && !this.shuns(t, spot)), t);
     }
