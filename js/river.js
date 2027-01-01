@@ -102,7 +102,7 @@ const RiverMixin = {
       const banks = [1, -1].map((side) => this.riverBank(t, side, 16)), bank = banks[over && !this.inRiver(to) ? 1 : 0];
       return point(this.doomedAt(bank) ? banks.find((o) => !this.doomedAt(o)) || bank : bank); // not out into fire or poison
     }
-    if (this.inRiver(to)) return point(this.riverBank(to, over ? -1 : 1, 14)); // nobody goes in after a swimmer: they wait on the bank
+    if (this.inRiver(to)) return point(this.riverBank(to, over ? -1 : 1, 22)); // nobody goes in after a swimmer: they wait on the bank
     t.fords = over && this.wouldSwim(t, to);
     if (t.fords) return this.riverGap(t) < 60 ? point(this.riverBank(t, -1, 16)) : null;
     return over || (outside(t) && outside(to) && this.pondBetween(t, to)) ? point(this.roundRiver(t, to)) : null;
@@ -130,10 +130,12 @@ const RiverMixin = {
   },
   // Along the bank instead of into the water ahead, the way that leads on.
   skirtRiver(t, ang, reach = 40) {
-    const ahead = { x: t.x + Math.cos(ang) * reach, y: t.y + Math.sin(ang) * reach };
-    if (this.riverGap(ahead) >= 4 || this.pondValue(this.river.pond, ahead.x, ahead.y) < 1.1) return ang;
+    const ahead = { x: t.x + Math.cos(ang) * reach, y: t.y + Math.sin(ang) * reach }, gap = this.riverGap(t);
+    if (gap >= CFG.BANK_EDGE && (this.riverGap(ahead) >= 4 || this.pondValue(this.river.pond, ahead.x, ahead.y) < 1.1)) return ang;
     if (this.inRiver(t)) { const bank = this.riverBank(t, 1, 16); return Math.atan2(bank.y - t.y, bank.x - t.x); }
-    const { off, along } = this.riverAt(t), on = Math.cos(ang - along) >= 0 ? 1 : -1, out = this.riverGap(t) < 14 ? 0.3 : 0;
-    return (on > 0 ? along : along + Math.PI) + out * on * Math.sign(off);
+    const { off, along } = this.riverAt(t), side = Math.sign(off);
+    if (Math.sin(ang - along) * side > 0.3) return ang; // already turning away from it
+    const on = Math.cos(ang - along) >= 0 ? 1 : -1, out = gap < CFG.BANK_EDGE ? 1 : gap < 14 ? 0.3 : 0; // on the very edge, mostly back from it
+    return (on > 0 ? along : along + Math.PI) + out * on * side;
   },
 };
