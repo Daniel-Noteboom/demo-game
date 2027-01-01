@@ -207,7 +207,7 @@ const RULES = {
     const was = ChosenView.id; game.scene.stop('game'); game.scene.start('title'); run(0.1);
     const title = game.scene.getScene('title'), option = (id) => title.strip.find((o) => o.label && o.label.text === VIEWS[id].label), ids = Object.keys(VIEWS), lit = () => ids.filter((id) => option(id).label.style.color !== UI.cream).join();
     try {
-      equal(lit(), was, 'at first'); ids.forEach((id) => { option(id).press(); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); ok(title.pictureKey.startsWith(`title-${id}-`), `and pictured: ${title.pictureKey}`); });
+      equal(lit(), was, 'at first'); ids.forEach((id) => { option(id).press(); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); ok(title.backdrop.key.startsWith(`title-${id}-`), `and pictured: ${title.backdrop.key}`); });
     } finally { ChosenView.choose(was); }
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
@@ -785,6 +785,11 @@ const RULES = {
     away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'), said = () => { run(0.1); return hud.children.list.concat(...hud.children.list.map((c) => c.list || [])).filter((o) => o.text && o.visible).map((o) => o.text).join('|'); };
     ok(/Sponsors/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`${CFG.FAVOR[deed] > 0 ? "+" : ""}${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
     run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes'); ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
+  },
+  // ----- "the thorough instructions are good, would love to see a redesign of all those as well" -----
+  'every page of the guide fits its screen, whatever is added to it'() {
+    const hud = game.scene.getScene('hud'); HOWTO_PAGES.forEach(({ title, blocks }) => { const made = layBlocks(hud, blocks(), PAGE.tabbed); equal(made.over, 0, `${title} runs off the page by`); made.forEach((o) => o.destroy()); });
+    ok([CORNUCOPIA_PAGE, FIRST_MINUTE_PAGE, ...RULE_PAGES, SPONSORS_PAGE, GIFTS_PAGE].every((page) => HOWTO_PAGES.some(({ title }) => title === page.title)), 'and the ones before the Games are in it');
   },
   // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
   'armor takes blows to the body until its plates are gone, but not to the legs, and it slows you'() {

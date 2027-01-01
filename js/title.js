@@ -2,18 +2,15 @@
 // the right, and what you have chosen along the bottom. The pictures are taken from the game by tools/title-pictures.mjs.
 const TITLE_MENU = { x: 650, y: 140, width: 270 };
 const TITLE_STRIP = { x: 40, y: 542, height: 98, gap: 26 };
-const capital = (words) => words[0].toUpperCase() + words.slice(1);
 
 class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
   create() {
     layOut(this);
-    this.add.image(0, 0, 'menuBg').setOrigin(0); // until the picture is here
-    this.add.image(0, 0, 'titleShade').setOrigin(0).setDepth(1);
-    this.add.text(40, 24, 'The Arena', { fontFamily: UI.title, fontSize: '68px', color: '#fff8e6' }).setDepth(2);
-    this.add.text(44, 104, Run.record().wins ? Run.recordText() : 'Twenty-four tributes, one victor', textStyle(16)).setDepth(2);
-    Object.assign(this, { picture: null, strip: [], menu: [] });
-    this.showPicture();
+    this.backdrop = new Backdrop(this, 'titleShade');
+    this.add.text(40, 24, 'The Arena', { fontFamily: UI.title, fontSize: '68px', color: '#fff8e6' });
+    this.add.text(44, 104, Run.record().wins ? Run.recordText() : 'Twenty-four tributes, one victor', textStyle(16));
+    Object.assign(this, { strip: [], menu: [] });
     this.showStrip();
     this.showMenu();
     Music.play('anthem');
@@ -22,28 +19,10 @@ class TitleScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400, 0, 0, 0);
   }
 
-  // ----- the picture behind it all -----
-  get pictureKey() { return ['title', ChosenView.id, ...(is3D() ? [ChosenLook.id] : []), ChosenCharacter.id].join('-'); }
-  showPicture() {
-    const key = this.pictureKey;
-    if (this.textures.exists(key)) { this.hang(key); return; }
-    this.load.image(key, `art/${key}.webp`);
-    this.load.once(`filecomplete-image-${key}`, () => { if (key === this.pictureKey) this.hang(key); }); // you may have chosen another since
-    this.load.start();
-  }
-  hang(key) {
-    const before = this.picture;
-    this.picture = this.add.image(0, 0, key).setOrigin(0).setDisplaySize(CFG.WIDTH, CFG.HEIGHT);
-    this.tweens.add({ targets: this.picture, alpha: { from: 0, to: 1 }, duration: 250, onComplete: () => before && before.destroy() });
-  }
-
   // ----- what you can do -----
   clearMenu() { this.menu.forEach((o) => o.destroy()); this.menu = []; this.inSettings = false; }
-  put(object) { this.menu.push(object.setDepth(2)); return object; }
-  word(y, label, onClick, { size = 25, color = UI.cream } = {}) {
-    const { x, width } = TITLE_MENU, text = this.put(this.add.text(x, y, label, { fontFamily: UI.title, fontSize: `${size}px`, color }).setOrigin(0, 0.5));
-    return this.put(pressable(this, x, y - 22, width, 44, onClick, (over) => text.setX(x + (over ? 6 : 0))));
-  }
+  put(object) { this.menu.push(object); return object; }
+  word(y, words, onClick, look) { wordButton(this, TITLE_MENU.x, y, words, onClick, { width: TITLE_MENU.width, ...look }).forEach((o) => this.put(o)); }
   showMenu() {
     const { x, y, width } = TITLE_MENU, run = Run.load(), first = { size: 36, color: UI.gold };
     this.clearMenu();
@@ -83,8 +62,13 @@ class TitleScene extends Phaser.Scene {
     let at = x;
     const choices = [['View', ChosenView], ...(is3D() ? [['Look', ChosenLook]] : []), ['Play as', ChosenCharacter], ['Hints', Hints]];
     choices.forEach(([name, choice]) => {
-      const label = this.add.text(at, y + 12, name, textStyle(13, false, '#c9cfbf')).setDepth(2);
-      const options = segments(this, at, y + 34, choice, () => { this.showStrip(); this.showPicture(); if (this.inSettings) this.showSettings(); });
+      const label = this.add.text(at, y + 12, name, textStyle(13, false, '#c9cfbf'));
+      const options = segments(this, at, y + 34, optionsOf(choice), choice.id, (id) => {
+        choice.choose(id);
+        this.showStrip();
+        this.backdrop.show();
+        if (this.inSettings) this.showSettings(); // full 3D has a mouse speed to set
+      });
       this.strip.push(label, ...options);
       const last = options[options.length - 1];
       at = Math.max(last.x + last.width, label.x + label.width) + gap;
@@ -96,24 +80,4 @@ class TitleScene extends Phaser.Scene {
     this.cameras.main.fadeOut(350, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, data));
   }
-}
-
-// A part of the screen you can press. over() hears when the pointer comes and goes.
-function pressable(scene, x, y, w, h, onClick, over = () => {}) {
-  return scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true })
-    .on('pointerover', () => over(true)).on('pointerout', () => over(false)).on('pointerdown', () => { initAudio(); SFX.click(); onClick(); });
-}
-// Every option of a choice side by side, with the chosen one lit. Returns them, each with its `label`.
-function segments(scene, x, y, choice, changed) {
-  let at = x;
-  return Object.entries(choice.options).map(([id, { label }]) => {
-    const lit = id === choice.id, text = scene.add.text(0, 0, capital(label), { ...textStyle(15, false, lit ? '#1c1a10' : UI.cream), fontStyle: 'bold' });
-    const width = Math.ceil(text.width) + 26, height = 42, back = scene.add.rectangle(0, 0, width, height, lit ? 0xffd166 : 0x2a3329).setOrigin(0);
-    text.setPosition(width / 2, height / 2).setOrigin(0.5);
-    const zone = pressable(scene, 0, 0, width, height, () => { if (!lit) { choice.choose(id); changed(); } }, (over) => { if (!lit) back.setFillStyle(over ? 0x3d4a3b : 0x2a3329); });
-    const option = scene.add.container(at, y, [back, text, zone]).setDepth(2).setSize(width, height);
-    Object.assign(option, { label: text, press: () => zone.emit('pointerdown') });
-    at += width;
-    return option;
-  });
 }

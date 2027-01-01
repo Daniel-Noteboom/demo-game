@@ -891,6 +891,8 @@ function generateArt(scene) {
     g.addColorStop(0, 'rgba(5,8,15,0.55)'); g.addColorStop(0.5, 'rgba(5,8,15,0.75)'); g.addColorStop(1, 'rgba(5,8,15,0.55)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
   });
+  // Over that picture behind a page of words
+  canvasTex(scene, 'pageShade', CFG.WIDTH, CFG.HEIGHT, (ctx) => { ctx.fillStyle = 'rgba(10,16,12,0.88)'; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT); });
   // Over the title's picture, so that its words can be read: the name, the menu at the right and the choices along the bottom
   canvasTex(scene, 'titleShade', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
     const shade = (x0, y0, x1, y1, stops) => {
