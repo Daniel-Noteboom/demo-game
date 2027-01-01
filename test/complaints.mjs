@@ -205,9 +205,10 @@ const RULES = {
   // ----- "The starting screen should show the version currently selected" -----
   'the starting screen lights the view that is chosen'() {
     const was = ChosenView.id; game.scene.stop('game'); game.scene.start('title'); run(0.1);
-    const buttons = game.scene.getScene('title').children.list.filter((o) => o.label), views = Object.entries(VIEWS).map(([id, { label }]) => [id, buttons.find((o) => o.label.text === label)]), plain = buttons.find((o) => o.label.text === 'How to Play').label.style.color;
-    const lit = () => views.filter(([, o]) => o.label.style.color !== plain).map(([id]) => id).join();
-    try { equal(lit(), was, 'at first'); views.forEach(([id, o]) => { o.emit('pointerdown'); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); }); } finally { ChosenView.choose(was); }
+    const title = game.scene.getScene('title'), option = (id) => title.strip.find((o) => o.label && o.label.text === VIEWS[id].label), ids = Object.keys(VIEWS), lit = () => ids.filter((id) => option(id).label.style.color !== UI.cream).join();
+    try {
+      equal(lit(), was, 'at first'); ids.forEach((id) => { option(id).press(); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); ok(title.pictureKey.startsWith(`title-${id}-`), `and pictured: ${title.pictureKey}`); });
+    } finally { ChosenView.choose(was); }
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {

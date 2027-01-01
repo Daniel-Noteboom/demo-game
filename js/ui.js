@@ -1,6 +1,7 @@
 // Shared UI pieces for menus and overlays (screen-space scenes, no camera scroll).
 const UI = {
   font: 'Georgia, "Times New Roman", serif',
+  title: 'Marcellus, Georgia, "Times New Roman", serif', // vendor/fonts, for the title screen
   sans: '"Trebuchet MS", "Segoe UI", sans-serif',
   gold: '#ffd166',
   cream: '#f2e6c9',
