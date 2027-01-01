@@ -123,6 +123,21 @@ const WorldMixin = {
     const a = Math.atan2((y - pond.y) / pond.ry, (x - pond.x) / pond.rx), out = Math.sqrt(1.3);
     return { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
   },
+  leftArena({ x, y }) { return Math.min(x, y) < 0 || Math.max(x, y) > CFG.WORLD; },
+  // The nearest spot to this one that someone could walk to from the ground, or from the top of the crag they stand on:
+  // inside the arena, on dry land, and neither up on another crag nor in its edge.
+  footing({ x, y }, crag = null) {
+    const inside = (v) => clamp(v, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM), levels = [null, crag, crag && crag.base];
+    const open = (at) => { const dry = this.ashore(at.x, at.y); return dry.x === at.x && dry.y === at.y && levels.includes(this.cragAt(at)) && !this.crags.some((c) => Math.abs(this.edgeOf(c, at).gap) < CFG.CRAG_STEP); };
+    for (let far = 0; far < CFG.WORLD; far += 8) {
+      const n = Math.max(1, Math.ceil(far / 2));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, at = { x: inside(x + Math.cos(a) * far), y: inside(y + Math.sin(a) * far) };
+        if (open(at)) return at;
+      }
+    }
+    return this.ashore(inside(x), inside(y));
+  },
   inCover(t) { return this.underCanopy(t) || this.inCave(t) || this.standingGrass().some((g) => Math.hypot(g.x - t.x, g.y - t.y) < g.r); },
   standingGrass() { return this.grass.filter((g) => g.left > 0); }, // stripped clumps hide no one
   // hidden = in cover; concealed = in cover, keeping still or sneaking, and not climbing or just fought
