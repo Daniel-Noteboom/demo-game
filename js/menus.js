@@ -13,7 +13,8 @@ function choiceButtons(scene, place, choice, look, changed = () => {}) {
   light();
   return buttons;
 }
-function volumeButtons(scene, place, look) { Object.values(Volumes).forEach((volume, i) => settingButton(scene, ...place(i), volume, look)); }
+// A slider for each kind of sound, one below the other. x is the left edge, and y the middle of the first.
+function volumeSliders(scene, x, y, { width, gap = 28 } = {}) { Object.values(Volumes).forEach((volume, i) => slider(scene, x, y + i * gap, volume, { width })); }
 
 class TitleScene extends Phaser.Scene {
   constructor() { super('title'); }
@@ -56,11 +57,11 @@ class TitleScene extends Phaser.Scene {
       mouse.setVisible(!!ChosenView.chosen.turnsWithMouse);
     };
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
-    const corner = (i) => [890, 34 + i * 38];
-    volumeButtons(this, corner, SMALL_BUTTON);
-    settingButton(this, ...corner(3), Hints, SMALL_BUTTON);
-    settingButton(this, ...corner(4), Commands, SMALL_BUTTON);
-    const mouse = settingButton(this, ...corner(5), MouseSpeed, SMALL_BUTTON);
+    volumeSliders(this, 720, 28);
+    const corner = (i) => [890, 124 + i * 38];
+    settingButton(this, ...corner(0), Hints, SMALL_BUTTON);
+    settingButton(this, ...corner(1), Commands, SMALL_BUTTON);
+    const mouse = settingButton(this, ...corner(2), MouseSpeed, SMALL_BUTTON);
     arrange();
     Music.play('anthem');
 
@@ -723,13 +724,13 @@ class PauseScene extends Phaser.Scene {
     const cx = CFG.WIDTH / 2;
     const shade = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x05070a, 0.62).setOrigin(0);
     shade.setInteractive(); // swallow clicks
-    panel(this, cx - 190, 120, 380, 400, { alpha: 0.94 });
-    this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
+    panel(this, cx - 190, 18, 380, 502, { alpha: 0.94 });
+    this.add.text(cx, 36, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 90, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], SMALL_BUTTON);
+    volumeSliders(this, cx - 140, 136, { width: 280, gap: 30 });
     const settings = [Hints, Commands, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
     settings.forEach((setting, i) => settingButton(this, cx + (i - (settings.length - 1) / 2) * 126, 546, setting, SMALL_BUTTON));
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
