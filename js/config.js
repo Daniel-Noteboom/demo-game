@@ -320,7 +320,7 @@ const CFG = {
   WARY_RANGE: 380, // someone in sight walking toward you from closer than this
   WARY_SPEED: 30,
   OUTNUMBERED: 2, // this many on you at once
-  MUSIC_DUCKED: 0.35, // share of its loudness left while you hear something that matters, or the announcer speaks
+  MUSIC_DUCKED: 0.5, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
   SENSED_MS: 3000, // how long you still know someone is about after you last saw, heard or felt them
 

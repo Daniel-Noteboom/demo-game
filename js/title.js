@@ -62,16 +62,17 @@ class TitleScene extends Phaser.Scene {
     this.word(next + 46, 'Settings', () => this.showSettings());
   }
   showSettings() {
-    const { x, y, width } = TITLE_MENU, settings = [...Object.values(Volumes), ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
+    const { x, y, width } = TITLE_MENU, volumes = Object.values(Volumes), steps = ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [], row = (i) => y + 74 + i * 44;
     this.clearMenu();
     this.inSettings = true;
     this.put(this.add.text(x, y + 20, 'Settings', { fontFamily: UI.title, fontSize: '36px', color: UI.gold }).setOrigin(0, 0.5));
-    settings.forEach((setting, i) => {
-      const at = y + 74 + i * 44, name = this.put(this.add.text(x, at, setting.name, textStyle(18)).setOrigin(0, 0.5));
+    volumes.forEach((volume, i) => slider(this, x, row(i), volume, { width, size: 17 }).forEach((part) => this.put(part)));
+    steps.forEach((setting, i) => {
+      const at = row(volumes.length + i), name = this.put(this.add.text(x, at, setting.name, textStyle(18)).setOrigin(0, 0.5));
       const value = this.put(this.add.text(x + width, at, setting.value, textStyle(18, false, UI.gold)).setOrigin(1, 0.5));
       this.put(pressable(this, x, at - 22, width, 44, () => { setting.next(); value.setText(setting.value); }, (over) => recolor(name, over ? UI.gold : UI.cream)));
     });
-    this.word(y + 82 + settings.length * 44, 'Back', () => this.showMenu());
+    this.word(row(volumes.length + steps.length) + 8, 'Back', () => this.showMenu());
   }
 
   // ----- what you have chosen -----
