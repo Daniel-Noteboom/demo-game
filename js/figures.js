@@ -24,6 +24,17 @@ class Figure {
   }
 }
 
+// Getting down on the ground: standing, squatting with both hands down, on hands and knees, and flat with the head up. Getting up is the same way back.
+//   up, on       where the hips are, above the ground and ahead
+//   bow          how far the body tips forwards
+//   thigh, knee  which way the thighs point, from straight down to behind them, and how far the knees bend
+//   apart        how far the legs are spread
+const GOING_DOWN = {
+  up: [0.66, 0.36, 0.37, 0.19], on: [0, -0.12, -0.14, -0.12], bow: [0, 0.85, 1.3, 1.45],
+  thigh: [0, -1.3, -0.05, 1.42], knee: [0.06, 2.1, 1.5, 0.3], apart: [0, 0.12, 0.1, 0.24],
+};
+const HANDS_DOWN = { aside: 0.27, up: 0.08, ahead: 0.6 }; // where they hold the ground all the while
+
 class Person extends Figure {
   constructor(stage, { look }) {
     super(stage);
@@ -39,7 +50,7 @@ class Person extends Figure {
     };
     this.legs = [-0.115, 0.115].map((x) => limb(x, 0, 0.27, model.thigh, model.shin));
     this.arms = [-0.25, 0.25].map((x) => { const arm = limb(x, 0.47, UPPER_ARM, model.upperArm, model.forearm); arm.grip = this.group(arm.bend, 0, -FOREARM); return arm; }); // the right one first
-    this.fold = { crouch: 0, stoop: 0, tip: 0, guard: 0, aim: 0, daze: 0 };
+    this.fold = { crouch: 0, stoop: 0, tip: 0, guard: 0, aim: 0, daze: 0, flat: 0 };
     this.swing = new Swing();
     this.knock = new Knock();
   }
@@ -84,20 +95,50 @@ class Person extends Figure {
     fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : now.staggered ? 0.5 : now.charge * 0.5 || 0, k);
     fold.daze = ease(fold.daze, now.staggered ? 1 : 0, k);
     fold.stoop = ease(fold.stoop, now.up ? 0.1 : (now.winded ? 0.5 : 0) + (now.kneeling ? 0.7 : now.sneaking ? 0.45 : 0) + (now.roll ? 1.1 : 0) + amount * 0.13, k);
-    fold.tip = ease(fold.tip, now.asleep ? -1 : now.down ? 0.86 : now.lying * 0.97, dt ? 0.12 : 1);
-    lean.rotation.set(fold.tip * (Math.PI / 2), 0, now.tilt * 0.7);
+    fold.tip = ease(fold.tip, now.asleep ? -1 : 0, dt ? 0.12 : 1);
+    fold.flat = now.lying && !now.asleep ? now.lying : ease(fold.flat, now.down ? 1 : 0, dt ? 1 - Math.exp(-dt * 7) : 1);
+    lean.rotation.set(fold.tip * (Math.PI / 2) - (now.slope || 0) * fold.flat, 0, now.tilt * 0.7);
     lean.position.set(0, Math.abs(fold.tip) * 0.2, -fold.tip * 0.75);
     if (now.roll) this.tumble(now.roll);
+    hips.position.z = 0;
     hips.position.y = 0.66 - fold.crouch * 0.13 + Math.abs(lift) * 0.05 * amount + breath * 0.006 + now.startled * 0.16;
     hips.rotation.set(fold.stoop, 0, now.limping ? 0.05 + Math.max(0, swing) * 0.22 : 0);
-    head.rotation.set(-fold.stoop * 0.6 - (now.down ? 0.5 : now.lying * 0.6) - now.startled * 0.3, 0, 0);
+    head.rotation.set(-fold.stoop * 0.6 - now.startled * 0.3, 0, 0);
     legs.forEach(({ joint, bend }, i) => {
       const side = i ? -1 : 1, bent = fold.crouch * 0.75;
+      joint.rotation.z = 0;
       joint.rotation.x = now.up ? -1.35 : now.leaping ? (i ? -1.1 : 0.25) : side * swing * 0.75 - bent - fold.stoop * 0.5;
       bend.rotation.x = now.up ? 1.3 : now.leaping ? (i ? 1.2 : 0.9) : 0.06 + Math.max(0, -side * lift) * 1.1 * amount + bent * 1.7;
     });
+    if (fold.flat) this.getDown(now);
     if (now.climbing) this.poseClimb(now.lift); else this.poseArms(now, swing, amount);
     this.giveWay(now);
+  }
+
+  // On the way down to the ground, flat on it, or crawling.
+  getDown({ down, speed }) {
+    const { hips, head, legs, fold: { flat } } = this, at = (name) => Phaser.Math.Interpolation.CatmullRom(GOING_DOWN[name], flat), share = Math.min(1, flat * 3), crawl = down ? Math.min(1, speed) * Math.sin(this.stride * 2) : 0;
+    hips.position.y = ease(hips.position.y, at('up'), share);
+    hips.position.z = at('on');
+    hips.rotation.x = ease(hips.rotation.x, at('bow'), share);
+    head.rotation.x = ease(head.rotation.x, -at('bow') * 0.8, share);
+    legs.forEach(({ joint, bend }, i) => {
+      const side = i ? 1 : -1, push = Math.max(0, side * crawl);
+      joint.rotation.x = ease(joint.rotation.x, at('thigh') - at('bow') - push * 0.3, share);
+      joint.rotation.z = side * (at('apart') + push * 0.5);
+      bend.rotation.x = ease(bend.rotation.x, at('knee') + push * 0.5, share);
+    });
+    this.crawl = crawl;
+  }
+  // Both hands on the ground, and what they hold along it.
+  holdGround() {
+    const { hips, fold: { flat } } = this, { aside, up, ahead } = HANDS_DOWN, spot = new THREE.Vector3();
+    hips.updateMatrix();
+    const inverse = hips.matrix.clone().invert();
+    this.arms.forEach((arm, i) => {
+      spot.set((i ? 1 : -1) * aside, up, ahead + (i ? -1 : 1) * this.crawl * 0.12).applyMatrix4(inverse);
+      this.reachFor(arm, spot.x, spot.y, spot.z, Math.min(1, flat * 3));
+    });
   }
 
   // Hand over hand: one side reaches up while the other pushes.
@@ -134,11 +175,12 @@ class Person extends Figure {
     if (spear) this.reach(right, 0.27 + swing * 0.03, 0.29); else set(right, ...theirs);
     this.busyHand(now);
     if (blow.share > 0.01) this.poseBlow(blow, now.now);
+    if (fold.flat) this.holdGround();
     if (!this.held) return;
     // Undo every turn of the body and arm, so that it points ahead, or across them on guard; or else where the blow has it.
     const points = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, fold.guard * (spear ? 0.3 : 1.2), 0)), arm = bow ? left : right;
     if (blow.share > 0.01 && !bow) points.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...blow.at('points')).normalize()), blow.share);
-    this.held.quaternion.copy(hips.quaternion).multiply(arm.joint.quaternion).multiply(arm.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), blow.spin)).multiply(points).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (blow.stroke.rolls || 0) * blow.share));
+    this.held.quaternion.copy(hips.quaternion).multiply(arm.joint.quaternion).multiply(arm.bend.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), blow.spin)).multiply(points).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (blow.stroke.rolls || 0) * blow.share + fold.flat * (Math.PI / 2)));
     if (blow.share > 0.01 && blow.stroke.hands === 2) this.grip(left, blow);
   }
   // The body behind a blow, and the arm that strikes it.

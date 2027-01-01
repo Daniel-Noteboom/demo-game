@@ -522,7 +522,7 @@ class View3D extends View {
     figure.pose({
       ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0,
       weapon: artOf(t.weapon), ...this.blowPose(t), staggered: arena.isStaggered(t),
-      guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
+      guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, slope: t.lying || t.down ? this.slopeUnder(t) : 0, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },
       sneaking: t.isPlayer && t.sneaking, // a rival's gives nothing away
       startled: this.startle(t),
@@ -541,6 +541,11 @@ class View3D extends View {
     if (t.isPlayer) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
+  }
+  // How steeply the ground rises the way they face, for someone lying on it.
+  slopeUnder({ x, y, rotation }) {
+    const at = (px) => this.groundAt({ x: x + Math.cos(rotation) * px, y: y + Math.sin(rotation) * px }), reach = UNIT * 0.6;
+    return Math.atan2(at(reach) - at(-reach), 1.2);
   }
   // The air a blade has just cut through.
   drawTrail(figure, unseen, dt) {

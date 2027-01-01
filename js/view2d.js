@@ -296,10 +296,11 @@ class View2D extends View {
     // flat on the ground, breathing in their sleep, or nearer to you the higher they climb
     const size = (t.asleep ? 1 + 0.035 * Math.sin(now / 520) : arena.isKneeling(t) ? 0.88 : 1) + Math.max(0, perch.lift) * 0.11 + this.startle(t) * 0.14;
     const flat = t.down ? 1 : t.lying;
-    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(size * (1 + 0.25 * flat), size * (1 - 0.2 * flat));
+    sprite.setPosition(perch.x, perch.y).setRotation(perch.rotation).setDepth(perch.perched > 0.35 ? 21 : 10).setScale(size);
     if (arena.isRolling(t)) sprite.setRotation(t.dodgeAngle).setScale(1 - 0.4 * Math.sin(arena.dodgeProgress(t) * Math.PI * 2) ** 2, 0.85); // tucked, head over heels
     this.fade(sprite, unseen ? 0 : t.swims ? 0.6 : 1);
     if (perch.climbing) this.climb(sprite, t, perch, dt); else this.poseBlow(parts, t, perch, dt); // may move them a little
+    if (flat > 0.15) { sprite.anims.stop(); sprite.setTexture(this.sheet(t), `l${Math.min(LIE_FRAMES - 1, Math.floor(flat * LIE_FRAMES))}`); }
     this.castShadow(shadow, sprite, perch, flat || t.asleep ? 3 : 10 + Math.max(0, air) * 14, sprite.alpha);
     const using = arena.usingNow(t), { inHand } = parts;
     if (inHand.setVisible(!!using && !unseen).visible) {
@@ -311,7 +312,7 @@ class View2D extends View {
       const at = (on, side) => [perch.x + Math.cos(perch.rotation) * on - Math.sin(perch.rotation) * side, perch.y + Math.sin(perch.rotation) * on + Math.cos(perch.rotation) * side];
       signs.lineStyle(5, t.info.look.shirt).lineBetween(...at(1, -12), ...at(9, -8)).fillStyle(0x8a1c1c).fillCircle(...at(7, -4), 4).fillStyle(t.info.look.skin).fillCircle(...at(8, -5), 3.2);
     }
-    if (!unseen) this.drawWorn(t, perch, signs);
+    if (!unseen) this.drawWorn(t, perch, signs, flat * 12);
     if (now > (sprite.getData('flashUntil') || 0)) { if (t.paint > 0) sprite.setTint(PAINTED); else sprite.clearTint(); }
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
@@ -337,8 +338,8 @@ class View2D extends View {
     else if (t.asleep && dist(t, arena.player) < 300) { shadow.setData('breathAt', now + 1700); this.before(t, 12, this.fx.breath, 1); }
   }
   // Plates across the shoulders, and two green lenses.
-  drawWorn(t, { x, y, rotation }, g) {
-    const { arena } = this, at = (on, side) => ({ x: x + Math.cos(rotation) * on - Math.sin(rotation) * side, y: y + Math.sin(rotation) * on + Math.cos(rotation) * side });
+  drawWorn(t, { x, y, rotation }, g, ahead = 0) { // ahead: how much farther on their head and shoulders are, lying down
+    const { arena } = this, at = (on, side) => ({ x: x + Math.cos(rotation) * (on + ahead) - Math.sin(rotation) * side, y: y + Math.sin(rotation) * (on + ahead) + Math.cos(rotation) * side });
     if (arena.carries(t, 'armor')) [-1, 1].forEach((side) => { const { x: px, y: py } = at(-1, side * 9.5); g.fillStyle(0x39434b).fillCircle(px, py, 5.2).fillStyle(0x9fb0ba).fillCircle(px, py, 3.8); });
     if (arena.seesInDark(t)) [-1, 1].forEach((side) => { const { x: px, y: py } = at(6.5, side * 2.8); g.fillStyle(0x7dff8a).fillCircle(px, py, 2.2); });
   }

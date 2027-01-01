@@ -62,7 +62,7 @@ const AnimalMixin = {
   },
 
   // How plain to an animal's senses someone is: 1 out in the open.
-  showing(t) { return this.clearness() * (t.concealed ? 0.3 : t.hidden || t.sneaking ? 0.6 : 1) * (t.sheltered ? 0.25 : 1); },
+  showing(t) { return this.clearness() * (t.concealed ? 0.3 : t.hidden || t.sneaking || this.isFlat(t) ? 0.6 : 1) * (t.sheltered ? 0.25 : 1); },
 
   thinkAnimal(a) {
     if (a.keeps) return this.thinkBrindle(a);

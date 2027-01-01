@@ -55,6 +55,7 @@ const HintMixin = {
     if (canBuild) return `Hold B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (talk) return talk.text;
     if (this.isHigh(p) && !this.isNight()) return 'H  Lie flat, to be harder to spot';
+    if (!p.concealed && !p.hidden && !this.isBloodbath() && this.aliveTributes().some((t) => t !== p && !t.asleep && !this.isAlly(t) && !this.isFriendly(t) && this.view.shows(t) && this.canMakeOut(t))) return 'H  Lie flat, and they may pass you by';
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
     if (p.concealed && this.inCave(p)) return 'In the cave: hidden while you keep still, and out of the cold tonight';
