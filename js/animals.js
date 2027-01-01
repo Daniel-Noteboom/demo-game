@@ -133,7 +133,9 @@ const AnimalMixin = {
     if (now >= a.thinkAt) { this.thinkAnimal(a); a.thinkAt = now + 280; }
 
     let tx = a.x, ty = a.y, speed = def.speed;
-    if (a.mode === 'flee' && a.target) {
+    const flame = this.flameBy(a);
+    if (flame) ({ x: tx, y: ty, speed } = this.keepBack(a, flame));
+    else if (a.mode === 'flee' && a.target) {
       const ang = Phaser.Math.Angle.Between(a.target.x, a.target.y, a.x, a.y);
       tx = a.x + Math.cos(ang) * 150; ty = a.y + Math.sin(ang) * 150;
       speed = def.flee || def.chase || def.charge || def.speed * 1.6;

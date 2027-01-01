@@ -20,14 +20,17 @@ const STROKES = {
 };
 // The kind of weapon something is drawn as: a stone knife is drawn as a knife.
 const artOf = (weapon) => weapon && (WEAPONS[weapon].art || weapon);
+// Held in both hands, and only ever thrust.
+const isPole = (weapon) => weapon === 'spear' || weapon === 'trident';
 // The stroke for a blow, from what it does (see blowOf in js/combat.js) and what they hold. Null for a bow's.
 function strokeFor(w, held) {
   const weapon = artOf(held);
   if (w.thrown) return 'throw';
-  if (w.ranged) return null;
+  if (w.ranged) return weapon === 'sling' ? 'throw' : null;
   if (['shove', 'cleave', 'hook'].includes(w.id)) return w.id;
-  if (weapon === 'spear') return 'spear';
-  if (!weapon || weapon === 'bow') return 'punch';
+  if (w.id === 'fell') return 'chop';
+  if (isPole(weapon)) return 'spear';
+  if (!weapon || WEAPONS[weapon].ranged) return 'punch';
   return isThrust(w) || w.id === 'lunge' ? 'stab' : weapon === 'axe' ? 'chop' : 'slash';
 }
 

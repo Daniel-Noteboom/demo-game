@@ -23,7 +23,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | E | Pick up items, eat berries; hold at trees, rocks, tall grass and herbs to gather |
 | 1-6 | Use what is in that pack slot |
 | G + 1-6 | Drop that slot |
-| C | Open crafting, then a number to make something, or hold B for a shelter |
+| C | Open crafting, then the key beside something to make it, or hold B for a shelter |
 | Hold B | Build a shelter (6 wood) |
 | Z | Sleep, once night has fallen |
 | T | Hold near a tribute to offer an alliance; near your ally, tap to share supplies or hold to part ways |
@@ -81,7 +81,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
 
-By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
+By hand you can make a bandage, a snare, a stone knife, a campfire, a net, a sling, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear, a hide cloak and a burning branch. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
 
 A campfire smokes after 5 seconds, and one party of hunters comes to look. Snares catch rabbits by berry bushes and hold a rival for a moment, unless they saw you set it.
 
@@ -160,7 +160,7 @@ The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` a
 - **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **What wins them:** the bar under the day shows your favor and names whatever just raised it. The white line is what a gift costs today. The guide's "Sponsors" page, also shown before every Games, lists what each deed is worth.
-- **Rare gifts:** every day, around midday, one falls on a golden parachute to somebody, you or a rival. Whoever has twice the favor has twice the chance. It costs no favor and never replaces help. Bells tell everyone which way it fell, and whoever reaches it first has it. It is one of the four below, the kind sent least so far. Only you are sent binoculars.
+- **Rare gifts:** every day, around midday, one falls on a golden parachute to somebody, you or a rival. Whoever has twice the favor has twice the chance. It costs no favor and never replaces help. Bells tell everyone which way it fell, and whoever reaches it first has it. It is one of the five below, the kind sent least so far. Only you are sent binoculars.
 - **Body armor:** worn as soon as you carry it. Each of its four plates takes one blow to the body and breaks. Legs stay open, so spears and blows from behind get through. You run slower and tire sooner.
 - **Night glasses:** press their number after dark to see far. Any flame close by blinds you. Two green glints give away whoever wears them.
 - **Camouflage paint:** press its number, then lie still anywhere and you are as hidden as in tall grass. Ponds wash it off at once, rain and running bit by bit.
@@ -245,6 +245,20 @@ The disloyal say nothing and may still come for you. Careers owe nobody. Drawing
 Made weapons have the trick of the real one, and rivals use all of them. Knife holders roll more, and spear holders thrust more. Animals have nothing to catch.
 
 Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
+
+Two more are thrown from the pack with the number of their slot, so your other weapon stays in your hand. No guard stops them, and whatever misses can be fetched, by you or by someone else. Two of each lie at the Cornucopia, and one at the feast.
+
+- **Net:** holds whoever it lands on for 2.2 seconds, or 1.3 if they have a knife or axe to cut it with. Meanwhile they can't move, strike, guard or roll, but the first blow tears it. Time to charge a blow, or to get away. It holds animals too. You can make one from 4 fibre, and patient rivals do.
+- **Throwing knives:** a belt of three that hit from up to 230 px, as straight at a run as standing still. Five hits kill, and each bleeds.
+
+Four you have to come by:
+
+- **Sword:** the only one lies at the Cornucopia. It parries a blow up to 0.25 seconds away (others 0.15), and strikes back twice as hard after a parry (others 50%). Three clean hits kill. Q cuts down through a guard.
+- **Trident:** only ever a rare gift. Like a spear, it thrusts from behind your guard. A parry with it takes their weapon and holds them for 0.9 seconds.
+- **Sling:** made from 3 fibre, it hurls the stones in your pack up to 340 px. Seven hits kill, and each staggers. A stone that hits nobody is heard where it lands, and draws hunters within 300 px to look, the guards at the Careers' supplies too. Patient rivals make one.
+- **Burning branch:** lit at a campfire from 1 wood. Wolves, boars and Brindles keep 115 px away from it. It lights the ground around you at night, and shows you to everyone. It burns for a minute, three times as fast in rain, and water puts it out. What you held waits in your pack, and goes back in your hand.
+
+The code is in `js/throwing.js`, `js/branch.js` and `js/combat.js`; tuning is `WEAPONS` and `THROWN` in `js/config.js`.
 
 A blade does double damage to anyone who hasn't noticed you.
 
@@ -375,6 +389,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/animals.js`: wild animal behaviour
 - `js/aim.js`: locking on and charging a blow
 - `js/hints.js`: the hint line, and what each command is good for right now
+- `js/throwing.js`: nets and throwing knives, for you and for rivals
+- `js/branch.js`: the burning branch, and how beasts keep back from it
 - `js/combat.js`: blows, arrows, guard, parry and dodge, for you and for rivals
 - `js/harm.js`: getting hurt, dying, and what a death leaves behind
 - `js/wounds.js`: how hits land, wounds, binding and blood trails

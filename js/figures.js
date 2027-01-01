@@ -159,7 +159,7 @@ class Person extends Figure {
 
   // The arms at rest, on guard or drawing a bow, and over that as much of a blow as they're in.
   poseArms(now, swing, amount) {
-    const { fold, hips, swing: blow } = this, [right, left] = this.arms, quick = 1 - Math.exp(-now.dt * 18), spear = now.weapon === 'spear', bow = now.weapon === 'bow';
+    const { fold, hips, swing: blow } = this, [right, left] = this.arms, quick = 1 - Math.exp(-now.dt * 18), spear = isPole(now.weapon), bow = now.weapon === 'bow';
     fold.guard = ease(fold.guard, now.guarding && !blow.busy ? 1 : 0, quick);
     fold.aim = ease(fold.aim, bow && !now.guarding && blow.shoots && (now.drawn || blow.since < 0.25) ? 1 : 0, quick);
     const set = (arm, ...angles) => { arm.joint.rotation.set(angles[0], 0, angles[1]); arm.bend.rotation.x = angles[2]; };

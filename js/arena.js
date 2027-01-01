@@ -142,7 +142,7 @@ class GameScene extends Phaser.Scene {
       s.setCollideWorldBounds(true).setRotation(a + Math.PI); // face the Cornucopia
       Object.assign(s, {
         info, index: i, isPlayer: info.type === 'player', alive: true,
-        hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
+        hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, flame: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
         bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, onWatch: false, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, fords: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
@@ -248,7 +248,7 @@ class GameScene extends Phaser.Scene {
   // ----- hands and pockets -----
   // Takes up a weapon, leaving the old one on the ground.
   wield(t, kind) {
-    if (t.weapon) this.addItem(t.weapon, t.x - Math.cos(t.rotation) * 18, t.y - Math.sin(t.rotation) * 18).count = t.weapon === 'bow' ? 0 : 1;
+    if (t.weapon) this.dropWeapon(t, { x: t.x - Math.cos(t.rotation) * 18, y: t.y - Math.sin(t.rotation) * 18 });
     t.weapon = kind;
   }
 
@@ -337,9 +337,10 @@ class GameScene extends Phaser.Scene {
     this.updateLookout();
     this.updateBinoculars();
     this.updateWearing(dt);
+    this.updateBranches(dt);
     this.updateMines();
     this.updateHoard();
-    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life || (ar.thrown && this.leftArena(ar))) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
+    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life || (ar.thrown && this.leftArena(ar))) { this.missed(ar); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
       const appetite = (t.isPlayer ? 1 : t.info.pack ? CFG.CAREER_APPETITE : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does
@@ -394,4 +395,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);

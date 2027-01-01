@@ -1,6 +1,6 @@
 // Screen-space HUD, drawn in its own scene so the arena camera can zoom freely.
 // It only reads the arena's state; the arena never touches HUD objects.
-const WEAPON_POSE = { knife: [1.3, -0.6], spear: [0.75, -0.7], axe: [1.1, -0.3], bow: [0.95, 0.5] }; // icon scale and tilt
+const WEAPON_POSE = { knife: [1.3, -0.6], spear: [0.75, -0.7], axe: [1.1, -0.3], bow: [0.95, 0.5], sword: [1, -0.6], branch: [1, -0.5], sling: [1.1, 0], trident: [0.75, -0.7] }; // icon scale and tilt
 
 class HudScene extends Phaser.Scene {
   constructor() { super('hud'); }
@@ -143,13 +143,14 @@ class HudScene extends Phaser.Scene {
     bar(121, p.stamina, p.winded ? 0xe5484d : 0x8fc45a);
     const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
-    this.weaponText.setText(p.weapon === 'bow' ? `BOW · ${p.arrows}` : this.arena.stats(p).label.toUpperCase());
+    const shots = this.arena.shotsLeft(p);
+    this.weaponText.setText(shots < Infinity ? `${labelOf(p.weapon).toUpperCase()} · ${shots}` : this.arena.stats(p).label.toUpperCase());
     // the heavy move: a strip that fills as it comes back
     const { move } = a.stats(p), back = Phaser.Math.Clamp(1 - (p.moveReadyAt - now) / move.rest, 0, 1);
     this.moveText.setAlpha(back < 1 ? 0.35 : 1);
     g.fillStyle(0x000000, 0.6).fillRect(240, 88, 50, 3).fillStyle(back < 1 ? 0x9a9a8a : 0xffd166, 1).fillRect(240, 88, 50 * back, 3);
     this.weaponText.setScale(Math.min(1, 58 / this.weaponText.width));
-    recolor(this.weaponText, p.weapon === 'bow' && p.arrows === 0 ? '#e5484d' : UI.cream);
+    recolor(this.weaponText, shots === 0 ? '#e5484d' : UI.cream);
     const [label, color] = {
       hidden: ['Hidden', '#9fd68a'], sneaking: ['Sneaking', '#c9d8a0'], flat: ['Lying flat', '#c9d8a0'], exposed: ['Out in the open', UI.muted],
     }[a.stealth()];
@@ -220,6 +221,7 @@ class HudScene extends Phaser.Scene {
       if (a.centerSub) this.centerSubBg.fillStyle(0x0c100b, 0.72).fillRoundedRect(x - w / 2 - 18, y - 8, w + 36, h + 16, 12);
     }
     const log = a.logLines.join('\n');
+    this.logText.setPosition(a.craftOpen ? 342 : 18, CFG.HEIGHT - (a.craftOpen ? 160 : 16)); // out from under the crafting panel
     if (log !== this.shown.log) {
       this.shown.log = log;
       this.logText.setText(this.logText.getWrappedText(log).slice(-4).join('\n')); // long lines wrap beside the pack, and stay below the hint

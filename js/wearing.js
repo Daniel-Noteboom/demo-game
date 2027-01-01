@@ -2,7 +2,7 @@
 // Armor counts from the moment it's in a pack. Mixed into GameScene.
 const WearingMixin = {
   bagOf(t) { return t.isPlayer ? t.pack : t.bag; },
-  carries(t, kind) { return !t.isAnimal && this.bagOf(t).count(kind) > 0; },
+  carries(t, kind) { return !t.isAnimal && (this.bagOf(t).count(kind) > 0 || t.weapon === kind); },
 
   updateWearing(dt) {
     this.aliveTributes().forEach((t) => { this.wearOffPaint(t, dt); this.shieldEyes(t); });
@@ -15,7 +15,7 @@ const WearingMixin = {
     if (hit.parried || hit.blocked || hit.hooked || hit.graze || legs || t.down || !this.carries(t, 'armor')) return hit;
     this.bagOf(t).remove('armor');
     if (t.isPlayer) this.log(this.carries(t, 'armor') ? 'Your armor takes the blow, and a plate breaks.' : 'The last plate of your armor breaks.');
-    return { ...hit, armored: true, scale: hit.scale * CFG.ARMOR_DAMAGE, wound: null, stagger: false, pins: false };
+    return { ...hit, armored: true, scale: hit.scale * CFG.ARMOR_DAMAGE, wound: null, stagger: false, holds: hit.holds === 'arrow' ? null : hit.holds };
   },
   // It is heavy: they run slower, and tire sooner.
   armorRun(t) { return this.carries(t, 'armor') ? CFG.ARMOR_RUN : 1; },

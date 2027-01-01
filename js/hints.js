@@ -21,7 +21,7 @@ const HintMixin = {
     if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
-    if (this.isHeld(p)) return { snare: 'Caught in a snare! Hold on…', arrow: 'The arrow pins you down! Guard yourself' }[p.heldBy];
+    if (this.isHeld(p)) return { snare: 'Caught in a snare! Hold on…', arrow: 'The arrow pins you down! Guard yourself', net: 'You are under a net! Pull free…', trident: 'Their trident has you caught!' }[p.heldBy];
     if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The water is freezing. Get to a bank!' : 'Swimming. Make for a bank. Space swims harder';
     if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';
     if (this.isWading(p) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
@@ -72,9 +72,9 @@ const HintMixin = {
   packHint(p) {
     const { pack } = p, use = (what, ...kinds) => { const i = pack.find(...kinds); return i < 0 ? '' : `${i + 1}  ${what(labelOf(pack.slots[i].kind).toLowerCase())}`; };
     const makes = (id) => { const recipe = RECIPES.find((r) => r.id === id); return pack.has(recipe.cost) ? `C  Make a ${recipe.label.toLowerCase()}` : ''; };
-    const bleeding = this.isBleeding(p), power = (kind) => (kind === 'bow' && !p.arrows ? 0 : WEAPONS[kind].rank);
+    const bleeding = this.isBleeding(p), power = (kind) => this.rankFor(p, { kind, count: 0 });
     const better = pack.slots.filter((s) => s && WEAPONS[s.kind] && power(s.kind) > this.rank(p)).sort((a, b) => power(b.kind) - power(a.kind))[0];
-    return (better && use((it) => `Switch to your ${it}`, better.kind))
+    return (better && !this.hasFlame(p) && use((it) => `Switch to your ${it}`, better.kind))
       || ((bleeding || p.hp < CFG.HINT_HURT) && use((it) => `Use your ${it}`, 'salve', 'bandage'))
       || (bleeding && (use(() => 'Press herbs into the cut', 'herbs') || makes('bandage')))
       || (p.hunger < CFG.PECKISH && use((it) => `Eat your ${it}`, 'cooked', 'food', 'meat'))
@@ -100,8 +100,8 @@ const HintMixin = {
     const foe = this.nearest(this.attackers(p).filter((o) => this.canMakeOut(o) && (this.view.shows(o) || this.isSensed(o))), p), now = this.time.now;
     if (!foe || p.winded) return '';
     if (foe.isAnimal) return foe.crouchUntil > now ? 'Space  Roll aside before it leaps' : crag || climbable ? 'R  Climb out of its reach' : 'Click  Strike   ·   Space  Roll aside when it crouches';
-    if (now < p.riposteUntil) return `Click  Strike back now, ${harder(CFG.RIPOSTE_DAMAGE)} harder`;
-    if (this.isHeld(foe) && foe.heldBy === 'arrow') return 'They are pinned. Shoot again, or get away';
+    if (now < p.riposteUntil) return `Click  Strike back now, ${harder(this.riposteScale(p))} harder`;
+    if (this.isHeld(foe)) return { net: 'They are netted and cannot defend. Hold click  Charge a blow, or get away', arrow: 'They are pinned. Shoot again, or get away' }[foe.heldBy] || 'They are caught fast. Click  Strike';
     const w = this.stats(foe), near = dist(foe, p) < this.blowOf(foe).range + CFG.GUARD_NEAR;
     const mine = this.stats(p);
     if (foe.windupUntil && near && !w.ranged) return this.isHeavy(foe) ? 'Space  Roll clear. No guard stops this' : foe.move && foe.move.hooks ? 'They mean to hook your guard down. Step aside' : foe.move ? 'Step aside, or guard at the last moment' : mine.slips ? 'Space  Roll clear, then strike back harder   ·   Right click  Guard' : mine.disarms && foe.weapon ? 'Right click at the last moment  Catch their weapon' : 'Right click  Guard';
@@ -109,6 +109,9 @@ const HintMixin = {
     if (foe.guarding) return `Q  Break their guard   ·   Click while guarding  ${mine.thrust && mine.thrust.hooks ? 'Hook it down' : 'Thrust past it'}`;
     if (this.isStaggered(foe) || now < foe.openUntil) return 'Click  Strike while they are open';
     if (this.advantage(foe, p) > 0.5) return 'They hit harder from up there. Get level with them, or back off';
+    const d = dist(foe, p), slot = (kind) => p.pack.find(kind) + 1;
+    if (slot('net') && d < THROWN.net.range - 20) return `${slot('net')}  Throw your net over them`;
+    if (slot('throwknife') && d > 70 && d < THROWN.throwknife.range - 20) return `${slot('throwknife')}  Throw a knife, past any guard`;
     return near && !w.ranged ? 'Click  Strike   ·   Hold click  Lock on and charge' : 'Hold click  Lock on and charge, before they reach you';
   },
   // Someone close by with their back to you. Whether they've heard you is for you to guess.

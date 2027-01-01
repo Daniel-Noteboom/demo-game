@@ -97,10 +97,10 @@ const NightMixin = {
     const glints = this.aliveTributes().filter((t) => !t.isPlayer && !t.concealed && !t.asleep && this.seesInDark(t)); // lenses, which give their wearer away
     return [{ x: p.x, y: p.y, r: this.darkSight(p) }, ...this.flames(), ...[...glints, ...this.brindles().map((a) => this.collarOf(a))].map(({ x, y }) => ({ x, y, r: CFG.GLINT }))];
   },
-  // Fires, and the Careers' torches.
+  // Fires, the Careers' torches, and burning branches.
   flames() {
     const torches = this.aliveTributes().filter((t) => !t.isPlayer && this.packOf(t) && t.info.pack && t.mode !== 'camp' && !this.seesInDark(t));
-    return [...this.fires().map(({ x, y }) => ({ x, y, r: CFG.FIRE_LIGHT })), ...torches.map(({ x, y }) => ({ x, y, r: CFG.TORCH_LIGHT }))];
+    return [...this.fires().map(({ x, y }) => ({ x, y, r: CFG.FIRE_LIGHT })), ...[...torches, ...this.branches()].map(({ x, y }) => ({ x, y, r: CFG.TORCH_LIGHT }))];
   },
   isLit(t) { return !this.isNight() || this.lightSources().some((l) => dist(l, t) < l.r); },
 };

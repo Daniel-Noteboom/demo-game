@@ -26,7 +26,7 @@ class TitleScene extends Phaser.Scene {
     ALL_TRIBUTES.filter((_, i) => i % 2 === 0).forEach((info, i) => {
       const y = 470 + (i % 2) * 34;
       const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3).setAlpha(0.85);
-      s.anims.play(`${info.key}_u_walk`);
+      s.anims.play(`${info.key}_fists_walk`);
       s.anims.timeScale = 0.7;
       this.tweens.add({ targets: s, x: CFG.WIDTH + 120, duration: 16000, delay: i * 1200, repeat: -1, onRepeat: () => { s.x = -60; } });
     });
@@ -180,6 +180,26 @@ const HOWTO_PAGES = [
     },
   },
   {
+    title: 'More weapons',
+    draw(s, add) {
+      add(s.add.text(480, 140, 'What these do, no other weapon can. Rivals use them on you, too.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+      const rows = [
+        ['net', 1.3, 0, 'Press its number to throw it. For 2 seconds they can\'t move or defend, less with a knife or axe to cut it. A blow tears it, so make it count. At the Cornucopia, or made from 4 fibre.'],
+        ['throwknife', 1.5, -0.5, 'Press their number to throw one, even at a run. No guard stops them, so roll when one comes at you. A belt of three, only at the Cornucopia. Fetch them back.'],
+        ['sword', 1.1, -0.5, `There is only one, at the Cornucopia. You have ${secondsText(WEAPONS.sword.parry / 1000)} to parry instead of ${secondsText(CFG.PARRY_MS / 1000)}, and the strike back does double. Q cuts through a guard. Don't trade blows with whoever has it.`],
+        ['trident', 0.85, -0.5, 'Only ever a rare gift. It thrusts past your guard with its own still up. Parry with it and the prongs rip their weapon away and hold them fast. Against it, roll, and never slash.'],
+        ['sling', 1.2, 0, 'Made from 3 fibre, and hurls the stones in your pack. Light hits that stagger. A stone that hits nobody is heard, and draws hunters and the Careers\' guards to look where it fell.'],
+        ['branch', 1.1, -0.5, `Lit at a campfire from 1 wood, and burns for a minute, less in rain. Wolves, boars and Brindles keep back. It lights the night, and shows you to everyone. Your weapon waits in your pack.`],
+      ];
+      rows.forEach(([kind, sc, rot, text], i) => {
+        const y = 184 + i * 58;
+        add(s.add.image(160, y, kind).setScale(sc).setRotation(rot));
+        add(s.add.text(210, y - 20, labelOf(kind), textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(210, y - 8, text, { ...textStyle(13), lineSpacing: 0, wordWrap: { width: 620 } }).setOrigin(0, 0));
+      });
+    },
+  },
+  {
     title: 'Fighting',
     draw(s, add) {
       add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals do all of this too, except charge.', textStyle(15, true, UI.muted)).setOrigin(0.5));
@@ -207,9 +227,9 @@ const HOWTO_PAGES = [
       add(s.add.text(480, 140, 'What hits you decides the wound. How it lands decides how bad it is.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
         ['Graze', 'The very edge of a swing, a spear thrust from too close, or an arrow from far off. Little harm, no wound.'],
-        ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
+        ['Bleeding', 'Blades, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
         ['Leg hurt', 'Spears, and most hits on someone running away. Slower for a while, so sidestep instead of backing off.'],
-        ['Staggered', 'Fists, axes and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
+        ['Staggered', 'Fists, axes, slings and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
       ];
       rows.forEach(([name, text], i) => {
         const y = 182 + i * 66;
@@ -554,11 +574,11 @@ function drawBriefing(s, add, onLake) {
     const x = 210 + i * 180;
     add(s.add.text(x, 172, secondsText(seconds), { fontFamily: UI.font, fontSize: '28px', color }).setOrigin(0.5), s.add.text(x, 200, who, textStyle(14, true, color)).setOrigin(0.5));
   });
-  [['knife', 1.6, -0.5], ['spear', 1, -0.3], ['axe', 1.4, -0.3], ['bow', 1, 0.6]].forEach(([kind, scale, turn], i) => {
-    const x = 210 + i * 180, { label, blurb, damage, trick } = WEAPONS[kind];
-    add(s.add.image(x, 246, kind).setScale(scale).setRotation(turn), s.add.text(x, 276, label, textStyle(17, true, UI.gold)).setOrigin(0.5));
-    add(s.add.text(x, 288, `${blurb}\n${Math.ceil(100 / damage)} clean hits kill`, { ...textStyle(13, true), lineSpacing: 1 }).setOrigin(0.5, 0));
-    add(s.add.text(x, 322, trick, { ...textStyle(13, true, UI.gold), lineSpacing: 1, wordWrap: { width: 166 } }).setOrigin(0.5, 0));
+  const pile = [['knife', 1.6, -0.5], ['spear', 1, -0.3], ['axe', 1.4, -0.3], ['bow', 1, 0.6], ['sword', 1, -0.5], ['throwknife', 1.4, -0.5], ['net', 1.2, 0]], wide = 804 / pile.length;
+  pile.forEach(([kind, scale, turn], i) => {
+    const x = 78 + wide * (i + 0.5), { damage, trick } = WEAPONS[kind] || THROWN[kind];
+    add(s.add.image(x, 240, kind).setScale(scale).setRotation(turn), s.add.text(x, 270, labelOf(kind), textStyle(16, true, UI.gold)).setOrigin(0.5));
+    add(s.add.text(x, 282, `${damage ? `${Math.ceil(100 / damage)} clean hits kill. ` : ''}${trick}`, { ...textStyle(12, true), lineSpacing: 0, wordWrap: { width: wide - 8 } }).setOrigin(0.5, 0));
   });
   [
     'Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.',
@@ -589,10 +609,11 @@ function drawSponsors(s, add) {
     ['nightglasses', 'See far in the dark, if you stay up. Any flame close by blinds you.'],
     ['paint', 'Lie still anywhere and you all but vanish. Water, rain and running take it off.'],
     ['binoculars', 'They find people hiding in trees and grass.'],
+    ['trident', 'Far reach, and a parry with it takes their weapon and holds them.'],
     ['mine', `Not a gift. ${CFG.MINES} plates at the Cornucopia still blink red: dig one up in ${CFG.MINE_DIG_SECONDS} seconds and bury it. It kills whoever steps on it, you too. Rivals do the same: listen for ticking.`],
   ];
   kinds.forEach(([kind, text], i) => {
-    const y = 358 + i * 36;
+    const y = 354 + i * 30;
     add(fitIcon(s.add.image(118, y, kind), kind, 26), s.add.text(146, y, labelOf(kind), textStyle(15, false, UI.gold)).setOrigin(0, 0.5));
     add(s.add.text(290, y, text, { ...textStyle(13), lineSpacing: 0, wordWrap: { width: 590 } }).setOrigin(0, 0.5));
   });

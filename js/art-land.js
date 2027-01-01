@@ -384,6 +384,26 @@ function generateLandArt(scene) {
     ellipse(ctx, 14, 11, 4.6, 3.2); ctx.fillStyle = '#262a24'; ctx.fill();
     circle(ctx, 14, 10.6, 1.6); ctx.fillStyle = '#ff3b30'; ctx.fill();
   });
+  canvasTex(scene, 'throwknife', 30, 12, (ctx) => {
+    shadow(ctx, 15, 10, 12, 1.8);
+    ctx.strokeStyle = '#2f3438'; ctx.lineWidth = 1.6; circle(ctx, 3.5, 6, 2); ctx.stroke();
+    line(ctx, '#2f3438', 3, [6, 6], [12, 6]);
+    ctx.beginPath(); ctx.moveTo(12, 3.4); ctx.lineTo(20, 3); ctx.lineTo(28, 6); ctx.lineTo(20, 9); ctx.lineTo(12, 8.6); ctx.closePath(); ctx.fillStyle = '#dfe7ea'; ctx.fill(); ctx.strokeStyle = '#6a7478'; ctx.lineWidth = 0.8; ctx.stroke();
+  });
+  canvasTex(scene, 'net', 30, 28, (ctx) => {
+    shadow(ctx, 15, 24, 12, 2.5);
+    ctx.strokeStyle = '#dccb9c'; ctx.lineWidth = 2.2;
+    [[12, 8, 17], [9, 6, 14], [5.5, 4, 11]].forEach(([rx, ry, y]) => { ellipse(ctx, 15, y, rx, ry); ctx.stroke(); });
+    [[4, 22], [13, 25.5], [24, 23]].forEach(([x, y]) => { circle(ctx, x, y, 2.2); ctx.fillStyle = '#8d8c83'; ctx.fill(); });
+  });
+  // spread out, in the air or over someone
+  canvasTex(scene, 'netOpen', 52, 52, (ctx) => {
+    ctx.save(); circle(ctx, 26, 26, 23); ctx.clip();
+    for (let i = -46; i <= 46; i += 7) { line(ctx, '#e6d7ab', 1.3, [26 + i - 26, 0], [26 + i + 26, 52]); line(ctx, '#e6d7ab', 1.3, [26 + i + 26, 0], [26 + i - 26, 52]); }
+    ctx.restore();
+    ctx.strokeStyle = '#cdb98a'; ctx.lineWidth = 2; circle(ctx, 26, 26, 23); ctx.stroke();
+    for (let i = 0; i < 8; i++) { circle(ctx, 26 + Math.cos(i * 0.785) * 23, 26 + Math.sin(i * 0.785) * 23, 2.2); ctx.fillStyle = '#8d8c83'; ctx.fill(); }
+  });
   canvasTex(scene, 'snare', 32, 28, (ctx) => {
     shadow(ctx, 16, 24, 11, 2.5);
     line(ctx, '#7a5530', 3, [25, 25], [25, 6]);

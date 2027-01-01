@@ -8,6 +8,10 @@ A held guard stops slashes and nothing else. When it stopped every quick blow, s
 
 Each weapon bends one rule, on the keys you already have: bare hands disarm with a parry, a knife turns a clean roll into a riposte, a spear guards while it thrusts, an axe hooks a guard down, and a full draw pins. Daniel doubted effects like these at first, then asked for moves that depend on the weapon. One trick each keeps it learnable: you can tell what someone may do from what they carry. A trick has to matter within one exchange, because fights last only two or three.
 
+Nets and throwing knives are things in the pack, not weapons in the hand. That way they add to whatever you fight with, and there is one rule for both: press the number, and it goes where you point.
+
+Every later weapon had to do something no other does, not only hit for a different amount. The strongest two are rare instead of weak: one sword in the whole arena, and a trident that only the crowd can send. The sling and the burning branch are made, and give those who ran from the Cornucopia a use for stones and fire that isn't a worse knife.
+
 Lone hunters used to lose to anyone who waited, defended and struck back: in scripted duels, 6 of 240 such players died. So they now advance behind a guard, and some of their slashes are bait that becomes a thrust when you raise yours. The same scripted player then lost 4 of 16 with a knife. The bait is held back long enough to be told from a real slash, and a late guard still parries.
 
 Striking is free, and only defending costs stamina. It ties fighting to running, since a winded tribute can do neither, without discouraging fights. A dodge gives no invincibility: what saves you is leaving the area shown on the ground.

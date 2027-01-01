@@ -167,6 +167,8 @@ const FootworkMixin = {
     this.updateRivalStance(t, foe);
     const point = t.guarding && w.thrust && w.thrust.keeps; // they can strike from behind their guard
     const windUp = () => { if (this.recovered(t) && (!t.guarding || point || (this.skill(t).steady && now >= t.coverUntil)) && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.isWading(t)) this.windUp(t, point || this.wantsThrust(t, foe) ? w.thrust : null); };
+    const thrown = this.wantsThrow(t, foe, d);
+    if (thrown) { t.setRotation(this.leadOn(t, foe, THROWN[thrown])); this.startThrow(t, thrown); return [t.x, t.y, speed]; }
     if (this.wantsMove(t, foe, d) && this.faces(t, foe, 0.2)) { this.startMove(t); return [t.x, t.y, speed]; }
     const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
@@ -178,15 +180,15 @@ const FootworkMixin = {
 
     if (!w.ranged && this.apart(t, foe)) return [foe.x, foe.y, speed * 1.1]; // up or down after them
     if (w.ranged) {
-      const lead = d / w.speed + w.windup / 1000; // aim where they're going
-      const aim = Phaser.Math.Angle.Between(t.x, t.y, foe.x + foe.body.velocity.x * lead, foe.y + foe.body.velocity.y * lead);
-      if (d < 420) {
+      const near = Math.min(CFG.ARCHER_RANGE, w.range * 0.7);
+      const aim = this.leadOn(t, foe, w);
+      if (d < near + 80) {
         t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, aim, 0.15));
         if (Math.abs(Phaser.Math.Angle.Wrap(aim - t.rotation)) < 0.08) windUp();
       }
       if (foe.up || (this.apart(t, foe) && this.cragAt(t))) return [t.x, t.y, speed]; // no better place to shoot from
       if (d < 170) return [...at(facing + Math.PI, 100), speed];
-      if (d > CFG.ARCHER_RANGE) return [foe.x, foe.y, speed];
+      if (d > near) return [foe.x, foe.y, speed];
       return [...at(side, 60), speed * 0.6];
     }
 
