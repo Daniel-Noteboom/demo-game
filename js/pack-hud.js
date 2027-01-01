@@ -79,7 +79,7 @@ class CraftPanel extends Phaser.GameObjects.Container {
     scene.add.existing(this);
     this.arena = arena;
     const recipes = [SHELTER_RECIPE, ...RECIPES.map((recipe, i) => ({ ...recipe, key: RECIPE_KEYS[i] }))];
-    const width = 318, row = 26, height = 40 + recipes.length * row;
+    const width = 318, row = 24, height = 38 + recipes.length * row; // ends just above the pack
     const g = scene.add.graphics();
     g.fillStyle(0x0c100b, 0.88).fillRoundedRect(0, 0, width, height, 12);
     g.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(0, 0, width, height, 12);
