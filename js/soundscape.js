@@ -2,7 +2,7 @@
 // Games, so it draws on Math.random and never on the arena's own chance. Mixed into GameScene.
 const SONGS = 3; // see SFX.birdsong
 const SoundscapeMixin = {
-  setupSoundscape() { this.ownSounds = { breathAt: 0, callAt: 0, hushedUntil: 0, feet: new Map() }; }, // feet: { px since the last footfall, side, wet }
+  setupSoundscape() { this.ownSounds = { breathAt: 0, callAt: 0, hushedUntil: 0, listening: false, feet: new Map() }; }, // feet: { px since the last footfall, side, wet }
   updateSoundscape(dt) {
     this.hearFeet(dt);
     this.hearBreath();
@@ -16,20 +16,25 @@ const SoundscapeMixin = {
     sound(1 - (1 - CFG.FARTHEST) * (d / earshot), side * Math.min(1, d / 150)); // up close, it's all around you
   },
 
-  // Those you can't see are up to your ears: see updateHearing.
+  // The feet of those in sight, and of those out of sight that your ears have picked up (see updateHearing). Whoever comes your way treads
+  // heavier, and you listen past your own feet and the music. Nothing gives away someone who sneaks.
   hearFeet(dt) {
     const p = this.player, { feet } = this.ownSounds;
-    const near = this.aliveTributes().filter((t) => t !== p && dist(t, p) < CFG.EARSHOT_FEET && this.inPlainSight(t)).sort((a, b) => dist(a, p) - dist(b, p));
+    const near = this.aliveTributes().filter((t) => t !== p && (this.inPlainSight(t) ? dist(t, p) < CFG.EARSHOT_FEET : this.isHeard(t))).sort((a, b) => dist(a, p) - dist(b, p));
     const heard = [p, ...near.slice(0, CFG.FEET_AT_ONCE)];
     [...feet.keys()].filter((t) => !heard.includes(t)).forEach((t) => feet.delete(t));
+    this.ownSounds.listening = heard.some((t) => this.isClosingIn(t));
     heard.forEach((t) => {
       if (!feet.has(t)) feet.set(t, { px: 0, side: 0.12, wet: this.isWading(t) });
       this.tread(t, feet.get(t), dt);
     });
   },
+  // Loudly enough to hear, whoever they are and whatever they want. In the bloodbath everyone does.
+  isClosingIn(t) { return t !== this.player && !this.isBloodbath() && !this.isAlly(t) && this.onTheMove(t) && this.isHeadedForYou(t); },
   tread(t, foot, dt) {
     const speed = t.body.velocity.length(), wet = this.isWading(t), pace = (t === this.player ? CFG.FEET : CFG.FEET_OF_OTHERS)[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
-    const sound = (play) => this.soundAt(t, (loud, pan) => play(loud * pace, pan + foot.side), CFG.EARSHOT_FEET);
+    const share = t === this.player && this.ownSounds.listening ? CFG.FEET_LISTENING : 1, earshot = this.inPlainSight(t) ? CFG.EARSHOT_FEET : this.earshotOf(t);
+    const sound = (play) => this.soundAt(t, (loud, pan) => play(loud * pace * share, pan + foot.side), earshot);
     foot.px += speed * dt;
     if (wet !== foot.wet) {
       foot.wet = wet;
@@ -39,6 +44,9 @@ const SoundscapeMixin = {
     if (speed <= CFG.STRIDE || t.leap || foot.px < (t.running ? CFG.STRIDE_RUN : CFG.STRIDE_WALK)) return;
     Object.assign(foot, { px: 0, side: -foot.side });
     sound((loud, pan) => SFX.footstep(this.groundAt(t), loud, pan));
+    if (!this.isClosingIn(t)) return;
+    this.soundAt(t, SFX.tramp, earshot);
+    Music.duck(1);
   },
   // What is underfoot, as EFFECTS names it.
   groundAt(t) {

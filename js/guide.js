@@ -317,6 +317,7 @@ const GUIDE = {
           ['Trees and tall grass hide you', 'Stay still in cover, or sneak with Shift, and rivals must almost step on you to notice. Running or attacking gives you away.'],
           ['Half seen', 'Someone who glimpses you stops and stares for half a second. Freeze in cover, or act.'],
           ['They hear too', 'Walking close by, running or chopping from farther. Sneaking is silent. Run or fight under roosting birds and the whole flock goes up. Everyone near knows.'],
+          ['Listen for them', 'The steps of someone coming your way fall heavier, and louder as they near. Someone who sneaks makes no sound.'],
           ['They hide too', 'Check the grass. Strike before they notice you for double damage.'],
         ], {}),
       ])],

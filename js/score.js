@@ -32,8 +32,10 @@ const ScoreMixin = {
   },
   // Walking your way in plain sight, whatever they have in mind: you can't know that, so nor does the music.
   isComing(t) {
-    const p = this.player, { x, y } = t.body.velocity, d = dist(t, p), speed = Math.hypot(x, y);
-    if (t === p || this.isAlly(t) || d > CFG.WARY_RANGE || speed < CFG.WARY_SPEED || !this.inPlainSight(t)) return false;
-    return (x * (p.x - t.x) + y * (p.y - t.y)) / (speed * d) > 0.7;
+    return t !== this.player && !this.isAlly(t) && dist(t, this.player) <= CFG.WARY_RANGE && t.body.velocity.length() >= CFG.WARY_SPEED && this.inPlainSight(t) && this.isHeadedForYou(t);
+  },
+  isHeadedForYou(t) {
+    const p = this.player, { x, y } = t.body.velocity;
+    return x * (p.x - t.x) + y * (p.y - t.y) > 0.7 * Math.hypot(x, y) * dist(t, p);
   },
 };
