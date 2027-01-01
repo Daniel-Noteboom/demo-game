@@ -170,7 +170,7 @@ const GUIDE = {
         [cap('B'), 'Build a shelter', `Hold for ${CFG.BUILD_SECONDS} seconds, with 6 wood.`],
         [cap('M'), 'Map', 'It fills in where you have been.'],
         [cap('Esc'), 'Pause', 'Or P. See every command, or restart the day.'],
-        ...(ChosenView.chosen.turnsWithMouse ? [[cap('Tab'), 'Turn', 'On whoever is after you.'], [cap('Y'), 'Look', 'Hold to look fully up or down.']] : []),
+        ...(ChosenView.chosen.turnsWithMouse ? [[cap('Tab'), 'Lock on', 'Face them even as you run.'], [cap('Y'), 'Look', 'Hold to look fully up or down.']] : []),
       ], { columns: 2, size: 14 }),
     },
     {
