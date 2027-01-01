@@ -1,3 +1,13 @@
+// Who is in the Games: you, as a girl or a boy, and everyone else.
+const ChosenCharacter = new Choice('Play as', { param: 'character', key: 'arena-character', options: CHARACTERS, usual: 'boy' });
+// Makes you this one of CHARACTERS, and your partner the other.
+function playAs(id) {
+  const { you, partner } = CHARACTERS[id];
+  Object.assign(PLAYER_INFO, you, { character: id });
+  Object.assign(AI_ROSTER.find((r) => r.district === PLAYER_INFO.district), partner);
+}
+playAs(ChosenCharacter.id);
+
 // The cast: every Games deals the same faces new bodies, skills and tempers, so nobody can be known from last time.
 // The Careers are always the Careers, and your partner always comes from home. Which four of the others hunt, and how good
 // anyone is, follows from the seed. Their scores hint at it, but some hold back in front of the judges, as you can.

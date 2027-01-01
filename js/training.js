@@ -1,4 +1,4 @@
-// Training, before the Games: share out points, pick one skill and where the Games start, decide what to show the judges, see everyone's scores, then hear what waits in the arena and at the Cornucopia.
+// Training, before the Games: share out points, choose to be a girl or a boy, pick one skill and where the Games start, decide what to show the judges, see everyone's scores, then hear what waits in the arena and at the Cornucopia.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
   ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
@@ -13,6 +13,7 @@ class TrainingScene extends Phaser.Scene {
     layOut(this);
     const cx = CFG.WIDTH / 2, me = PLAYER_INFO;
     me.talent = me.talent || 'climbing';
+    playAs(ChosenCharacter.id); // a saved run may have been as the other
     this.drawLots();
     this.add.image(0, 0, 'menuBg').setOrigin(0);
     panel(this, 60, 30, CFG.WIDTH - 120, CFG.HEIGHT - 60, { alpha: 0.92 });
@@ -61,8 +62,13 @@ class TrainingScene extends Phaser.Scene {
       this.put(button(this, 420, y, '−', () => change(-1), { width: 34, height: 30, size: 19 }), button(this, 610, y, '+', () => change(1), { width: 34, height: 30, size: 19 }));
       this.painters.push(() => { pips.clear(); for (let n = 0; n < 5; n++) pips.fillStyle(n < me.stats[stat] ? 0xffd166 : 0x3a3f33, 1).fillRoundedRect(450 + n * 28, y - 9, 22, 18, 4); });
     });
-    this.put(this.add.image(755, 146, `${me.key}_portrait`).setScale(0.8));
-    this.text(755, 190, 'District 9', textStyle(14, true, UI.muted)).setOrigin(0.5, 0);
+    this.text(640, 104, `Who you are, from District ${me.district}`, textStyle(16, false, UI.gold));
+    Object.entries(CHARACTERS).forEach(([id, { label, you }], i) => {
+      const x = 640 + i * 118;
+      this.option(x, 128, 110, 80, () => me.character === id, () => { ChosenCharacter.choose(id); playAs(id); });
+      this.put(this.add.image(x + 55, 160, `${you.key}_portrait`).setScale(0.56));
+      this.text(x + 55, 197, label, textStyle(13, false, UI.cream)).setOrigin(0.5);
+    });
 
     this.text(640, 218, 'Where the Cornucopia stands', textStyle(16, false, UI.gold));
     Object.entries(ChosenStart.options).forEach(([id, { label }], i) => {

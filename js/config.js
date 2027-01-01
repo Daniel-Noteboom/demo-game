@@ -643,8 +643,7 @@ const LAND = { from: -CFG.BORDER, to: CFG.WORLD + CFG.BORDER, size: CFG.WORLD + 
 const PLAYER_INFO = {
   name: 'You', district: 9, type: 'player',
   stats: { strength: 3, speed: 3, stealth: 3, hearing: 3 }, talent: null, score: 7, // chosen in training (js/training.js)
-  look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' },
-};
+}; // and your looks and your partner come from CHARACTERS
 const AI_ROSTER = [
   // the Careers: trained volunteers who hunt together until eight are left
   { name: 'Rowan', district: 1, type: 'hunter', pack: 'careers', stats: { strength: 5, speed: 3, stealth: 2 }, talent: 'healing', score: 10, look: { shirt: 0xb83a32, pants: 0x3a2f2a, skin: 0xc68a63, hair: 0x1c1410, hairStyle: 'buzz' } },
@@ -659,7 +658,7 @@ const AI_ROSTER = [
   { name: 'Bram', district: 7, type: 'hunter', bold: true, stats: { strength: 4, speed: 3, stealth: 3 }, talent: 'snares', score: 7, look: { shirt: 0x56683f, pants: 0x3a3424, skin: 0x7a4c30, hair: 0x17100b, hairStyle: 'buzz' } },
   { name: 'Hollis', district: 12, type: 'hunter', bold: true, stats: { strength: 4, speed: 3, stealth: 4 }, talent: 'healing', score: 7, look: { shirt: 0x3c4650, pants: 0x2a2624, skin: 0xd8b59a, hair: 0x16120f, hairStyle: 'short' } },
   // your partner from home
-  { name: 'Linnet', district: 9, type: 'hider', stats: { strength: 2, speed: 3, stealth: 4 }, talent: 'healing', score: 6, look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'long' } },
+  { district: 9, type: 'hider', stats: { strength: 2, speed: 3, stealth: 4 }, talent: 'healing', score: 6 },
   // everyone else
   { name: 'Mira', district: 5, type: 'hider', stats: { strength: 2, speed: 4, stealth: 4 }, talent: 'climbing', score: 5, look: { shirt: 0xd99a2b, pants: 0x4a3b2a, skin: 0xf0c9a5, hair: 0xb5562a, hairStyle: 'long' } },
   { name: 'Orin', district: 5, type: 'hider', bold: true, stats: { strength: 3, speed: 3, stealth: 2 }, talent: 'fire', score: 5, look: { shirt: 0xe0c04a, pants: 0x3d3a30, skin: 0x9a6644, hair: 0x20140d, hairStyle: 'buzz' } },
@@ -682,6 +681,19 @@ const SKILLS = {
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
+// Who you can play as. District 9 sends one girl and one boy, so your partner is the other. It changes looks and the partner's name and voice, and no rule.
+const CHARACTERS = {
+  girl: {
+    label: 'Girl',
+    you: { key: 'girl', look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x4a2a18, hairStyle: 'long' } },
+    partner: { key: 'tobin', name: 'Tobin', look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'short' } },
+  },
+  boy: {
+    label: 'Boy',
+    you: { key: 'boy', look: { shirt: 0x2f6fd6, pants: 0x2c3442, skin: 0xe0b48f, hair: 0x5a3a22, hairStyle: 'short' } },
+    partner: { key: 'linnet', name: 'Linnet', look: { shirt: 0x4f8fd8, pants: 0x3a3a34, skin: 0xe6bd98, hair: 0x8a5a2c, hairStyle: 'long' } },
+  },
+};
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {

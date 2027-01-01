@@ -50,7 +50,7 @@ In full 3D the mouse turns the camera instead (up and down only slightly, unless
 
 ## Training
 
-Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
+Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
 
 | Ability | Effect |
 | --- | --- |
@@ -334,6 +334,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?start=lake` or `?start=field`: put the Cornucopia on an island in a lake, or on open ground
+- `?character=girl` or `?character=boy`: who you play as for this visit
 - `?look=classic` or `?look=smooth`: choose how 3D is drawn for this visit (smooth, unless you chose otherwise)
 - `?seed=abc`: use a fixed arena layout
 - `?day=60`: set the day length in seconds (default 150)
@@ -390,7 +391,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/abilities.js`: strength, speed, stealth, skills and climbing, for you and every rival
 - `js/hearing.js`: what everyone hears, and the ripples that show what you hear
 - `js/jackers.js`: tracker jacker nests, swarms and venom
-- `js/cast.js`: who the rivals are this time: hunters, abilities, skills and scores
+- `js/cast.js`: who you play as, and who the rivals are this time: hunters, abilities, skills and scores
 - `js/weather.js`: rain and mist
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries

@@ -16,6 +16,7 @@ const NATURES = {
   Bram: { bold: 0.6, patient: 0.8, greedy: 0.4, loyal: 0.6 },
   Hollis: { bold: 0.5, patient: 0.6, greedy: 0.6, loyal: 0.7 },
   Linnet: { bold: 0.4, patient: 0.6, greedy: 0.2, loyal: 0.95 },
+  Tobin: { bold: 0.4, patient: 0.6, greedy: 0.2, loyal: 0.95 }, // your partner if you play as a girl, in Linnet's place
   Mira: { bold: 0.3, patient: 0.6, greedy: 0.3, loyal: 0.7 },
   Orin: { bold: 0.7, patient: 0.3, greedy: 0.7, loyal: 0.5 },
   Ash: { bold: 0.2, patient: 0.95, greedy: 0.2, loyal: 0.6 },

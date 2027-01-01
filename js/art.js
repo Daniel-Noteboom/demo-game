@@ -654,7 +654,8 @@ function generateGround(arena) {
 function generateArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['art']);
 
-  ALL_TRIBUTES.forEach((info) => makeTributeSheets(scene, info));
+  const yours = Object.values(CHARACTERS).flatMap(({ you, partner }) => [you, partner]);
+  new Map([...ALL_TRIBUTES, ...yours].map((info) => [info.key, info])).forEach((info) => makeTributeSheets(scene, info));
 
   canvasTex(scene, 'shadow', 40, 24, (ctx) => {
     ctx.save(); ctx.translate(20, 12); ctx.scale(1, 0.6);

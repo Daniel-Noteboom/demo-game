@@ -27,10 +27,10 @@ LINES = {
 
 # Each tribute who might speak to you, which is everyone but the Careers, has a voice of their own.
 TRIBUTES = {
-    'sable': 'af_nova', 'thorne': 'am_onyx', 'bram': 'am_fenrir', 'hollis': 'am_michael', 'linnet': 'af_heart', 'mira': 'af_bella', 'orin': 'am_puck', 'ash': 'bf_lily', 'cade': 'am_eric',
+    'sable': 'af_nova', 'thorne': 'am_onyx', 'bram': 'am_fenrir', 'hollis': 'am_michael', 'linnet': 'af_heart', 'tobin': 'am_echo', 'mira': 'af_bella', 'orin': 'am_puck', 'ash': 'bf_lily', 'cade': 'am_eric',
     'wren': 'af_sky', 'odell': 'bm_lewis', 'lio': 'am_liam', 'nell': 'bf_emma', 'juno': 'af_kore', 'kit': 'bm_fable', 'tamsin': 'af_aoede', 'pia': 'bf_isabella',
 }
-PARTNER = 'linnet'
+PARTNERS = 'linnet', 'tobin'  # only one of them is in any Games, depending on who you play as
 NAMES = [*TRIBUTES, 'rowan', 'brynn', 'cole', 'dax', 'vera', 'marlo']
 SAID = {  # js/voices.js puts a name and a bearing together
     'why': 'Why would you do that?', 'even': "Now we're even.", 'weapon': 'Come back with a weapon.', 'found': "I hoped I'd find you.",
@@ -87,5 +87,5 @@ if __name__ == '__main__':
                 mp3(loudspeaker(spoken(speak(words, 'bm_george', .86))), OUT / f'{name}.mp3', 64)
             continue
         for name, words in SAID.items():
-            if name != who and (name != 'found' or who == PARTNER):
+            if name != who and (name != 'found' or who in PARTNERS) and not (name in PARTNERS and who in PARTNERS):
                 mp3(nearby(speak(words, TRIBUTES[who], 1)), OUT / who / f'{name}.mp3', 48)
