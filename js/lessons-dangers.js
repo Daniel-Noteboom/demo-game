@@ -52,7 +52,7 @@ TUTORIALS.dangers = {
         {
           name: 'Follow the footprints', say: 'Rain drowns out footsteps and washes away blood and old prints. After it the ground is soft, and every step shows. These prints are fresh, and lead to {name}.', times: 1, foe: 'hides', unseen: true, aim: () => null,
           at: (ground) => tracksToFollow(ground).spot, foeAt: (spot, ground) => tracksToFollow(ground).thing, set: ({ arena, ground, you, foe }) => { ground.weather('rain', { over: true }); leavePrints(arena, you, foe); },
-          goal: ({ you, foe }) => (dist(you, foe) < 110 ? foe : null), until: ({ you, foe }) => dist(you, foe) < 55, todo: 'Follow the prints to where they end',
+          goal: (lesson) => (dist(lesson.you, lesson.foe) < 110 || isLost(lesson) ? lesson.foe : null), until: ({ you, foe }) => dist(you, foe) < 55, todo: 'Follow the prints to where they end',
         },
       ],
     },

@@ -8,6 +8,11 @@ const keepHunting = ({ arena, ground }) => arena.aliveAnimals().forEach((a) => g
 const awayFrom = (thing, who, px) => { const a = Phaser.Math.Angle.Between(thing.x, thing.y, who.x, who.y); return { x: thing.x + Math.cos(a) * px, y: thing.y + Math.sin(a) * px }; };
 // Beside a tree, with room to shoot at it or run from it.
 const byTree = (trees, px) => (ground) => ground.beside(trees(ground.arena).map((o) => o.tree), px);
+// With your back to a nest, and a long open way ahead.
+const runFromNest = (ground) => {
+  const spot = ground.beside(ground.arena.nests.map(({ tree }) => tree), 130, (at, tree) => ground.isOpenWay(at, awayFrom(tree, at, 620)));
+  return { ...spot, facing: spot.facing + Math.PI };
+};
 const nestHere = ({ arena, you }) => arena.nearest(arena.nests, you), roostHere = ({ arena, you }) => arena.nearest(arena.roosts, you);
 
 TUTORIALS.animals = {
@@ -88,9 +93,10 @@ TUTORIALS.animals = {
         {
           name: 'Climb out of reach', say: 'Nothing on four legs can climb. Get up on a crag, or up a tree if you have the climbing skill, and wait until they lose interest.', times: 1,
           at: (ground) => ground.byCrag(106),
-          set: ({ arena, ground, you, memo }) => { memo.crag = arena.nearest(arena.crags.filter((c) => !c.base), you); ground.animals('wolf', awayFrom(memo.crag, you, dist(memo.crag, you) + 420), { count: 3, hunting: true }); }, each: keepHunting,
+          set: ({ arena, ground, you, memo }) => { memo.crag = arena.nearest(arena.crags.filter((c) => !c.base), you); ground.animals('wolf', awayFrom(memo.crag, you, dist(memo.crag, you) + 650), { count: 3, hunting: true }); }, each: keepHunting,
           goal: ({ arena, you, memo }) => (arena.cragAt(you) || arena.cragInReach(you) ? null : memo.crag), cues: [{ when: ({ arena, you }) => !you.action && !arena.cragAt(you) && !!arena.cragInReach(you), press: 'climb', say: 'Press R to climb, and keep still' }],
-          until: ({ arena, you }) => !!arena.cragAt(you) && !you.leap, todo: 'Get to the rock and press R', advice: 'They pulled you down. Press R again.',
+          until: ({ arena, you }) => !!arena.cragAt(you) && !you.leap, lost: (lesson) => lasts(lesson, !lesson.arena.cragAt(lesson.you) && lesson.arena.aliveAnimals().some((wolf) => dist(wolf, lesson.you) < 70)) > 4000,
+          todo: 'Get to the rock and press R', advice: 'They got to you first. Go straight to the rock and press R.',
         },
       ],
     },
@@ -118,10 +124,10 @@ TUTORIALS.animals = {
       id: 'jackers', label: 'Tracker jackers',
       steps: [
         {
-          name: 'Outrun them', say: 'Hear a low hum, and there is a nest in a tree close by. Running beneath it, climbing or chopping can bring it down. They fly faster than you walk, and slower than you run. Each sting slows you.', times: 1,
-          at: byTree(({ nests }) => nests, 95), set: (lesson) => { const { arena, you, memo } = lesson; memo.nest = nestHere(lesson); memo.from = { x: memo.nest.tree.x, y: memo.nest.tree.y }; arena.stirNest(memo.nest, you); },
-          goal: ({ arena, you, memo }) => (arena.swarms[0] ? awayFrom(arena.swarms[0], you, dist(arena.swarms[0], you) + 160) : null), lost: ({ arena, you }) => !arena.swarms.length && arena.isEnvenomed(you),
-          until: ({ arena, you }) => (arena.swarms[0] ? dist(arena.swarms[0], you) > CFG.SWARM_RANGE + 15 : !arena.isEnvenomed(you)), warns: ({ arena, you }) => arena.isEnvenomed(you) && 'Stung. Keep running.', todo: 'Hold Space and run, straight away from them',
+          name: 'Outrun them', say: 'Hear a low hum, and there is a nest in a tree close by. Running beneath it, climbing or chopping can bring it down. They fly faster than you walk, but slower than you run, so go at once and don\'t stop. Here it falls behind you as you set off.', times: 1,
+          at: (ground) => runFromNest(ground), set: (lesson) => { lesson.memo.nest = nestHere(lesson); }, each: ({ arena, you, memo }) => { if (you.running && memo.nest.hanging) arena.stirNest(memo.nest, you); },
+          goal: ({ arena, you, memo }) => { const from = arena.swarms[0] || memo.nest; return awayFrom(from, you, dist(from, you) + 160); }, lost: (lesson) => lasts(lesson, lesson.arena.isEnvenomed(lesson.you)) > 1500,
+          until: ({ arena, you, memo }) => !memo.nest.hanging && !arena.isEnvenomed(you) && !(arena.swarms[0] && dist(arena.swarms[0], you) < CFG.SWARM_RANGE + 15), todo: 'Hold Space and run to the mark, until they give up', advice: 'They caught you. Hold Space and don\'t let go until they give up.',
         },
         {
           name: 'Into the water', say: 'They won\'t follow you into water, or to a campfire. Don\'t stay in for long: after a few seconds the cold hurts.', times: 1,

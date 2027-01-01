@@ -17,9 +17,10 @@ TUTORIALS.allies = {
       id: 'partner', label: 'Your partner',
       steps: [
         {
-          name: 'Follow the whistle', say: '{name} is from your district. Before the gong you agree on a pond to meet at, and they wait there out of sight. Four low notes are their whistle: the ripple and the message say which way.', times: 1,
-          at: (ground) => meetingGround(ground).you, foe: 'hides', unseen: true, aim: () => null, foeAt: (spot, ground) => meetingGround(ground).them, set: ({ arena, foe }) => { foe.choice = 'await'; arena.whistleAt = 0; arena.known.delete('whistle'); },
-          goal: ({ you, foe }) => (dist(you, foe) < 190 ? foe : null), until: ({ you, foe }) => dist(you, foe) < 85, todo: 'Listen for the whistle, and go that way',
+          name: 'Follow the whistle', say: '{name} is from your district. Before the gong you agree on a pond to meet at, and they wait there out of sight. Four low notes are their whistle, every few seconds once you are near. The golden ripple beside you, and here the arrow too, show where it came from.', times: 1,
+          at: (ground) => meetingGround(ground).you, foe: 'walks', unseen: true, aim: () => null, foeAt: (spot, ground) => meetingGround(ground).them, walksTo: ({ you, memo }) => (memo.met ? you : null), set: ({ arena, foe }) => { foe.choice = 'await'; arena.whistleAt = 0; arena.known.delete('whistle'); },
+          each: (lesson) => { if (dist(lesson.you, lesson.foe) < 220) lesson.memo.met = true; }, warns: ({ memo }) => memo.met && 'There they are. They have seen you too.',
+          goal: (lesson) => (lesson.memo.met || isLost(lesson) || lesson.arena.time.now < lesson.arena.whistleAt - CFG.WHISTLE_EVERY_MS + CFG.WHISTLE_SEEN_MS ? lesson.foe : null), until: ({ you, foe }) => dist(you, foe) < 85, todo: 'Go where the whistle comes from',
         },
         {
           name: 'Team up', say: 'Your partner never strikes first until few are left, and a pact with them starts out strong.', times: 1, foe: 'meets',
@@ -98,7 +99,7 @@ TUTORIALS.allies = {
 // By the pond you agreed on: your partner in hiding near the water, and you within hearing of their whistle.
 function meetingGround(ground) {
   const pond = ground.arena.meetingPond();
-  return { you: ground.around(pond, 430) || ground.open, them: ground.around(pond, pond.rx + 90) || ground.byWater(60) };
+  return { you: ground.around(pond, 620) || ground.open, them: ground.around(pond, pond.rx + 90) || ground.byWater(60) };
 }
 function bodyAt(arena, { x, y }, kinds) {
   const body = { who: arena.tributes.find((t) => !t.alive), x, y, rest: { x, y }, bag: new Pack(), searchedBy: new Set(), liftAt: Infinity };

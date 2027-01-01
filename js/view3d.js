@@ -18,6 +18,7 @@ class View3D extends View {
     this.copies = {};
     this.motes = new Motes(this.stage);
     this.floor = new Marks(this.stage);
+    this.prints = new Marks(this.stage, { nearer: 1.3 }); // grass doesn't hide them
     this.signs = new Marks(this.stage, { over: true });
     Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color(), frosted: new THREE.Color(...FROSTED), sunWay: new THREE.Vector3(), sunMiddle: new THREE.Vector3() });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
@@ -48,7 +49,7 @@ class View3D extends View {
     this.lens.update(dt);
     if (this.arena.over) return;
     if (this.stars) this.stars.visible = false;
-    this.floor.clear(); this.signs.clear();
+    [this.floor, this.prints, this.signs].forEach((marks) => marks.clear());
     this.moveCamera();
     this.drawLight();
     this.drawLand(dt);
@@ -59,7 +60,7 @@ class View3D extends View {
     this.fleeting = this.fleeting.filter((mark) => (mark.age += dt * 1000) < mark.ms);
     this.fleeting.forEach(({ paint, age, ms }) => paint(age / ms));
     this.motes.update(dt);
-    this.floor.finish(); this.signs.finish();
+    [this.floor, this.prints, this.signs].forEach((marks) => marks.finish());
     this.keepInSight();
   }
 
@@ -496,8 +497,12 @@ class View3D extends View {
       this.floor.spot({ x: d.x + Math.cos(d.y) * 10, y: d.y + Math.sin(d.y) * 10 }, 3.5, 3, 0, 0x7a1414, alpha);
     });
     arena.tracks.filter((d) => this.isNear(d)).forEach((d) => {
-      const alpha = clamp((d.until - now) / CFG.TRACK_MS, 0, 1) * 0.6, cos = Math.cos(d.angle), sin = Math.sin(d.angle);
-      [[5, 4], [-5, -4]].forEach(([on, side]) => this.floor.spot({ x: d.x + cos * on - sin * side, y: d.y + sin * on + cos * side }, 5, 2.8, d.angle, 0x2a1d10, alpha));
+      // a left and a right foot, sole and heel, pressed into the mud, with a pale edge pushed up round them
+      const alpha = arena.trackStrength(d), cos = Math.cos(d.angle), sin = Math.sin(d.angle), at = (on, side) => ({ x: d.x + cos * on - sin * side, y: d.y + sin * on + cos * side });
+      [[0xdecba0, 0.6, 1.5], [0x1c1209, 0.9, 0]].forEach(([color, strength, edge]) => [[11, 5.5], [-11, -5.5]].forEach(([on, side]) => {
+        this.prints.spot(at(on + 2.5, side), 5.6 + edge, 3.5 + edge, d.angle, color, alpha * strength);
+        this.prints.spot(at(on - 5.5, side), 2.7 + edge, 2.7 + edge, d.angle, color, alpha * strength);
+      }));
     });
   }
 
@@ -768,9 +773,9 @@ class View3D extends View {
     tweens.add({ targets: bird.position, x: to.x / UNIT, y: upTo + Math.random(), z: to.y / UNIT, duration: ms + Math.random() * 700, delay, onComplete: () => { tweens.killTweensOf(bird.scale); this.remove(bird); } });
   }
   // You heard something, this way: a ripple beside you.
-  heard(angle, loud) {
+  heard(angle, loud, { color = 0xf2e6c9, ms = 650 } = {}) {
     const { x, y } = this.arena.player;
-    this.mark(650, (k) => [0, 1, 2].forEach((i) => this.signs.arc({ x, y }, (50 + i * 8) * (1 + k * 0.12), 3 - i * 0.7, angle - 0.26, angle + 0.26, 0xf2e6c9, (0.35 + 0.5 * loud) * (1 - i * 0.28) * (1 - k))));
+    this.mark(ms, (k) => [0, 1, 2].forEach((i) => this.signs.arc({ x, y }, (50 + i * 8) * (1 + k * 0.12), 3 - i * 0.7, angle - 0.26, angle + 0.26, color, (0.35 + 0.5 * loud) * (1 - i * 0.28) * (1 - k * k))));
   }
   jayCalled(jay) { this.arena.tweens.add({ targets: this.drawingOf('jays', jay).mesh.scale, x: 1.4, y: 1.4, z: 1.4, duration: 160, yoyo: true, repeat: 2 }); }
   picked(bush) { this.motes.burst('leaf', bush, 6, 0.6, 0.4); this.landIn = 0; }

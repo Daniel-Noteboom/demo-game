@@ -247,7 +247,7 @@ class View2D extends View {
     this.draw('blood', arena.blood, ({ x, y }) => ({ sprite: this.add.image(x, y, 'blood').setDepth(2).setRotation(Math.random() * 6).setScale(0.7 + Math.random() * 0.5) }),
       ({ sprite }, d) => sprite.setAlpha(clamp(Math.min(1 - ((now - d.at) / CFG.BLOOD_MS) ** 3, (d.until - now) / CFG.WASH_MS), 0, 1)));
     this.draw('tracks', arena.tracks.filter((d) => this.shows(d)), ({ x, y, angle }) => ({ sprite: this.add.image(x, y, 'footprints').setDepth(2).setRotation(angle) }),
-      ({ sprite }, d) => sprite.setAlpha(clamp((d.until - now) / CFG.TRACK_MS, 0, 1) * 0.75));
+      ({ sprite }, d) => sprite.setAlpha(arena.trackStrength(d)));
   }
   makeFire({ x, y, spread = 0 }) {
     const glow = this.add.image(x, y, 'spark').setDepth(3).setScale(16).setTint(0xff9a3c).setAlpha(0.4);
@@ -575,10 +575,10 @@ class View2D extends View {
     this.tweens.add({ targets: bird, ...to, duration: ms + Math.random() * 700, delay, onComplete: () => this.remove(bird) });
   }
   // You heard something, this way: a ripple beside you.
-  heard(angle, loud) {
+  heard(angle, loud, { color = 0xf2e6c9, ms = 650 } = {}) {
     const { player: p } = this.arena, g = this.add.graphics({ x: p.x, y: p.y }).setDepth(25).setAlpha(0.35 + 0.5 * loud);
-    [0, 1, 2].forEach((i) => g.lineStyle(3 - i * 0.7, 0xf2e6c9, 1 - i * 0.28).beginPath().arc(0, 0, 50 + i * 8, angle - 0.26, angle + 0.26).strokePath());
-    this.tweens.add({ targets: g, alpha: 0, scale: 1.12, duration: 650, onComplete: () => g.destroy() });
+    [0, 1, 2].forEach((i) => g.lineStyle(3 - i * 0.7, color, 1 - i * 0.28).beginPath().arc(0, 0, 50 + i * 8, angle - 0.26, angle + 0.26).strokePath());
+    this.tweens.add({ targets: g, alpha: 0, scale: 1.12, duration: ms, ease: 'Quad.in', onComplete: () => g.destroy() });
   }
   jayCalled(jay) { this.tweens.add({ targets: this.drawingOf('jays', jay).sprite, scale: 1.3, duration: 160, yoyo: true, repeat: 2 }); }
   picked(bush) { this.tweens.add({ targets: this.drawingOf('bushes', bush).sprite, scale: { from: 1.15, to: 1 }, duration: 250 }); }
