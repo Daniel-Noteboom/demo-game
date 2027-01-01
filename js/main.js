@@ -1,6 +1,7 @@
 // Boot: draw all the art, then show the title (or jump straight in with ?autoplay).
 class BootScene extends Phaser.Scene {
   constructor() { super('boot'); }
+  preload() { this.load.font('Marcellus', 'vendor/fonts/marcellus.woff2', 'woff2'); }
   create() {
     layOut(this);
     const t = this.add.text(CFG.WIDTH / 2, CFG.HEIGHT / 2, 'Preparing the arena…', { fontFamily: UI.sans, fontSize: '18px', color: UI.muted }).setOrigin(0.5);

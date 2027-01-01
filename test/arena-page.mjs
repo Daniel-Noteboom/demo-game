@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const server = http.createServer(async (req, res) => {
   const file = path.join(ROOT, path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   try { res.setHeader('Content-Type', TYPES[path.extname(file)] || 'text/plain'); res.end(await readFile(file)); }
@@ -19,13 +19,15 @@ const browsers = [];
 // A page playing the given seed, past the title and countdown, and the errors it has thrown so far.
 // cast: 'roster' keeps every rival as written in js/config.js, so a script can count on them
 // view: '2d', '3d' or 'full', and look: how 3D is drawn, from js/styles3d.js
+// character: 'boy' or 'girl', whom you play as
+// width and height: of the window
 // start: 'field', or 'lake' for the Cornucopia on an island
-export async function openArena(seed, { cast = '', view = '2d', look = '', start = 'field' } = {}) {
+export async function openArena(seed, { cast = '', view = '2d', look = '', character = '', start = 'field', width = 1280, height = 720 } = {}) {
   // Pages in one browser share a processor core, and slow down as it ages.
-  const browser = await chromium.launch(), page = await browser.newPage(), errors = [];
+  const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width, height } }), errors = [];
   page.setDefaultTimeout(180000); // full playtests keep the processor busy
   page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
-  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&start=${start}`);
+  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}`);
   page.on('close', () => browser.close());
   browsers.push(browser);
   await page.waitForFunction(() => window.__arena && window.__arena.view);
