@@ -141,7 +141,7 @@ class View3D extends View {
     uniforms.you.value.set(p.x / UNIT, p.y / UNIT);
     const lamps = night ? arena.lightSources().sort((a, b) => dist(a, p) - dist(b, p)).slice(0, MAX_LAMPS) : [];
     stage.setLamps(lamps.map((lamp) => ({ x: lamp.x / UNIT, z: lamp.y / UNIT, r: (lamp.r / UNIT) * flicker })), this.focus);
-    const fires = arena.fires().filter((f) => this.isNear(f)).sort((a, b) => dist(a, p) - dist(b, p));
+    const fires = [...arena.fires(), ...arena.branches()].filter((f) => this.isNear(f)).sort((a, b) => dist(a, p) - dist(b, p));
     stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
       at: new THREE.Vector3(f.x / UNIT, 1.5 + this.groundAt(f), f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
@@ -503,11 +503,21 @@ class View3D extends View {
     this.drawBodies();
     this.draw('people', arena.aliveTributes(), (t) => this.makePerson(t), (parts, t) => this.drawPerson(parts, t, dt));
     this.draw('animals', arena.aliveAnimals(), (a) => ({ figure: this.add(new Beast(this.stage, a.kind).root, a) }), ({ figure }, a) => this.drawAnimal(figure.userData.figure, a, dt));
-    this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ mesh: this.add(this.stage.mesh(gear(thrown ? 'spear' : 'arrow')), { x: 0, y: 0 }) }), ({ mesh }, o) => {
+    this.draw('arrows', arena.arrowGroup.getChildren(), ({ looks }) => ({ mesh: this.add(this.stage.mesh(gear(looks)), { x: 0, y: 0 }) }), ({ mesh }, o) => {
       mesh.userData.height = mesh.userData.height ?? this.groundAt(o.from || o);
       mesh.userData.height += (this.groundAt(o) - mesh.userData.height) * 0.2;
       mesh.position.set(o.x / UNIT, 0.95 + mesh.userData.height, o.y / UNIT);
       mesh.rotation.y = Math.PI / 2 - o.rotation;
+      if (o.thrown === 'net') { mesh.scale.y = 0.3; mesh.rotation.y += this.spinOf(o); } else mesh.rotation.x = this.spinOf(o);
+    });
+    this.draw('nets', this.heldBy('net'), () => ({ mesh: this.add(this.stage.mesh(gear('netOpen')), { x: 0, y: 0 }) }), ({ mesh }, who) => {
+      const [wide, high] = who.isAnimal ? [1.5, 0.6] : [1, 1], tug = 0.05 * Math.sin(arena.time.now / 70); // they struggle
+      mesh.position.set(who.x / UNIT, this.groundAt(who), who.y / UNIT);
+      mesh.scale.set(wide + tug, high - tug, wide + tug);
+    });
+    this.draw('pins', this.heldBy('arrow'), () => ({ mesh: this.add(this.stage.mesh(gear('arrow')), { x: 0, y: 0 }) }), ({ mesh }, who) => {
+      mesh.position.set(who.x / UNIT + 0.1, this.groundAt(who) + 0.28, who.y / UNIT + 0.12);
+      mesh.rotation.set(1.1, 0.6, 0);
     });
   }
   makePerson(t) {
@@ -555,6 +565,7 @@ class View3D extends View {
 
     this.drawTrail(figure, unseen, dt);
     if (unseen) return;
+    if (arena.hasFlame(t)) this.burnBranch(t, figure, dt);
     if (perch.climbing && Math.random() < dt * 9) this.motes.burst(perch.tree ? 'leaf' : 'dust', perch, 1, perch.tree ? 1.9 : perch.lift, perch.tree ? 0.6 : 0.2);
     if (speed > CFG.STRIDE && now > (figure.dustAt || 0)) {
       figure.dustAt = now + 280;
@@ -565,6 +576,11 @@ class View3D extends View {
     if (t.isPlayer) return;
     if (t.winded) { figure.breathAt = now + 420; this.before(t, 14, 'breath', 3, 1.4); }
     else if (t.asleep && dist(t, arena.player) < 300) { figure.breathAt = now + 1700; this.before(t, 12, 'breath', 1, 0.4); }
+  }
+  // Fire at the end of their branch.
+  burnBranch(t, figure, dt) {
+    const edge = Math.random() < dt * 30 && figure.edge();
+    if (edge) this.motes.burst('ember', { x: edge[1].x * UNIT, y: edge[1].z * UNIT }, 1, edge[1].y - this.groundAt(t), 0.05);
   }
   // How steeply the ground rises the way they face, for someone lying on it.
   slopeUnder({ x, y, rotation }) {

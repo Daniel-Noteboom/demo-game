@@ -15,11 +15,11 @@ const HarmMixin = {
     amount *= hit.scale * severity * (blow ? this.highGround(src, t) : 1);
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);
-    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
+    if (t.isAnimal) { this.damageAnimal(t, amount, src, knock); if (hit.holds) this.hold(t, hit.holds, this.holdMs(t, hit.holds)); return; }
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     this.noteHarm(t, src, amount);
     t.wounds.binding = 0;
-    if (t.down && blow) amount = t.hp; // one blow is enough
+    if (t.down && blow && blow.def.damage) amount = t.hp; // one blow is enough
     t.hp -= amount;
     this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
@@ -27,8 +27,9 @@ const HarmMixin = {
     Object.assign(t, { action: null, glassing: false });
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
+    if (hit.holds) this.hold(t, hit.holds, this.holdMs(t, hit.holds));
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;
-    this.view.struck(t, src, hit);
+    if (amount || stopped) this.view.struck(t, src, hit);
     if (src) {
       t.hurtBy = src.isAnimal ? src.kind : src.info.name;
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
@@ -94,8 +95,9 @@ const HarmMixin = {
     this.updatePacks();
   },
 
-  dropWeapon(t) {
-    this.addItem(t.weapon, t.x + 10, t.y + 6).count = t.weapon === 'bow' ? 0 : 1; // the arrows drop beside it
+  // Their weapon ends up on the ground, for anyone to take. Arrows lie beside a bow, not with it, and a burning branch goes out.
+  dropWeapon(t, { x, y } = { x: t.x + 10, y: t.y + 6 }) {
+    if (!this.hasFlame(t)) this.addItem(t.weapon, x, y).count = t.weapon === 'bow' ? 0 : 1;
     t.weapon = null;
   },
 

@@ -50,6 +50,7 @@ const DayMixin = {
     this.craftingNight();
     this.campNight();
     this.frostNight();
+    this.branchNight();
     this.restockHoard();
     this.debtNight();
     this.allyNight(night.sheltered);
@@ -81,7 +82,7 @@ const DayMixin = {
     return JSON.parse(JSON.stringify({
       day: this.day,
       tired: !!this.player.tired,
-      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, paint: t.paint, grudge: t.grudge, debt: t.debt, band: t.isPlayer ? null : t.pack })),
+      tributes: this.tributes.map((t) => ({ alive: t.alive, x: t.x, y: t.y, r: t.rotation, hp: t.hp, hunger: t.hunger, thirst: t.thirst, weapon: t.weapon, flame: t.flame, arrows: t.arrows, bag: t.bag.slots, cloak: t.cloak, paint: t.paint, grudge: t.grudge, debt: t.debt, band: t.isPlayer ? null : t.pack })),
       ...this.worldSnapshot(),
       biomes: this.biomeSnapshot(),
       explored: this.exploringSnapshot(),
@@ -108,7 +109,7 @@ const DayMixin = {
     this.restoreBiomes(s.biomes);
     s.tributes.forEach((st, i) => {
       const t = this.tributes[i];
-      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, paint: st.paint || 0, grudge: st.grudge, debt: st.debt || (st.owes ? { to: this.player.index, life: true } : null), mode: 'wander', dest: null });
+      Object.assign(t, { hp: st.hp, hunger: st.hunger, thirst: st.thirst, weapon: st.weapon, flame: st.flame || 0, arrows: st.arrows, bag: Pack.load(st.bag), cloak: !!st.cloak, paint: st.paint || 0, grudge: st.grudge, debt: st.debt || (st.owes ? { to: this.player.index, life: true } : null), mode: 'wander', dest: null });
       if (!t.isPlayer && st.band !== undefined && t.pack !== st.band) this.joinPack(t, st.band);
       t.body.reset(st.x, st.y);
       t.setRotation(st.r);

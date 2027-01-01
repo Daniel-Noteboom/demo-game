@@ -7,18 +7,18 @@ const BloodbathMixin = {
   // ----- the pile -----
   // Every weapon is wedged in the pile, and pulling one free takes a moment with your back turned.
   pullSeconds(t, item) {
-    if (!this.isBloodbath() || !WEAPONS[item.kind] || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
+    if (!this.isBloodbath() || !(WEAPONS[item.kind] || THROWN[item.kind]) || dist(item, { x: CENTER, y: CENTER }) > CFG.PILE) return 0;
     return this.gripSeconds(t);
   },
   pullHint(p, item) {
     const seconds = this.pullSeconds(p, item);
-    return seconds ? `Pull the ${this.weaponName(item.kind)} free: stand still for ${secondsText(seconds)}` : null;
+    return seconds ? `Pull the ${labelOf(item.kind).toLowerCase()} free: stand still for ${secondsText(seconds)}` : null;
   },
   // yours: E takes it, or starts pulling
   reachFor(item) {
     const p = this.player, seconds = this.pullSeconds(p, item);
     if (!seconds) return this.pickUp(p, item);
-    this.startAction(`Pulling the ${this.weaponName(item.kind)} free`, seconds, () => this.pickUp(p, item));
+    this.startAction(`Pulling the ${labelOf(item.kind).toLowerCase()} free`, seconds, () => this.pickUp(p, item));
     if (p.action) p.action.pulling = item;
   },
   // someone took it out of your hands

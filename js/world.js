@@ -36,9 +36,9 @@ const WorldMixin = {
     this.buildHurdles();
 
     // Cornucopia supplies near the mouth, and a little food and water farther out
-    const ring = (n, r0, r1, kind) => {
+    const ring = (n, r0, r1, kind, dice = rnd) => {
       for (let i = 0; i < n; i++) {
-        const a = rnd.realInRange(0, Math.PI * 2), r = rnd.between(r0, r1);
+        const a = dice.realInRange(0, Math.PI * 2), r = dice.between(r0, r1);
         this.addItem(kind, CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r);
       }
     };
@@ -47,6 +47,10 @@ const WorldMixin = {
     ring(4, 70, 115, 'spear');
     ring(2, 65, 95, 'axe');
     ring(2, 65, 95, 'bow');
+    const extra = new Phaser.Math.RandomDataGenerator([`${this.seed}-thrown`]); // dice of their own, so the rest of the arena stays as it was
+    ring(1, 60, 80, 'sword', extra);
+    ring(2, 75, 125, 'net', extra);
+    ring(2, 70, 115, 'throwknife', extra);
     ring(3, 120, 170, 'arrows');
     ring(6, 100, 210, 'food');
     ring(6, 100, 240, 'water');

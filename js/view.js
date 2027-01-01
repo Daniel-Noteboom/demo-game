@@ -112,8 +112,12 @@ class View {
     const n = this.spots.get(good), a = n * 2.4, r = 24 + (n % 3) * 6;
     return { x: hoard.x + Math.cos(a) * r, y: hoard.y + Math.sin(a) * r, turn: n * 1.3 };
   }
+  // Who is caught under a net, and who is pinned by an arrow.
+  heldBy(thing) { const { arena } = this; return [...arena.aliveTributes(), ...arena.aliveAnimals()].filter((who) => who.heldBy === thing && arena.isHeld(who)); }
   // The red light on a mine, there one moment and gone the next.
   get blinks() { return this.arena.time.now % 1000 < 350; }
+  // A knife turns over in the air, and a net round.
+  spinOf({ def, born }) { return def.item ? ((this.arena.time.now - born) / 1000) * (def.item === 'net' ? 7 : 26) : 0; }
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
 
   // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.
@@ -143,7 +147,7 @@ class View {
 }
 
 // A rival's wind-up is drawn in the colour of the answer it needs: guard against red, parry or sidestep blue, dodge out of orange.
-const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces ? 0x6fc8ff : 0xffa02e);
+const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces || t.move.hooks ? 0x6fc8ff : 0xffa02e);
 // A stab or a throw, not a swing.
 const isThrust = (w) => !!w.thrown || w.arc < 0.5;
 

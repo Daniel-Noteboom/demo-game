@@ -2,17 +2,21 @@
 // Mixed into GameScene.
 
 // Most wanted first. Each is done once `wants` holds and everything it takes can be found nearby.
-// urgent = even hunters stop for it. quick = the Careers and your ally do it too. evening = still worth doing once they've made camp.
+// brings = what they gather as well, and keep. urgent = even hunters stop for it. quick = the Careers and your ally do it too. evening = still worth doing once they've made camp.
 const CHORES = [
   { id: 'stoneknife', urgent: true, quick: true, wants: (s, t) => !t.weapon },
   { id: 'arrows', urgent: true, quick: true, wants: (s, t) => t.weapon === 'bow' && t.arrows < 3 },
+  { id: 'stones', urgent: true, quick: true, seconds: 0.3, brings: { stone: 4 }, wants: (s, t) => t.weapon === 'sling' && t.bag.count('stone') < 2 }, // to throw
   { id: 'bandage', quick: true, wants: (s, t) => !t.bag.count('bandage') && !t.bag.count('salve') },
   { id: 'shelter', evening: true, wants: (s, t) => s.wantsShelter(t) },
   { id: 'cooked', evening: true, wants: (s, t) => t.bag.count('meat') > 0 },
   { id: 'cloak', evening: true, wants: (s, t) => !t.cloak && t.bag.count('hide') >= 2 },
   { id: 'woodspear', evening: true, wants: (s, t) => t.weapon !== 'bow' && s.rank(t) < WEAPONS.woodspear.rank },
+  { id: 'sling', brings: { stone: 4 }, wants: (s, t) => s.rank(t) < WEAPONS.sling.rank && t.nature.patient > 0.4 },
   { id: 'salve', wants: (s, t) => !t.bag.count('salve') },
   { id: 'warmth', evening: true, atFire: true, wants: (s, t) => s.isCampTime(t) && !s.campOf(t).fire },
+  { id: 'branch', evening: true, wants: (s, t) => s.rank(t) < WEAPONS.stoneknife.rank && (s.isNight() || s.isDusk()) },
+  { id: 'net', wants: (s, t) => !t.bag.count('net') && t.nature.patient > 0.55 },
   { id: 'snare', wants: (s, t) => !t.bag.count('snare') && s.wantsSnare(t) },
 ].map((chore) => ({ cost: {}, ...RECIPES.find((r) => r.id === chore.id), ...chore }));
 CHORES.find((c) => c.id === 'shelter').cost = SHELTER_RECIPE.cost;
@@ -26,7 +30,7 @@ const ChoreMixin = {
   // Gather what's missing, then make it. Fire work also takes a lit fire at home.
   doChore(t, chore, range) {
     const home = chore.atFire && this.campOf(t), unlit = home && !home.fire;
-    const cost = { ...chore.cost };
+    const cost = { ...chore.cost, ...chore.brings };
     if (unlit) Object.entries(CAMPFIRE.cost).forEach(([kind, n]) => { cost[kind] = (cost[kind] || 0) + n; });
     if (chore.id === 'shelter' && this.takeOverCamp(t)) return true;
     const missing = Object.keys(cost).filter((kind) => t.bag.count(kind) < cost[kind]);
@@ -44,10 +48,11 @@ const ChoreMixin = {
   finishChore(t, chore) {
     if (!t.bag.has(chore.cost)) return;
     t.bag.pay(chore.cost);
-    if (chore.id === 'arrows') t.arrows += chore.count;
+    if (chore.id === 'branch') this.lightBranch(t);
+    else if (chore.id === 'arrows') t.arrows += chore.count;
     else if (chore.id === 'cloak') t.cloak = true;
     else if (WEAPONS[chore.id]) this.wield(t, chore.id);
-    else t.bag.add(chore.id);
+    else if (ITEMS[chore.id]) t.bag.add(chore.id);
   },
 
   // ----- work -----

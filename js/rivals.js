@@ -13,7 +13,7 @@ const RivalMixin = {
               : other.sneaking ? CFG.SIGHT_SNEAKING : CFG.SIGHT;
     if (other.up) range = CFG.SIGHT_CLIMBED;
     else if (!chasing) range *= 2 - this.ability(other, 'stealth', CFG.STEALTH_SIGHT);
-    if (this.isNight()) range *= this.nearFire(other, CFG.FIRE_WARMTH) ? 1 : this.darkShare(t); // firelight shows you up like day
+    if (this.isNight()) range *= this.nearFire(other, CFG.FIRE_WARMTH) || this.hasFlame(other) ? 1 : this.darkShare(t); // firelight shows you up like day
     else if (this.isDusk()) range *= CFG.SIGHT_DUSK;
     if (!other.hidden && !other.sheltered) range *= this.exposure(other) * (chasing ? 1 : this.lowness(other, t)); // whoever is after you saw you go down
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;

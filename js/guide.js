@@ -14,9 +14,9 @@ const CORNUCOPIA_PAGE = {
       drawn(54, (s, width) => pulls.flatMap(([who, seconds, color = UI.cream], i) => [
         s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
       ])),
-      rows([['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6]].map(([kind, turn]) => {
-        const { label, blurb, damage } = WEAPONS[kind];
-        return { art: icon(kind, { turn }), name: label, text: `${capital(blurb)}. ${Math.ceil(100 / damage)} clean hits kill.` };
+      rows([['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['sword', -0.5], ['throwknife', -0.5], ['net', 0]].map(([kind, turn]) => {
+        const { damage, trick } = WEAPONS[kind] || THROWN[kind], hits = damage ? `${Math.ceil(100 / damage)} clean hits kill. ` : '';
+        return { art: icon(kind, { turn }), name: labelOf(kind), text: `${hits}${trick}.` };
       }), { columns: 2 }),
       note('Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.'),
     ];
@@ -65,6 +65,7 @@ const GIFTS_PAGE = {
       ['nightglasses', 'See far in the dark, if you stay up. Any flame close by blinds you.'],
       ['paint', 'Lie still anywhere and you all but vanish. Water, rain and running take it off.'],
       ['binoculars', 'They find people hiding in trees and grass.'],
+      ['trident', 'Far reach, and a parry with it takes their weapon and holds them.'],
       ['mine', `Not a gift. ${CFG.MINES} plates at the Cornucopia still blink red: dig one up in ${CFG.MINE_DIG_SECONDS} seconds and bury it. It kills whoever steps on it, you too. Rivals do the same: listen for ticking.`],
     ].map(([kind, text]) => ({ art: icon(kind), name: labelOf(kind), text }))),
   ],
@@ -87,7 +88,8 @@ const RULE_PAGES = [
     blocks: () => rulesOf([
       ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
       ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
-      ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
+      ['Guards', 'Click while guarding to get past one. Guard at the last moment to parry, then strike back 50% harder.'],
+      ['Bait', 'Hunters hold some slashes back, and turn them into a thrust if you guard too early. Guard late.'],
       ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
       ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
       ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
@@ -110,6 +112,8 @@ const RULE_PAGES = [
 const rulesOf = (rules, look = { names: 130 }) => rows(rules.map(([name, text]) => ({ name, text })), look);
 const subtitle = (words) => paragraph(words, 17, UI.gold);
 const named = (items, look) => rows(items.map(([beside, name, text]) => ({ art: beside, name, text })), look);
+// Each with its trick beside the name.
+const weapons = (items) => rows(items.map(([kind, beside, text]) => ({ art: beside, name: WEAPONS[kind].label, aside: `${WEAPONS[kind].trick}.`, text })));
 const steps = (items) => rows(items.map(([name, text], i) => ({ art: figure(String(i + 1), 30), name, text })));
 
 // ----- pictures drawn for a page -----
@@ -220,15 +224,28 @@ const GUIDE = {
       title: 'Weapons',
       blocks: () => [
         lead('Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.'),
-        named([
-          [icon('ic_fist'), 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
-          [icon('knife', { turn: -0.5 }), 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
-          [icon('spear', { turn: -0.3, size: 52 }), 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it, always where you can fetch it.'],
-          [icon('axe', { turn: -0.3 }), 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
-          [icon('bow', { turn: 0.6 }), 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
+        weapons([
+          ['fists', icon('ic_fist'), 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
+          ['knife', icon('knife', { turn: -0.5 }), 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
+          ['spear', icon('spear', { turn: -0.3, size: 52 }), 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it, always where you can fetch it.'],
+          ['axe', icon('axe', { turn: -0.3 }), 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
+          ['bow', icon('bow', { turn: 0.6 }), 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
         ]),
-        note('Click to strike, or hold it to lock on and charge. Click while guarding to thrust past a raised guard.'),
+        note('Beside each name, what only that weapon can do. Rivals do it too, so look at what they carry.'),
         lead('A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.'),
+      ],
+    },
+    {
+      title: 'More weapons',
+      blocks: () => [
+        named([
+          [icon('net'), 'Net', 'Press its number to throw it. For 2 seconds they can\'t move or defend, less with a knife or axe to cut it. A blow tears it, so make it count. At the Cornucopia, or made from 4 fibre.'],
+          [icon('throwknife', { turn: -0.5 }), 'Throwing knives', 'Press their number to throw one, even at a run. No guard stops them, so roll when one comes at you. Three, only at the Cornucopia. Fetch them back.'],
+          [icon('sword', { turn: -0.5 }), 'Sword', `There is only one, at the Cornucopia. You have ${secondsText(WEAPONS.sword.parry / 1000)} to parry instead of ${secondsText(CFG.PARRY_MS / 1000)}, and the strike back does double. Q cuts through a guard. Don't trade blows with whoever has it.`],
+          [icon('trident', { turn: -0.5, size: 52 }), 'Trident', 'Only ever a rare gift. It thrusts past your guard with its own still up. A parry rips their weapon away and holds them fast. Against it, roll, never slash.'],
+          [icon('sling'), 'Sling', 'Made from 3 fibre, and hurls the stones in your pack. Light hits that stagger. One that hits nobody draws hunters and the Careers\' guards to where it fell.'],
+          [icon('branch', { turn: -0.5 }), 'Burning branch', 'Lit at a campfire from 1 wood, and burns for a minute, less in rain. Wolves, boars and Brindles keep back. It lights the night, and shows everyone where you are.'],
+        ], { size: 14 }),
       ],
     },
     {
@@ -236,9 +253,9 @@ const GUIDE = {
       blocks: () => [
         lead('Watch the other person, then answer what they do. Rivals do all of this too, except charge.'),
         rows([
-          ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
+          ['Slash', 'Click', 'Quick and wide, but a guard stops it and leaves you open. A hunter\'s may be bait: it turns into a thrust if you guard early.'],
           ['Charge', 'Hold the click, then let go', `Locks on in ${secondsText(CFG.AIM_MS / 1000)}, full in ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend, and a hit spoils it.`],
-          ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. Parry it or step aside.'],
+          ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. An axe hooks the guard down instead. Parry, or step aside.'],
           ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
         ].map(([name, aside, text]) => ({ name, aside, text }))),
       ],
@@ -252,7 +269,7 @@ const GUIDE = {
           ['Roll', 'Space', 'Out of the way, the way you\'re moving. It takes a moment to get up, so roll past them.'],
         ].map(([name, aside, text]) => ({ name, aside, text }))),
         subtitle('Rivals show where they will hit'),
-        rows([['#ff5a4f', 'Red slash', 'Guard.'], ['#6fc8ff', 'Blue thrust', 'Parry or step aside.'], ['#ffa02e', 'Orange, heavy', 'Roll.']].map(([color, name, text]) => ({ art: (s) => [s.add.rectangle(0, 0, 26, 26, Phaser.Display.Color.HexStringToColor(color).color)], name, text })), { columns: 3, gutter: 46 }),
+        rows([['#ff5a4f', 'Red slash', 'Guard.'], ['#6fc8ff', 'Blue thrust or hook', 'Parry or step aside.'], ['#ffa02e', 'Orange, heavy', 'Roll.']].map(([color, name, text]) => ({ art: (s) => [s.add.rectangle(0, 0, 26, 26, Phaser.Display.Color.HexStringToColor(color).color)], name, text })), { columns: 3, gutter: 46 }),
         note('Winded, you can neither guard nor roll. A guard is no use against arrows or someone behind you.'),
       ],
     },
@@ -262,9 +279,9 @@ const GUIDE = {
         lead('What hits you decides the wound. How it lands decides how bad it is.'),
         rulesOf([
           ['Graze', 'The very edge of a swing, a spear thrust from too close, or an arrow from far off. Little harm, no wound.'],
-          ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
+          ['Bleeding', 'Blades, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
           ['Leg hurt', 'Spears, and most hits on someone running away. Slower for a while, so sidestep instead of backing off.'],
-          ['Staggered', 'Fists, axes and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
+          ['Staggered', 'Fists, axes, slings and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
         ]),
         note('You don\'t heal while bleeding. Resting in your shelter closes a wound.'),
         lead('Blood leaves a trail: hunters can follow yours, and you can follow theirs. Rivals stop to bind their wounds too. That is a good moment to strike.'),
