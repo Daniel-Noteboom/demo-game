@@ -15,7 +15,7 @@ const CampMixin = {
   // ----- what they carry -----
   // Rivals keep a few supplies for later, and leave room for materials. Returns false if they've no room, or no use for it.
   hasRoomFor(t, kind) {
-    if (PRIZED.includes(kind)) return !t.bag.count(kind) && t.bag.slots.some((slot) => !slot || !SUPPLIES.includes(slot.kind));
+    if (PRIZED.includes(kind)) return t.bag.count(kind) < (THROWN[kind] ? ITEMS[kind].stack : 1) && t.bag.slots.some((slot) => !slot || !SUPPLIES.includes(slot.kind));
     const supplies = t.bag.slots.filter((slot) => slot && SUPPLIES.includes(slot.kind) && !PRIZED.includes(slot.kind)).length;
     return SUPPLIES.includes(kind) && supplies < CFG.SUPPLIES_MAX && t.bag.room(kind) > 0 && !(kind === 'water' && t.bag.bottle);
   },

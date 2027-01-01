@@ -148,6 +148,25 @@ const CFG = {
   THRUST_AT_GUARDER: 0.45, // at someone who guarded a moment ago
   THRUST_AT_GUARD: 0.75, // at a raised guard
   GUARDER_MS: 6000,
+  // what each weapon alone can do (the fields under WEAPONS)
+  SLIP_MS: 700, // roll this soon before a blow that would have hit you, and it's a clean dodge
+  SLIP_DODGE: 0.3, // how much likelier rivals with a knife are to roll
+  POINT_THRUST: 0.35, // how often rivals with a spear thrust: they needn't lower their guard for it
+  HOOKED_MS: 900, // staggered, once an axe has dragged your guard down
+  FEINT_MS: 600, // how long a hunter holds back a slash that is meant to draw your guard. An axe takes that long anyway
+  FEINT_TURN_MS: 340, // and how long you then have to get out of the way of the thrust or hook it turns into
+  SWORD_PARRY: 0.6, // how often rivals with a sword try to parry
+  SWORD_DODGE: 0.2, // and how much likelier they are to roll than to stand behind a guard
+  BRANCH_SECONDS: 60, // how long a burning branch lasts
+  BRANCH_RAIN: 3, // times as fast in the rain
+  BRANCH_WARD: 115, // px that wolves, boars and Brindles keep away from one
+  LURE_APART: 120, // px between two stones that each draw somebody
+  HOLD_MS: { arrow: 1000, net: 2200, trident: 900 }, // held by a fully drawn arrow, a net, or the prongs that caught their blow
+  NET_CUT_MS: 1300, // by a net, with a knife or axe to cut it
+  NET_FROM: 150, // px a rival throws a net from
+  KNIFE_FROM: 200, // and a knife
+  THROW_CHANCE: 0.55, // each time they think it over
+  CATCH_THROW: 55, // px a weapon flies when bare hands catch it
   GUARD_REST_MS: 600, // down at least this long before it can parry again
   DODGE_MS: 280, // a roll
   DODGE_REACH: 95, // px
@@ -419,7 +438,7 @@ const CFG = {
   FEAST_NOTICE: 30,
   FEAST_LASTS: 50,
   FEAST_WAIT: 380,
-  FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'salve', 'food', 'food', 'water'], // besides one thing for each
+  FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'net', 'throwknife', 'salve', 'food', 'food', 'water'], // besides one thing for each
 
   // hiding in one place (js/hideouts.js)
   STAY_SHARE: 2 / 3, // of a day's light around one spot, and the Gamemakers close it
@@ -685,10 +704,11 @@ const AI_ROSTER = [
   { name: 'Pia', district: 12, type: 'hider', stats: { strength: 2, speed: 3, stealth: 5 }, talent: 'climbing', score: 3, look: { shirt: 0x6a6f78, pants: 0x2e2a28, skin: 0xe2bfa4, hair: 0x4a2c1a, hairStyle: 'long' } },
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
+// feint = how often a slash is bait for your guard. steady = they come at you behind a raised guard, and lower it only to strike.
 const SKILLS = {
-  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, parry: 0.3, dodge: 0.2, raiseMs: 200 },
-  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, parry: 0.4, dodge: 0.2, raiseMs: 100 },
-  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, parry: 0.1, dodge: 0.5, raiseMs: 500 },
+  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, parry: 0.3, dodge: 0.2, raiseMs: 200, feint: 0.2 },
+  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, parry: 0.4, dodge: 0.2, raiseMs: 100, feint: 0.5, steady: true },
+  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, parry: 0.1, dodge: 0.5, raiseMs: 500, feint: 0 },
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
@@ -734,17 +754,39 @@ const THROW = { id: 'throw', label: 'Throw', windup: 450, rest: 1000, damage: 50
 // A thrust: narrow, longer than a slash, and it goes past a raised guard. Only a parry or a step aside answers it.
 const THRUST = { id: 'thrust', label: 'Thrust', windup: 480, arc: 0.24, pierces: true };
 
+// An axe has no point to thrust with. It hooks instead: little harm, but it drags a raised guard down.
+const HOOK = { ...THRUST, id: 'hook', label: 'Hook', windup: 520, arc: 0.45, range: 68, damage: 14, knock: -220, solid: null, running: null, stagger: false, pierces: false, hooks: true };
+// A spear thrusts from behind its guard, which stays up.
+const POINT = { ...THRUST, keeps: true, windup: 440, yours: 260 };
+
+// Each weapon bends one rule: fists disarm with a parry, a knife slips (a clean dodge earns a riposte), a spear keeps its guard up
+// as it thrusts, an axe hooks a guard down, and a bow pins with its full draw. `trick` says so to the player.
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, blunt: true, stagger: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
-  spear: { label: 'Spear', blurb: 'the longest thrust', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.45, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 98, damage: 40 }, move: THROW },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: { ...THRUST, windup: 620, range: 68, damage: 36 }, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
-  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 64, damage: 27 }, move: { ...LUNGE, damage: 31 } },
-  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 72, damage: 26, cooldown: 950, windup: 460, arc: 0.45, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 92, damage: 30 }, move: { ...THROW, damage: 38 } },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 36, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 55, range: 620, spent: 620, speed: 780, rooted: true } },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', trick: 'Parry, and you catch their weapon', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, blunt: true, stagger: true, disarms: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
+  knife: { label: 'Knife', blurb: 'quick and reliable', trick: 'Roll clear of a blow to strike back 50% harder', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, slips: true, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
+  spear: { label: 'Spear', blurb: 'the longest thrust', trick: 'Thrust without lowering your guard', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.45, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...POINT, range: 94, damage: 30 }, move: THROW },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', trick: 'Click while guarding and you hook theirs down', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: HOOK, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', trick: 'Roll clear of a blow to strike back 50% harder', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, slips: true, thrust: { ...THRUST, windup: 460, range: 64, damage: 27 }, move: { ...LUNGE, damage: 31 } },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', trick: 'Thrust without lowering your guard', range: 72, damage: 26, cooldown: 950, windup: 460, arc: 0.45, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...POINT, range: 88, damage: 23 }, move: { ...THROW, damage: 38 } },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', trick: 'Q pins them to the spot for a second', range: 520, damage: 36, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, ammo: 'arrows', solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 55, range: 620, spent: 620, speed: 780, rooted: true, holds: 'arrow' } },
 };
-const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
+Object.assign(WEAPONS, {
+  // parry = how soon before a blow a guard turns it aside, riposte = how hard the answer hits. Both in place of the usual.
+  sword: { label: 'Sword', blurb: 'the duelist\'s blade', trick: 'Easier to parry with. Strikes back double', range: 64, damage: 38, cooldown: 650, windup: 380, arc: 0.85, knock: 220, rank: 2.5, solid: BLEED, running: LEG, parry: 250, riposte: 2, thrust: { ...THRUST, windup: 470, range: 80, damage: 38 }, move: { id: 'fell', label: 'Cut down', windup: 380, rest: 6000, damage: 50, range: 82, arc: 0.6, knock: 320, breaks: true } },
+  branch: { label: 'Burning branch', blurb: 'burns for a minute', trick: 'Beasts keep back from it, and it lights the night', range: 56, damage: 14, cooldown: 650, windup: 380, arc: 0.8, knock: 260, rank: 0.4, blunt: true, thrust: { ...THRUST, windup: 460, range: 66, damage: 15 }, move: { id: 'scorch', label: 'Scorch', windup: 450, rest: 5000, damage: 24, range: 62, arc: 0.6, knock: 420, stagger: true, breaks: true } },
+  // ammo = what it shoots, looks = what that is drawn as, lures = how far off a stone that hits nobody draws people
+  sling: { label: 'Sling', blurb: 'hurls the stones you carry', trick: 'A stone that hits nobody draws hunters and guards to where it lands', range: 340, damage: 15, cooldown: 1000, windup: 520, ranged: true, speed: 480, knock: 160, guard: 0.5, rank: 0.9, ammo: 'stone', looks: 'pebble', lures: 300, blunt: true, stagger: true, spent: 260, move: { id: 'hurl', label: 'Long cast', windup: 900, rest: 6000, damage: 28, range: 480, spent: 480, speed: 640, rooted: true } },
+  // traps = a parry also holds them
+  trident: { label: 'Trident', blurb: 'three points, long reach', trick: 'Parry, and the prongs take their weapon and hold them fast', range: 78, damage: 38, cooldown: 900, windup: 450, arc: 0.55, knock: 240, rank: 2.8, solid: BLEED, running: DEEP_LEG, tooClose: 38, disarms: true, traps: true, thrust: { ...POINT, range: 94, damage: 34 }, move: { ...THROW, damage: 60 } },
+});
+// Thrown from the pack (js/throwing.js). yours = your own wind-up, recover = how long until you can strike again, girth = half its width. Otherwise as above.
+const THROWN = {
+  net: { id: 'cast', item: 'net', looks: 'netOpen', trick: 'Press its number to throw it. Holds them 2 seconds', windup: 480, yours: 220, recover: 350, damage: 0, range: 190, speed: 430, girth: 12, knock: 0, blunt: true, holds: 'net' },
+  throwknife: { id: 'flick', item: 'throwknife', looks: 'throwknife', trick: 'Press its number to throw one past a guard', windup: 340, yours: 120, recover: 420, damage: 24, range: 230, speed: 600, girth: 5, knock: 90, solid: BLEED, running: LEG },
+};
+Object.values(THROWN).forEach((w) => Object.assign(w, { ranged: true, thrown: true, aim: 0.05 }));
+const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow', 'sword', 'branch', 'sling', 'trident']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;
 const ARROWS_PER_BUNDLE = 5;
 
@@ -767,14 +809,16 @@ const ITEMS = {
   nightglasses: { label: 'Night glasses', stack: 1, sort: 'gear', does: 'See at night', about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
   paint: { label: 'Camouflage paint', short: 'Camo paint', stack: 1, sort: 'gear', does: 'Hide', about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
   mine: { label: 'Landmine', stack: 1, sort: 'trap', does: 'Bury', about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
+  net: { label: 'Net', stack: 1, sort: 'trap', does: 'Hold them', about: 'Press its number to throw it where you point. It holds them for two seconds, unable to defend. A knife or axe cuts it sooner. So does a blow.' },
+  throwknife: { label: 'Throwing knives', short: 'Knives', stack: 3, comes: 3, sort: 'weapon', does: 'Throw', about: 'Press their number to throw one where you point, even at a run. No guard stops them. Fetch them back.' },
   snare: { label: 'Snare', stack: 2, sort: 'trap', does: 'Set trap', about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 // What kinds of things there are, and the colour of their boxes.
 const SORTS = { food: 0xe8943a, water: 0x3ea0e8, medicine: 0xe5646a, weapon: 0xc3ced6, trap: 0xb98ae0, gear: 0x6fc98a, material: 0xb08a5a };
 const FOODS = ['food', 'cooked', 'meat'];
-const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor', 'nightglasses', 'paint', 'mine']; // what rivals pick up and keep
-const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of these is sent to somebody every day
-const PRIZED = ['armor', 'nightglasses', 'paint', 'mine']; // what rivals always make room for: one of each
+const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor', 'nightglasses', 'paint', 'mine', 'net', 'throwknife']; // what rivals pick up and keep
+const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint', 'trident']; // one of these is sent to somebody every day
+const PRIZED = ['armor', 'nightglasses', 'paint', 'mine', 'net', 'throwknife']; // what rivals always make room for: one of each, or a belt of knives
 // What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
 const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", spared: 'mercy', saved: 'a rescue', fed: 'kindness', repaid: 'a debt paid', ungrateful: 'a debt betrayed', escaped: 'losing a hunter', beast: 'a beast brought down' };
 const labelOf = (kind) => (kind === 'arrows' ? 'Arrows' : (WEAPONS[kind] || ITEMS[kind]).label); // arrows are only counted, so they are neither
@@ -790,7 +834,11 @@ const RECIPES = [
   { id: 'salve', label: 'Salve', cost: { herbs: 2, fibre: 1 }, seconds: 4, atFire: true, blurb: 'closes wounds, +30 health' },
   { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
   { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'keeps out cold and frost' },
+  { id: 'net', label: 'Net', cost: { fibre: 4 }, seconds: 4, blurb: 'throw it to hold someone' },
+  { id: 'sling', label: 'Sling', cost: { fibre: 3 }, seconds: 3, blurb: 'hurls stones from your pack' },
+  { id: 'branch', label: 'Burning branch', cost: { wood: 1 }, seconds: 2, atFire: true, blurb: 'beasts keep back; a minute' },
 ];
+const RECIPE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=']; // the top row of the keyboard, in the same order
 // Listed with them, but built where you stand with a key of its own: see buildShelter in js/player.js.
 const SHELTER_RECIPE = { id: 'shelter', key: 'B', label: 'Shelter', cost: { wood: CFG.WOOD_FOR_SHELTER }, blurb: `hold B for ${CFG.BUILD_SECONDS} seconds; sleep there to heal` };
 
