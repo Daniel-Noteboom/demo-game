@@ -861,6 +861,24 @@ function generateArt(scene) {
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(12 + i * 4.5, 9); ctx.lineTo(12 + i * 4.5, 15); ctx.stroke(); }
     ctx.fillStyle = '#d29f7b'; roundRect(ctx, 4, 13, 6, 9, 3); ctx.fill(); ctx.stroke();
   });
+  canvasTex(scene, 'ic_hit', 24, 24, (ctx) => { // a burst, where a blow lands
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const r = i % 2 ? 5 : 11, a = (i * Math.PI) / 8; ctx.lineTo(12 + Math.cos(a) * r, 12 + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fillStyle = radial(ctx, 12, 12, 0, 11, [[0, '#fff6c8'], [0.5, '#ffc83d'], [1, '#f07a24']]); ctx.fill();
+  });
+  canvasTex(scene, 'campfire', 28, 30, (ctx) => {
+    ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(4, 27); ctx.lineTo(24, 21); ctx.moveTo(4, 21); ctx.lineTo(24, 27); ctx.stroke();
+    [['#f07a24', 1], ['#ffd166', 0.55]].forEach(([color, k]) => {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(14, 23 - 22 * k); ctx.quadraticCurveTo(14 + 13 * k, 23 - 8 * k, 14 + 5 * k, 23); ctx.lineTo(14 - 5 * k, 23); ctx.quadraticCurveTo(14 - 13 * k, 23 - 8 * k, 14, 23 - 22 * k); ctx.fill();
+    });
+  });
+  canvasTex(scene, 'cloak', 28, 30, (ctx) => {
+    ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(18, 3); ctx.quadraticCurveTo(25, 12, 26, 27); ctx.quadraticCurveTo(14, 31, 2, 27); ctx.quadraticCurveTo(3, 12, 10, 3);
+    ctx.fillStyle = radial(ctx, 14, 12, 1, 18, [[0, '#a87c50'], [1, '#6e4b2b']]); ctx.fill(); ctx.strokeStyle = '#4a3018'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, 8); ctx.lineTo(14, 28); ctx.stroke();
+    ellipse(ctx, 14, 5, 7, 3.6); ctx.fillStyle = '#d9c3a0'; ctx.fill();
+  });
   canvasTex(scene, 'ic_sun', 20, 20, (ctx) => {
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(10 + Math.cos(a) * 6, 10 + Math.sin(a) * 6); ctx.lineTo(10 + Math.cos(a) * 9, 10 + Math.sin(a) * 9); ctx.stroke(); }
@@ -890,5 +908,16 @@ function generateArt(scene) {
     const g = ctx.createLinearGradient(0, 0, 0, CFG.HEIGHT);
     g.addColorStop(0, 'rgba(5,8,15,0.55)'); g.addColorStop(0.5, 'rgba(5,8,15,0.75)'); g.addColorStop(1, 'rgba(5,8,15,0.55)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
+  });
+  // Over the title's picture, so that its words can be read: the name, the menu at the right and the choices along the bottom
+  canvasTex(scene, 'titleShade', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
+    const shade = (x0, y0, x1, y1, stops) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      stops.forEach(([at, alpha]) => g.addColorStop(at, `rgba(10,16,12,${alpha})`));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, TITLE_STRIP.y);
+    };
+    shade(0, 0, 0, 180, [[0, 0.72], [0.7, 0.45], [1, 0]]);
+    shade(400, 0, CFG.WIDTH, 0, [[0, 0], [0.32, 0.55], [0.7, 0.84], [1, 0.84]]);
+    ctx.fillStyle = 'rgba(10,16,12,0.9)'; ctx.fillRect(0, TITLE_STRIP.y, CFG.WIDTH, TITLE_STRIP.height);
   });
 }

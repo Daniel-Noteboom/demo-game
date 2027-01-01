@@ -1,6 +1,6 @@
 # Demo Game — The Arena
 
-A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: the buttons on the title screen switch between them, and the lit one is chosen. It is the same game either way, down to the saved run.
+A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: the title screen switches between them, and the picture behind it shows the one you chose. It is the same game either way, down to the saved run.
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
@@ -48,11 +48,11 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. Tab locks on to the nearest person or animal after you (the game reminds you when one you've seen, heard or been hit by is behind you), or else to whoever is in front of you. The camera stays on them and you keep facing them, walking or running, so you can circle, back off, guard and strike. Running sideways you lose 15% of your speed, and backwards 25%, so to get away you still have to turn your back: Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
+In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. Tab locks on to the nearest person or animal after you (the game reminds you when one you've seen, heard or been hit by is behind you), or else to whoever is in front of you. The camera stays on them and you keep facing them, walking or running, so you can circle, back off, guard and strike. Running sideways you lose 15% of your speed, and backwards 25%, so to get away you still have to turn your back: Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
 
 ## Training
 
-Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
+Before each Games you share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy, here or on the title screen. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
 
 | Ability | Effect |
 | --- | --- |
@@ -79,7 +79,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 ## Pack and crafting
 
-You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
+You carry six slots. Each box shows what the thing in it does for you, in a word or a number, and its colour says what kind of thing it is: food, water, medicine, weapon, trap, gear or material. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
 
 By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
 
@@ -91,7 +91,7 @@ Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping 
 
 Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. Steps sound of what is underfoot (grass, forest floor, rock, mud or water), running into a pond is a plunge, and the feet of anyone running in sight come from their side.
 
-Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Tributes speak what they say to you, each in a voice of their own and from where they stand. Sound, music and voice can each be turned down or off on the title and pause screens.
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Tributes speak what they say to you, each in a voice of their own and from where they stand. Music, effects and voices each have a slider, on the pause screen and under Settings on the title screen.
 
 The pieces are listed under `MUSIC` in `js/config.js`, and the recorded effects under `EFFECTS`. The files in `sound/` are made by the scripts in `tools/sound`: original music, synthetic voices ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0), and effects layered from [public domain recordings](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) by Kenney, Ben Burnes and others.
 
@@ -433,9 +433,11 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/strokes.js`: how each kind of blow moves, and how whoever it hits gives way, for every view
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
-- `js/menus.js`: title, How to Play, pause and end-of-day screens
+- `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
+- `js/menus.js`: How to Play, pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
+- `vendor/fonts/marcellus.woff2`: the title screen's typeface, Marcellus (SIL Open Font License, beside it)
 - `vendor/three.min.js`: three.js 0.187.0, loaded only for 3D. three.js no longer ships a plain script, so this is its module bundled with `npx esbuild node_modules/three/build/three.module.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline`
 - `vendor/finish.min.js`: effects for the smooth look, loaded only for it: parts of postprocessing 6.39.7 (Zlib licence), n8ao 2.1.2 (CC0) and three.js's rounded box (MIT), bundled with esbuild from a file that exports what `js/finish3d.js`, `js/models.js` and `js/people3d.js` take from `FINISH`. `three` itself must resolve to the `THREE` already on the page, not a second copy

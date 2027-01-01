@@ -15,6 +15,8 @@ Phaser keeps running the rules, physics, sound, menus and HUD in both. In 3D, th
 
 - A blow lands when the rules say so, and the drawing fits round that: a rival's weapon starts forward just before, so that it arrives on time (`js/strokes.js`). When it hits, both people stop for a few hundredths of a second in the picture. The rules never wait for it.
 
+- The title screen shows a picture of the view, look and character you've chosen. Those pictures are the one exception to having no art files: drawing them live would make everyone fetch three.js and build an arena before the menu appears. `tools/title-pictures.mjs` takes them from the game, so nobody draws them by hand.
+
 ## A third view: full 3D
 
 Since 2026-12-28 there is a third choice, full 3D, with the camera close over your shoulder. We considered a separate repository, and decided against it for the reasons above. It is the 3D view with another camera (`js/cameras3d.js`), so models, light and effects are shared.
