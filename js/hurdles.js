@@ -16,7 +16,7 @@ const HurdleMixin = {
           // the long ones lie across the way out from the centre
           const turn = long ? Math.atan2(at.y - CENTER, at.x - CENTER) + Math.PI / 2 + rnd.realInRange(-0.5, 0.5) : rnd.realInRange(0, Math.PI);
           const row = { ...at, art, name: HURDLE_NAMES[art], turn, half: (n * HURDLE_STEP) / 2, long, n };
-          if (!this.piecesOf(row).every((spot) => this.hurdleFits(spot))) continue;
+          if (!this.piecesOf(row).every((spot) => this.hurdleFits(spot)) || !this.hasRoomRound(row)) continue;
           const crowd = this.inWayOf(row, this.trees).length;
           if (crowd < least && (long || !crowd)) { best = row; least = crowd; }
         }
@@ -29,6 +29,12 @@ const HurdleMixin = {
     return Math.min(at.x, at.y) > 90 && Math.max(at.x, at.y) < CFG.WORLD - 90 && dist(at, { x: CENTER, y: CENTER }) > CFG.CLOSE_CORE && !this.inPond(at.x, at.y, 1.6) && this.riseAt(at) === 0
       && !this.crags.some((c) => this.edgeOf(c, at).gap < CFG.CRAG_CLEAR) && dist(this.cave, at) > CFG.CAVE_WALL.r + 90 && dist(this.cache, at) > 80
       && !this.trees.some((o) => (o.hurdle || o.wall) && dist(o, at) < 90);
+  },
+  // Dry, level ground at both ends and along both sides, to walk round on and to land on.
+  hasRoomRound(row) {
+    const { x, y, turn, half } = row, ends = [-1, 1].map((side) => ({ x: x + Math.cos(turn) * side * (half + 40), y: y + Math.sin(turn) * side * (half + 40) }));
+    const sides = this.piecesOf(row).flatMap((at) => [-1, 1].map((side) => ({ x: at.x - Math.sin(turn) * side * CFG.HURDLE_CLEAR, y: at.y + Math.cos(turn) * side * CFG.HURDLE_CLEAR })));
+    return [...ends, ...sides].every((at) => !this.inPond(at.x, at.y, 1.3) && !this.crags.some((c) => this.edgeOf(c, at).gap < CFG.CRAG_STEP));
   },
   // Whatever stands too close to a row for people to get by or land.
   inWayOf(row, things) { return things.filter((o) => { const { along, off } = this.besideHurdle(row, o); return Math.abs(along) < row.half + CFG.HURDLE_CLEAR && Math.abs(off) < CFG.HURDLE_CLEAR; }); },

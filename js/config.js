@@ -16,7 +16,6 @@ const CFG = {
   LAKE_ISLAND: 180, // px from the centre to the water
   LAKE_SHORE: 430, // and to the far side of it
   LAKE_PLATES: 465, // where the tributes start
-  LAKE_PACE: 0.4, // share of your speed, swimming
   LAKE_BEAMS: 8,
   BEAM_HALF: 14, // half as wide as a beam
   BEAM_FLARE: 36, // wider by this at each end, over as far
@@ -32,6 +31,17 @@ const CFG = {
   BEAM_CARELESS: 0.25, // how often a rival doesn't notice they're swaying
   BEAM_NOTICED: 0.3, // a smaller lean than this doesn't worry them
   BEAM_CALM: 0.65, // share of their speed they cross at when nothing is pressing
+  // the river (js/river.js), and swimming in it or the lake
+  RIVER_WIDTH: 140,
+  RIVER_SLANT: 0.5, // radians from the middle of its area to where it comes in
+  RIVER_POINTS: 28,
+  RIVER_BEND: 60, // px it winds to either side
+  RIVER_FLOW: 14, // px per second
+  SWIM_PACE: 0.42, // share of your speed on land, for the ordinary
+  SPEED_SWIM: 0.17, // and how much more for each point of speed
+  HEAD: 5, // px from the middle of a swimmer that an arrow still hits
+  SWIMS_AFTER: 4, // hunters this fast swim after you. The others go round.
+  SWIM_DREAD: 200, // px farther a rival walks to stay dry
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
   QUIET_SPEED: 80, // slower than this counts as sneaking or resting
@@ -318,7 +328,8 @@ const CFG = {
   EARSHOT_FEET: 260, // and the feet of someone in sight
   FARTHEST: 0.45, // loudness of what is only just in earshot
   FEET_AT_ONCE: 3, // no more people than this, the nearest
-  FEET: { run: 1, walk: 0.6, sneak: 0.12 },
+  FEET: { run: 0.8, walk: 0.5, sneak: 0.12 }, // how loud your own are
+  FEET_OF_OTHERS: { run: 1.6, walk: 1, sneak: 0.12 }, // louder, because they matter more, unless they sneak
   STRIDE_RUN: 62, // px between footfalls
   STRIDE_WALK: 44,
 
@@ -460,6 +471,7 @@ const CFG = {
 
   // carrying and crafting (js/pack.js, js/crafting.js)
   PACK_SLOTS: 6,
+  EDGE_ROOM: 14, // how close to the arena's edge people get
   REACH: 38, // how close something on the ground has to be to pick up
   GATHER_SECONDS: { wood: 1.4, stone: 1.8, fibre: 1, herbs: 0.3 }, // per piece (wood takes half as long with an axe)
   SOURCE_YIELD: { wood: 3, stone: 2, fibre: 2, herbs: 1 }, // pieces per tree, rock, clump of tall grass, plant
@@ -800,13 +812,13 @@ const ANIMALS = {
 // the quieter ones, such as footsteps, are about as loud as `calm` before it makes room for them.
 const MUSIC = {
   anthem: { seconds: 400 / 11, level: 0.3, fade: 1 }, // menus, the fallen, the victor
-  calm: { seconds: 48, level: 0.05, fade: 4 },
-  night: { seconds: 48, level: 0.08, fade: 4 },
-  wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
-  bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
-  battle: { seconds: 32, level: 0.25, fade: 0.4, tune: 'fight' },
-  fierce: { seconds: 32, level: 0.3, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
-  cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
+  calm: { seconds: 48, level: 0.11, fade: 4 },
+  night: { seconds: 48, level: 0.16, fade: 4 },
+  wary: { seconds: 320 / 11, level: 0.3, fade: 1.5 }, // someone is coming
+  bolt: { seconds: 25.6, level: 0.22, fade: 0.6 }, // birds and animals take flight
+  battle: { seconds: 32, level: 0.35, fade: 0.4, tune: 'fight' },
+  fierce: { seconds: 32, level: 0.4, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
+  cornucopia: { seconds: 40, level: 0.36, fade: 1.5 },
 };
 
 // The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes

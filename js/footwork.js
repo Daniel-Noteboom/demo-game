@@ -103,12 +103,13 @@ const FootworkMixin = {
     const share = change > most ? most / change : 1;
     t.effort = { x: v.x + dx * share, y: v.y + dy * share, at: now };
     t.setVelocity(t.effort.x, t.effort.y);
+    this.drift(t);
   },
   turnTo(t, angle, dt) { t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, angle, (t.running ? CFG.RUN_TURN_RATE : CFG.TURN_RATE) * dt)); },
 
   // One step toward a point, round whatever is in the way.
   walkTo(t, x, y, speed, dt) {
-    const step = this.crossLake(t, { x, y }) || this.crossLevels(t, { x, y }), beam = this.onBeam(t);
+    const step = this.crossWater(t, { x, y }) || this.crossLevels(t, { x, y }), beam = this.onBeam(t);
     if (step === true) return;
     if (step) [x, y] = step;
     const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
@@ -122,7 +123,7 @@ const FootworkMixin = {
     let ang = Phaser.Math.Angle.Between(t.x, t.y, next.x, next.y);
     if (now < t.detourUntil) ang += t.detourAngle;
     else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next)), past.over); // drinkers go right up to the bank
-    ang = this.skirtHazard(t, this.skirtLake(t, ang));
+    ang = this.skirtHazard(t, this.skirtWater(t, ang, Math.hypot(x - t.x, y - t.y)));
     if (beam) ({ angle: ang, speed } = this.treadBeam(t, beam, Phaser.Math.Angle.Between(t.x, t.y, x, y), speed));
     if (!want) return this.propel(t, ang, 0, dt);
     if (this.vaults(t, ang, past.over)) return;

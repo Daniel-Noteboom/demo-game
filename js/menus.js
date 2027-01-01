@@ -156,7 +156,7 @@ const HOWTO_PAGES = [
       const rows = [
         ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
         ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
-        ['spear', 1, -0.3, 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it: then go and fetch it.'],
+        ['spear', 1, -0.3, 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it, always where you can fetch it.'],
         ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
         ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
       ];
@@ -616,6 +616,7 @@ const ARENA_RULES = [
   ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],
   ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. Lie flat with H, or be seen.'],
+  ['The river', 'More speed, faster swimming. Arrows mostly miss you and slow hunters go round, but it is cold.'],
   ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals jump them too. Animals can\'t.'],

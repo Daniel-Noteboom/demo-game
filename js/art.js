@@ -575,6 +575,7 @@ function generateGround(arena) {
     }
     paintBiomeDetails(ctx, arena, rnd);
     paintMud(ctx, arena.mud, rnd);
+    paintRiver(ctx, arena.river, false);
     // ponds: muddy bank, sand, depth gradient
     ponds.forEach((p) => {
       ctx.save();
@@ -589,6 +590,7 @@ function generateGround(arena) {
       ctx.fill();
       ctx.restore();
     });
+    paintRiver(ctx, arena.river, true);
     if (arena.lake) paintLake(ctx, arena.lake);
     // grass tufts, batched by colour for speed
     const tuftColors = ['#3a5c26', '#75a045', '#8cb452', '#4a7230'];

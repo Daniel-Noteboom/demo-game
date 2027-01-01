@@ -161,6 +161,7 @@ const AnimalMixin = {
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
+        if (['chase', 'charge'].includes(a.mode)) ang = this.skirtRiver(a, ang);
         ang = this.skirtHazard(a, ang);
         const s = speed * this.groundScale(a) * this.woundPace(a);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);

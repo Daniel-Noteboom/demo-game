@@ -220,6 +220,15 @@ function ringModel(inner, outer) {
   ring.computeVertexNormals();
   return ring;
 }
+// The river's water, bank to bank along its course, in the arena's own coordinates.
+function riverModel(river) {
+  const rows = riverRows(river), n = rows[0].length, at = [], shore = [], faces = [];
+  rows.forEach((row) => row.forEach(({ x, y }, k) => { at.push(x / UNIT, 0, y / UNIT); shore.push((k / (n - 1)) * 2 - 1, 0); }));
+  for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < n - 1; k++) { const a = i * n + k, b = a + n; faces.push(a, a + 1, b, b, a + 1, b + 1); }
+  const water = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('shore', new THREE.Float32BufferAttribute(shore, 2)).setIndex(faces);
+  water.computeVertexNormals();
+  return water;
+}
 // A hill, in the arena's place: rings of ground, each as high as the arena has it there, wearing the picture of the ground.
 function hillModel({ x, y, rx, ry }, heightAt) {
   const rings = 26, sides = 72, at = [], uv = [], faces = [];
