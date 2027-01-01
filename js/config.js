@@ -82,7 +82,7 @@ const CFG = {
   PILE: 240, // the pile reaches this far from the centre
   BLOODBATH_SIGHT: 520, // an armed fighter goes for anyone this close
   BLOODBATH_GROUND: 640, // the fight stays this near the centre
-  CANNON_GAP_MS: 700, // the bloodbath's cannons all sound once it's over
+  CANNON_GAP_MS: 2500, // from one shot to the next, however fast they die. The bloodbath's all sound once it's over
 
   KILL_REST_MS: 40000, // a hunter rests after a kill
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
@@ -406,6 +406,8 @@ const CFG = {
   FAVOR: { hit: 2, kill: 25, robbed: 20, ruined: 40, spared: 15, saved: 15, fed: 5, repaid: 20, ungrateful: -20, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
+  GIFT_HEALTH: 50, // below this, or bleeding, you need something for it
+  GIFT_HUNGER: 35, // and below this, food or water
   RARE_GIFT: [0.42, 0.62], // share of the day: when the day's rare gift is sent, to anyone. Never during the bloodbath.
   RARE_LEAST: 4, // even a tribute nobody favors counts for this much favor when it's drawn
   PRAISE_MS: 3500, // how long the HUD says what just won you favor
@@ -869,4 +871,5 @@ const EFFECTS = {
   breath: { takes: 4, seconds: 0.5, level: 0.10 },
   flock: { takes: 3, seconds: 4.2, level: 0.40 },
   flutter: { takes: 2, seconds: 1.2, level: 0.30 },
+  cannon: { takes: 3, seconds: 5.5, level: 0.99 },
 };

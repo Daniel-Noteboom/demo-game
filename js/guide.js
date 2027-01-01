@@ -1,0 +1,516 @@
+// How to Play: what there is to know, in chapters, and the scene that shows it. The pages before the Games (js/training.js) share some of it.
+// A page is { title, blocks }, and blocks() lists what it says with the blocks of js/pages.js, which see to the layout.
+
+// ----- pages also shown before every Games -----
+const LAKE_RULE = 'Beams are the quick way over. Run and you sway, so press against the lean, or walk. Fall or get knocked in and you swim: slow, cold and unable to fight.';
+// How long a weapon takes to pull, with the weapons, so that you can choose whether to run for one.
+const CORNUCOPIA_PAGE = {
+  title: 'The Cornucopia',
+  blocks() {
+    const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
+    const pulls = [['Hunters', fighter], [`With ${TALENTS.hands.label.toLowerCase()}`, trained], ['Without', other], ['You', yours, UI.gold]];
+    return [
+      lead('Every weapon is wedged in the pile. Stand still to pull one free.'),
+      drawn(54, (s, width) => pulls.flatMap(([who, seconds, color = UI.cream], i) => [
+        s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
+      ])),
+      rows([['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6]].map(([kind, turn]) => {
+        const { label, blurb, damage } = WEAPONS[kind];
+        return { art: icon(kind, { turn }), name: label, text: `${capital(blurb)}. ${Math.ceil(100 / damage)} clean hits kill.` };
+      }), { columns: 2 }),
+      note('Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.'),
+    ];
+  },
+};
+// onLake: whether these Games start on the lake, or undefined in the guide, which doesn't know.
+const FIRST_MINUTE_PAGE = {
+  title: 'The first minute',
+  blocks: (onLake) => [
+    rulesOf([
+      ['The rush', 'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.'],
+      ['Getting away', 'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.'],
+      ['Your partner', 'They name a pond, wait there by day and whistle when you are near. If it closes, try the next one clockwise.'],
+      ...(onLake === false ? [] : [['The lake', `${onLake ? 'This time the Cornucopia' : 'In some Games the Cornucopia'} stands on an island in a lake. ${LAKE_RULE}`]]),
+    ]),
+  ],
+};
+
+const SPONSORS_PAGE = {
+  title: 'Sponsors',
+  blocks() {
+    const { hit, kill, robbed, ruined, escaped, saved, repaid, ungrateful } = CFG.FAVOR;
+    const deeds = [
+      [ruined, "Destroying the Careers' supplies"], [kill, 'A kill, by blade, arrow or mine'], [robbed, 'Robbing someone asleep or down, or the Careers\' pile'], [repaid, `Paying back a debt. Betraying one costs ${-ungrateful}`], [saved, 'Sparing or saving someone'], [escaped, 'Shaking off a hunter, or killing a boar or a wolf'],
+      [hit, 'Each blow you land'], [CFG.FAVOR_PER_POINT, 'At the start, for each point you scored above 4'],
+    ];
+    return [
+      lead('The bar at the top right is how much the crowd likes you. Be bold to fill it.'),
+      beside(330, [subtitle('What wins favor'), ...rows(deeds.map(([worth, text]) => ({ art: figure(`+${worth}`, 17), text })), { gutter: 48, size: 14 })], [
+        subtitle('What it brings'),
+        ...[
+          `A full bar brings help once a day, if you bleed or have under ${CFG.GIFT_HEALTH} health, or ${CFG.GIFT_HUNGER} food or water. Help empties it, and costs more each day.`,
+          'Every day somebody gets a rare gift, by golden parachute. Twice the favor, twice the chance.',
+          "Everyone hears its bells. Whoever gets there first has it, so you can take a rival's. The next page says what they are.",
+        ].map((words) => paragraph(words, 15, UI.cream)),
+      ]),
+    ];
+  },
+};
+const GIFTS_PAGE = {
+  title: 'Rare gifts',
+  blocks: () => [
+    lead('One goes to somebody every day, by golden parachute.'),
+    rows([
+      ['armor', 'Four plates, and each takes one blow to the body. Not the legs: use a spear on it, or catch them running. You run slower and tire sooner.'],
+      ['nightglasses', 'See far in the dark, if you stay up. Any flame close by blinds you.'],
+      ['paint', 'Lie still anywhere and you all but vanish. Water, rain and running take it off.'],
+      ['binoculars', 'They find people hiding in trees and grass.'],
+      ['mine', `Not a gift. ${CFG.MINES} plates at the Cornucopia still blink red: dig one up in ${CFG.MINE_DIG_SECONDS} seconds and bury it. It kills whoever steps on it, you too. Rivals do the same: listen for ticking.`],
+    ].map(([kind, text]) => ({ art: icon(kind), name: labelOf(kind), text }))),
+  ],
+};
+
+// What to know after the first minute, in short. A new rule goes in the group it belongs to.
+const RULE_PAGES = [
+  {
+    title: 'Staying hidden',
+    blocks: () => rulesOf([
+      ['Hiding out', 'Spend two thirds of a day around one spot and the Gamemakers close it, or send wolves. Move camp.'],
+      ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
+      ['Lying flat', 'H, on any dry ground. Spotted from half as far, except from above or in a chase. Up again takes a second.'],
+      ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
+      ['Blood', 'A wound leaves a trail. Hold F while you sneak and a hand on it stops that, but binds half as fast.'],
+      ['Crags', 'R climbs these rocks. What you see from the top stays on your map. You are easier to see, too.'],
+    ]),
+  },
+  {
+    title: 'In a fight',
+    blocks: () => rulesOf([
+      ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
+      ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
+      ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
+      ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
+      ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
+      ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
+      ['Busy hands', `Using your pack takes ${CFG.USE_SECONDS} seconds, at a walk. Rivals need as long: catch them with their hands full.`],
+    ]),
+  },
+  {
+    title: 'Out there',
+    blocks: () => rulesOf([
+      ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals and wolves jump them too. Boars can\'t.'],
+      ['The river', 'More speed, faster swimming. Arrows mostly miss you and slow hunters go round, but it is cold.'],
+      ['Far ground', 'Past the bones, Brindles hunt whoever they see. Frost kills slowly, less in a hide cloak. Both hold bait.'],
+      ['Boars', 'One that snorts and paws the ground is warning you. Back away and it settles.'],
+      ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
+      ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],
+      ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
+    ]),
+  },
+];
+const rulesOf = (rules, look = { names: 130 }) => rows(rules.map(([name, text]) => ({ name, text })), look);
+const subtitle = (words) => paragraph(words, 17, UI.gold);
+const named = (items, look) => rows(items.map(([beside, name, text]) => ({ art: beside, name, text })), look);
+const steps = (items) => rows(items.map(([name, text], i) => ({ art: figure(String(i + 1), 30), name, text })));
+
+// ----- pictures drawn for a page -----
+// A far zone closes first, then the near one behind it.
+function drawZones(s) {
+  const g = s.add.graphics(), cx = 125, cy = 125, [near, far, rim] = [38, 74, 124];
+  const wedge = (i, from, to, color, alpha) => {
+    const mid = i * WEDGE_ANGLE, half = WEDGE_ANGLE / 2;
+    g.fillStyle(color, alpha).beginPath().arc(cx, cy, to, mid - half, mid + half).arc(cx, cy, from, mid + half, mid - half, true).closePath().fillPath();
+  };
+  g.fillStyle(0x4b6b33, 1).fillCircle(cx, cy, rim);
+  wedge(4, far, rim, HAZARDS.frost.ground, 0.85);
+  wedge(3, far, rim, HAZARDS.brindles.edge, 0.95);
+  wedge(2, far, rim, HAZARDS.poison.edge, 0.8);
+  wedge(1, far, rim, HAZARDS.fire.edge, 0.85);
+  wedge(1, near, far, HAZARDS.poison.edge, 0.8);
+  g.lineStyle(2, 0xf2e6c9, 0.5).strokeCircle(cx, cy, rim).strokeCircle(cx, cy, far).strokeCircle(cx, cy, near);
+  WEDGES.forEach((_, i) => {
+    const a = (i + 0.5) * WEDGE_ANGLE;
+    g.lineBetween(cx + Math.cos(a) * near, cy + Math.sin(a) * near, cx + Math.cos(a) * rim, cy + Math.sin(a) * rim);
+  });
+  return [g];
+}
+function drawGuideCrag(s) {
+  canvasTex(s, 'guide_crag', 260, 174, (ctx) => drawCrag(ctx, 130, 87, { rx: 105, ry: 62 }, BIOMES.hills.ground, 0));
+  return [s.add.image(0, 0, 'guide_crag').setOrigin(0).setScale(0.86)];
+}
+function drawHiding(s) {
+  return [
+    s.add.image(95, 110, 'treeShadow').setScale(1.6), s.add.sprite(87, 106, `${PLAYER_INFO.key}_fists`, 'w0').setScale(1.6), s.add.image(87, 100, 'tree0').setScale(1.6).setAlpha(0.5),
+    s.add.image(87, 260, 'grass0').setScale(1.4),
+  ];
+}
+// Ground in a land's own colours.
+const patch = (colors) => (s) => colors.map((color, i) => s.add.rectangle(-22 + (i % 2) * 24, -18 + Math.floor(i / 2) * 19, 24, 19, Phaser.Display.Color.HexStringToColor(color).color).setOrigin(0));
+const faces = (people, across) => drawn(Math.ceil(people.length / across) * 56, (s) => people.flatMap(({ key, name }, i) => {
+  const x = 20 + (i % across) * 53, y = 20 + Math.floor(i / across) * 56;
+  return [s.add.image(x, y, `${key}_portrait`).setScale(0.4), s.add.text(x, y + 20, name, textStyle(11, true, UI.muted)).setOrigin(0.5, 0)];
+}));
+// Things side by side, with what to know about them all.
+const kinds = (items) => rows(items.map(([list, text]) => ({ art: (s) => list.map((kind, i) => fitIcon(s.add.image((i - 2) * 34, 0, kind), kind, 26)), text })), { gutter: 190 });
+
+// ----- the guide -----
+const GUIDE = {
+  'The basics': [
+    {
+      title: 'Controls',
+      blocks: () => named([
+        [cap('WASD'), 'Move', 'Or the arrow keys.'],
+        [cap('E'), 'Pick up, drink, gather', 'Eat berries too. Hold it by water, trees, rocks, tall grass and herbs.'],
+        [mouse(), 'Aim and attack', 'Click to attack, hold to lock on and charge.'],
+        [cap('X'), 'Guard', 'Or hold right click.'],
+        [cap('Space'), 'Roll and run', 'Tap to roll, hold to run.'],
+        [cap('Shift'), 'Sneak', 'Hold it: harder to spot.'],
+        [cap('V'), 'Jump', 'Over rocks and snares.'],
+        [cap('R'), 'Climb', 'A crag, or a tree if trained.'],
+        [cap('F'), 'Bind a wound', 'Hold it.'],
+        [cap('B'), 'Build a shelter', `Hold for ${CFG.BUILD_SECONDS} seconds, with 6 wood.`],
+        [cap('M'), 'Map', 'It fills in where you have been.'],
+        [cap('Esc'), 'Pause', 'Or P. See every command, or restart the day.'],
+        ...(ChosenView.chosen.turnsWithMouse ? [[cap('Tab'), 'Lock on', 'Face them even as you run.'], [cap('Y'), 'Look', 'Hold to look fully up or down.']] : []),
+      ], { columns: 2, size: 14 }),
+    },
+    {
+      title: 'Stay alive',
+      blocks: () => [
+        named([
+          [icon('ic_heart'), 'Health', 'Full at 100, like the rest. Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
+          [icon('ic_food'), 'Hunger', 'Drains all day, and food is scarce. Berry bushes regrow slowly, so hunt and plan ahead.'],
+          [icon('ic_water'), 'Thirst', 'Drains faster than hunger. Drink from the bank: wading in will freeze you.'],
+        ]),
+        drawn(110, (s, width) => {
+          const pond = s.add.graphics(), step = width / 5, x = (i) => step * (i + 0.5);
+          pond.fillStyle(0xa8946a, 1).fillEllipse(x(4), 44, 112, 58).fillStyle(0x215a7c, 1).fillEllipse(x(4), 44, 97, 47).fillStyle(0xffffff, 0.12).fillEllipse(x(4) - 14, 36, 42, 13);
+          return [pond, ...['food', 'water', 'bush', 'nightlock'].map((kind, i) => s.add.image(x(i), 44, kind).setScale(1.8)), ...['Ration', 'Water bottle', 'Berries', 'Nightlock: deadly', 'Pond'].map((words, i) => s.add.text(x(i), 82, words, textStyle(14, true)).setOrigin(0.5, 0))];
+        }),
+      ],
+    },
+    {
+      title: 'Training',
+      blocks: () => [
+        lead('Before the Games you train. Everyone is good at something, and so are you.'),
+        rows(TRAINED_STATS.map(([, name, about]) => ({ name, text: `${about}.` })), { names: 130 }),
+        note('A high score gives you a head start with sponsors, and brings the Careers to you first.'),
+      ],
+    },
+    {
+      title: 'Skills',
+      blocks: () => [
+        lead('You bring one of these with you. Rivals have them too, but you only hear their scores.'),
+        rows(Object.values(TALENTS).map(({ label, icon: picture, about }) => ({ art: icon(picture, { size: 32 }), name: label, text: about }))),
+        note('Mind the ground near shelters and berry bushes: rivals set snares.'),
+      ],
+    },
+    {
+      title: 'Winning',
+      blocks: () => steps([
+        ['Last one standing wins.', 'Outlast the other twenty-three, however many days it takes.'],
+        ['Each day ends at nightfall.', 'Sleep, or see the night through. Then it starts again, with less ground and fewer people.'],
+        ['Every death fires a cannon.', 'In the bloodbath they wait until the fighting is over. At nightfall, the fallen appear in the sky.'],
+        ['If you fall, retry the day.', 'From dawn, as often as you like. Leaving mid-day is a retry too. Win without any: a true victory.'],
+      ]),
+    },
+  ],
+  'At a glance': [CORNUCOPIA_PAGE, FIRST_MINUTE_PAGE, ...RULE_PAGES],
+  Fighting: [
+    {
+      title: 'Weapons',
+      blocks: () => [
+        lead('Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.'),
+        named([
+          [icon('ic_fist'), 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
+          [icon('knife', { turn: -0.5 }), 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
+          [icon('spear', { turn: -0.3, size: 52 }), 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it, always where you can fetch it.'],
+          [icon('axe', { turn: -0.3 }), 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
+          [icon('bow', { turn: 0.6 }), 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
+        ]),
+        note('Click to strike, or hold it to lock on and charge. Click while guarding to thrust past a raised guard.'),
+        lead('A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.'),
+      ],
+    },
+    {
+      title: 'Attacks',
+      blocks: () => [
+        lead('Watch the other person, then answer what they do. Rivals do all of this too, except charge.'),
+        rows([
+          ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
+          ['Charge', 'Hold the click, then let go', `Locks on in ${secondsText(CFG.AIM_MS / 1000)}, full in ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend, and a hit spoils it.`],
+          ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. Parry it or step aside.'],
+          ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
+        ].map(([name, aside, text]) => ({ name, aside, text }))),
+      ],
+    },
+    {
+      title: 'Defence',
+      blocks: () => [
+        rows([
+          ['Guard', 'Hold right click, or X', 'Stops most of a slash from the front, and its wound. Each one costs stamina.'],
+          ['Parry', 'Guard at the last moment', 'Turns a slash or thrust aside and staggers them. Strike within a second to hit 50% harder.'],
+          ['Roll', 'Space', 'Out of the way, the way you\'re moving. It takes a moment to get up, so roll past them.'],
+        ].map(([name, aside, text]) => ({ name, aside, text }))),
+        subtitle('Rivals show where they will hit'),
+        rows([['#ff5a4f', 'Red slash', 'Guard.'], ['#6fc8ff', 'Blue thrust', 'Parry or step aside.'], ['#ffa02e', 'Orange, heavy', 'Roll.']].map(([color, name, text]) => ({ art: (s) => [s.add.rectangle(0, 0, 26, 26, Phaser.Display.Color.HexStringToColor(color).color)], name, text })), { columns: 3, gutter: 46 }),
+        note('Winded, you can neither guard nor roll. A guard is no use against arrows or someone behind you.'),
+      ],
+    },
+    {
+      title: 'Wounds',
+      blocks: () => [
+        lead('What hits you decides the wound. How it lands decides how bad it is.'),
+        rulesOf([
+          ['Graze', 'The very edge of a swing, a spear thrust from too close, or an arrow from far off. Little harm, no wound.'],
+          ['Bleeding', 'Knives, axes, arrows and wolves. It won\'t stop by itself, and it can kill. Hold F to bind it, standing still. Sneaking, it leaves no trail.'],
+          ['Leg hurt', 'Spears, and most hits on someone running away. Slower for a while, so sidestep instead of backing off.'],
+          ['Staggered', 'Fists, axes and boars. Slow and unable to strike for a moment. It breaks a rival\'s wind-up.'],
+        ]),
+        note('You don\'t heal while bleeding. Resting in your shelter closes a wound.'),
+        lead('Blood leaves a trail: hunters can follow yours, and you can follow theirs. Rivals stop to bind their wounds too. That is a good moment to strike.'),
+      ],
+    },
+  ],
+  'Hide and run': [
+    {
+      title: 'Hide',
+      blocks: () => [beside(180, [drawn(340, drawHiding)], [
+        rulesOf([
+          ['Trees and tall grass hide you', 'Stay still in cover, or sneak with Shift, and rivals must almost step on you to notice. Running or attacking gives you away.'],
+          ['Half seen', 'Someone who glimpses you stops and stares for half a second. Freeze in cover, or act.'],
+          ['They hear too', 'Walking close by, running or chopping from farther. Sneaking is silent. Run or fight under roosting birds and the whole flock goes up. Everyone near knows.'],
+          ['They hide too', 'Check the grass. Strike before they notice you for double damage.'],
+        ], {}),
+      ])],
+    },
+    {
+      title: 'Lose a hunter',
+      blocks: () => [
+        lead('You can outrun a hunter once. Then you have to lose them.'),
+        steps([
+          ['Get a lead', 'Go early: turning your back and getting up to speed takes half a second. You can run for 5.'],
+          ['Stop before you\'re empty', 'Run out and you\'re winded: slow, unable to run, and panting loud enough to hear close by.'],
+          ['Then get into cover', 'Stop running first, because runners are seen even in cover. Tall grass hides you best.'],
+          ['Move off the spot', 'They search where you vanished, follow any blood, then try the next cover. Sneak off, keep still.'],
+        ]),
+        note('A winded hunter pants, and gives up once you\'re well ahead. Rest: standing still brings your breath back fastest.'),
+      ],
+    },
+  ],
+  'Camp and pack': [
+    {
+      title: 'Shelter',
+      blocks: () => [
+        lead(`Each day lasts ${clockText(CFG.DAY_SECONDS)}. Then night falls.`),
+        named([
+          [icon('ic_wood'), 'Gather 6 wood', 'Hold E at a tree trunk. An axe gathers twice as fast.'],
+          [icon('shelter', { size: 52 }), 'Build a lean-to', 'With 6 wood, press B. Inside your shelter you are hard to spot, and you heal three times faster.'],
+          [icon('ic_moon'), 'Sleep in it', 'For +30 health. In the open the cold costs 20, or 5 in a hide cloak. A cave or a fire keeps the cold off.'],
+        ]),
+      ],
+    },
+    {
+      title: 'The night',
+      blocks: () => [
+        lead('At nightfall the fallen appear in the sky. Then you choose.'),
+        named([
+          [icon('shelter', { size: 52 }), 'Sleep until dawn', 'Only if nobody hunting is near. The better you are hidden, the closer they can pass.'],
+          [icon('ic_moon'), 'Or stay awake', 'A minute in the dark. You see little, and so do they. Press Z when you want to sleep.'],
+          [icon('ic_heart'), 'Mind the cold', 'Out in the open it wears you down. Shelter, a cave or a fire keeps it off.'],
+          [icon('ic_wood'), 'A fire is a risk', 'It warms you, and shows you to every hunter for miles.'],
+          [icon('ic_fist'), 'Others sleep', 'A good time to move, or to rob them. Half the Careers sleep too. The rest hunt with torches.'],
+        ]),
+        note('Stay up the whole night and you tire sooner the next day.'),
+      ],
+    },
+    {
+      title: 'Your pack',
+      blocks: () => [
+        lead('Six slots. What you carry is what you can do next.'),
+        rows([['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon.'], ['G', 'Hold it and press a number to drop that slot.'], ['C', 'Open crafting: press a number to make something, or hold B to build a shelter.']].map(([key, text]) => ({ art: cap(key), text }))),
+        kinds([
+          [['food', 'cooked', 'meat'], 'Food takes a slot each. Raw meat spoils overnight, so cook it.'],
+          [['water'], 'One bottle. Hold E by water to refill it.'],
+          [['wood', 'stone', 'fibre', 'herbs', 'hide'], 'From trees, rocks, tall grass, herb plants, boars and wolves.'],
+          [['bandage', 'salve'], 'Close your wounds. Salve is stronger, but needs a fire.'],
+          [RARE_GIFTS, 'Rare gifts. One goes to somebody every day. See "The show".'],
+        ]),
+      ],
+    },
+    {
+      title: 'Fires and snares',
+      blocks: () => named([
+        [icon('ic_wood'), 'Campfire', 'Needed for cooked meat, salve, a wooden spear and a hide cloak. It keeps wolves off.'],
+        [icon('fog'), 'Smoke', 'After 5 seconds hunters see it and come to look. Make one thing, stamp it out with E, and go.'],
+        [icon('cave', { size: 52 }), 'The cave', 'In the hills. A fire inside shows no smoke, and the night is not cold.'],
+        [icon('snare'), 'Snares', 'Set one by a berry bush for rabbits. They hold a rival for a moment. You can keep four.'],
+        [icon('cache', { size: 46 }), 'Supply cache', 'In the ruins. It opens once, it takes 4 seconds, and it is loud.'],
+      ]),
+    },
+  ],
+  'The arena': [
+    {
+      title: 'The land',
+      blocks: () => {
+        const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Food, bandages and the supply cache.' };
+        return [
+          lead('Five lands surround the centre, in a new order every Games. The map (M) names those you\'ve entered.'),
+          rows(Object.entries(BIOMES).map(([id, { label, rule, ground }]) => ({ art: patch(ground), name: label, aside: found[id], text: rule }))),
+          note('The richest ground is far out, and the far zones close first.'),
+        ];
+      },
+    },
+    {
+      title: 'Climbing',
+      blocks: () => [
+        lead('Climb a crag to see who is where. Two of the six are double: climb twice for the widest view.'),
+        beside(225, [drawn(150, drawGuideCrag)], named([
+          [cap('R'), 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing. Any blow breaks your grip.`],
+          [cap('V'), 'Jump', 'Over a wall, fallen tree, rock or snare, or off a crag. Leaping off leaves you off balance for a moment, unless you trained in climbing.'],
+          [cap('H'), 'Lie flat, anywhere', 'Spotted from half as far, or a third up high, except from above or in a chase. Down and up take a second each, and your hands aren\'t free.'],
+        ])),
+        note('On a hurt leg you can climb down, but not up, and you can\'t jump.'),
+      ],
+    },
+    {
+      title: 'High ground',
+      blocks: () => rulesOf([
+        ['Hills', `You simply walk up. From above, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder, and from below ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
+        ['What you see', `The people and smoke you make out from the top stay on your map (M) for ${CFG.SIGHTING_MS / 1000} seconds. You're easier to spot, too.`],
+        ['Who follows', 'Wolves and boars can\'t follow you up a crag, but people can. Blades don\'t reach up or down. Arrows do.'],
+        ['The edge', `A spear, an axe or a shove near the edge of a crag knocks you off, for ${CFG.FALL_DAMAGE} damage. It works on them too.`],
+      ]),
+    },
+    {
+      title: 'Signs',
+      blocks: () => named([
+        [icon('ic_water'), 'Rain', 'Drowns out half of every sound, and washes away blood and footprints within seconds.'],
+        [icon('fog'), 'Mist', 'Some mornings nobody sees far. Good for slipping past people, and for walking into them.'],
+        [icon('footprints', { on: 0x8a7a52 }), 'Footprints', 'Marsh, pond banks and wet ground keep them. Hunters follow yours. Sneaking leaves none.'],
+        [icon('mockingjay', { on: 0x8a7a52 }), 'Mockingjays', 'They repeat what they hear, from where they sit. Listen for the whistle at the end.'],
+        [icon('bandage'), 'Going down', 'A blow that should kill may not. Strike again, rob them (E), help them up (T), or walk away.'],
+        [icon('ic_heart'), 'And you', 'If you go down, crawl. Some will spare you. The Careers won\'t.'],
+      ]),
+    },
+    {
+      title: 'Closing in',
+      blocks: () => [beside(250, [drawn(250, drawZones), lead('A far zone closes first, then the near one behind it. The centre never closes.')], [
+        rulesOf([
+          ['The arena closes, bit by bit', 'Nobody tells you which ground is next, but it\'s often where someone has hidden too long. Animals bolt, birds scatter, the ground rumbles, a haze builds. About 10 seconds later it sweeps in from the edge.'],
+          ['Fire and poison', 'Fire kills in seconds. Poison builds up: a short dash is survivable, and rivals won\'t follow you in. Both take shelters.'],
+          ['Brindles and frost', 'Three far zones can still be entered, and hold bait. Brindles own two, and hunt whoever they notice. Frost takes one. It kills slowly, but a hide cloak lets in only a quarter, and a fire none of it. It takes shelters after a night.'],
+        ], {}),
+      ])],
+    },
+  ],
+  'The show': [
+    {
+      title: 'Being watched',
+      blocks: () => [
+        lead('All of it is watched. Be worth watching.'),
+        named([
+          [icon('ic_moon'), 'Quiet bores them', 'No deaths for a while, or someone hiding in one place for two thirds of a day, and the Gamemakers send fire, poison or beasts.'],
+          [icon('parachute', { size: 48 }), 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
+          [icon('fog'), 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
+          [icon('axe', { turn: -0.3 }), 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
+        ]),
+      ],
+    },
+    SPONSORS_PAGE, GIFTS_PAGE,
+  ],
+  'Who is out there': [
+    {
+      title: 'Your rivals',
+      blocks: () => {
+        const from = (test) => AI_ROSTER.filter(test), home = (r) => r.district === PLAYER_INFO.district;
+        return [
+          beside(330,
+            [rulesOf([['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.']], {}), faces(from((r) => r.pack), 6)],
+            [rulesOf([['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.']], {}), faces(from(home), 6)]),
+          rulesOf([['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.']], {}),
+          faces(from((r) => !r.pack && !home(r)), 12),
+        ];
+      },
+    },
+    {
+      title: 'How they live',
+      blocks: () => [
+        lead('They need what you need: food, water, a weapon, and somewhere to sleep.'),
+        named([
+          [icon('food'), 'They gather and craft', 'By the same rules as you. When they fall it stays on them: search the body before a hovercraft takes it.'],
+          [icon('shelter', { size: 52 }), 'They make camp', 'They gather wood and build shelters out among the trees. Some risk a fire.'],
+          [icon('fog'), 'Follow the smoke', 'You will notice a camp\'s smoke from far off. So will the hunters.'],
+          [icon('ic_moon'), 'Sleepers may hear you', 'Sneak (Shift) and they won\'t. Pairs and threes take turns to keep watch.'],
+          [icon('ic_fist'), 'Rob them, or strike', 'Hold still beside a sleeper and press E to take all they have. Empty shelters are yours to take.'],
+        ]),
+      ],
+    },
+    {
+      title: 'Allies',
+      blocks: () => [
+        lead('You can have one ally at a time. The Careers, and those already in a band, take no outsiders.'),
+        rulesOf([
+          ['Approach slowly', 'Sneak up with Shift. They stop and face you for a few seconds before they run or attack.'],
+          ['Make an offer', 'Hold T close by. It costs 20 food and water, except with your partner. Lone hunters want to see you armed.'],
+          ['Or save them', 'Hit whoever is attacking them and they owe you: hold T and they join you for nothing, or leave it, and they repay you some other way.'],
+          ['Fight together', 'They follow you, call out hunters, and fight if armed. Leave a weapon for them to pick up.'],
+          ['Watch their loyalty', 'It fades faster as the field shrinks. Tap T to share supplies, or win fights together.'],
+          ['Know when to leave', 'Once they are "watching you", they strike when you are weak, or rob you in the night. Hold T to part ways.'],
+        ], { names: 176 }),
+      ],
+    },
+    {
+      title: 'Animals',
+      blocks: () => {
+        const animal = (kind) => icon(`an_${kind}`, { frame: 'w1', size: 84 });
+        return [
+          named([
+            [animal('rabbit'), 'Rabbits', 'Faster than you, so sneak up on one. A good meal.'],
+            [animal('boar'), 'Boars', 'One that snorts and paws the ground is warning you. Back away, or it charges.'],
+            [animal('wolf'), 'Wolves', 'Hunt in threes, bolder at dusk. Sprint away, or kill one and the rest run.'],
+            [animal('brindle'), 'Brindles', 'Faster than you, but their collars turn them back at the edge of their ground.'],
+            [icon('nest', { size: 46 }), 'Tracker jackers', 'They nest in three trees, new ones every Games. Climb or chop one and they swarm. Outrun them, or reach water or a fire. An arrow brings one down on whoever is there.'],
+            [icon('meat'), 'Meat and hide', 'Animals drop meat to cook. Boars and wolves also leave a hide.'],
+          ]),
+        ];
+      },
+    },
+  ],
+};
+const HOWTO_PAGES = Object.entries(GUIDE).flatMap(([chapter, pages]) => pages.map((page) => ({ ...page, chapter })));
+
+class HowToScene extends Phaser.Scene {
+  constructor() { super('howto'); }
+  init(data) { Object.assign(this, { from: (data && data.from) || 'title', page: 0, made: [] }); }
+  create() {
+    layOut(this);
+    new Backdrop(this, 'pageShade');
+    Object.entries({ RIGHT: () => this.go(this.page + 1), LEFT: () => this.go(this.page - 1), ESC: () => this.close() }).forEach(([key, act]) => this.input.keyboard.on(`keydown-${key}`, act));
+    this.show();
+  }
+  go(page) {
+    if (page >= HOWTO_PAGES.length) { this.close(); return; }
+    this.page = Math.max(0, page);
+    this.show();
+  }
+  show() {
+    const page = HOWTO_PAGES[this.page], { chapter } = page, tabs = GUIDE[chapter], open = (title) => this.go(HOWTO_PAGES.findIndex((p) => p.chapter === chapter && p.title === title));
+    const named = (ids) => Object.fromEntries(ids.map((id) => [id, id])), last = this.page === HOWTO_PAGES.length - 1;
+    this.made.forEach((o) => o.destroy());
+    const words = layBlocks(this, page.blocks(), PAGE.tabbed);
+    this.made = [
+      ...pageFrame(this, 'How to Play', named(Object.keys(GUIDE)), chapter, (id) => this.go(HOWTO_PAGES.findIndex((p) => p.chapter === id))), pageTitle(this, page.title),
+      ...segments(this, PAGE.x, 80, named(tabs.map(({ title }) => title)), page.title, open, { height: 36, size: 14 }), ...words,
+      flatButton(this, PAGE.left, 578, 'Close', () => this.close(), { width: 110 }),
+      this.add.text(PAGE.x + PAGE.width - 262, 599, `${this.page + 1} of ${HOWTO_PAGES.length}`, textStyle(14, false, UI.muted)).setOrigin(1, 0.5),
+      flatButton(this, PAGE.x + PAGE.width - 120, 578, last ? 'Done' : 'Next', () => this.go(this.page + 1), { width: 120, lit: true }),
+    ];
+    if (this.page) this.made.push(flatButton(this, PAGE.x + PAGE.width - 246, 578, 'Back', () => this.go(this.page - 1), { width: 120 }));
+    this.over = words.over;
+    this.tweens.add({ targets: words, alpha: { from: 0, to: 1 }, duration: 180 });
+  }
+  close() {
+    if (this.from === 'pause') { this.scene.resume('pause'); this.scene.stop(); } else this.scene.start('title');
+  }
+}

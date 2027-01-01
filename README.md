@@ -160,7 +160,7 @@ The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` a
 - **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
 - **Hiding out:** whoever spends two thirds of a day's light within 400 px of one spot has that ground closed on them, far zone and near zone alike. Where it can't close, at the centre or the last pond, wolves come instead. Time carries over from one day to the next, and time away undoes it second for second, so a trip for water won't do: move camp. Stepping over the line into the next zone buys half as long. It never happens late in the day. Rivals live by the same rule and mostly move on in the morning, leaving their shelters behind; only the Careers and your waiting partner are left alone. The code is in `js/hideouts.js`; tuning is the `STAY_` settings.
 - **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
-- **What wins them:** the bar under the day shows your favor and names whatever just raised it. The white line is what a gift costs today. The guide's "Sponsors" page, also shown before every Games, lists what each deed is worth.
+- **What wins them:** the bar under the day shows your favor and names whatever just raised it. The second number is what help costs today, and the line below says how much you still need, or when help will come. The guide's "Sponsors" page, also shown before every Games, lists what each deed is worth.
 - **Rare gifts:** every day, around midday, one falls on a golden parachute to somebody, you or a rival. Whoever has twice the favor has twice the chance. It costs no favor and never replaces help. Bells tell everyone which way it fell, and whoever reaches it first has it. It is one of the four below, the kind sent least so far. Only you are sent binoculars.
 - **Body armor:** worn as soon as you carry it. Each of its four plates takes one blow to the body and breaks. Legs stay open, so spears and blows from behind get through. You run slower and tire sooner.
 - **Night glasses:** press their number after dark to see far. Any flame close by blinds you. Two green glints give away whoever wears them.
@@ -436,7 +436,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/figures.js`: how people and animals move in 3D
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
-- `js/menus.js`: How to Play, pause and end-of-day screens
+- `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
+- `js/guide.js`: How to Play, in chapters. A page lists what it says; some are also shown before every Games
+- `js/menus.js`: pause and end-of-day screens
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step
