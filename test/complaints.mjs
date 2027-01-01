@@ -883,12 +883,14 @@ const RULES = {
     away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'), said = () => { run(0.1); return hud.children.list.concat(...hud.children.list.map((c) => c.list || [])).filter((o) => o.text && o.visible).map((o) => o.text).join('|'); };
     ok(/Sponsor favor/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`${CFG.FAVOR[deed] > 0 ? "+" : ""}${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
     run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes');
-    Object.assign(p, { hp: 100, hunger: 100, thirst: 100, giftDay: 0, favor: 12 }); const price = s.giftPrice(); ok(said().includes(`12 / ${price}`) && said().includes(`${price - 12} more and they send help`), 'how far off help is'); p.favor = price; ok(/Help comes if hurt, hungry or thirsty/.test(said()), 'when it is won'); p.giftDay = s.day; ok(/Help sent today/.test(said()), 'and when it has been');
+    Object.assign(p, { hp: 100, hunger: 100, thirst: 100, giftDay: 0, favor: 12 }); ok(/Fill it with bold deeds to win help/.test(said()), 'how to win help'); p.favor = s.giftPrice(); ok(/Help comes if hurt, hungry or thirsty/.test(said()), 'when it is won'); p.giftDay = s.day; ok(/Help sent today/.test(said()), 'and when it has been');
     ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
   },
-  // ----- "Can you display the amount of health/food/water level" -----
-  'health, food, water and stamina have their numbers beside the bars'() {
-    away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'); Object.assign(p, { hp: 71.4, hunger: 42.5, thirst: 63.5, stamina: 100 }); hud.update(); equal(hud.levels.map((o) => o.text).join(), '72,43,64,100', 'rounded up, so only the dead show 0');
+  // ----- "Get rid of the numbers for health and sponsors (just note that 100 is max in one place)" -----
+  'the bars have no numbers, and the guide says once that 100 is full'() {
+    away(); s.quiet = -1e6; Object.assign(p, { hp: 71, hunger: 42, thirst: 63, stamina: 100, favor: 12 }); s.praise = null; const hud = game.scene.getScene('hud'); hud.update(); const shown = hud.children.list.filter((o) => o.text && o.visible).map((o) => o.text);
+    ok(!shown.some((text) => /^\d+$/.test(text) && ['71', '42', '63', '100'].includes(text)) && !shown.some((text) => /12 \/|\d+ more/.test(text)), shown.join('|'));
+    const words = (o) => [(o.text || '').replace(/\s+/g, ' '), ...(o.list || []).map(words)].join(' '), pages = HOWTO_PAGES.filter(({ blocks }) => { const made = layBlocks(hud, blocks(), PAGE.tabbed), says = /A full bar is 100/.test(made.map(words).join(' ')); made.forEach((o) => o.destroy()); return says; }); equal(pages.map(({ title }) => title).join(), 'Stay alive', 'said once');
   },
   // ----- "the thorough instructions are good, would love to see a redesign of all those as well" -----
   'every page of the guide fits its screen, whatever is added to it'() {

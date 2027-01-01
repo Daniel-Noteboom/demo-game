@@ -202,7 +202,7 @@ const GUIDE = {
       title: 'Stay alive',
       blocks: () => [
         named([
-          [icon('ic_heart'), 'Health', 'Full at 100, like the rest. Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
+          [icon('ic_heart'), 'Health', 'A full bar is 100, here and for the rest. Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
           [icon('ic_food'), 'Hunger', 'Drains all day, and food is scarce. Berry bushes regrow slowly, so hunt and plan ahead.'],
           [icon('ic_water'), 'Thirst', 'Drains faster than hunger. Drink from the bank: wading in will freeze you.'],
         ]),
