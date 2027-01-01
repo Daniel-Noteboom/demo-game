@@ -15,8 +15,15 @@ const CHECKS = {
   },
   'the craft panel lists the shelter, and B builds it from there'() {
     s.craftOpen = true; run(0.1); const row = game.scene.getScene('hud').craftPanel.rows.find((r) => r.recipe.id === 'shelter'), have = () => row.cost[0].have.text;
-    ok(row.name.text.startsWith('B'), 'its key'); equal(have(), '0/6', 'wood'); give({ wood: 6 }); run(0.1); equal(have(), '6/6', 'wood');
+    equal(row.key.text, 'B', 'its key'); equal(have(), '0/6', 'wood'); give({ wood: 6 }); run(0.1); equal(have(), '6/6', 'wood');
     away(); keys.B.isDown = true; s.input.keyboard.emit('keydown-B'); run(CFG.BUILD_SECONDS + 0.2); keys.B.isDown = false; ok(s.shelter, 'built');
+  },
+  'the box of everything you can carry says what it does'() {
+    const box = game.scene.getScene('hud').pack.slots[0], says = (slot) => { p.pack.slots[0] = slot; run(0.1); return box.effect.text; };
+    Object.keys({ ...ITEMS, ...WEAPONS }).filter((kind) => kind !== 'fists').forEach((kind) => {
+      ok(says({ kind, n: 1, full: true }), `${kind} says what it does`); ok(SORTS[effectOf(kind).sort], `${kind} has a colour`);
+    });
+    equal(says({ kind: 'food', n: 1 }), `+${CFG.FOOD_VALUE.food}`, 'a ration'); equal(says({ kind: 'water', n: 1, full: false }), 'Empty', 'an empty bottle'); equal(says(null), '', 'an empty slot');
   },
   'being hit stops the work'() {
     give({ fibre: 2 }); s.craft(recipe('bandage')); run(1); s.damage(p, 5, null); run(3);
