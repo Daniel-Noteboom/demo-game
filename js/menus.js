@@ -40,7 +40,7 @@ const HOWTO_PAGES = [
         ['V', 'Jump over rocks and snares'],
         ['R', 'Climb a crag, or a tree if trained'],
         ['F', 'Hold to bind a wound'],
-        ...(ChosenView.chosen.turnsWithMouse ? [['Tab', 'Turn on whoever is after you'], ['Y', 'Hold to look fully up or down']] : []),
+        ...(ChosenView.chosen.turnsWithMouse ? [['Tab', 'Lock on: face them even as you run'], ['Y', 'Hold to look fully up or down']] : []),
       ]);
     },
   },

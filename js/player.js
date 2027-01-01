@@ -16,7 +16,8 @@ const PlayerMixin = {
   // You run the way you face. Otherwise your controls say which way that is (js/controls.js).
   movePlayer(p, dt) {
     const k = this.keys, { controls } = this.view;
-    if (!this.followMark(p, dt) && !p.running) controls.turn(p, dt);
+    p.locked = controls.locked;
+    if (!this.followMark(p, dt) && (p.locked || !p.running)) controls.turn(p, dt);
     if (p.knockUntil && this.time.now < p.knockUntil && !p.leap) return;
 
     this.steering = controls.steering(); // the way you're pressing, even if something holds you back
@@ -32,7 +33,7 @@ const PlayerMixin = {
     if (p.leap) this.leapVelocity(p);
     else if (this.isDodging(p)) this.dodgeVelocity(p);
     else this.propel(p, this.steering ?? p.rotation, moving ? speed : 0, dt);
-    if (p.running && !p.leap) this.turnTo(p, this.steering, dt);
+    if (p.running && !p.locked && !p.leap) this.turnTo(p, this.steering, dt);
   },
 
   // ----- what you can make out of others -----
