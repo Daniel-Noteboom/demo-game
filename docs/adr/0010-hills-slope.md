@@ -12,4 +12,4 @@
 
 ## What you jump over
 
-Height by place doesn't cover walls and logs: nobody stands on one, so they have no height to the rules. Each is a row of low, solid pieces (`js/hurdles.js`) that only a leap crosses. A long one is meant to cost seconds to go round, so whoever moves someone to a spot must ask `hurdleBetween` first: tributes through `wayPast`, animals through `roundHurdle`. Steering a step at a time, as round a tree, would leave them walking along it.
+Height by place doesn't cover walls and logs: nobody stands on one, so they have no height to the rules. Each is a row of low, solid pieces (`js/hurdles.js`) that only a leap crosses. A long one is meant to cost seconds to go round, so whoever moves someone to a spot must ask `hurdleBetween` first: tributes through `wayPast`, wolves through `wolfJumps` and other animals through `roundHurdle`. Steering a step at a time, as round a tree, would leave them walking along it.

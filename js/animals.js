@@ -4,7 +4,7 @@ const AnimalMixin = {
   setupAnimals(saved) {
     this.animals = [];
     this.animalGroup = this.physics.add.group();
-    this.physics.add.collider(this.animalGroup, this.obstacles);
+    this.physics.add.collider(this.animalGroup, this.obstacles, null, (a, solid) => !(a.leap && solid.low));
     this.physics.add.collider(this.animalGroup, this.tributeGroup, null, (a, b) => this.jostle(a, b));
     this.physics.add.overlap(this.arrowGroup, this.animalGroup, (arrow, a) => this.arrowHit(arrow, a));
     this.wolfPacks = [];
@@ -141,7 +141,7 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !this.beyondReach(a, a.target) && !this.hurdleBetween(a, a.target)) {
+      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !this.beyondReach(a, a.target) && !a.leap && !this.hurdleBetween(a, a.target)) {
         a.crouchUntil = now + def.pounce.crouch;
         a.setRotation(Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y)); // the line is set now, so stepping off it works
       }
@@ -152,17 +152,19 @@ const AnimalMixin = {
       if (a.mode === 'evacuate') speed = def.flee || def.chase || def.charge;
     }
 
+    if (this.wolfInAir(a)) return;
     if (this.pouncing(a)) this.updatePounce(a);
     else if (now >= a.knockUntil) {
       const want = Math.hypot(tx - a.x, ty - a.y) > 6;
       const row = this.hurdleBetween(a, { x: tx, y: ty });
-      if (row) ({ x: tx, y: ty } = this.roundHurdle(row, a, { x: tx, y: ty }));
+      if (row && (!def.jumps || this.isLame(a))) ({ x: tx, y: ty } = this.roundHurdle(row, a, { x: tx, y: ty }));
       ({ x: tx, y: ty } = this.roundCave(a, { x: tx, y: ty }));
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);
         if (a.blockedUntil && now < a.blockedUntil) ang += a.detour;
         if (['chase', 'charge'].includes(a.mode)) ang = this.skirtRiver(a, ang);
         ang = this.skirtHazard(a, ang);
+        if (this.wolfJumps(a, ang, row)) return;
         const s = speed * this.groundScale(a) * this.woundPace(a);
         a.setVelocity(Math.cos(ang) * s, Math.sin(ang) * s);
         a.setRotation(Phaser.Math.Angle.RotateTo(a.rotation, ang, 0.18));

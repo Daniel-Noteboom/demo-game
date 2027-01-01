@@ -64,6 +64,8 @@ class View {
     this.figures.set(t, now);
     return now;
   }
+  // How far an animal is off the ground, in the middle of a jump.
+  hopOf({ leap, x, y }) { return leap ? Math.max(0, this.leapHeight(leap) - this.groundAt({ x, y })) : 0; }
   leapHeight({ kind, from, to, at, ms }) {
     const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
     if (kind === 'mantle') return end - 0.35 * (1 - k);

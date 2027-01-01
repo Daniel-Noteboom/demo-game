@@ -463,7 +463,9 @@ class View2D extends View {
       sprite.x += Math.cos(a.rotation) * Math.sin(now / 90) * 1.6; sprite.y += Math.sin(a.rotation) * Math.sin(now / 90) * 1.6;
       if (Math.random() < 0.12) this.before(a, 14, this.fx.dust, 1);
     }
-    this.castShadow(shadow, sprite, a, a.kind === 'rabbit' ? 3 : 7);
+    const hop = this.hopOf(a);
+    sprite.setScale(1 + hop * 0.2);
+    this.castShadow(shadow, sprite, a, (a.kind === 'rabbit' ? 3 : 7) + hop * 12);
     path.clear();
     if (a.crouchUntil <= now) return;
     // the ground they're about to cross

@@ -132,13 +132,15 @@ const CragMixin = {
     angle = this.squareTo(t, angle);
     const speed = t.body.velocity.length(), base = speed > CFG.QUIET_SPEED * 2 ? CFG.JUMP_RUN : CFG.JUMP_WALK, crag = this.cragAt(t), under = crag && crag.base;
     const to = (px) => ({ x: clamp(t.x + Math.cos(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM), y: clamp(t.y + Math.sin(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM) });
-    const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : tr.hurdle ? tr.solid.body.halfWidth + 12 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
+    const clear = (at) => this.canLand(at) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
     const far = Array.from({ length: 11 }, (_, i) => base + i * 6).find((px) => clear(to(px))), blocked = !far && crag && this.isOver(crag, to(base)), land = far ? to(far) : crag ? this.edgeOf(crag, to(base)).at(CFG.CRAG_STEP) : to(base);
     if (blocked) return false; // straight into the upper half of a double crag
     this.leap(t, 'jump', land, crag && this.cragAt(land) !== crag ? crag : null);
     Object.assign(t, { stamina: t.stamina - CFG.JUMP_STAMINA, ranAt: this.time.now, jumpReadyAt: this.time.now + CFG.JUMP_REST_MS });
     return true;
   },
+  // No trunk, rock or hurdle to come down on.
+  canLand(at) { return !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : tr.hurdle ? tr.solid.body.halfWidth + 12 : 29)); },
   tryJump(p) {
     if (this.over || this.frozen || !p.alive || this.handsFull() || p.leap) return;
     if (this.isLame(p)) return this.log("You can't jump on a hurt leg.");
