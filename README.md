@@ -350,7 +350,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
-`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D and full 3D, a little slowly and clumsily, as people do. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
+`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D, 3D and full 3D, a little slowly and clumsily, as people do. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 

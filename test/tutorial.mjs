@@ -1,4 +1,4 @@
-// Plays every tutorial (js/lessons.js and those beside it) from start to finish, as someone who does just what it asks: in 2D, and in full 3D,
+// Plays every tutorial (js/lessons.js and those beside it) from start to finish, as someone who does just what it asks: in 2D, 3D and full 3D,
 // whose controls are its own. They need a moment to see what is going on, and never walk quite straight, as people do. Fails if a lesson can't be finished that way, if something to make or use has no lesson, or if it touches the run
 // you have saved.
 //   node test/tutorial.mjs [tutorial] [lesson id]
@@ -114,6 +114,6 @@ const play = async (tutorial, view) => {
   return !wrong;
 };
 const passed = [];
-for (const tutorial of which ? [which] : ['attack', 'moving', 'survival', 'crafting', 'items', 'animals', 'allies', 'dangers']) passed.push(...await Promise.all(['2d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
+for (const tutorial of which ? [which] : ['attack', 'moving', 'survival', 'crafting', 'items', 'animals', 'allies', 'dangers']) passed.push(...await Promise.all(['2d', '3d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
 await close();
 process.exit(passed.every(Boolean) ? 0 : 1);
