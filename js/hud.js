@@ -39,7 +39,6 @@ class HudScene extends Phaser.Scene {
     this.add.image(34, 92, 'ic_water');
     this.add.image(34, 121, 'ic_stamina');
     this.barG = this.add.graphics();
-    this.levels = [34, 63, 92, 121].map((y) => this.add.text(226, y, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color: UI.cream }).setOrigin(1, 0.5));
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
     this.moveText = this.add.text(238, 24, 'Q', { fontFamily: UI.sans, fontSize: '11px', color: UI.gold, fontStyle: 'bold' });
@@ -62,7 +61,6 @@ class HudScene extends Phaser.Scene {
     this.crowdBar = this.add.graphics();
     const crowdStyle = { fontFamily: UI.sans, fontSize: '12px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 2 };
     this.add.text(px + 34, 174, 'Sponsor favor', crowdStyle).setOrigin(0, 0.5);
-    this.favorText = this.add.text(px + 238, 174, '', crowdStyle).setOrigin(1, 0.5);
     this.crowdText = this.add.text(px + 12, 204, '', crowdStyle).setOrigin(0, 0.5);
     this.dayTitle = this.add.text(px + 16, 20, 'DAY 1', { fontFamily: UI.font, fontSize: '18px', color: UI.cream });
     this.dayClock = this.add.text(px + 234, 22, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(1, 0);
@@ -137,20 +135,19 @@ class HudScene extends Phaser.Scene {
     this.biomeText.setText(biome ? BIOMES[biome].label : '').setVisible(!this.map.open);
 
     g.clear();
-    const bar = (row, v, color) => {
-      const { y } = this.levels[row].setText(Math.max(0, Math.ceil(v)));
+    const bar = (y, v, color) => {
       const low = v < 25 && Math.floor(now / 300) % 2 === 0;
-      g.fillStyle(0x000000, 0.6).fillRoundedRect(52, y - 7, 144, 14, 7);
-      const w = 140 * Phaser.Math.Clamp(v, 0, 100) / 100;
+      g.fillStyle(0x000000, 0.6).fillRoundedRect(52, y - 7, 172, 14, 7);
+      const w = 168 * Phaser.Math.Clamp(v, 0, 100) / 100;
       if (w > 2) {
         g.fillStyle(low ? 0xffffff : color, 1).fillRoundedRect(54, y - 5, w, 10, 5);
         g.fillStyle(0xffffff, 0.22).fillRoundedRect(56, y - 4, Math.max(0, w - 4), 3, 1.5);
       }
     };
-    bar(0, p.hp, 0xe5484d);
-    bar(1, p.hunger, 0xe8943a);
-    bar(2, p.thirst, 0x3ea0e8);
-    bar(3, p.stamina, p.winded ? 0xe5484d : 0x8fc45a);
+    bar(34, p.hp, 0xe5484d);
+    bar(63, p.hunger, 0xe8943a);
+    bar(92, p.thirst, 0x3ea0e8);
+    bar(121, p.stamina, p.winded ? 0xe5484d : 0x8fc45a);
     const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     const shots = this.arena.shotsLeft(p);
@@ -239,12 +236,11 @@ class HudScene extends Phaser.Scene {
     }
   }
 
-  // Your favor out of what help costs today, and under it what last won you some, or what it will bring.
+  // Your favor, full once it pays for help, and under it what last won you some, or what it will bring.
   drawCrowd({ player, praise, time, day }) {
     const x = this.px + 34, width = 204, price = this.arena.giftPrice(), won = praise && time.now - praise.at < CFG.PRAISE_MS, enough = player.favor >= price, filled = width * clamp(player.favor / price, 0, 1);
-    const sent = player.giftDay === day, outlook = sent ? 'Help sent today. Next: tomorrow' : enough ? 'Help comes if hurt, hungry or thirsty' : `Be bold: ${Math.ceil(price - player.favor)} more and they send help`;
+    const sent = player.giftDay === day, outlook = sent ? 'Help sent today. Next: tomorrow' : enough ? 'Help comes if hurt, hungry or thirsty' : 'Fill it with bold deeds to win help';
     recolor(this.crowdText.setText(won ? praise.text : outlook), won || (enough && !sent) ? UI.gold : UI.muted);
-    recolor(this.favorText.setText(`${Math.floor(player.favor)} / ${price}`), enough ? UI.gold : UI.cream);
     this.crowdBar.clear().fillStyle(0x000000, 0.6).fillRoundedRect(x, 184, width, 7, 3.5);
     if (filled > 4) this.crowdBar.fillStyle(enough ? 0xffd166 : 0xa89a6a, 1).fillRoundedRect(x, 184, filled, 7, 3.5);
   }
