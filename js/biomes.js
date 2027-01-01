@@ -54,7 +54,7 @@ const BiomeMixin = {
   // Speed on this ground, for people and animals alike.
   groundScale(t) { return this.isWading(t) ? (this.isDeep(t) ? this.swimPace(t) : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : 1; },
   // How much farther or nearer someone standing in the open here is spotted.
-  exposure(t) { const biome = this.biomeAt(t); return (biome ? BIOMES[biome].sight : 1) * this.byHeight(CFG.CRAG_EXPOSED, t) * (1 - (1 - CFG.LYING_EXPOSED) * (t.lying || 0)); },
+  exposure(t) { const biome = this.biomeAt(t); return (biome ? BIOMES[biome].sight : 1) * this.byHeight(CFG.CRAG_EXPOSED, t); },
   // A random point in a biome's far or near zone (or the centre, for null).
   somewhereIn(biome, far, rnd = this.rnd) {
     for (let tries = 0; tries < 2000; tries++) {

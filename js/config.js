@@ -598,7 +598,7 @@ const CFG = {
   BINOCULARS_AHEAD: 230, // and moves this far the way you look, in px
   BINOCULARS_PACE: 0.5, // share of your speed while you look
   BINOCULARS_KEEP_MS: 4000, // you keep sight of whoever you found this long after looking away
-  LYING_EXPOSED: 0.35, // flat on the rock you're spotted from this share of the distance
+  LYING_EXPOSED: [0.45, 0.35, 0.35], // flat on level ground, a crag and a double crag, you're spotted from this share of the distance
   LIE_SECONDS: 0.8,
   RISE_SECONDS: 1,
   WATCH_MS: 14000, // how long hunters keep watch up there
@@ -610,7 +610,7 @@ const CFG = {
   FALL_DAMAGE: 12,
   // hills
   HILL_FLAT: 0.3, // this share of the way out from the middle is level
-  HILL_TOP: 0.7, // from this share of the way up you see as from a crag, and can lie flat
+  HILL_TOP: 0.7, // from this share of the way up you see as from a crag
   HILL_HIDES: 0.4, // a hill this much higher than both hides people from each other
   HIGH_GROUND: 0.25, // this much higher than someone and the advantage is whole
   DOWNHILL_DAMAGE: 1.25, // striking or shooting down at them
