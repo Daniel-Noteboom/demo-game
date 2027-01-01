@@ -391,22 +391,38 @@ const RULES = {
     s.placeSnare(p.x + 40, p.y, [], rival('Rowan')); p.stamina = 100; p.dodgeUntil = 0; run(1); s.jump(p, 0); run(0.5); ok(!s.isHeld(p) && s.snares.length, 'over the snare');
   },
   // ----- "objects you can jump over as well like logs (not too many, focus on one area like ruins) and at least one hill (high ground has advantage for fighting and farther sight)" -----
-  'logs, columns and low walls to jump over, most of them in the ruins'() {
-    away(); s.quiet = -1e6; const pieces = s.trees.filter((o) => o.hurdle), middles = pieces.filter((o) => o.art.endsWith('1')); ok(middles.length >= 9 && middles.length <= 14, `not too many: ${middles.length}`);
-    ok(middles.filter((o) => s.isIn(o, 'ruins')).length > middles.length / 2, 'most in the ruins');
-    middles.forEach((o) => {
-      const over = o.turn + Math.PI / 2, side = (px) => [o.x + Math.cos(over) * px, o.y + Math.sin(over) * px], across = () => (p.x - o.x) * Math.cos(over) + (p.y - o.y) * Math.sin(over);
-      Object.assign(p, { stamina: 100, jumpReadyAt: 0, hp: 100 }); p.wounds = s.freshWounds(); put(p, ...side(-38)); run(1); ok(!s.wallBetween(p, { x: side(60)[0], y: side(60)[1] }), 'it hides nobody');
-      s.jump(p, over); run(0.6); ok(across() > 20, `over the ${o.hurdle}, not ${Math.round(across())}`);
-    });
+  'logs, columns and walls to jump over, most of them in the ruins'() {
+    away(); s.quiet = -1e6; ok(s.hurdles.length >= 8 && s.hurdles.length <= 14, `not too many: ${s.hurdles.length}`);
+    ok(s.hurdles.filter((row) => s.isIn(row, 'ruins')).length > s.hurdles.length / 2, 'most in the ruins');
+    s.hurdles.forEach((row) => [0, 0.9].forEach((slant) => {
+      const over = row.turn + Math.PI / 2, side = (px) => [row.x + Math.cos(over) * px, row.y + Math.sin(over) * px];
+      Object.assign(p, { stamina: 100, jumpReadyAt: 0, hp: 100 }); p.wounds = s.freshWounds(); put(p, ...side(-42)); run(1); ok(!s.wallBetween(p, { x: side(60)[0], y: side(60)[1] }), 'it hides nobody');
+      s.jump(p, over + slant); run(0.6); const { off } = s.besideHurdle(row, p); ok(off > 25, `over the ${row.name} at a slant of ${slant}, not ${Math.round(off)}`);
+    }));
   },
   'a log stops whoever walks into it, but not an arrow'() {
-    away(); const o = s.trees.find((t) => t.hurdle === 'log' && t.art === 'log1'), t = rival('Rowan'), over = o.turn + Math.PI / 2; put(p, o.x - Math.cos(over) * 60, o.y - Math.sin(over) * 60); put(t, o.x + Math.cos(over) * 60, o.y + Math.sin(over) * 60); t.thinkAt = Infinity;
-    for (let i = 0; i < 60; i++) { p.body.setVelocity(Math.cos(over) * 100, Math.sin(over) * 100); s.propel = () => {}; run(0.02); } delete s.propel; ok((p.x - o.x) * Math.cos(over) + (p.y - o.y) * Math.sin(over) < 0, 'stopped');
+    away(); const o = s.hurdles.find((row) => row.art === 'log'), t = rival('Rowan'), over = o.turn + Math.PI / 2; put(p, o.x - Math.cos(over) * 60, o.y - Math.sin(over) * 60); put(t, o.x + Math.cos(over) * 60, o.y + Math.sin(over) * 60); t.thinkAt = Infinity;
+    for (let i = 0; i < 60; i++) { p.body.setVelocity(Math.cos(over) * 100, Math.sin(over) * 100); s.propel = () => {}; run(0.02); } delete s.propel; ok(s.besideHurdle(o, p).off < 0, 'stopped');
     Object.assign(p, { weapon: 'bow', arrows: 5 }); p.setRotation(over); const { hp } = t; s.shoot(p, { ...WEAPONS.bow, mark: t }); run(0.5); ok(t.hp < hp, 'the arrow flies over');
   },
+  // ----- "are any objects long enough to make a jump meaningful? cooler to have some larger thing that you have to jump over" -----
+  'some are so long that a jump saves seconds: rivals jump them, animals and the lame go round'() {
+    away(); s.quiet = -1e6; const long = s.hurdles.filter((row) => row.long); ok(long.length >= 3, `${long.length} long ones`); ok(long.some((row) => s.isIn(row, 'ruins')), 'in the ruins');
+    const row = long[0], over = row.turn + Math.PI / 2, side = (px) => ({ x: row.x + Math.cos(over) * px, y: row.y + Math.sin(over) * px }), t = rival('Rowan'); s.doomedAt = () => false;
+    long.forEach((one) => { const from = { x: one.x + Math.sin(one.turn) * 60, y: one.y - Math.cos(one.turn) * 60 }; ok(s.roundHurdle(one, from, { x: one.x * 2 - from.x, y: one.y * 2 - from.y }).extra > CFG.PLAYER_SPEED * 1.2, 'going round takes more than a second'); });
+    s.aliveTributes().forEach((o) => { if (o !== p && o !== t) put(o, 60, 60); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
+    const cross = (lame) => {
+      const from = side(-90), to = side(110); let jumps = 0, time = 0; put(t, from.x, from.y); Object.assign(t, { thinkAt: Infinity, stamina: 100, jumpReadyAt: 0, hp: 100 }); s.setMode(t, 'wander', null, to);
+      const { jump } = s; s.jump = (...args) => { const done = jump.apply(s, args); jumps += done ? 1 : 0; return done; }; s.isLame = (o) => o === t && lame; s.wantsToRun = () => false;
+      try { while (time < 12 && !(s.besideHurdle(row, t).off > 30)) { run(0.1); time += 0.1; } } finally { delete s.jump; delete s.isLame; delete s.wantsToRun; }
+      return { jumps, time };
+    };
+    const well = cross(false), lame = cross(true); equal(well.jumps, 1, 'even at a walk'); equal(lame.jumps, 0, 'not on a hurt leg'); ok(lame.time < 12, 'round it all the same'); ok(lame.time - well.time > 1.5, `slower: ${well.time.toFixed(1)} and ${lame.time.toFixed(1)}`);
+    const wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), near = side(-80), far = side(80); put(wolf, near.x, near.y); put(p, far.x, far.y); wolf.thinkAt = Infinity; s.setMode(wolf, 'chase', p); let time = 0, most = 0;
+    while (time < 12 && s.besideHurdle(row, wolf).off < 30) { run(0.1); time += 0.1; most = Math.max(most, Math.abs(s.besideHurdle(row, wolf).along)); } ok(most > row.half && time < 12, `the wolf goes round, in ${time.toFixed(1)} s`); ok(time > 1, 'which takes a while'); delete s.doomedAt;
+  },
   'a rival on the run goes over a log, not round it'() {
-    away(); const o = s.trees.find((q) => q.hurdle === 'log' && q.art === 'log1'), t = rival('Rowan'), over = o.turn + Math.PI / 2; let jumps = 0;
+    away(); const o = s.hurdles.find((row) => row.art === 'log'), t = rival('Rowan'), over = o.turn + Math.PI / 2; let jumps = 0;
     s.trees = s.trees.filter((q) => q.hurdle); Object.assign(t, { thinkAt: Infinity, stamina: 100, jumpReadyAt: 0 }); put(t, o.x - Math.cos(over) * 110, o.y - Math.sin(over) * 110);
     const { jump } = s; s.jump = (...args) => { const done = jump.apply(s, args); jumps += done ? 1 : 0; return done; };
     s.wantsToRun = (who) => who === t; s.setMode(t, 'wander', null, { x: o.x + Math.cos(over) * 160, y: o.y + Math.sin(over) * 160 });

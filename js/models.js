@@ -97,6 +97,19 @@ const SCENERY = {
     if (!i) add(box(0.22, 0.76, 0.8), '#c4bfae', [-0.5, 0.36, 0]);
     for (let k = 0; k < 3; k++) add(ball(0.1, 0), '#6f8a48', [rnd.between(-0.4, 0.4), 0.61, rnd.between(-0.12, 0.12)], { size: [1.5, 0.4, 1] });
   },
+  // The long ones: a broken wall, and a tree that was huge.
+  rampart(add, i, rnd) {
+    const courses = [[[-0.3, 0.52], [0.26, 0.6]], [[-0.12, 0.72], [0.4, 0.3]], i === 1 ? [[-0.26, 0.54], [0.3, 0.5]] : i ? [[0.24, 0.5]] : []];
+    courses.forEach((blocks, k) => blocks.forEach(([x, w]) => add(rough(box(w, 0.29, 0.66 - k * 0.04), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, 0.15 + k * 0.29, 0])));
+    if (!i) add(rough(box(0.3, 0.24, 0.3), 0.03, rnd), '#928e80', [-0.72, 0.12, rnd.between(-0.3, 0.3)], { turn: [0, 0.6, 0] });
+    for (let m = 0; m < 6; m++) add(ball(0.11, 0), '#6f8a48', [rnd.between(-0.4, 0.45), rnd.between(0.15, 0.8), rnd.pick([-0.32, 0.32])], { size: [1.3, 0.8, 0.4] });
+  },
+  trunk(add, i, rnd) {
+    add(rough(rod(0.47, 0.49, 1.14, 12).rotateZ(Math.PI / 2), 0.03, rnd), '#5c412b', [0.02, 0.42, 0]);
+    if (!i) { add(rod(0.43, 0.43, 0.03, 14).rotateZ(Math.PI / 2), '#c9a472', [-0.57, 0.42, 0]); add(rod(0.24, 0.24, 0.04, 12).rotateZ(Math.PI / 2), '#a9834f', [-0.58, 0.42, 0]); }
+    if (i === 2) add(rod(0.08, 0.15, 0.8, 6), '#5f432b', [0.05, 0.7, 0.5], { turn: [1, 0, 0.3] });
+    for (let k = 0; k < 9; k++) add(ball(0.15, 0), rnd.pick(['#6f8a48', '#5f7a3e']), [rnd.between(-0.45, 0.45), rnd.between(0.78, 0.86), rnd.between(-0.26, 0.26)], { size: [1.5, 0.4, 1] });
+  },
   sill(add, i, rnd) {
     [[-0.28, 0.16, 0.52], [0.27, 0.16, 0.56], ...(i ? [[-0.1, 0.46, 0.7], [0.38, 0.46, 0.26]] : [[0.24, 0.46, 0.6]])].forEach(([x, y, w]) => add(rough(box(w, 0.31, 0.6), 0.025, rnd), rnd.pick(['#a39f90', '#928e80', '#b1ad9d']), [x, y, 0]));
     for (let m = 0; m < 4; m++) add(ball(0.1, 0), '#6f8a48', [rnd.between(-0.4, 0.45), rnd.between(0.2, 0.6), rnd.pick([-0.29, 0.29])], { size: [1.3, 0.8, 0.4] });

@@ -15,7 +15,7 @@ function paintMap(scene, arena) {
     dots(arena.grass, '#9aab55', (g) => g.r);
     dots(arena.trees.filter((t) => t.canopy), '#24401f', (t) => t.r);
     dots(arena.trees.filter((t) => !t.canopy && !t.hurdle), '#8c877a', () => 20);
-    dots(arena.trees.filter((t) => t.hurdle), '#c2b48e', () => 15);
+    dots(arena.trees.filter((t) => t.hurdle), '#c2b48e', () => 17);
     dots([arena.cave], '#332c24', (c) => c.r);
     dots([{ x: CENTER, y: CENTER }], '#e3b84a', () => 48);
   });

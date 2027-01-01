@@ -145,9 +145,10 @@ Rivals do all of this by the same rules, and hunters outside the Career pack cli
 
 - **Hills:** one in the hills and one in the meadow, where there is room, and always at least one. You walk up, 15% slower where it is steepest. From the top you see as far as from a crag, are spotted from as far, and can lie flat. A hill hides people on its far side.
 - **High ground:** blows and arrows from well above hit 25% harder, and from well below 20% softer. It counts for everyone, also for arrows shot from a crag. Rivals work their way uphill as they circle.
-- **Things to jump over:** five low walls and three fallen columns in the ruins, and four logs in the forest, meadow and marsh. V clears them, and so do rivals on the run. Wolves and boars go round. They stop neither sight nor arrows.
+- **Walls and fallen trees to jump:** two broken walls in the ruins, about 350 to 470 px long, and a great fallen tree in the forest and another in the meadow. Going round one takes a second or more, often two or three, and V takes you straight over. Rivals jump them even at a walk. Animals have to go round, and so do those with a hurt leg or no breath left.
+- **Smaller ones:** two low walls and three fallen columns in the ruins, and a log in the forest and the marsh. Rivals on the run jump these. None of them stops sight or arrows.
 
-The code is in `js/hills.js` and `buildHurdles` in `js/world.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.
+The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.
 
 ## The show
 
@@ -349,6 +350,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/hills.js`: hills, how high anyone stands, and what high ground does in a fight
+- `js/hurdles.js`: what you jump over, and how tributes and animals get past the long ones
 - `js/crags.js`: crags: climbing them, jumping, falling, and how rivals get about on them
 - `js/binoculars.js`: finding people who hide, through a sponsor's binoculars
 - `js/wearing.js`: body armor, night glasses and camouflage paint, for you and for rivals

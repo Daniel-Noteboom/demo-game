@@ -118,14 +118,14 @@ const FootworkMixin = {
       t.lastPos = { x: t.x, y: t.y };
       t.stuckCheckAt = now + 600;
     }
-    const next = this.roundCave(t, { x, y });
+    const past = this.wayPast(t, { x, y }), next = this.roundCave(t, past);
     let ang = Phaser.Math.Angle.Between(t.x, t.y, next.x, next.y);
     if (now < t.detourUntil) ang += t.detourAngle;
-    else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next))); // drinkers go right up to the bank
+    else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next)), past.over); // drinkers go right up to the bank
     ang = this.skirtHazard(t, this.skirtLake(t, ang));
     if (beam) ({ angle: ang, speed } = this.treadBeam(t, beam, Phaser.Math.Angle.Between(t.x, t.y, x, y), speed));
     if (!want) return this.propel(t, ang, 0, dt);
-    if (this.vaults(t, ang)) return;
+    if (this.vaults(t, ang, past.over)) return;
     this.propel(t, ang, speed * this.moveScale(t), dt);
     if (t.mode !== 'fight' && now >= t.listenUntil) this.turnTo(t, ang, dt);
   },
@@ -204,9 +204,9 @@ const FootworkMixin = {
     return [...at(side, 60), speed * 0.7];
   },
 
-  // Bend the path around ponds, trees and rocks, no farther ahead than `reach`.
+  // Bend the path around ponds, trees and rocks, no farther ahead than `reach`. `over` is something long they mean to jump.
   // `steerSide` remembers which way they went round, so they don't dither in front of something.
-  steerClear(t, ang, reach = 50) {
+  steerClear(t, ang, reach = 50, over = null) {
     const ahead = Math.min(45, reach), px = t.x + Math.cos(ang) * ahead, py = t.y + Math.sin(ang) * ahead;
     const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
     if (pond) {
@@ -215,8 +215,8 @@ const FootworkMixin = {
     }
     const round = this.roundCrag(t, ang, { x: px, y: py });
     if (round !== null) return round;
-    const jumps = t.running && this.canJump(t); // straight at it, then (vaults, js/crags.js)
-    const near = [...this.trees, ...this.cave.stones].filter((tr) => dist(tr, t) < 60 && !(jumps && tr.hurdle));
+    const jumps = t.running && this.canJump(t); // straight at it, then (vaults, js/hurdles.js)
+    const near = [...this.trees, ...this.cave.stones].filter((tr) => dist(tr, t) < 60 && !(tr.hurdle && (tr.hurdle === over || (jumps && !tr.hurdle.long))));
     const clear = (a) => near.every((tr) => {
       const dx = tr.x - t.x, dy = tr.y - t.y, along = dx * Math.cos(a) + dy * Math.sin(a);
       return along < 0 || along > reach || Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) >= 24;
