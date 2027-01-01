@@ -78,6 +78,14 @@ const RULES = {
       t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
     } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
   },
+  // ----- "the sounds are still very loud relative to music, I would like a sliding bar for each one" -----
+  'a slider each for music, effects and voices, from silent to louder than usual'() {
+    game.scene.start('title'); run(0.1); const title = game.scene.getScene('title'); title.cameras.main.preRender(); title.showSettings(); const { music, effects, voices } = Volumes, bars = title.children.list.filter((o) => o.type === 'Zone' && o.height === 28).sort((a, b) => a.y - b.y); equal(bars.length, 3, 'sliders');
+    const at = (bar, share) => ({ x: (bar.x + 12 + (bar.width - 24) * share) * DOTS, y: (bar.y + 14) * DOTS });
+    equal(music.gain, music.base, 'as it starts'); const before = [effects.level, voices.level];
+    bars[0].emit('pointerdown', at(bars[0], 0.25)); near(music.level, 0.25, 'pressed a quarter along'); title.input.emit('pointermove', at(bars[0], 1.5)); equal(music.level, 1, 'dragged past the end'); ok(music.gain > music.base * 2, 'louder than usual');
+    title.input.emit('pointermove', at(bars[0], -1)); equal(music.gain, 0, 'silent'); title.input.emit('pointerup'); title.input.emit('pointermove', at(bars[0], 0.5)); equal(music.level, 0, 'let go'); equal([effects.level, voices.level].join(), before.join(), 'the others stay'); equal(Number(localStorage.getItem(music.key)), 0, 'remembered');
+  },
   // ----- "can we have voices when they say something to you" -----
   'tributes speak what they say to you, each in their own voice'() {
     const { sayFrom } = TributeVoices, { log } = s; let said = [], logged = []; const only = (...lines) => { equal(said.join(), lines.join(), 'what is spoken'); said = []; };
@@ -205,9 +213,10 @@ const RULES = {
   // ----- "The starting screen should show the version currently selected" -----
   'the starting screen lights the view that is chosen'() {
     const was = ChosenView.id; game.scene.stop('game'); game.scene.start('title'); run(0.1);
-    const buttons = game.scene.getScene('title').children.list.filter((o) => o.label), views = Object.entries(VIEWS).map(([id, { label }]) => [id, buttons.find((o) => o.label.text === label)]), plain = buttons.find((o) => o.label.text === 'How to Play').label.style.color;
-    const lit = () => views.filter(([, o]) => o.label.style.color !== plain).map(([id]) => id).join();
-    try { equal(lit(), was, 'at first'); views.forEach(([id, o]) => { o.emit('pointerdown'); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); }); } finally { ChosenView.choose(was); }
+    const title = game.scene.getScene('title'), option = (id) => title.strip.find((o) => o.label && o.label.text === VIEWS[id].label), ids = Object.keys(VIEWS), lit = () => ids.filter((id) => option(id).label.style.color !== UI.cream).join();
+    try {
+      equal(lit(), was, 'at first'); ids.forEach((id) => { option(id).press(); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); ok(title.pictureKey.startsWith(`title-${id}-`), `and pictured: ${title.pictureKey}`); });
+    } finally { ChosenView.choose(was); }
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {
