@@ -1,5 +1,4 @@
 // The items tutorial: everything you can carry and use, the rare gifts included. What a lesson can hold is at the top of js/lessons.js.
-const wounded = (hp) => ({ arena, you }) => { you.hp = hp; arena.wound(you, BLEED, null); };
 const never = () => false;
 // Something used by its number while you're hurt, hungry or thirsty.
 const useIt = (kind, name, say, press, more) => ({ name, say, times: 1, pack: { [kind]: 1 }, cues: [{ when: handsFree, press: 'item', say: press }], todo: 'Press 1', ...more });

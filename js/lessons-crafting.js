@@ -1,6 +1,4 @@
 // The crafting tutorial: where materials come from, and everything they make. What a lesson can hold is at the top of js/lessons.js.
-const handsFree = ({ you }) => !you.action && !you.gather;
-
 // Gathering one material: you start a few steps away from it.
 const gather = (kind, name, say, n = 2) => ({
   name, say, times: 1, at: (ground) => ground.bySource(kind),

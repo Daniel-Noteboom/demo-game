@@ -14,7 +14,7 @@ Open `index.html` through any static web server, or play the GitHub Pages build.
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-New to it? **Tutorial** on the title screen has four sets of lessons: Attack, Crafting, Items and Animals. The game stops, says what to press, and goes on once you do. You practise every weapon against a sparring partner who can't kill you, make everything there is to make, use every item down to the rarest gifts, and learn how each animal thinks. Pick any lesson, in any order; your saved run is left alone.
+New to it? **Tutorial** on the title screen has eight sets of lessons: Attack, Moving and Hiding, Survival, Crafting, Items, Animals, Allies and Rivals, and Arena Dangers. The game stops, says what to press, and goes on once you do. You practise every weapon against a sparring partner who can't kill you, make everything there is to make, use every item down to the rarest gifts, and learn how each animal thinks. You also learn to hide, last the night, win people over and get out of a fire. Pick any lesson, in any order; your saved run is left alone.
 
 | Control | Action |
 | --- | --- |
@@ -366,7 +366,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?debug`: show physics bodies
 - `?cast=roster`: keep every rival as written in `AI_ROSTER`, for scripted tests
 - `?howto`: open the How to Play guide directly
-- `?tutorial=attack`: start the attack tutorial (or `crafting`, `items`, `animals`), and `&lesson=3` at its third lesson
+- `?tutorial=attack`: start the attack tutorial (or `moving`, `survival`, `crafting`, `items`, `animals`, `allies`, `dangers`), and `&lesson=3` at its third lesson
 
 ## Layout
 
@@ -465,7 +465,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
 - `js/guide.js`: How to Play, in chapters. A page lists what it says. It also holds the overview before the Games
 - `js/lessons.js`: the attack tutorial, as a list of lessons and their steps. The top of the file says what a step can hold
-- `js/lessons-crafting.js`, `js/lessons-items.js`, `js/lessons-animals.js`: the other tutorials
+- `js/lessons-moving.js`, `js/lessons-survival.js`, `js/lessons-crafting.js`, `js/lessons-items.js`, `js/lessons-animals.js`, `js/lessons-allies.js`, `js/lessons-dangers.js`: the other tutorials
 - `js/practice-ground.js`: finds room in the arena for a step, puts out what it needs, and clears everything away again
 - `js/tutorial.js`: runs a lesson in the arena: the sparring partner, stopping the game to ask for a key, and the page to pick lessons from
 - `js/menus.js`: the pause screen

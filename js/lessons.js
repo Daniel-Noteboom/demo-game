@@ -1,12 +1,13 @@
 // What the tutorials teach, one list of lessons each. js/tutorial.js runs them in the real arena, under the real rules, so a lesson only says
 // what to ask of you and how to tell that you did it. To teach something else, add a tutorial here.
-// The other tutorials are in js/lessons-crafting.js, js/lessons-items.js and js/lessons-animals.js.
+// The other tutorials are in js/lessons-*.js, in the order that index.html lists them.
 //   about, end   what the tutorial is for, and what to say after its last lesson
 //   at, log      for those that aren't about fighting: where a step starts unless it says so itself, and that the arena's hints and log show
 //   crafts       in a lesson: C opens the crafting panel. Elsewhere the numbers always use what is in the pack
 //   weapon   what you hold, with `pack` for what you carry besides. A step can have its own of either
 //   steps    one thing to practise at a time:
 //     say      what it is and why, beside the game. {name} is your sparring partner
+//     who      'stranger' if it isn't your partner
 //     foe      what they do meanwhile (SPARRING in js/tutorial.js), holding `armed`, and `gap` px away
 //     cues     when to stop the game and ask for a key (PRESSES in js/tutorial.js): { when, press, say }, in the order they come.
 //              lands brings their blow on, in ms from your press
@@ -36,6 +37,11 @@ const isOpen = (lesson) => lesson.arena.isStaggered(lesson.foe) && inReach(lesso
 
 // At the last moment. Once you press it the blow lands at once, so that it's always in time, this once.
 const parryNow = (say, ms = CFG.PARRY_MS) => ({ when: blowIn(ms * 0.7), press: 'guard', say, lands: 50 });
+
+// ----- for those that aren't about a blow -----
+const handsFree = ({ you }) => !you.action && !you.gather;
+// Hurt, with a cut that bleeds.
+const wounded = (hp) => ({ arena, you }) => { you.hp = hp; arena.wound(you, BLEED, null); };
 
 // ----- what counts -----
 const clean = ({ mine, hit }) => mine && !hit.graze && !hit.blocked && !hit.parried;
