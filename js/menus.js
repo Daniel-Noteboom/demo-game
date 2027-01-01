@@ -552,7 +552,7 @@ function drawHighGround(s, add) {
 
 // What to know after the first minute. Shown before every Games as well as here.
 const ARENA_RULES = [
-  ['Hiding out', 'Spend two thirds of a day around one spot and the Gamemakers close it, or send wolves. Move house.'],
+  ['Hiding out', 'Spend two thirds of a day around one spot and the Gamemakers close it, or send wolves. Move camp.'],
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
   ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],
