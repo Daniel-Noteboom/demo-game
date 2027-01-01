@@ -1,11 +1,13 @@
 // How your keys and mouse become a way to go and a way to face. This is the one thing about playing that depends on the view, so each view
-// brings the controls that suit its camera, as view.controls, and the rules in js/player.js ask no more than these two things of them:
+// brings the controls that suit its camera, as view.controls, and the rules in js/player.js ask no more than these three things of them:
 //   steering()   the way you're pressing, as an angle in the arena, or null
 //   turn(p, dt)  brings you round to face the way you should
+//   locked       whether that is toward someone, so that you keep facing them even while you run
 // They also say what a key of their own would do for you right now: hint(), or ''. And they name those keys for the list of commands: commands.
 // Which way is up on screen also settles which side you hear things from: pan(angle).
 class Controls {
   constructor(arena) { this.arena = arena; }
+  get locked() { return false; }
   hint() { return ''; }
   get commands() { return []; } // [key, what it does]
   get ahead() { return -Math.PI / 2; } // the angle in the arena that "up" stands for
@@ -28,12 +30,17 @@ class PointerControls extends Controls {
 }
 
 // Seen from behind: up is where the camera looks (its yaw), and you face the way you walk. A blow, a guard or binoculars go where the camera aims:
-// you come round to it before the blow lands, however far you have to turn. While you've turned on someone (js/lockon.js) you keep facing them.
+// you come round to it before the blow lands, however far you have to turn. While you're locked on to someone (js/lockon.js) you keep
+// facing them, and up is toward them, so that sideways takes you round them.
 class CameraControls extends Controls {
   constructor(arena, camera) { super(arena); this.camera = camera; }
-  get ahead() { return this.camera.yaw; }
+  get ahead() {
+    const { foe } = this.camera.lock, { player } = this.arena;
+    return foe ? Phaser.Math.Angle.Between(player.x, player.y, foe.x, foe.y) : this.camera.yaw;
+  }
+  get locked() { return !!this.camera.lock.foe; }
   hint() { return this.camera.lock.hint(); }
-  get commands() { return [['Tab', 'Face your attacker'], ['Hold Y', 'Look up and down']]; }
+  get commands() { return [['Tab', 'Lock on to someone'], ['Hold Y', 'Look up and down']]; }
   turn(p, dt) {
     const { arena } = this, now = arena.time.now;
     if (p.windupUntil || p.guarding || p.glassing || now < p.attackingUntil) {
@@ -42,9 +49,7 @@ class CameraControls extends Controls {
       const off = Phaser.Math.Angle.Wrap(angle - p.rotation);
       return p.setRotation(p.rotation + off * (left > dt ? dt / left : 1));
     }
-    const { foe } = this.camera.lock;
-    if (foe) return arena.turnTo(p, Phaser.Math.Angle.Between(p.x, p.y, foe.x, foe.y), dt);
-    const way = this.steering();
+    const way = this.locked ? this.ahead : this.steering();
     if (way !== null) arena.turnTo(p, way, dt);
   }
 }

@@ -90,7 +90,7 @@ class Person extends Figure {
     this.wear('armor', now.armor, this.hips, gear('vest'));
     this.wear('goggles', now.goggles, this.head, gear('goggles'));
 
-    this.stride += now.speed * dt * 3.2;
+    this.stride += now.speed * dt * (now.backward ? -3.2 : 3.2);
     const amount = lying || now.perched || now.leaping ? 0 : Math.min(1, now.speed / 2.6), swing = Math.sin(this.stride) * amount, lift = Math.cos(this.stride), breath = Math.sin(now.now * (now.winded ? 6 : 2) + this.root.id);
     fold.crouch = ease(fold.crouch, now.kneeling ? 2.2 : now.sneaking ? 1 : now.dodging ? 1.3 : now.guarding ? 0.45 : now.staggered ? 0.5 : now.charge * 0.5 || 0, k);
     fold.daze = ease(fold.daze, now.staggered ? 1 : 0, k);

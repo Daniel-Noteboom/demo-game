@@ -191,6 +191,8 @@ const CFG = {
   RUN_TURN_RATE: 6, // while running
   RUN_FACING: 1, // nobody runs until they've turned this close to where they're going (radians)
   TURNING_PACE: 0.45, // share of their speed until then
+  SIDEWAYS_PACE: 0.85, // share of it while they keep their eyes on someone and run sideways
+  BACKWARD_PACE: 0.75, // and backwards
 
   // running (js/stamina.js). Stamina runs 0 to 100.
   PLAYER_RUN: 205,
