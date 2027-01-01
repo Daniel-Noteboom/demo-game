@@ -452,11 +452,13 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/models.js`: the 3D models of plants, buildings, items, people and animals
 - `js/strokes.js`: how each kind of blow moves, and how whoever it hits gives way, for every view
 - `js/figures.js`: how people and animals move in 3D
+- `js/portraits3d.js`: pictures of the tributes' 3D models, for the screens
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
 - `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
 - `js/guide.js`: How to Play, in chapters. A page lists what it says; some are also shown before every Games
-- `js/menus.js`: pause and end-of-day screens
+- `js/menus.js`: the pause screen
+- `js/day-end.js`: nightfall, your death and your victory: the fallen over the arena, in the view you play in
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
 - `js/main.js`: boot and game config
 - `vendor/phaser.min.js`: Phaser 3.90.0, vendored so there's no build step

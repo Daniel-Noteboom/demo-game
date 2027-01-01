@@ -65,6 +65,7 @@ class FollowCamera {
   static TRAIL = 1.5; // radians a second, at most, that it swings round behind you
   static TRAIL_AFTER = 500; // once the mouse has been still this long, in ms
   static TRAIL_EASE = 500; // picking up speed over this long
+  static SKYWARD = 0.36; // radians above level, for the fallen in the sky: the treetops stay in the picture
   static FOV = 62;
   static GLASS_FOV = 24; // through binoculars
   constructor(arena, view) {
@@ -107,6 +108,11 @@ class FollowCamera {
     const fov = glassing ? GLASS_FOV : FOV;
     if (Math.abs(this.fov - fov) < 0.1) this.fov = fov; else this.fov += (fov - this.fov) * 0.15;
     if (camera.fov !== this.fov) { camera.fov = this.fov; camera.updateProjectionMatrix(); }
+  }
+  // Returns what tilts the camera that share of the way up to the sky.
+  lookUp(camera) {
+    const from = camera.quaternion.clone(), to = new THREE.Quaternion().setFromEuler(new THREE.Euler(FollowCamera.SKYWARD, -this.yaw - Math.PI / 2, 0, 'YXZ'));
+    return (k) => { camera.quaternion.slerpQuaternions(from, to, k); camera.updateMatrixWorld(); };
   }
   // How far back it can stand before it meets the ground, a crag or the cave's rock.
   roomBehind(from, ahead, most) {
