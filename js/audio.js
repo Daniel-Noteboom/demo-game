@@ -93,7 +93,7 @@ const SFX = {
   // a hoarse, climbing laugh, and the crack of a collar
   laugh(loud, pan) { [0, 130, 250, 360, 460, 640].forEach((wait, i) => setTimeout(() => { tone({ type: 'sawtooth', from: 300 + i * 34, to: 520 + i * 46, dur: 0.1, vol: 0.05 * loud }); noiseBurst(0.09, 1500, 0.16 * loud, pan * 0.8); }, wait)); },
   collar(loud, pan) { [0, 60, 130].forEach((wait) => setTimeout(() => noiseBurst(0.05, 4200, 0.3 * loud, pan), wait)); },
-  steps(loud, pan) { [0, 260].forEach((wait) => setTimeout(() => Effects.play('step', { loud, pan: pan * 0.8, far: true }), wait)); },
+  steps(loud, pan) { [0, 300].forEach((wait) => setTimeout(() => Effects.play('step', { loud: 0.6 + 0.6 * loud, pan: pan * 0.8, far: true }), wait)); }, // never faint: if you hear them at all, you should notice
   // feet you can see, your own included, by the ground they're on (see groundAt)
   footstep(ground, loud, pan) { Effects.play(ground, { loud, pan }); },
   plunge(loud, pan) { Effects.play('plunge', { loud, pan }); },

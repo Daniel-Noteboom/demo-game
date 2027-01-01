@@ -28,7 +28,7 @@ const SoundscapeMixin = {
     });
   },
   tread(t, foot, dt) {
-    const speed = t.body.velocity.length(), wet = this.isWading(t), pace = CFG.FEET[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
+    const speed = t.body.velocity.length(), wet = this.isWading(t), pace = (t === this.player ? CFG.FEET : CFG.FEET_OF_OTHERS)[t.running ? 'run' : t.sneaking ? 'sneak' : 'walk'];
     const sound = (play) => this.soundAt(t, (loud, pan) => play(loud * pace, pan + foot.side), CFG.EARSHOT_FEET);
     foot.px += speed * dt;
     if (wet !== foot.wet) {

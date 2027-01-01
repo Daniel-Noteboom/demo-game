@@ -318,7 +318,8 @@ const CFG = {
   EARSHOT_FEET: 260, // and the feet of someone in sight
   FARTHEST: 0.45, // loudness of what is only just in earshot
   FEET_AT_ONCE: 3, // no more people than this, the nearest
-  FEET: { run: 1, walk: 0.6, sneak: 0.12 },
+  FEET: { run: 0.8, walk: 0.5, sneak: 0.12 }, // how loud your own are
+  FEET_OF_OTHERS: { run: 1.6, walk: 1, sneak: 0.12 }, // louder, because they matter more, unless they sneak
   STRIDE_RUN: 62, // px between footfalls
   STRIDE_WALK: 44,
 
@@ -798,13 +799,13 @@ const ANIMALS = {
 // the quieter ones, such as footsteps, are about as loud as `calm` before it makes room for them.
 const MUSIC = {
   anthem: { seconds: 400 / 11, level: 0.3, fade: 1 }, // menus, the fallen, the victor
-  calm: { seconds: 48, level: 0.05, fade: 4 },
-  night: { seconds: 48, level: 0.08, fade: 4 },
-  wary: { seconds: 320 / 11, level: 0.18, fade: 1.5 }, // someone is coming
-  bolt: { seconds: 25.6, level: 0.12, fade: 0.6 }, // birds and animals take flight
-  battle: { seconds: 32, level: 0.25, fade: 0.4, tune: 'fight' },
-  fierce: { seconds: 32, level: 0.3, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
-  cornucopia: { seconds: 40, level: 0.26, fade: 1.5 },
+  calm: { seconds: 48, level: 0.11, fade: 4 },
+  night: { seconds: 48, level: 0.16, fade: 4 },
+  wary: { seconds: 320 / 11, level: 0.3, fade: 1.5 }, // someone is coming
+  bolt: { seconds: 25.6, level: 0.22, fade: 0.6 }, // birds and animals take flight
+  battle: { seconds: 32, level: 0.35, fade: 0.4, tune: 'fight' },
+  fierce: { seconds: 32, level: 0.4, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
+  cornucopia: { seconds: 40, level: 0.36, fade: 1.5 },
 };
 
 // The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes
