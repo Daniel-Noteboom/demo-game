@@ -77,9 +77,9 @@ const ShowMixin = {
   // What a sponsor would send them now, or null if they're doing fine.
   needOf(t) {
     const loved = t.favor >= this.giftPrice() * 1.5;
-    if (t.hp < 50 || this.isBleeding(t)) return loved ? 'salve' : 'bandage';
-    if (t.thirst < 35) return 'water';
-    if (t.hunger < 35) return 'food';
+    if (t.hp < CFG.GIFT_HEALTH || this.isBleeding(t)) return loved ? 'salve' : 'bandage';
+    if (t.thirst < CFG.GIFT_HUNGER) return 'water';
+    if (t.hunger < CFG.GIFT_HUNGER) return 'food';
     return loved && !t.weapon ? 'knife' : null;
   },
   sendGifts() {
