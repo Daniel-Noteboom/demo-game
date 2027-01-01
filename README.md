@@ -79,7 +79,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 ## Pack and crafting
 
-You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
+You carry six slots. Each box shows what the thing in it does for you, in a word or a number, and its colour says what kind of thing it is: food, water, medicine, weapon, trap, gear or material. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
 
 By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
 
