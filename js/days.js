@@ -14,7 +14,7 @@ const DayMixin = {
       this.scene.launch('dayEnd', {
         reason, how: this.how || [], seed: this.seed, day: this.day, night, trouble: night && this.sleepTrouble(), snapshot: this.snapshot, retries: this.retries, story: this.story,
         fallen: this.fallen.filter((f) => reason !== 'nightfall' || f.day === this.day)
-          .map((f) => ({ key: f.info.key, name: f.info.name, district: f.info.district, cause: f.cause, isPlayer: f.info === PLAYER_INFO })),
+          .map(({ info, cause }) => ({ info, cause, isPlayer: info === PLAYER_INFO })),
         remaining: this.aliveTributes().length,
       });
       this.scene.bringToTop('dayEnd');

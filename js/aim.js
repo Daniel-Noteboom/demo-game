@@ -54,5 +54,5 @@ const AimMixin = {
     const who = this.markFor(p);
     return who && !this.isFriendly(who) ? { who, lock: 0, charge: 0, text: 'Hold click to lock on' } : null;
   },
-  canPointOut(p) { return p.alive && !this.over && !this.frozen && !p.windupUntil && !p.guarding && !p.up && !p.down && !p.action && !p.glassing && !p.running && this.isOnFeet(p) && !this.isWading(p) && !(this.talkHeld > 0); },
+  canPointOut(p) { return p.alive && !this.tutorial && !this.over && !this.frozen && !p.windupUntil && !p.guarding && !p.up && !p.down && !p.action && !p.glassing && !p.running && this.isOnFeet(p) && !this.isWading(p) && !(this.talkHeld > 0); },
 };

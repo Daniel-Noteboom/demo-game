@@ -22,7 +22,7 @@ const LakeMixin = {
   // { x, y, inner, outer, beams }: the island ends at `inner`, the water at `outer`, and beams are the bearings they cross it on. Null in most Games.
   layoutLake() {
     const { LAKE_ISLAND: inner, LAKE_SHORE: outer, LAKE_BEAMS: n } = CFG;
-    this.lake = startsOnLake(this.seed) ? { x: CENTER, y: CENTER, inner, outer, beams: Array.from({ length: n }, (_, i) => (i * Math.PI * 2) / n) } : null;
+    this.lake = !this.lesson && startsOnLake(this.seed) ? { x: CENTER, y: CENTER, inner, outer, beams: Array.from({ length: n }, (_, i) => (i * Math.PI * 2) / n) } : null;
     this.startRadius = this.lake ? CFG.LAKE_PLATES : CFG.START_RADIUS; // where the plates stand
   },
 

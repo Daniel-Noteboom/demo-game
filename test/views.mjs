@@ -321,6 +321,31 @@ function wordsCollide() {
   return words.flatMap((one, i) => words.slice(i + 1).filter((other) => Phaser.Geom.Rectangle.Overlaps(clear(one), clear(other))).map((other) => `${one.text.split('\n')[0]} and ${other.text.split('\n')[0]}`));
 }
 
+// Runs in the page: nightfall with someone fallen, then a night awake. Says what is wrong with the fallen, and with the arena once play goes on.
+function theFallen({ view, look }) {
+  const { game } = window, a = window.__arena, hud = game.scene.getScene('hud'), step = 1000 / 60, wrong = [], check = (ok, what) => { if (!ok) wrong.push(what); };
+  let t = 1e6;
+  game.loop.stop();
+  const since = Date.now() - t;
+  Date.now = () => since + t; // tweens go by it
+  const run = (seconds) => { for (let i = 0; i < seconds * 60; i++) { t += step; game.headlessStep(t, step); } };
+  const up = () => (view === 'full' ? a.view.stage.camera.getWorldDirection(new THREE.Vector3()).y : 0), hidden = () => hud.children.list.filter((o) => o.cameraFilter).length;
+  Object.assign(a, { frozen: false, trySleep() {}, sleepTrouble: () => null });
+  a.fallen.push({ info: AI_ROSTER[0], cause: 'killed', day: a.day, time: 1 });
+  run(0.2);
+  a.endDay('nightfall'); run(6);
+  const end = game.scene.getScene('dayEnd'), pictures = end.children.list.filter((o) => o.type === 'Image').map((o) => o.texture.key);
+  check(pictures.some((key) => (view === '2d' ? key === `${AI_ROSTER[0].key}_portrait` : key.toLowerCase().startsWith(`portrait-${look}-`))), `faces from another view: ${pictures}`);
+  check(hidden() > 10 && !hud.mist.cameraFilter, 'the HUD is still in the picture, or the mist is not');
+  if (view === 'full') check(up() > 0.3, 'the camera does not turn to the sky');
+  const words = end.children.list.find((o) => o.text === 'Stay awake'), zone = end.children.list.find((o) => o.type === 'Zone' && Math.abs(o.x + o.width / 2 - words.x - words.width / 2) < 2);
+  zone.emit('pointerdown'); run(0.5);
+  check(!game.scene.isActive('dayEnd') && game.scene.isActive('game') && !a.over, 'play does not go on');
+  check(!hidden(), 'the HUD stays away');
+  check(up() < 0.1, 'the camera stays turned to the sky');
+  return wrong;
+}
+
 const told = {}; // how each seed went in 2D
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
@@ -399,6 +424,11 @@ for (const look of ['classic', 'smooth']) {
   await page.close();
   report('in full 3D the mouse turns the camera again after every pause and night', errors[0] || stops.join(', '));
 }
+await Promise.all([['2d', ''], ['3d', 'classic'], ['full', 'smooth']].map(async ([view, look]) => {
+  const { page, errors } = await openArena('arena-1', { view, look }), wrong = await page.evaluate(theFallen, { view, look });
+  await page.close();
+  report(`the fallen are shown as ${view} draws them, and play goes on after`, errors[0] || wrong.join(', '));
+}));
 for (const view of ['2d', 'full']) {
   const { page, errors } = await openArena('arena-1', { view }), collisions = await page.evaluate(wordsCollide);
   await page.close();

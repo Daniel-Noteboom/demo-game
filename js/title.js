@@ -37,6 +37,7 @@ class TitleScene extends Phaser.Scene {
       this.word(next, 'New Games', () => this.leaveFor('training'));
       next += 46;
     }
+    this.word(next, 'Tutorial', () => this.scene.start('lessons')); next += 46;
     this.word(next, 'How to Play', () => this.scene.start('howto', { from: 'title' }));
     this.word(next + 46, 'Settings', () => this.showSettings());
   }

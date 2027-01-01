@@ -22,12 +22,21 @@ const browsers = [];
 // character: 'boy' or 'girl', whom you play as
 // width and height: of the window
 // start: 'field', or 'lake' for the Cornucopia on an island
-export async function openArena(seed, { cast = '', view = '2d', look = '', character = '', start = 'field', width = 1280, height = 720 } = {}) {
+export function openArena(seed, { cast = '', view = '2d', look = '', character = '', start = 'field', ...window } = {}) {
+  return openPage(`autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}`, window);
+}
+// The same for a tutorial, with a run already saved as 'mine'.
+export function openTutorial(id, { view = '2d', look = '', ...window } = {}) {
+  return openPage(`tutorial=${id}&view=${view}&look=${look}`, window, () => localStorage.setItem('arena-run', 'mine'));
+}
+
+async function openPage(query, { width = 1280, height = 720 }, before = () => {}) {
   // Pages in one browser share a processor core, and slow down as it ages.
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width, height } }), errors = [];
   page.setDefaultTimeout(180000); // full playtests keep the processor busy
   page.on('pageerror', (e) => { errors.push(e.message); console.error('PAGE ERROR', e.message); });
-  await page.goto(`http://localhost:${server.address().port}/?autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}`);
+  await page.addInitScript(before);
+  await page.goto(`http://localhost:${server.address().port}/?${query}`);
   page.on('close', () => browser.close());
   browsers.push(browser);
   await page.waitForFunction(() => window.__arena && window.__arena.view);
