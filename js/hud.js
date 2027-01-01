@@ -5,9 +5,9 @@ const WEAPON_POSE = { knife: [1.3, -0.6], spear: [0.75, -0.7], axe: [1.1, -0.3],
 class HudScene extends Phaser.Scene {
   constructor() { super('hud'); }
   // Where it has words of its own, as [x, y, width, height], for a view that keeps names clear of them.
-  static taken(arena) {
-    const { centerText, hintText } = arena, commands = CommandList.box(arena), W = CFG.WIDTH, H = CFG.HEIGHT;
-    return [...(commands ? [commands] : []), [12, 12, 296, 185], [W - 262, 12, 250, 182], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
+  static taken({ centerText, hintText }) {
+    const W = CFG.WIDTH, H = CFG.HEIGHT;
+    return [[12, 12, 296, 185], [W - 262, 12, 250, 182], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
   }
 
   create() {
@@ -70,7 +70,6 @@ class HudScene extends Phaser.Scene {
 
     this.pack = new PackBar(this, this.arena);
     this.craftPanel = new CraftPanel(this, this.arena);
-    this.commandList = new CommandList(this, this.arena);
     this.biomeText = this.add.text(W - 90, H - MAP_SMALL - 52, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1);
 
     this.aimG = this.add.graphics();
@@ -125,7 +124,6 @@ class HudScene extends Phaser.Scene {
     this.drawBalance(a);
     this.pack.refresh();
     this.craftPanel.refresh();
-    this.commandList.refresh();
     const biome = a.biomeAt(p);
     this.biomeText.setText(biome ? BIOMES[biome].label : '').setVisible(!this.map.open);
 
@@ -206,10 +204,9 @@ class HudScene extends Phaser.Scene {
       this.hint.setText(a.hintText);
       this.hintBg.clear();
       if (a.hintText) {
-        const w = this.hint.width + 32, list = CommandList.box(a), x = list ? Math.max(CFG.WIDTH / 2, list[0] + list[2] + 8 + w / 2) : CFG.WIDTH / 2; // beside the commands
-        this.hint.setX(x);
-        this.hintBg.fillStyle(0x0c100b, 0.78).fillRoundedRect(x - w / 2, CFG.HEIGHT - 152, w, 36, 18);
-        this.hintBg.lineStyle(1.5, 0xffd166, 0.6).strokeRoundedRect(x - w / 2, CFG.HEIGHT - 152, w, 36, 18);
+        const w = this.hint.width + 32;
+        this.hintBg.fillStyle(0x0c100b, 0.78).fillRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 152, w, 36, 18);
+        this.hintBg.lineStyle(1.5, 0xffd166, 0.6).strokeRoundedRect(CFG.WIDTH / 2 - w / 2, CFG.HEIGHT - 152, w, 36, 18);
       }
     }
     if (a.centerText !== this.shown.center) {
