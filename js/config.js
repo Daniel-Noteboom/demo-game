@@ -443,6 +443,7 @@ const CFG = {
   // hiding in one place (js/hideouts.js)
   STAY_SHARE: 2 / 3, // of a day's light around one spot, and the Gamemakers close it
   STAY_RANGE: 400, // px: how far around it still counts
+  STAY_MOVE: 600, // px: how far rivals go when they move on, so that errands from the new place don't count as the old
   STAY_LEAVE: 0.7, // share of that after which rivals move on,
   STAY_BACK: 0.2, // and below which they might come back
 

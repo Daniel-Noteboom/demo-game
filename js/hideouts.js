@@ -43,8 +43,8 @@ const HideoutMixin = {
   moveOut(t) {
     if (this.isAroundStay(t)) t.onTheMove = true; else if (t.moveTo && dist(t, t.moveTo) < 60) t.onTheMove = false;
     if (!t.onTheMove) return false;
-    if (!t.moveTo || this.doomedAt(t.moveTo) || dist(t.moveTo, t.stay) < CFG.STAY_RANGE) {
-      t.moveTo = this.nearest(this.coverSpots().filter((spot) => dist(spot, t.stay) > CFG.STAY_RANGE + 100 && !this.doomedAt(spot) && !this.shuns(t, spot)), t);
+    if (!t.moveTo || this.doomedAt(t.moveTo) || dist(t.moveTo, t.stay) < CFG.STAY_MOVE) {
+      t.moveTo = this.nearest(this.coverSpots().filter((spot) => dist(spot, t.stay) > CFG.STAY_MOVE && !this.doomedAt(spot) && !this.shuns(t, spot)), t);
     }
     if (!t.moveTo) return false;
     if (this.campOf(t)) this.breakCamp(this.packOf(t) ? this.squad(t) : [t]);
