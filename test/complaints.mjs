@@ -893,7 +893,14 @@ const RULES = {
   // ----- "the thorough instructions are good, would love to see a redesign of all those as well" -----
   'every page of the guide fits its screen, whatever is added to it'() {
     const hud = game.scene.getScene('hud'); HOWTO_PAGES.forEach(({ title, blocks }) => { const made = layBlocks(hud, blocks(), PAGE.tabbed); equal(made.over, 0, `${title} runs off the page by`); made.forEach((o) => o.destroy()); });
-    ok([CORNUCOPIA_PAGE, FIRST_MINUTE_PAGE, ...RULE_PAGES, SPONSORS_PAGE, GIFTS_PAGE].every((page) => HOWTO_PAGES.some(({ title }) => title === page.title)), 'and the ones before the Games are in it');
+    [true, false].forEach((lake) => { const made = layBlocks(hud, overview(lake), PAGE.top); equal(made.over, 0, `the overview runs off the page by`); made.forEach((o) => o.destroy()); });
+  },
+  // ----- "I want to be able to skip all instructions for new game (Just have overview and option to learn more in different menu)" -----
+  'new Games start from one overview, and the guide is there for whoever wants more'() {
+    const { scene } = game, times = Object.values(CFG.PULL_SECONDS).map(secondsText); scene.start('training'); run(0.1); const training = scene.getScene('training'), words = (list) => list.flatMap((o) => (o.list ? words(o.list) : o.text || [])).join('|');
+    const said = words(training.children.list); times.forEach((time) => ok(said.includes(time), `the overview says ${time}`)); const { seed } = training;
+    training.learnMore(); run(0.1); const guide = scene.getScene('howto'); ok(guide.scene.isActive() && training.scene.isPaused(), 'the guide opens over it'); guide.close(); run(0.1); ok(training.scene.isActive() && training.seed === seed, 'and brings you back to the same Games');
+    let into = null; training.cameras.main.fadeOut = () => {}; training.cameras.main.once = (_, done) => done(); training.scene.start = (key, data) => { into = [key, data.seed]; }; training.enter(); equal(into && into.join(), `game,${seed}`, 'one press and you are in'); delete training.scene.start;
   },
   // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
   'armor takes blows to the body until its plates are gone, but not to the legs, and it slows you'() {
