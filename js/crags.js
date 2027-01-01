@@ -130,7 +130,7 @@ const CragMixin = {
   jump(t, angle) {
     if (!this.canJump(t)) return false;
     const speed = t.body.velocity.length(), base = speed > CFG.QUIET_SPEED * 2 ? CFG.JUMP_RUN : CFG.JUMP_WALK, crag = this.cragAt(t), under = crag && crag.base;
-    const to = (px) => ({ x: clamp(t.x + Math.cos(angle) * px, 14, CFG.WORLD - 14), y: clamp(t.y + Math.sin(angle) * px, 14, CFG.WORLD - 14) });
+    const to = (px) => ({ x: clamp(t.x + Math.cos(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM), y: clamp(t.y + Math.sin(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM) });
     const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
     const far = Array.from({ length: 11 }, (_, i) => base + i * 6).find((px) => clear(to(px))), blocked = !far && crag && this.isOver(crag, to(base)), land = far ? to(far) : crag ? this.edgeOf(crag, to(base)).at(CFG.CRAG_STEP) : to(base);
     if (blocked) return false; // straight into the upper half of a double crag

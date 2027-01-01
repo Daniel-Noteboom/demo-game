@@ -933,6 +933,26 @@ const RULES = {
   'running is fast, tires you and leaves you winded'() {
     away(); p.body.reset(CENTER - 700, CENTER + 420); keys.SPACE.isDown = keys.D.isDown = true; run(1); ok(p.running && p.body.velocity.length() > CFG.PLAYER_SPEED * 0.65, 'running'); run(5); ok(p.winded, 'winded');
   },
+  // ----- "you shouldn't be able to throw your spear into unreachable area that you can't walk to" -----
+  'a thrown spear lands where you can walk to it: not past the edge, up on a crag or in the water'() {
+    away(); const spears = () => s.items.filter((i) => i.kind === 'spear'), crag = single(0), pond = s.ponds[0], M = CFG.WORLD;
+    const thrown = (from, angle) => {
+      spears().forEach((i) => s.removeItem(i)); s.arrowGroup.clear(true, true); put(p, from.x, from.y); p.weapon = 'spear';
+      const shot = s.addBody(s.arrowGroup, from.x + Math.cos(angle) * 20, from.y + Math.sin(angle) * 20, 3).setRotation(angle), { speed, range } = WEAPONS.spear.move;
+      shot.body.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed); Object.assign(shot, { owner: p, born: s.time.now, life: (range / speed) * 1000, def: WEAPONS.spear.move, thrown: 'spear', from }); p.weapon = null;
+      run(1); equal(spears().length, 1, 'one spear lies there'); return spears()[0];
+    };
+    const dry = (i) => !s.inPond(i.x, i.y), inside = (i) => Math.min(i.x, i.y) >= CFG.EDGE_ROOM && Math.max(i.x, i.y) <= M - CFG.EDGE_ROOM;
+    [[M / 2, 40, -Math.PI / 2], [M / 2, M - 40, Math.PI / 2], [40, M / 2, Math.PI], [M - 40, M / 2, 0], [30, 30, -2.4]].forEach(([x, y, a]) => { const i = thrown({ x, y }, a); ok(inside(i) && dry(i), `past the edge: ${Math.round(i.x)}, ${Math.round(i.y)}`); });
+    for (let a = 0; a < 6; a += 1) {
+      const by = (o, px) => ({ x: o.x + Math.cos(a) * (o.rx + px), y: o.y + Math.sin(a) * (o.ry + px) }), low = by(crag, 40);
+      const i = thrown(low, a + Math.PI); ok(!s.cragAt(i), 'from below it stays below');
+      ok(dry(thrown(by(pond, 40), a + Math.PI)), 'washed ashore');
+    }
+    const top = s.footing(crag, crag); equal(s.cragAt(top), crag, 'thrown on top of a crag you stand on, it stays there');
+    // the real thing, by Q
+    away(); spears().forEach((i) => s.removeItem(i)); put(p, M / 2, 40); p.setRotation(-Math.PI / 2); p.weapon = 'spear'; s.throwWeapon(p, { ...WEAPONS.spear, ...WEAPONS.spear.move }); run(1); equal(p.weapon, null, 'thrown'); ok(inside(spears()[0]), 'inside');
+  },
   // ----- the end of it: "retries unlimited, but a true victory only with none", and a run that survives a reload -----
   'a run is kept from dawn to dawn, and coming back mid-day is a retry'() {
     away(); params.delete('autoplay'); localStorage.clear(); s.quiet = -1e6; p.info.talent = 'fire'; s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); p.sheltered = true; s.nextDay();

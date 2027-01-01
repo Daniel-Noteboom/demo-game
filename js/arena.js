@@ -339,7 +339,7 @@ class GameScene extends Phaser.Scene {
     this.updateWearing(dt);
     this.updateMines();
     this.updateHoard();
-    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
+    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life || (ar.thrown && this.leftArena(ar))) { this.view.arrowLanded(ar); this.dropThrown(ar); ar.destroy(); } });
 
     for (const t of this.aliveTributes()) {
       const appetite = (t.isPlayer ? 1 : t.info.pack ? CFG.CAREER_APPETITE : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does

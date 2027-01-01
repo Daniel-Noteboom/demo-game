@@ -234,7 +234,7 @@ The disloyal say nothing and may still come for you. Careers owe nobody. Drawing
 | --- | --- | --- |
 | Fists | Weak, always available | Shove: throws them back and staggers them |
 | Knife | Quick and reliable: three clean hits kill | Lunge: a dash and a stab |
-| Spear | The longest thrust, weak up close, three hits | Throw: hits hard from afar, then lies where it lands |
+| Spear | The longest thrust, weak up close, three hits | Throw: hits hard from afar, then lies where it lands, always somewhere you can walk to |
 | Axe | Slow, heavy, wide swing, big knockback, two hits | Cleave: hits everyone around you |
 | Bow | Ranged, three hits; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
 
