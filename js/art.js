@@ -71,7 +71,7 @@ function drawTribute(ctx, cx, cy, look, pose) {
   const reach = attack;
   let handL = [-leg * swing + 3, -14];
   let handR = [leg * swing * (1 - reach) + 3 + reach * 17, 14 - reach * 9];
-  if (weapon === 'spear') { handR = [9 + reach * 16, 8]; handL = [-3 + reach * 16, 7.5]; }
+  if (isPole(weapon)) { handR = [9 + reach * 16, 8]; handL = [-3 + reach * 16, 7.5]; }
   if (weapon === 'axe') handR = [5 + reach * 10, 13 - reach * 8];
   if (weapon === 'bow') { handL = [14, -2]; handR = [10.5 - reach * 11, -1.5]; }
   if (pose.climb !== undefined) { handL = [10 + pose.climb * 4, -5]; handR = [10 - pose.climb * 4, 5]; }
@@ -135,6 +135,22 @@ function drawTribute(ctx, cx, cy, look, pose) {
   ctx.restore();
 }
 
+// The three points of a trident, from where they leave the shaft.
+function drawProngs(ctx, x, y, long, wide) {
+  for (const [color, width] of [['#56616a', 3.2], ['#dfe7ea', 1.9]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + long + 2, y);
+    ctx.moveTo(x + long, y - wide); ctx.quadraticCurveTo(x - 1, y - wide, x, y); ctx.quadraticCurveTo(x - 1, y + wide, x + long, y + wide); ctx.stroke();
+  }
+}
+// What burns at the end of a branch.
+function drawFlame(ctx, x, y, size) {
+  [['#e5542d', 1], ['#ff9a3c', 0.72], ['#ffe08a', 0.4]].forEach(([color, k]) => {
+    const s = size * k;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.6, y - s * 0.8); ctx.quadraticCurveTo(x + s, y - s, x + s * 1.9, y); ctx.quadraticCurveTo(x + s, y + s, x - s * 0.6, y + s * 0.8); ctx.quadraticCurveTo(x - s * 1.2, y, x - s * 0.6, y - s * 0.8); ctx.fill();
+  });
+}
 function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
   const steel = (x0, y0, x1, y1) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#f4f7fa'); g.addColorStop(1, '#9aa5ae'); return g; };
   if (weapon === 'knife') {
@@ -145,7 +161,7 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
     ctx.fillStyle = steel(0, -2, 0, 2);
     ctx.beginPath(); ctx.moveTo(2, -1.8); ctx.lineTo(14, -0.4); ctx.lineTo(15.5, 0.4); ctx.lineTo(2, 1.8); ctx.closePath(); ctx.fill();
     ctx.restore();
-  } else if (weapon === 'spear') {
+  } else if (isPole(weapon)) {
     const y = handR[1], x0 = handL[0] - 10, x1 = handR[0] + 22;
     ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
@@ -153,6 +169,7 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
     ctx.beginPath(); ctx.moveTo(x0, y - 0.6); ctx.lineTo(x1, y - 0.6); ctx.stroke();
     ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x1 - 2, y - 1.8, 3, 3.6);
     ctx.fillStyle = steel(0, y - 3, 0, y + 3);
+    if (weapon === 'trident') { drawProngs(ctx, x1, y, 11, 5); return; }
     ctx.beginPath(); ctx.moveTo(x1, y - 3); ctx.lineTo(x1 + 11, y); ctx.lineTo(x1, y + 3); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(40,50,60,0.6)'; ctx.lineWidth = 0.6; ctx.stroke();
   } else if (weapon === 'axe') {
@@ -164,6 +181,33 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
     ctx.beginPath(); ctx.moveTo(11, -1); ctx.lineTo(11, -4); ctx.quadraticCurveTo(14, -9.5, 19, -8.5); ctx.quadraticCurveTo(17, -4, 17, -1); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(40,50,60,0.7)'; ctx.lineWidth = 0.7; ctx.stroke();
     ctx.fillStyle = '#5c6368'; ctx.fillRect(10.5, -1.8, 7, 3.6);
+    ctx.restore();
+  } else if (weapon === 'sword') {
+    const [hx, hy] = handR;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-0.55 + reach * 0.35);
+    ctx.fillStyle = '#4a2f22'; roundRect(ctx, -5, -1.5, 7, 3, 1.2); ctx.fill();
+    circle(ctx, -5.5, 0, 2); ctx.fillStyle = '#b8923c'; ctx.fill();
+    roundRect(ctx, 2, -5, 2.2, 10, 1); ctx.fill();
+    ctx.fillStyle = steel(0, -2.2, 0, 2.2);
+    ctx.beginPath(); ctx.moveTo(4, -2.2); ctx.lineTo(24, -1.7); ctx.lineTo(28, 0); ctx.lineTo(24, 1.7); ctx.lineTo(4, 2.2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,50,60,0.6)'; ctx.lineWidth = 0.6; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(23, 0); ctx.stroke();
+    ctx.restore();
+  } else if (weapon === 'sling') {
+    // two cords and a pouch, hanging back until they let it fly
+    const [hx, hy] = handR, px = hx + (reach > 0.2 ? 15 : -7), py = hy + (reach > 0.2 ? 0 : 9);
+    ctx.strokeStyle = '#c9ad78'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + px) / 2 - 2, (hy + py) / 2 - 3, px, py); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + px) / 2 + 2, (hy + py) / 2 + 3, px, py); ctx.stroke();
+    ellipse(ctx, px, py, 4.2, 3.2); ctx.fillStyle = '#7a5230'; ctx.fill();
+    if (reach <= 0.2) { circle(ctx, px, py, 2.3); ctx.fillStyle = '#a3a299'; ctx.fill(); }
+  } else if (weapon === 'branch') {
+    const [hx, hy] = handR;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-0.5 + reach * 0.3);
+    ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(13, 0); ctx.moveTo(6, 0); ctx.lineTo(9, 3.5); ctx.stroke();
+    ctx.strokeStyle = '#241a14'; ctx.lineWidth = 3.6;
+    ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(18, 0); ctx.stroke();
+    drawFlame(ctx, 18, 0, 6);
     ctx.restore();
   } else if (weapon === 'bow') {
     const [gx, gy] = handL;
@@ -219,39 +263,41 @@ const WALK_FRAMES = 8, ATTACK_FRAMES = STRIKES.length, CLIMB_FRAMES = 4, LIE_FRA
 // The drawing nearest to an arm this far out, or null for one at rest.
 const strikeFrame = (out) => (Math.abs(out) < 0.13 ? null : `a${STRIKES.reduce((best, at, i) => (Math.abs(at - out) < Math.abs(STRIKES[best] - out) ? i : best), 0)}`);
 
-function makeTributeSheets(scene, info) {
-  ['fists', ...WEAPON_KINDS].forEach((variant) => {
-    const key = `${info.key}_${variant}`;
-    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + (climbs && climbs + 1);
-    const fw = FRAME.W, fh = FRAME.H;
-    canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
-      for (let i = 0; i < WALK_FRAMES; i++) {
-        drawTribute(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
-        tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
-      }
-      for (let i = 0; i < ATTACK_FRAMES; i++) {
-        const x = (WALK_FRAMES + i) * FRAME.W;
-        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: variant === 'bow' ? Math.max(0, STRIKES[i]) : STRIKES[i], weapon: variant });
-        tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
-      }
-      for (let i = 0; i < LIE_FRAMES; i++) {
-        const x = (WALK_FRAMES + ATTACK_FRAMES + i) * FRAME.W;
-        drawLying(ctx, x + FRAME.CX, FRAME.CY, info.look, { out: i / (LIE_FRAMES - 1), weapon: variant });
-        tex.add(`l${i}`, 0, x, 0, fw, fh);
-      }
-      for (let i = 0; i < climbs; i++) {
-        const x = (WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + i) * FRAME.W, reach = Math.sin((i / CLIMB_FRAMES) * Math.PI * 2);
-        drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: -reach * 0.7, attack: 0, climb: reach });
-        tex.add(`c${i}`, 0, x, 0, fw, fh);
-      }
-      if (!climbs) return;
-      drawFallen(ctx, (cols - 1) * FRAME.W + FRAME.CX, FRAME.CY, info.look);
-      tex.add('fallen', 0, (cols - 1) * fw, 0, fw, fh);
-    });
-    const frames = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${prefix}${i}` }));
-    if (!scene.anims.exists(`${key}_walk`)) scene.anims.create({ key: `${key}_walk`, frames: frames('w', WALK_FRAMES), frameRate: 12, repeat: -1 });
+// Someone with this in their hand, in every pose. Drawn when it's first needed: nobody holds everything.
+function tributeSheet(scene, info, variant = 'fists') {
+  const key = `${info.key}_${variant}`;
+  if (!scene.textures.exists(key)) makeTributeSheet(scene, info, variant, key);
+  return key;
+}
+function makeTributeSheet(scene, info, variant, key) {
+  const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + (climbs && climbs + 1);
+  const fw = FRAME.W, fh = FRAME.H;
+  canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
+    for (let i = 0; i < WALK_FRAMES; i++) {
+      drawTribute(ctx, i * FRAME.W + FRAME.CX, FRAME.CY, info.look, { leg: Math.sin((i / WALK_FRAMES) * Math.PI * 2), attack: 0, weapon: variant });
+      tex.add(`w${i}`, 0, i * fw, 0, fw, fh);
+    }
+    for (let i = 0; i < ATTACK_FRAMES; i++) {
+      const x = (WALK_FRAMES + i) * FRAME.W;
+      drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: variant === 'bow' ? Math.max(0, STRIKES[i]) : STRIKES[i], weapon: variant });
+      tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
+    }
+    for (let i = 0; i < LIE_FRAMES; i++) {
+      const x = (WALK_FRAMES + ATTACK_FRAMES + i) * FRAME.W;
+      drawLying(ctx, x + FRAME.CX, FRAME.CY, info.look, { out: i / (LIE_FRAMES - 1), weapon: variant });
+      tex.add(`l${i}`, 0, x, 0, fw, fh);
+    }
+    for (let i = 0; i < climbs; i++) {
+      const x = (WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + i) * FRAME.W, reach = Math.sin((i / CLIMB_FRAMES) * Math.PI * 2);
+      drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: -reach * 0.7, attack: 0, climb: reach });
+      tex.add(`c${i}`, 0, x, 0, fw, fh);
+    }
+    if (!climbs) return;
+    drawFallen(ctx, (cols - 1) * FRAME.W + FRAME.CX, FRAME.CY, info.look);
+    tex.add('fallen', 0, (cols - 1) * fw, 0, fw, fh);
   });
-  canvasTex(scene, `${info.key}_portrait`, 96, 96, (ctx) => drawPortrait(ctx, 48, 48, 46, info.look));
+  const frames = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key, frame: `${prefix}${i}` }));
+  if (!scene.anims.exists(`${key}_walk`)) scene.anims.create({ key: `${key}_walk`, frames: frames('w', WALK_FRAMES), frameRate: 12, repeat: -1 });
 }
 
 // Front-facing bust for menus, the HUD and the night sky
@@ -655,7 +701,10 @@ function generateArt(scene) {
   const rnd = new Phaser.Math.RandomDataGenerator(['art']);
 
   const yours = Object.values(CHARACTERS).flatMap(({ you, partner }) => [you, partner]);
-  new Map([...ALL_TRIBUTES, ...yours].map((info) => [info.key, info])).forEach((info) => makeTributeSheets(scene, info));
+  new Map([...ALL_TRIBUTES, ...yours].map((info) => [info.key, info])).forEach((info) => {
+    tributeSheet(scene, info);
+    canvasTex(scene, `${info.key}_portrait`, 96, 96, (ctx) => drawPortrait(ctx, 48, 48, 46, info.look));
+  });
 
   canvasTex(scene, 'shadow', 40, 24, (ctx) => {
     ctx.save(); ctx.translate(20, 12); ctx.scale(1, 0.6);
@@ -735,6 +784,37 @@ function generateArt(scene) {
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(25, 13); ctx.lineTo(25, 8); ctx.quadraticCurveTo(29, 1, 37, 2); ctx.quadraticCurveTo(34, 9, 35, 14); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(40,50,60,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+  });
+  canvasTex(scene, 'sword', 52, 18, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, 27, 14, 23, 2.5); ctx.fill();
+    circle(ctx, 4, 8, 2.8); ctx.fillStyle = '#b8923c'; ctx.fill();
+    ctx.fillStyle = '#4a2f22'; roundRect(ctx, 5, 6, 9, 4, 1.5); ctx.fill();
+    ctx.fillStyle = '#b8923c'; roundRect(ctx, 13.5, 1.5, 3, 13, 1.4); ctx.fill();
+    const g = ctx.createLinearGradient(0, 4, 0, 12); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#d5dce2'); g.addColorStop(1, '#8e99a2');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(16.5, 5); ctx.lineTo(44, 5.6); ctx.lineTo(50, 8); ctx.lineTo(44, 10.4); ctx.lineTo(16.5, 11); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,50,60,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(18, 8); ctx.lineTo(42, 8); ctx.stroke();
+  });
+  canvasTex(scene, 'trident', 66, 20, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(ctx, 33, 17, 28, 2.2); ctx.fill();
+    ctx.strokeStyle = '#3f5a63'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(3, 9); ctx.lineTo(47, 9); ctx.stroke();
+    drawProngs(ctx, 48, 9, 13, 6.5);
+  });
+  canvasTex(scene, 'sling', 34, 26, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(ctx, 18, 22, 13, 2.5); ctx.fill();
+    ctx.strokeStyle = '#c9ad78'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(3, 4); ctx.quadraticCurveTo(10, 20, 23, 15); ctx.moveTo(8, 2); ctx.quadraticCurveTo(20, 2, 25, 11); ctx.stroke();
+    ellipse(ctx, 25, 14, 6.5, 5, 0.6); ctx.fillStyle = '#7a5230'; ctx.fill();
+    circle(ctx, 25, 13.5, 3.4); ctx.fillStyle = radial(ctx, 24, 12.5, 0.5, 4, [[0, '#c4c3ba'], [1, '#84837b']]); ctx.fill();
+  });
+  canvasTex(scene, 'pebble', 10, 10, (ctx) => { circle(ctx, 5, 5, 4); ctx.fillStyle = radial(ctx, 4, 4, 0.5, 5, [[0, '#d0cfc6'], [1, '#77766e']]); ctx.fill(); });
+  canvasTex(scene, 'branch', 46, 22, (ctx) => {
+    ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(3, 13); ctx.lineTo(27, 11); ctx.moveTo(15, 12); ctx.lineTo(20, 17); ctx.stroke();
+    ctx.strokeStyle = '#241a14'; ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.moveTo(25, 11); ctx.lineTo(31, 11); ctx.stroke();
+    drawFlame(ctx, 31, 11, 7.5);
   });
   canvasTex(scene, 'bow', 26, 46, (ctx) => {
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(ctx, 14, 40, 9, 2.5); ctx.fill();

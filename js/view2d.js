@@ -267,7 +267,7 @@ class View2D extends View {
 
   // ----- tributes, animals and arrows -----
   // crafted weapons share the character art of the real thing
-  sheet(who) { return who.isAnimal ? `an_${who.kind}` : `${who.info.key}_${artOf(who.weapon) || 'fists'}`; }
+  sheet(who) { return who.isAnimal ? `an_${who.kind}` : tributeSheet(this.arena, who.info, artOf(who.weapon) || undefined); }
   drawFigures(dt) {
     const { arena } = this;
     this.drawBodies();
@@ -277,7 +277,9 @@ class View2D extends View {
       const { x, y, flare } = arena.collarOf(a);
       light.setPosition(x, y).setScale(1 + flare * 3).setAlpha(0.75 + 0.25 * flare);
     });
-    this.draw('arrows', arena.arrowGroup.getChildren(), ({ thrown }) => ({ sprite: this.add.image(0, 0, thrown ? 'spear' : 'arrow').setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation));
+    this.draw('arrows', arena.arrowGroup.getChildren(), ({ looks }) => ({ sprite: this.add.image(0, 0, looks).setDepth(24) }), ({ sprite }, o) => sprite.setPosition(o.x, o.y).setRotation(o.rotation + this.spinOf(o)));
+    this.draw('nets', this.heldBy('net'), () => ({ sprite: this.add.image(0, 0, 'netOpen').setDepth(22) }), ({ sprite }, who) => { const at = this.figureAt(who); sprite.setPosition(at.x, at.y).setRotation(0.25 * Math.sin(arena.time.now / 90)); });
+    this.draw('pins', this.heldBy('arrow'), () => ({ sprite: this.add.image(0, 0, 'arrow').setDepth(22).setRotation(1.2).setScale(0.8) }), ({ sprite }, who) => sprite.setPosition(who.x + 5, who.y + 2));
   }
   makeFigure(who, { CX, CY, W, H }) {
     return this.add.sprite(who.x, who.y, this.sheet(who), 'w0').setDepth(10).setOrigin(CX / W, CY / H);
@@ -315,6 +317,7 @@ class View2D extends View {
     }
     if (!unseen) this.drawWorn(t, perch, signs, flat * 12);
     if (now > (sprite.getData('flashUntil') || 0)) { if (t.paint > 0) sprite.setTint(PAINTED); else sprite.clearTint(); }
+    if (arena.hasFlame(t) && !unseen && Math.random() < dt * 22) this.hazardFx.branch.emitParticleAt(perch.x + Math.cos(perch.rotation) * 32, perch.y + Math.sin(perch.rotation) * 32);
     if (t.guarding) this.drawGuard(t, signs);
     if (now < t.riposteUntil) signs.lineStyle(3, 0xffd166, 0.4 + 0.4 * Math.sin(now / 50)).strokeCircle(t.x, t.y, 26); // their chance to strike back
     if (t.isPlayer) {
@@ -480,6 +483,7 @@ class View2D extends View {
     const drift = (key, config) => this.add.particles(0, 0, key, { emitting: false, ...config });
     this.hazardFx = {
       fire: drift('flame', { speedY: { min: -70, max: -30 }, speedX: { min: -10, max: 10 }, lifespan: { min: 450, max: 900 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }).setDepth(22),
+      branch: drift('flame', { speedY: { min: -40, max: -14 }, speedX: { min: -6, max: 6 }, lifespan: { min: 200, max: 420 }, scale: { start: 0.5, end: 0.1 }, alpha: { start: 0.75, end: 0 }, blendMode: 'ADD' }).setDepth(22), // at the end of one in their hand
       poison: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.7, end: 1.5 }, alpha: { start: 0.4, end: 0 }, tint: 0xc98bf0 }).setDepth(24),
       smoke: drift('fog', { speedY: { min: -26, max: -10 }, speedX: { min: 4, max: 18 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.4, end: 1.2 }, alpha: { start: 0.6, end: 0 }, tint: 0x8a837c }).setDepth(24),
       frost: drift('fog', { speed: { min: 4, max: 16 }, lifespan: { min: 1800, max: 3000 }, scale: { start: 0.5, end: 1.3 }, alpha: { start: 0.22, end: 0 }, tint: 0xe8f4ff }).setDepth(24),

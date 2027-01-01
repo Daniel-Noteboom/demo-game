@@ -78,13 +78,13 @@ class CraftPanel extends Phaser.GameObjects.Container {
     super(scene, 12, 205);
     scene.add.existing(this);
     this.arena = arena;
-    const recipes = [SHELTER_RECIPE, ...RECIPES.map((recipe, i) => ({ ...recipe, key: i + 1 }))];
-    const width = 318, row = 26, height = 40 + recipes.length * row;
+    const recipes = [SHELTER_RECIPE, ...RECIPES.map((recipe, i) => ({ ...recipe, key: RECIPE_KEYS[i] }))];
+    const width = 318, row = 24, height = 38 + recipes.length * row; // ends just above the pack
     const g = scene.add.graphics();
     g.fillStyle(0x0c100b, 0.88).fillRoundedRect(0, 0, width, height, 12);
     g.lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(0, 0, width, height, 12);
     const text = (x, y, size, color, label = '') => scene.add.text(x, y, label, { fontFamily: UI.sans, fontSize: `${size}px`, color });
-    this.add([g, text(14, 9, 15, UI.gold, 'Craft').setFontStyle('bold'), text(width - 12, 11, 12, UI.muted, 'hold B, or press a number  ·  C to close').setOrigin(1, 0)]);
+    this.add([g, text(14, 9, 15, UI.gold, 'Craft').setFontStyle('bold'), text(width - 12, 11, 12, UI.muted, 'hold B, or press a key  ·  C to close').setOrigin(1, 0)]);
     this.rows = recipes.map((recipe, i) => {
       const y = 36 + i * row;
       const parts = {

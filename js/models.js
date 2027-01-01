@@ -323,6 +323,35 @@ const STEEL = '#dfe7ea', GEAR = {
   },
   paint(add) { add(rod(0.16, 0.16, 0.16, 12), '#6b5a3a', [0, 0.08, 0]); add(rod(0.135, 0.135, 0.02, 12), '#5f7a3d', [0, 0.165, 0]); add(ball(0.06), '#8a7444', [0.05, 0.17, 0.03], { size: [1, 0.3, 1] }); },
   mine(add) { add(rod(0.2, 0.23, 0.09, 14), '#4a5145', [0, 0.045, 0]); add(rod(0.09, 0.1, 0.04, 12), '#2b302a', [0, 0.1, 0]); },
+  sword(add) {
+    add(rod(0.026, 0.026, 0.24, 7).rotateX(Math.PI / 2), '#4a2f22'); add(ball(0.045), '#b8923c', [0, 0, -0.14]); add(box(0.05, 0.28, 0.05), '#b8923c', [0, 0, 0.13]);
+    add(rod(0.05, 0.055, 0.74, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.52], { size: [0.35, 1, 1] }); add(cone(0.05, 0.16, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.97], { size: [0.35, 1, 1] });
+  },
+  trident(add) {
+    add(rod(0.03, 0.03, 1.8, 6).rotateX(Math.PI / 2), '#3f5a63', [0, 0, 0.1]); add(box(0.3, 0.05, 0.05), STEEL, [0, 0, 0.98]); add(cone(0.045, 0.5, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 1.2]);
+    [-0.14, 0.14].forEach((x) => add(cone(0.04, 0.38, 4).rotateX(Math.PI / 2), STEEL, [x, 0, 1.15]));
+  },
+  sling(add) { // hangs from the hand, a stone in the pouch
+    [-0.02, 0.02].forEach((x) => add(rod(0.011, 0.011, 0.46, 4).rotateX(Math.PI / 2), '#c9ad78', [x, 0, 0.22], { turn: [0, x * 3, 0] }));
+    add(ball(0.085), '#7a5230', [0, -0.02, 0.48], { size: [1, 0.6, 1.2] }); add(ball(0.055, 0), '#9b9a8f', [0, 0.03, 0.48]);
+  },
+  pebble(add) { add(ball(0.07, 0), '#9b9a8f'); },
+  branch(add) {
+    add(rod(0.035, 0.028, 0.8, 6).rotateX(Math.PI / 2), '#6b4a2b', [0, 0, 0.18]); add(rod(0.02, 0.012, 0.16, 5).rotateX(0.7), '#6b4a2b', [0, 0.06, 0.3]);
+    add(rod(0.05, 0.045, 0.16, 7).rotateX(Math.PI / 2), '#241a14', [0, 0, 0.6]); add(ball(0.06), '#ff9a3c', [0, 0, 0.7]);
+  },
+  throwknife(add) { add(box(0.03, 0.03, 0.18), '#2f3438', [0, 0, -0.1]); add(cone(0.05, 0.36, 4).rotateX(Math.PI / 2), STEEL, [0, 0, 0.16], { size: [1, 0.5, 1] }); add(hoop(0.035, 0.012), '#2f3438', [0, 0, -0.22]); },
+  net(add) {
+    [[0.24, 0.03], [0.18, 0.08], [0.11, 0.13]].forEach(([r, y]) => add(hoop(r, 0.035).rotateX(Math.PI / 2), '#cdb98a', [0, y, 0]));
+    [0, 1, 2, 3].forEach((i) => add(ball(0.05, 0), '#7f837f', [Math.cos(i * 1.6) * 0.3, 0.04, Math.sin(i * 1.6) * 0.3]));
+  },
+  // spread out: as it lies over someone, weighted at the hem. In flight it's flattened.
+  netOpen(add) {
+    const rope = '#dccb9c', high = 1.72, wide = 0.56, out = (up) => wide * Math.sqrt(1 - (up / high) ** 2);
+    [0.05, 0.4, 0.75, 1.1, 1.4, 1.62].forEach((up) => add(hoop(out(up), 0.014, Math.PI * 2, 12).rotateX(Math.PI / 2), rope, [0, up, 0]));
+    for (let i = 0; i < 6; i++) add(hoop(wide, 0.014, Math.PI, 14).scale(1, high / wide, 1).rotateY((i * Math.PI) / 6), rope);
+    for (let i = 0; i < 8; i++) add(ball(0.045, 0), '#7f837f', [Math.cos(i * 0.785) * wide, 0.04, Math.sin(i * 0.785) * wide]);
+  },
   snare(add) { add(hoop(0.26, 0.025).rotateX(Math.PI / 2), '#d9c792', [0, 0.02, 0]); add(rod(0.03, 0.02, 0.36, 5), '#6e4a28', [0.28, 0.1, 0], { turn: [0, 0, -0.4] }); },
 };
 const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);

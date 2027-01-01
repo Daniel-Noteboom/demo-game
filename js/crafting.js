@@ -13,9 +13,9 @@ const CraftingMixin = {
     this.input.keyboard.on('keydown', (e) => {
       if (e.repeat || this.over || this.frozen) return;
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
-      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // by position, so it works while sneaking with Shift
-      if (!digit) return;
-      const i = Number(digit[1]) - 1, slot = p.pack.slots[i];
+      const i = RECIPE_KEYS.indexOf({ Minus: '-', Equal: '=' }[e.code] || e.code.replace(/^(Digit|Numpad)/, '')); // by position, so it works while sneaking with Shift
+      if (i < 0) return;
+      const slot = p.pack.slots[i];
       if (slot && slot.kind === 'binoculars' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleBinoculars(); // also up a tree, or lying flat
       if (slot && slot.kind === 'nightglasses' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleNightGlasses();
       if (this.handsFull()) return;
@@ -50,7 +50,7 @@ const CraftingMixin = {
       const take = (hold) => () => { p.arrows += this.arrowsWith(item); hold(); };
       if (!p.weapon) return { verb: `Pick up ${name}`, act: take(() => { p.weapon = kind; }) };
       if (pack.room(kind)) return { verb: `Pack ${name}`, act: take(() => pack.add(kind)) };
-      return { verb: `Swap your ${labelOf(p.weapon).toLowerCase()} for the ${name}`, act: take(() => { this.dropItem(p.weapon); p.weapon = kind; }) };
+      return { verb: `Swap your ${labelOf(p.weapon).toLowerCase()} for the ${name}`, act: take(() => this.wield(p, kind)) };
     }
     if (kind === 'water') return this.bottleAction(item);
     const n = item.count ?? ITEMS[kind].comes ?? 1;
@@ -103,10 +103,11 @@ const CraftingMixin = {
     const use = (label, act) => this.startAction(label, CFG.USE_SECONDS, () => { pack.remove(kind); act(); }, { uses: kind, walks: true });
     if (WEAPONS[kind]) {
       [slot.kind, p.weapon] = [p.weapon, kind];
-      if (!slot.kind) pack.slots[i] = null;
+      if (!slot.kind || slot.kind === 'branch') pack.slots[i] = null; // swapped for something else, it goes out
       p.lastAttack = this.time.now;
       SFX.click();
-    } else if (FOODS.includes(kind)) {
+    } else if (THROWN[kind]) this.startThrow(p, kind);
+    else if (FOODS.includes(kind)) {
       if (p.hunger >= 99) return this.log("You aren't hungry.");
       use('Eating', () => this.eat(p, kind));
     } else if (kind === 'water') {
@@ -201,7 +202,8 @@ const CraftingMixin = {
       if (this.craftBlock(recipe)) return;
       p.pack.pay(recipe.cost);
       if (recipe.id === 'campfire') return this.atHoard(p) ? this.ruinHoard(p) : this.lightFire(this.ahead());
-      if (recipe.id === 'arrows') p.arrows += recipe.count;
+      if (recipe.id === 'branch') this.lightBranch(p);
+      else if (recipe.id === 'arrows') p.arrows += recipe.count;
       else if (recipe.id === 'cloak') p.cloak = true;
       else if (WEAPONS[recipe.id] && !p.weapon) p.weapon = recipe.id;
       else if (!this.give(recipe.id, recipe.count)) return;
@@ -256,7 +258,8 @@ const CraftingMixin = {
       if (!owner.isPlayer && dist(owner, snare) < CFG.CHORE_RANGE) owner.gift = this.items.at(-1); // they come back for it
       return;
     }
-    Object.assign(t, { action: null, heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
+    this.hold(t, 'snare', hold);
+    t.snareImmuneUntil = now + hold + CFG.SNARE_IMMUNE_MS;
     if (t.isPlayer) this.noteCause('snare', 5, 'You were caught in a snare.');
     if (!owner.isPlayer) {
       if (t.isPlayer) this.log("A snare closes on your leg! Someone set it, and they won't be far.");
@@ -266,6 +269,11 @@ const CraftingMixin = {
     this.log(near ? `${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : 'Someone'} is caught in your snare!` : 'Somewhere, one of your snares has sprung.');
     // caught, they look around: no free ambush
     if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }
+  },
+  // Something keeps them where they stand, until it lets go or a blow frees them. `by` is what: a snare, an arrow, a net.
+  hold(t, by, ms) {
+    Object.assign(t, { action: null, heldBy: by, heldUntil: this.time.now + ms });
+    if (this.isNetted(t) && !t.isAnimal) { this.dropWindup(t); this.lowerGuard(t); }
   },
   isHeld(t) { return this.time.now < t.heldUntil; },
   freeFromSnare(t) {
@@ -317,6 +325,7 @@ const CraftingMixin = {
   // ----- each frame -----
   updateCrafting(dt) {
     const p = this.player;
+    if (p.weapon) this.explain(`trick-${p.weapon}`, `${labelOf(p.weapon)}: ${WEAPONS[p.weapon].trick.toLowerCase().replace(/^q/, 'Q')}.`);
     this.updateAction(dt);
     this.updateSnares();
     this.updateFire();
