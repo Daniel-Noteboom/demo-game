@@ -6,6 +6,7 @@ const HarmMixin = {
     if (!t.alive) return;
     let hit = blow ? this.judgeHit(t, src, blow) : { scale: 1 };
     if (blow && !t.isAnimal) hit = this.armorTakes(t, this.defend(t, hit, src, blow));
+    if (blow && this.tutorial) this.tutorial.saw(t, src, hit, blow);
     const stopped = hit.parried || hit.blocked || hit.broken;
     if (stopped) knock *= CFG.BLOCKED_KNOCK;
     this.noteBlow(t, src);
@@ -20,7 +21,7 @@ const HarmMixin = {
     this.noteHarm(t, src, amount);
     t.wounds.binding = 0;
     if (t.down && blow && blow.def.damage) amount = t.hp; // one blow is enough
-    t.hp -= amount;
+    t.hp = this.tutorial ? Math.max(1, t.hp - amount) : t.hp - amount;
     this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
     if (t.charging) { this.dropWindup(t); this.log('The blow spoils your aim.'); }

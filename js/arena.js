@@ -15,10 +15,14 @@ class GameScene extends Phaser.Scene {
     this.snapshot = (data && data.snapshot) || null; // the dawn a retry goes back to; null means the very start
     this.saved = structuredClone(this.snapshot); // our own copy, so this attempt can't change that dawn
     this.retries = (data && data.retries) || 0;
+    this.lesson = (data && data.tutorial) || null; // { id, lesson } if this is a tutorial and not the Games (js/tutorial.js)
+    this.tutorial = null;
+    this.wasPaused = false;
+    this.keepTime();
     this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
     castGames(this.seed);
     this.over = false;
-    this.frozen = !this.saved && CFG.COUNTDOWN > 0;
+    this.frozen = !this.saved && !this.lesson && CFG.COUNTDOWN > 0;
     this.countdown = null; // while it runs: ms left, when it was last looked at, the number last called
     this.day = 1;
     this.elapsed = 0;
@@ -86,10 +90,12 @@ class GameScene extends Phaser.Scene {
     this.setupShow(saved.show);
     this.player.tired = !!saved.tired;
     this.setupStory(saved.story);
-    Run.save(this);
+    if (!this.lesson) Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
+    if (this.lesson) this.tutorial = new Tutorial(this, this.lesson.id);
     this.view = createView(this);
+    if (this.tutorial) this.tutorial.begin(this.lesson.lesson);
 
     this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard.on('keydown-P', () => this.pauseGame());
@@ -104,7 +110,7 @@ class GameScene extends Phaser.Scene {
     this.input.mouse.disableContextMenu(); // the right button guards
     this.onBlur = () => this.pauseGame();
     this.game.events.on('blur', this.onBlur);
-    this.events.on('resume', () => this.input.keyboard.resetKeys());
+    this.events.on('resume', () => { this.wasPaused = true; this.input.keyboard.resetKeys(); });
     this.events.once('shutdown', () => this.game.events.off('blur', this.onBlur));
 
     this.hintText = '';
@@ -112,7 +118,7 @@ class GameScene extends Phaser.Scene {
     this.centerSub = '';
     this.scene.launch('hud');
     this.events.once('shutdown', () => this.scene.stop('hud'));
-    if (this.frozen) this.runCountdown();
+    if (this.tutorial) { this.scene.launch('coach'); this.events.once('shutdown', () => this.scene.stop('coach')); } else if (this.frozen) this.runCountdown();
     else if (this.saved) this.announceDawn();
     else this.log('The Games begin. Rush the Cornucopia, or run.');
 
@@ -294,11 +300,35 @@ class GameScene extends Phaser.Scene {
 
   isFinale() { return this.day > 1 && !this.isDusk() && this.aliveTributes().length <= CFG.FINALE_AT; }
 
+  updateArrows() {
+    this.arrowGroup.getChildren().slice().forEach((ar) => {
+      if (!this.tutorial) this.dodgeArrow(ar);
+      if (this.time.now - ar.born <= ar.life && !(ar.thrown && this.leftArena(ar))) return;
+      this.missed(ar);
+      ar.destroy();
+    });
+  }
+
   // ----- main loop -----
   update(time, delta) {
     const dt = Math.min(delta, 100) / 1000;
+    if (this.tutorial) this.tutorial.listen();
     if (!this.over) this.play(time, dt);
-    this.view.update(dt);
+    this.view.update(this.tutorial && this.tutorial.cue ? 0 : dt);
+  }
+  // The arena's own time, which wind-ups and the like are measured in. It stands still while you're paused or a tutorial waits for you, so
+  // whatever Phaser's clock is set to, `time.now` leaves out the time it stood.
+  keepTime() {
+    let now = this.time.now, stood = 0;
+    Object.defineProperty(this.time, 'now', {
+      configurable: true,
+      get: () => now,
+      set: (time) => {
+        if (this.wasPaused || (this.tutorial && this.tutorial.cue)) stood = time - now;
+        this.wasPaused = false;
+        now = time - stood;
+      },
+    });
   }
 
   play(time, dt) {
@@ -309,6 +339,7 @@ class GameScene extends Phaser.Scene {
       this.view.controls.turn(this.player, dt);
       return;
     }
+    if (this.tutorial) return this.tutorial.play(dt);
 
     this.elapsed += dt;
     if (!this.bloodbathOver && !this.isBloodbath()) this.endBloodbath();
@@ -341,7 +372,7 @@ class GameScene extends Phaser.Scene {
     this.updateBranches(dt);
     this.updateMines();
     this.updateHoard();
-    this.arrowGroup.getChildren().slice().forEach((ar) => { this.dodgeArrow(ar); if (time - ar.born > ar.life || (ar.thrown && this.leftArena(ar))) { this.missed(ar); ar.destroy(); } });
+    this.updateArrows();
 
     for (const t of this.aliveTributes()) {
       const appetite = (t.isPlayer ? 1 : t.info.pack ? CFG.CAREER_APPETITE : CFG.AI_APPETITE) * dt, night = this.isNight() && CFG.NIGHT_DRAIN / CFG.NIGHT_SECONDS; // a night awake costs what a night asleep does
