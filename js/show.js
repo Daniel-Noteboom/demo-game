@@ -1,5 +1,6 @@
 // The Games are a show. When the arena goes quiet the Gamemakers stir it up near whoever has hidden longest,
-// sponsors send gifts to whoever puts on a good one, and late on there is a feast.
+// and drive out whoever won't leave one place (js/hideouts.js).
+// Sponsors send gifts to whoever puts on a good one, and late on there is a feast.
 // Mixed into GameScene.
 const ShowMixin = {
   setupShow(saved) {
@@ -20,6 +21,7 @@ const ShowMixin = {
   updateShow(dt) {
     this.updateGifts();
     if (this.isBloodbath()) return;
+    this.updateHideouts(dt);
     this.quiet += dt;
     this.aliveTributes().forEach((t) => { t.lull += dt; });
     this.updateFeast();
@@ -34,12 +36,12 @@ const ShowMixin = {
   // Late in the day they leave things be, so you know where it's safe to sleep.
   stirThingsUp() {
     const share = this.elapsed / CFG.DAY_SECONDS, dawn = (this.day - 1) * CFG.DAY_SECONDS;
-    if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL) return;
+    if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL || this.flushOut()) return;
     const today = this.zones.filter((z) => z.at !== null && z.at >= dawn).length;
     const due = !today && share > CFG.CLOSE_BY; // no day passes without one
     if (!due && (this.quiet < CFG.SHOW_QUIET || (this.feast && !this.feast.over))) return;
     const target = this.dullest(), zone = today < CFG.CLOSE_PER_DAY[Math.min(this.day, CFG.CLOSE_PER_DAY.length) - 1] && this.zoneToClose(target);
-    const wolves = this.packsReleased < this.day && this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize;
+    const wolves = this.packsReleased < this.day && this.hasRoomForWolves();
     if (!zone && !wolves) return;
     if (zone && (due || !wolves || this.rnd.frac() > CFG.WOLVES_CHANCE)) this.closeZone(zone); else this.releaseWolves(target);
     target.lull = 0;
@@ -47,19 +49,23 @@ const ShowMixin = {
   },
   // Whoever has gone longest without a fight, or anything else worth watching.
   dullest() { return this.aliveTributes().reduce((a, b) => (b.lull > a.lull ? b : a)); },
+  hasRoomForWolves() { return this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize; },
+  // True if there was room for them.
   releaseWolves(target) {
+    if (!this.hasRoomForWolves()) return false;
     const spots = Array.from({ length: 16 }, (_, i) => ({ x: target.x + Math.cos((i * Math.PI) / 8) * CFG.WOLVES_FROM, y: target.y + Math.sin((i * Math.PI) / 8) * CFG.WOLVES_FROM }));
     const open = spots.filter((at) => Math.min(at.x, at.y) > 60 && Math.max(at.x, at.y) < CFG.WORLD - 60 && !this.inPond(at.x, at.y, 1.4) && !this.doomedAt(at) && !this.trees.some((tr) => dist(tr, at) < 45));
-    if (!open.length) return;
+    if (!open.length) return false;
     const from = open.reduce((a, b) => (dist(b, this.player) > dist(a, this.player) ? b : a)), pack = this.wolfPacks.length; // never where you'd see them appear
     for (let i = 0; i < ANIMALS.wolf.packSize; i++) {
       const wolf = this.spawnAnimal('wolf', from.x + this.rnd.between(-30, 30), from.y + this.rnd.between(-30, 30), pack);
       wolf.dest = { x: target.x, y: target.y }; // set on their trail, no more: cover still works
     }
     this.packsReleased += 1;
-    if (dist(from, this.player) > CFG.GIFT_CHIME) return;
+    if (dist(from, this.player) > CFG.GIFT_CHIME) return true;
     SFX.howl();
     this.log('Howls, all at once. The Gamemakers have let something loose.');
+    return true;
   },
 
   // ----- the crowd -----

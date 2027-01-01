@@ -4,7 +4,7 @@
 
 // How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
-  flee: 2.4, trap: 2.6, meet: 2.5, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
+  flee: 2.4, trap: 2.6, meet: 2.5, move: 1.3, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
   spare: 0.95, dare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, stack: 1.1, guard: 0.6, raid: 1.1, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
@@ -23,6 +23,8 @@ const OPTIONS = {
   },
   trap: (s, t, c) => s.partInTrap(t, c),
   meet: (s, t, c) => s.meeting(t, c),
+  // before the Gamemakers make them
+  move: (s, t, c) => !c.near && !c.careers && c.leads && !s.isWaiting(t) && !s.isFinale() && !s.isNight() && s.hasOverstayed(t) && { score: 1, act: () => s.moveOut(t) },
   settle: (s, t, c) => !c.near && !s.isWaiting(t) && s.isCampTime(t) && s.campOf(t) && t.thirst > 25 && t.hunger > 15 && { score: 1, act: () => s.thinkCamp(t) },
   gift: (s, t) => t.gift && { score: 1, act: () => s.fetchGift(t) },
   feast: (s, t) => t.feasting && { score: 1, act: () => s.thinkFeast(t) },

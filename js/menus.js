@@ -359,7 +359,7 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'All of it is watched. Be worth watching.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or beasts to whoever hid longest.'],
+        ['ic_moon', 1.6, 'Quiet bores them', 'No deaths for a while, or someone hiding in one place, and they send fire, poison or beasts.'],
         ['parachute', 0.85, 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
         ['fog', 0.6, 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
         ['axe', 1.5, 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
@@ -552,6 +552,7 @@ function drawHighGround(s, add) {
 
 // What to know after the first minute. Shown before every Games as well as here.
 const ARENA_RULES = [
+  ['Hiding out', 'Spend two thirds of a day around one spot and the Gamemakers close it, or send wolves. A short trip won\'t fool them.'],
   ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
   ['The dead', `They keep their packs on until a hovercraft comes, ${CFG.BODY_SECONDS} seconds later. Searching one takes ${CFG.ROB_SECONDS}.`],
   ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],

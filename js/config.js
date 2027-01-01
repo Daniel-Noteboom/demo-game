@@ -417,6 +417,12 @@ const CFG = {
   FEAST_WAIT: 380,
   FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'salve', 'food', 'food', 'water'], // besides one thing for each
 
+  // hiding in one place (js/hideouts.js)
+  STAY_SHARE: 2 / 3, // of a day's light around one spot, and the Gamemakers close it
+  STAY_RANGE: 400, // px: how far around it still counts
+  STAY_LEAVE: 0.7, // share of that after which rivals move on,
+  STAY_BACK: 0.2, // and below which they might come back
+
   // the arena closes in (js/closing.js)
   CLOSE_SIGNS: 10, // seconds of smoke, sound and fleeing animals before each one. Nothing else gives it away.
   CLOSE_SIGNS_RANGE: 260, // you notice them this close to the zone

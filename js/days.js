@@ -93,6 +93,7 @@ const DayMixin = {
       mines: this.mineSnapshot(),
       hoard: this.hoardSnapshot(),
       show: this.showSnapshot(),
+      stays: this.hideoutSnapshot(),
       story: this.story,
       animals: this.animalSnapshot(),
       fallen: this.fallen.map((f) => ({ index: ALL_TRIBUTES.indexOf(f.info), cause: f.cause, day: f.day, time: f.time, witnessed: f.witnessed })),

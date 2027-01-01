@@ -762,6 +762,20 @@ const RULES = {
     s.quiet = CFG.SHOW_QUIET - 5; run(1); ok(s.zones.every((z) => z.at === null), 'not yet'); const { frac } = s.rnd; s.quiet = CFG.SHOW_QUIET; s.rnd.frac = () => 1; run(0.6); s.rnd.frac = frac; ok(s.doomedAt(t), 'their ground closes'); ok(t.lull < 1 && s.quiet < 1, 'then they wait');
     const wolves = () => s.aliveAnimals().filter((a) => a.kind === 'wolf'), before = wolves().length; s.quiet = CFG.SHOW_QUIET; t.lull = 500; run(0.6); equal(wolves().length, before + 3, 'then wolves'); ok(wolves().slice(-3).every((a) => Math.hypot(a.x - t.x, a.y - t.y) < 700), 'near them');
   },
+  // ----- "the easiest strategy is to hide", so "they are forced to move" -----
+  'hiding around one spot for two thirds of a day gets that ground closed, near zone or far'() {
+    const settle = (at, seconds) => { put(p, at.x, at.y); Object.assign(p, { hunger: 100, thirst: 100, hp: 100, stay: { x: at.x, y: at.y, seconds } }); };
+    away(); s.updateAI = () => {}; s.quiet = -1e6; s.day = 2; s.elapsed = 50; const east = (r) => ({ x: CENTER + r, y: CENTER }), home = east(900), near = s.zoneAt(home), far = s.zoneAt(east(1200)), limit = CFG.DAY_SECONDS * 2 / 3;
+    settle(home, limit - 3); run(1.5); ok(near.at === null, 'not before'); run(2.5); ok(near.at !== null && far.at !== null && near.at >= far.at + CFG.CLOSE_SWEEP, 'far, then near'); ok(!s.logLines.some((l) => /clos|hid/i.test(l)), 'and nobody says so');
+    const at = s.elapsed; s.elapsed = at + CFG.CLOSE_SIGNS + 2 * CFG.CLOSE_SWEEP + 1; run(0.1); ok(s.hazardAt(p), 'staying is deadly');
+    const spot = { x: CENTER - 1000, y: CENTER - 40 }, zone = s.zoneAt(spot); s.elapsed = 50; settle(spot, limit - 20); put(p, CENTER - 400, CENTER); run(5); ok(p.stay.seconds < limit - 24, 'time away undoes it'); put(p, spot.x, spot.y); run(5); ok(zone.at === null, 'so a break buys time');
+    s.elapsed = CFG.DAY_SECONDS * 0.8; settle(spot, limit); run(1); ok(zone.at === null, 'never late in the day'); equal(Math.round(s.takeSnapshot().stays[p.index].seconds), Math.round(p.stay.seconds), 'but it is remembered');
+    s.elapsed = 50; settle({ x: CENTER, y: CENTER + 300 }, limit); const wolves = () => s.aliveAnimals().filter((a) => a.kind === 'wolf'); wolves().forEach((a) => { a.alive = false; a.body.enable = false; }); run(1); equal(wolves().length, ANIMALS.wolf.packSize, 'wolves where it cannot close'); ok(p.stay.seconds < limit, 'then a while to go');
+  },
+  'rivals move on before that, but not at nightfall'() {
+    away(); const t = loneHider(), tree = farTree(); s.quiet = -1e6; s.day = 2; s.elapsed = 5; put(p, CENTER, CENTER); put(t, tree.x + 40, tree.y); Object.assign(t, { restUntil: 0, hunger: 100, thirst: 100, hp: 100, stay: { x: t.x, y: t.y, seconds: 90 } }); s.placeCamp({ x: t.x, y: t.y }, [t]);
+    s.elapsed = CFG.DAY_SECONDS * 0.8; ok(!s.hasOverstayed(t), 'home for the night'); s.elapsed = 5; t.thinkAt = 0; run(1); equal(t.choice, 'move', 'what they do by morning'); ok(!s.campOf(t), 'their shelter is left behind'); run(25); ok(!s.isAroundStay(t), 'gone'); ok(s.zoneAt(tree).at === null, 'so it stays open');
+  },
   // ----- "game makers", sponsors and the feast -----
   'boldness earns gifts, and others can take them'() {
     away(); s.quiet = -1e6; const t = rival('Pia'); p.favor = 0; p.hp = 30; run(CFG.GIFT_FALL + 1); ok(!s.items.some((i) => i.kind === 'bandage' && Math.hypot(i.x - p.x, i.y - p.y) < 250), 'nothing for the dull');
