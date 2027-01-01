@@ -21,13 +21,13 @@ function panel(scene, x, y, w, h, { alpha = 0.82, radius = 14, depth = 0 } = {})
 function button(scene, x, y, label, onClick, { width = 260, height = 50, size = 22, primary = false, depth = 0 } = {}) {
   const c = scene.add.container(x, y).setDepth(depth);
   const bg = scene.add.graphics();
+  let lit = primary;
   const draw = (hover) => {
     bg.clear();
-    bg.fillStyle(primary ? 0x8a6416 : 0x1b2119, hover ? 1 : 0.92).fillRoundedRect(-width / 2, -height / 2, width, height, 10);
+    bg.fillStyle(lit ? 0x8a6416 : 0x1b2119, hover ? 1 : 0.92).fillRoundedRect(-width / 2, -height / 2, width, height, 10);
     bg.lineStyle(2, hover ? 0xffd166 : 0xc9a54a, hover ? 1 : 0.7).strokeRoundedRect(-width / 2, -height / 2, width, height, 10);
   };
-  draw(false);
-  const text = scene.add.text(0, 0, label, { fontFamily: UI.sans, fontSize: `${size}px`, color: primary ? '#fff6dc' : UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
+  const text = scene.add.text(0, 0, label, { fontFamily: UI.sans, fontSize: `${size}px`, color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
   c.add([bg, text]);
   c.setSize(width, height);
   c.setInteractive({ useHandCursor: true });
@@ -35,6 +35,8 @@ function button(scene, x, y, label, onClick, { width = 260, height = 50, size = 
   c.on('pointerout', () => { draw(false); c.setScale(1); });
   c.on('pointerdown', () => { initAudio(); SFX.click(); onClick(); });
   c.label = text;
+  c.light = (on) => { lit = on; draw(false); recolor(text, lit ? '#fff6dc' : UI.cream); };
+  c.light(primary);
   return c;
 }
 
