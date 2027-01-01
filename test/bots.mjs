@@ -110,6 +110,14 @@ export function play({ botName, days }) {
       k.E.isDown = p.thirst < 90; move(s.nearestPondPoint(p), 14);
       const t = s.nearest(rivals(), p, 430); if (t) strike(t);
     },
+    // flat on open ground whenever it isn't eating or drinking
+    lier() {
+      const near = s.nearest(rivals(), p, 200), fed = p.hunger > 35 && p.thirst > 35;
+      k.E.isDown = k.SPACE.isDown = false;
+      if (p.liesDown ? !s.doomedAt(p) && (fed || near) : fed && !s.doomedAt(p) && Math.hypot(p.x - CENTER, p.y - CENTER) > 600 && !s.whyNotLie(p)) { move(null); if (!p.liesDown) s.toggleLying(p); return; }
+      if (evacuate() || needs()) return;
+      k.SPACE.isDown = p.stamina > 20; move({ x: CENTER + (p.x - CENTER) * 2, y: CENTER + (p.y - CENTER) * 2 });
+    },
     // the tree version: up a tree whenever it isn't eating or drinking
     percher() {
       p.info.talent = 'climbing'; k.E.isDown = false;

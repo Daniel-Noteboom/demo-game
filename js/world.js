@@ -136,8 +136,8 @@ const WorldMixin = {
     t.sheltered = this.inShelter(t) || this.atCamp(t);
     t.concealed = t.sheltered || (t.hidden && t.body.velocity.length() < CFG.QUIET_SPEED && !this.climbOf(t) && this.time.now > t.revealedUntil);
   },
-  // Up a tree or with a cave's rock at your back, nobody shoves you out.
-  isBraced(t) { return !!t.up || this.inCave(t); },
+  // Up a tree or with a cave's rock at your back, nobody shoves you out. Nor into the river, from its very edge: only a blow does that.
+  isBraced(t) { return !!t.up || this.inCave(t) || (!t.swims && !t.fords && this.riverGap(t) < 14); },
   // When two who move bump into each other: false if one is over the other's head. Those who are braced stay put.
   jostle(a, b) {
     this.bump(a, b);

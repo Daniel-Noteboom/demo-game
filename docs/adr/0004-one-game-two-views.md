@@ -24,6 +24,7 @@ It plays differently, though: you face the way you walk, where the other two hav
 - Given the same controls, a seed plays out the same in all three, and `test/views.mjs` checks it.
 - Full 3D sees farther ahead than the others, and nothing behind you. That bends the rule that no version may tell more than another, and we accept it as what looking through a forest is like. Hiding, mist and the dark hide the same things in all three.
 - Since you can't see behind you there, Tab turns you on whoever is already attacking you from close by (`js/lockon.js`). It finds nobody else, so it is no way to look for hidden people. The hint for it shows only for someone you've just seen, heard or been hit by, so nobody sneaking up is given away.
+- The mouse looks up and down only slightly there, unless you hold Y (`Nod` in `js/mouselook.js`). Your aim goes by where you look across, never by how high, so nothing in a fight needs the key. People up a tree, a crag or a hill are in the picture without it, except from right beneath them.
 
 ## Looks for 3D
 

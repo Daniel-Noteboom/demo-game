@@ -50,6 +50,7 @@ const DebtMixin = {
       this.giveSupplies(t);
     }
     this.view.word(t, '"Why would you do that?"', UI.cream);
+    this.speak(t, 'why');
     this.owe(t, this.player, 'fed');
     if (!this.honours(t, this.player)) t.truceUntil = this.time.now + CFG.PART_TRUCE_MS; // long enough to walk away
   },
@@ -74,6 +75,7 @@ const DebtMixin = {
     t.standsUntil = this.time.now + CFG.DEBT_STANDS_MS;
     this.provoke(t, foe);
     this.pursue(t, foe);
+    if (o.isPlayer) this.speak(t, 'even');
     this.payDebt(t, o, `${t.info.name} steps in beside you. "Now we're even."`, `Someone steps into a fight, to the ${this.bearing(t)}. A debt, paid.`);
     return true;
   },
@@ -82,8 +84,9 @@ const DebtMixin = {
     if (!o.isPlayer || t.debt.warned) return;
     const hunter = this.nearest(this.aliveTributes().filter((a) => a.info.type === 'hunter' && a !== t && t.notice[a.index] >= 1 && dist(a, o) > CFG.DEBT_WARNS && !this.packmates(a, o)), o, CFG.DEBT_SIGHT * 1.5);
     if (!hunter) return;
-    const who = `${hunter.info.pack && this.packOf(hunter) ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}!`;
+    const { words, said } = this.sighting(hunter), who = `${words}!`;
     this.view.word(t, `"${who}"`, UI.gold);
+    this.speak(t, ...said, ...(t.debt.life ? [] : ['even']));
     if (t.debt.life) { t.debt.warned = true; this.log(`${t.info.name} calls to you: "${who}"`); }
     else this.payDebt(t, o, `${t.info.name} calls to you: "${who} Now we're even."`);
   },

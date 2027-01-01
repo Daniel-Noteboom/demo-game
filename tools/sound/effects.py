@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import fftconvolve
 
-from recordings import RATE, cut, faster, find, highpass, load, lowpass, mp3
+from recordings import RATE, cut, faster, find, highpass, load, loudness, lowpass, mp3
 
 OUT = Path(__file__).resolve().parents[2] / 'sound' / 'effects'
 PEAK = .8
@@ -204,14 +204,6 @@ def carry(x):
     """Makes it carry on small speakers, which play little below 400 Hz: more edge, and the peak pressed into the body of the sound."""
     x = x + .8 * highpass(x, 1000)
     return np.tanh(2.5 * x / np.abs(x).max()) / np.tanh(2.5)
-
-
-def loudness(x):
-    """The loudest tenth of a second in dB, counting only what small speakers can play."""
-    x = highpass(highpass(x, 400), 400)
-    n = RATE // 10
-    power = (x ** 2 if x.ndim == 1 else (x ** 2).mean(1))[:len(x) // n * n].reshape(-1, n).mean(1).max()
-    return 10 * np.log10(power) - (3 if x.ndim == 1 else 0)  # a mono file is shared between two ears
 
 
 def build(fill, takes, seconds, loud, wide):

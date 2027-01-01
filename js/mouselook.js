@@ -46,3 +46,27 @@ class MouseLook {
     this.prompt.setVisible(wanted && !this.holds);
   }
 }
+
+// How far you look up or down, in radians: pitch, where more is farther down. The mouse moves it only a little, as where you look across is what
+// matters most of the time. Hold Y, or look through binoculars, to look all the way up and down. After that it goes back to how it was.
+class Nod {
+  static SLIGHT = [-0.02, 0.22];
+  static FULL = [-0.6, 0.95];
+  static SLOW = 0.25; // how much of the mouse's movement counts while it's slight
+  static EASE = 10; // how quickly it settles, as a share of the way each second
+  constructor(arena) {
+    Object.assign(this, { arena, pitch: 0.08, usual: 0.08, key: arena.input.keyboard.addKey('Y') });
+  }
+  get isFree() { return this.key.isDown || this.arena.player.glassing; }
+  // The mouse moved this far down.
+  by(down) {
+    if (this.isFree) this.pitch = clamp(this.pitch + down, ...Nod.FULL);
+    else this.usual = clamp(this.usual + down * Nod.SLOW, ...Nod.SLIGHT);
+  }
+  // Every frame.
+  update(dt) {
+    const { arena } = this, p = arena.player;
+    if (!this.isFree) this.pitch += (this.usual - this.pitch) * Math.min(1, Nod.EASE * dt);
+    if (!arena.over && !arena.frozen && (p.up || arena.isHigh(p))) arena.explain('nod', 'Hold Y and move the mouse to look all the way up or down.');
+  }
+}

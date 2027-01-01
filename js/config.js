@@ -36,6 +36,7 @@ const CFG = {
   RIVER_SLANT: 0.5, // radians from the middle of its area to where it comes in
   RIVER_POINTS: 28,
   RIVER_BEND: 60, // px it winds to either side
+  BANK_EDGE: 7, // px from the water where whoever means to stay dry steps back
   RIVER_FLOW: 14, // px per second
   SWIM_PACE: 0.42, // share of your speed on land, for the ordinary
   SPEED_SWIM: 0.17, // and how much more for each point of speed
@@ -325,6 +326,7 @@ const CFG = {
 
   // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
   EARSHOT: 450, // px from which you hear a blow, an arrow or a branch
+  EARSHOT_VOICE: 900, // someone speaking to you
   EARSHOT_FEET: 260, // and the feet of someone in sight
   FARTHEST: 0.45, // loudness of what is only just in earshot
   FEET_AT_ONCE: 3, // no more people than this, the nearest
@@ -597,7 +599,7 @@ const CFG = {
   BINOCULARS_AHEAD: 230, // and moves this far the way you look, in px
   BINOCULARS_PACE: 0.5, // share of your speed while you look
   BINOCULARS_KEEP_MS: 4000, // you keep sight of whoever you found this long after looking away
-  LYING_EXPOSED: 0.35, // flat on the rock you're spotted from this share of the distance
+  LYING_EXPOSED: [0.45, 0.35, 0.35], // flat on level ground, a crag and a double crag, you're spotted from this share of the distance
   LIE_SECONDS: 0.8,
   RISE_SECONDS: 1,
   WATCH_MS: 14000, // how long hunters keep watch up there
@@ -609,7 +611,7 @@ const CFG = {
   FALL_DAMAGE: 12,
   // hills
   HILL_FLAT: 0.3, // this share of the way out from the middle is level
-  HILL_TOP: 0.7, // from this share of the way up you see as from a crag, and can lie flat
+  HILL_TOP: 0.7, // from this share of the way up you see as from a crag
   HILL_HIDES: 0.4, // a hill this much higher than both hides people from each other
   HIGH_GROUND: 0.25, // this much higher than someone and the advantage is whole
   DOWNHILL_DAMAGE: 1.25, // striking or shooting down at them

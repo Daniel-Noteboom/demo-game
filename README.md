@@ -35,9 +35,10 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
 | Tab | In full 3D: turn on whoever is after you, and stay on them |
+| Hold Y | In full 3D: look all the way up and down with the mouse |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
-| H | Lie flat on top of a crag, and get up again |
+| H | Lie flat, anywhere but in water, in a tree or on a beam, and get up again |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
@@ -45,7 +46,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead, W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
+In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the title and pause screens.
 
 ## Training
 
@@ -88,9 +89,9 @@ Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping 
 
 Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. Steps sound of what is underfoot (grass, forest floor, rock, mud or water), running into a pond is a plunge, and the feet of anyone running in sight come from their side.
 
-Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Sound, music and voice can each be turned down or off on the title and pause screens.
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Tributes speak what they say to you, each in a voice of their own and from where they stand. Sound, music and voice can each be turned down or off on the title and pause screens.
 
-The pieces are listed under `MUSIC` in `js/config.js`, and the recorded effects under `EFFECTS`. The files in `sound/` are made by the scripts in `tools/sound`: original music, a synthetic voice ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0), and effects layered from [public domain recordings](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) by Kenney, Ben Burnes and others.
+The pieces are listed under `MUSIC` in `js/config.js`, and the recorded effects under `EFFECTS`. The files in `sound/` are made by the scripts in `tools/sound`: original music, synthetic voices ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0), and effects layered from [public domain recordings](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) by Kenney, Ben Burnes and others.
 
 ## Tracker jackers
 
@@ -136,7 +137,7 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 
 - **Double crags:** the first in the hills and the one in the meadow have a second crag on top of the first, with a ledge between. Climb twice.
 - **The view:** a crag widens your view by a quarter, and the top of a double one by 60%. In the hills that comes on top of the wider view you already have. People, smoke and land show on your map from much farther, out to 750 px, or 1150 from a double top. The map keeps people and smoke for 25 seconds after you last saw them. Cover, trees and higher rock hide people from you.
-- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You're spotted from about a third as far, but can do nothing else.
+- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You can do it on any dry ground. You're spotted from about half as far, or a third on high ground, but can do nothing else. It doesn't fool anyone looking down at you from higher up, or already chasing you, and tall grass still hides you better. Rivals with no cover in reach lie flat to hide.
 - **On top** you are spotted from 30% farther, or 50% from a double top. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.

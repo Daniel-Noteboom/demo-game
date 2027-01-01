@@ -184,37 +184,45 @@ function drawHeldWeapon(ctx, weapon, handL, handR, reach) {
 }
 
 // Face down where they fell, head towards +x, with their pack still on.
-function drawFallen(ctx, cx, cy, look) {
+// Someone flat on the ground. `out` is how far they've got in stretching out: 0 is still on hands and knees.
+const SPRAWLED = { legs: [[[-6, -4], [-15, -7], [-23, -4]], [[-6, 4], [-16, 5], [-24, 9]]], arms: [[[9, -8], [17, -13], [25, -9]], [[8, 8], [4, 16], [-4, 15]]] };
+function drawLying(ctx, cx, cy, look, { out, weapon }) {
+  const legs = [-1, 1].map((side) => [[-4 * out, side * 4.5], [-4 - 10 * out, side * (6 + 1.5 * out)], [-9 - 14 * out, side * (5 + 3 * out)]]);
+  const arms = [-1, 1].map((side) => [[4 + 5 * out, side * 9], [9 + 7 * out, side * (12 + out)], [15 + 10 * out, side * 8]]);
+  drawFallen(ctx, cx, cy, look, { legs, arms, weapon, out });
+}
+function drawFallen(ctx, cx, cy, look, { legs, arms, weapon, out = 1 } = SPRAWLED) {
   const limb = (color, width, points) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
   ctx.save();
   ctx.translate(cx, cy);
   ctx.lineCap = ctx.lineJoin = 'round';
-  [[[-6, -4], [-15, -7], [-23, -4]], [[-6, 4], [-16, 5], [-24, 9]]].forEach((leg) => {
+  legs.forEach((leg) => {
     limb(css(look.pants, 1, -0.05), 6.5, leg);
     ellipse(ctx, leg[2][0] - 1.5, leg[2][1], 4, 2.8); ctx.fillStyle = '#4a3626'; ctx.fill();
   });
-  [[[9, -8], [17, -13], [25, -9]], [[8, 8], [4, 16], [-4, 15]]].forEach(([shoulder, elbow, hand]) => {
+  if (weapon) drawHeldWeapon(ctx, weapon, arms[0][2], arms[1][2], 0);
+  arms.forEach(([shoulder, elbow, hand]) => {
     limb(css(look.shirt, 1, -0.18), 6, [shoulder, elbow]);
     limb(css(look.skin, 1, -0.05), 4.5, [elbow, hand]);
     circle(ctx, ...hand, 3); ctx.fillStyle = css(look.skin); ctx.fill();
   });
   const shape = (draw, color, r) => { draw(); ctx.fillStyle = radial(ctx, 2, 0, 1, r, [[0, css(color, 1, 0.25)], [1, css(color, 1, -0.3)]], -3, -4); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1; ctx.stroke(); };
-  shape(() => ellipse(ctx, 2, 0, 13, 10), look.shirt, 16);
-  shape(() => roundRect(ctx, -5, -6.5, 13, 13, 3), 0x8a6b40, 12);
-  shape(() => circle(ctx, 18, 1, 7), look.hair, 22);
-  if (look.hairStyle === 'long') shape(() => ellipse(ctx, 11, 4, 5, 2.8, -0.4), look.hair, 16);
+  shape(() => ellipse(ctx, 2 * out, 0, 9 + 4 * out, 11.5 - 1.5 * out), look.shirt, 16);
+  shape(() => roundRect(ctx, -9 + 4 * out, -6.5, 9 + 4 * out, 13, 3), 0x8a6b40, 12);
+  shape(() => circle(ctx, 6 + 12 * out, out, 7), look.hair, 22);
+  if (look.hairStyle === 'long') shape(() => ellipse(ctx, -1 + 12 * out, 4, 5, 2.8, -0.4), look.hair, 16);
   ctx.restore();
 }
 
 const STRIKES = [-0.5, 0.25, 0.5, 0.75, 1]; // how far the arm is out in each drawing of a blow, from drawn back to full stretch. For a bow, how far it is drawn
-const WALK_FRAMES = 8, ATTACK_FRAMES = STRIKES.length, CLIMB_FRAMES = 4; // climbers have their hands empty
+const WALK_FRAMES = 8, ATTACK_FRAMES = STRIKES.length, CLIMB_FRAMES = 4, LIE_FRAMES = 3; // climbers have their hands empty. All of them side by side must fit in a texture 4096 dots wide
 // The drawing nearest to an arm this far out, or null for one at rest.
 const strikeFrame = (out) => (Math.abs(out) < 0.13 ? null : `a${STRIKES.reduce((best, at, i) => (Math.abs(at - out) < Math.abs(STRIKES[best] - out) ? i : best), 0)}`);
 
 function makeTributeSheets(scene, info) {
   ['fists', ...WEAPON_KINDS].forEach((variant) => {
     const key = `${info.key}_${variant}`;
-    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + (climbs && climbs + 1);
+    const climbs = variant === 'fists' ? CLIMB_FRAMES : 0, cols = WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + (climbs && climbs + 1);
     const fw = FRAME.W, fh = FRAME.H;
     canvasTex(scene, key, fw * cols, fh, (ctx, tex) => {
       for (let i = 0; i < WALK_FRAMES; i++) {
@@ -226,8 +234,13 @@ function makeTributeSheets(scene, info) {
         drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: 0.25, attack: variant === 'bow' ? Math.max(0, STRIKES[i]) : STRIKES[i], weapon: variant });
         tex.add(`a${i}`, 0, (WALK_FRAMES + i) * fw, 0, fw, fh);
       }
+      for (let i = 0; i < LIE_FRAMES; i++) {
+        const x = (WALK_FRAMES + ATTACK_FRAMES + i) * FRAME.W;
+        drawLying(ctx, x + FRAME.CX, FRAME.CY, info.look, { out: i / (LIE_FRAMES - 1), weapon: variant });
+        tex.add(`l${i}`, 0, x, 0, fw, fh);
+      }
       for (let i = 0; i < climbs; i++) {
-        const x = (WALK_FRAMES + ATTACK_FRAMES + i) * FRAME.W, reach = Math.sin((i / CLIMB_FRAMES) * Math.PI * 2);
+        const x = (WALK_FRAMES + ATTACK_FRAMES + LIE_FRAMES + i) * FRAME.W, reach = Math.sin((i / CLIMB_FRAMES) * Math.PI * 2);
         drawTribute(ctx, x + FRAME.CX, FRAME.CY, info.look, { leg: -reach * 0.7, attack: 0, climb: reach });
         tex.add(`c${i}`, 0, x, 0, fw, fh);
       }
