@@ -30,6 +30,7 @@ const WorldMixin = {
     this.grow('bushes', (at) => (free(at.x, at.y, 320, 40) ? this.plantBush(at) : false));
     this.buildHerbs(free);
     this.buildGrass(free);
+    this.digRiver();
     this.buildCrags();
     this.buildHills();
     this.buildHurdles();
@@ -114,14 +115,31 @@ const WorldMixin = {
     const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry;
     return dx * dx + dy * dy; // < 1 means inside
   },
-  inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin) || this.lakeGap({ x, y }) < (Math.sqrt(margin) - 1) * 100; }, // the lake counts, as if it were 100 px from its middle to its bank
+  inPond(x, y, margin = 1) { return this.ponds.some((p) => this.pondValue(p, x, y) <= margin) || Math.min(this.lakeGap({ x, y }), this.riverGap({ x, y })) < (Math.sqrt(margin) - 1) * 100; }, // the lake and river count, as if they were 100 px from its middle to its bank
   // The nearest dry ground: where things that fall in a pond wash up, and as close as a rival will go.
   ashore(x, y) {
     if (this.lakeGap({ x, y }) < 14) return this.nearestBank({ x, y }, 14);
+    if (this.riverGap({ x, y }) < 14 && this.pondValue(this.river.pond, x, y) >= 1.3) return this.riverBank({ x, y }, 1, 14);
     const pond = this.ponds.find((p) => this.pondValue(p, x, y) < 1.3);
     if (!pond) return { x, y };
     const a = Math.atan2((y - pond.y) / pond.ry, (x - pond.x) / pond.rx), out = Math.sqrt(1.3);
-    return { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
+    const at = { x: pond.x + Math.cos(a) * pond.rx * out, y: pond.y + Math.sin(a) * pond.ry * out };
+    return this.riverGap(at) < 14 ? this.riverBank(at, 1, 14) : at; // not in the river's mouth
+  },
+  leftArena({ x, y }) { return Math.min(x, y) < 0 || Math.max(x, y) > CFG.WORLD; },
+  // The nearest spot to this one that someone could walk to from the ground, or from the top of the crag they stand on:
+  // inside the arena, on dry land, and neither up on another crag nor in its edge.
+  footing({ x, y }, crag = null) {
+    const inside = (v) => clamp(v, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM), levels = [null, crag, crag && crag.base];
+    const open = (at) => { const dry = this.ashore(at.x, at.y); return dry.x === at.x && dry.y === at.y && levels.includes(this.cragAt(at)) && !this.crags.some((c) => Math.abs(this.edgeOf(c, at).gap) < CFG.CRAG_STEP); };
+    for (let far = 0; far < CFG.WORLD; far += 8) {
+      const n = Math.max(1, Math.ceil(far / 2));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, at = { x: inside(x + Math.cos(a) * far), y: inside(y + Math.sin(a) * far) };
+        if (open(at)) return at;
+      }
+    }
+    return this.ashore(inside(x), inside(y));
   },
   inCover(t) { return this.underCanopy(t) || this.inCave(t) || this.standingGrass().some((g) => Math.hypot(g.x - t.x, g.y - t.y) < g.r); },
   standingGrass() { return this.grass.filter((g) => g.left > 0); }, // stripped clumps hide no one
@@ -165,6 +183,7 @@ const WorldMixin = {
       return [0, 1, -1, 2, -2, 3].map((turn) => ({ x: p.x + Math.cos(facing + turn) * p.rx * 1.08, y: p.y + Math.sin(facing + turn) * p.ry * 1.08 }));
     });
     if (this.lake) banks.push(this.nearestBank(from, 8));
+    banks.push(this.riverBank(from, 1, 8));
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   },
 

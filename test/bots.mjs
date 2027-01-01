@@ -12,7 +12,7 @@ export function play({ botName, days }) {
   const k = s.keys;
   const move = (to, stop = 12) => {
     if (p.leap || (p.action && p.action.crag)) to = null; // hands full
-    const over = to && s.crossLake(p, to), beam = s.onBeam(p);
+    const over = to && s.crossWater(p, to), beam = s.onBeam(p);
     if (over) [to, stop] = [{ x: over[0], y: over[1] }, 4];
     if (to && s.apart(p, to)) {
       const mine = s.cragAt(p), up = s.cragToClimb(mine, s.cragAt(to)), rock = up || mine, edge = s.edgeOf(rock, up ? p : to).at(up ? CFG.CRAG_STEP : -CFG.CRAG_STEP);
@@ -20,7 +20,7 @@ export function play({ botName, days }) {
     }
     const far = !!to && dist(p, to) > stop, straight = far && Math.atan2(to.y - p.y, to.x - p.x), next = far && { x: p.x + Math.cos(straight) * Math.min(45, dist(p, to)), y: p.y + Math.sin(straight) * Math.min(45, dist(p, to)) };
     const tilt = beam && Math.abs(p.lean) > 0.3 ? Math.sign(p.lean) * (Math.cos(straight - beam.bearing) > 0 ? -0.8 : 0.8) : 0; // leaning back against a sway
-    const ang = far ? (beam ? straight + tilt : s.skirtHazard(p, s.skirtLake(p, s.roundCrag(p, straight, next) ?? straight))) : 0;
+    const ang = far ? (beam ? straight + tilt : s.skirtHazard(p, s.skirtWater(p, s.roundCrag(p, straight, next) ?? straight, dist(p, to)))) : 0;
     const dx = Math.cos(ang) * 20, dy = Math.sin(ang) * 20;
     k.A.isDown = far && dx < -6; k.D.isDown = far && dx > 6; k.W.isDown = far && dy < -6; k.S.isDown = far && dy > 6;
     if (far && p.body.velocity.length() < 25 && s.time.now % 1600 < 700) { k.A.isDown = !k.A.isDown; k.W.isDown = !k.W.isDown; } // unstick

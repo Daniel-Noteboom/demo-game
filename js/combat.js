@@ -151,7 +151,12 @@ const CombatMixin = {
     return true;
   },
   weaponName: (kind) => WEAPONS[kind].label.toLowerCase(),
-  dropThrown(missile) { if (missile.thrown) this.addItem(missile.thrown, missile.x, missile.y).count = 1; },
+  // It never lies out of reach: see footing.
+  dropThrown(missile) {
+    if (!missile.thrown) return;
+    const { x, y } = this.footing(missile, this.cragAt(missile.from));
+    this.addItem(missile.thrown, x, y).count = 1;
+  },
 
   // When a rival thinks a heavy move is worth it. They think it over now and then, not every frame.
   wantsMove(t, foe, d) {
