@@ -65,7 +65,7 @@ const RULES = {
     equal(MUSIC.battle.seconds, MUSIC.fierce.seconds, 'they are as long as each other, to cross over in step');
   },
   // ----- "more interesting sound effects when people are running, birds flapping, splashing in pond" -----
-  'feet sound of what they run on, and only yours and those in sight are heard'() {
+  'feet sound of what they run on, louder up close, and not at all from someone hidden'() {
     const t = rival('Rowan'), { footstep, plunge, dripping } = SFX; let heard = [];
     Object.assign(SFX, { footstep: (ground, loud, pan) => heard.push([ground, loud, pan]), plunge: () => heard.push(['plunge']), dripping: () => heard.push(['dripping']) });
     try {
@@ -77,6 +77,22 @@ const RULES = {
       p.body.velocity.set(0, 0); t.sneaking = true; heard = []; put(t, p.x + 60, p.y); t.running = false; t.body.velocity.set(60, 0); s.hearFeet(0.8); ok(heard.every(([, loud]) => loud < 0.15), 'sneaking stays quiet'); t.sneaking = false;
       t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
     } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
+  },
+  // ----- "make the sounds more obvious when someone is approaching you, unless they are sneaking up on you" -----
+  'you hear every step of someone coming at you from out of sight, over your own, unless they sneak'() {
+    away(); s.elapsed = 70; s.aliveAnimals().forEach((a) => { a.def = { ...a.def, speed: 0 }; }); const t = rival('Rowan'), { footstep, tramp } = SFX; let own = [], theirs = [], tramps = [], pace = 0;
+    s.view.shows = () => false; s.luck.frac = () => 0.99; let gait = {}; Object.assign(s, { updateAI(o) { if (o === t) t.setVelocity(-pace, 0); }, wantsToRun: () => !!gait.running, isCreeping: () => !!gait.sneaking });
+    Object.assign(SFX, { tramp: (loud) => tramps.push(loud), footstep: (ground, loud) => (Math.abs(loud - CFG.FEET.run) < 0.01 || Math.abs(loud - CFG.FEET.run * CFG.FEET_LISTENING) < 0.01 ? own : theirs).push(loud) });
+    const come = (dx, speed, how = {}) => { gait = how; Object.assign(t, { restUntil: 0, concealed: false, running: false, sneaking: false }, how); s.heardAt.clear(); s.sensedAt.clear(); own = []; theirs = []; tramps = []; pace = speed; place(t, dx, 0); s.listenAt = 0; run(1.2); };
+    try {
+      come(130, -90); equal(theirs.length, 0, 'passing by, and no luck'); come(130, 90); ok(theirs.length === tramps.length && tramps.length >= 1, `each step has weight: ${theirs.length}, ${tramps.length}`);
+      come(210, 130, { running: true }); ok(tramps.length >= 2, `running at you: ${tramps.length}`); ok(tramps.at(-1) > tramps[0], 'louder as they near');
+      p.running = true; s.sense(t); ok(s.earshotOf(t) > s.noise(t) * s.keenness(p), 'over your own running'); p.running = false;
+      come(60, -160, { running: true }); ok(theirs.length && !tramps.length, 'no weight to someone leaving');
+      come(100, 60, { sneaking: true }); s.sense(t); run(0.7); equal(theirs.length + tramps.length, 0, 'sounds from someone sneaking');
+      t.sneaking = false; t.running = true; Object.assign(s.ownSounds, { listening: false }); p.running = true; const mine = () => { own = []; p.body.velocity.set(200, 0); s.hearFeet(0.5); return own[0]; };
+      s.heardAt.clear(); const alone = mine(); place(t, 100, 0); t.body.velocity.set(-160, 0); s.heardAt.set(t, s.time.now); ok(mine() < alone, 'you listen past your own feet');
+    } finally { Object.assign(SFX, { footstep, tramp }); }
   },
   // ----- "the sounds are still very loud relative to music, I would like a sliding bar for each one" -----
   'a slider each for music, effects and voices, from silent to louder than usual'() {

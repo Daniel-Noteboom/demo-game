@@ -343,6 +343,7 @@ const CFG = {
   OUTNUMBERED: 2, // this many on you at once
   MUSIC_DUCKED: 0.5, // share of its loudness left while you hear something that matters, or the announcer speaks
   LISTEN_EVERY_MS: 600, // how often you listen
+  HEARD_FOR_MS: 900, // how long you go on hearing someone's feet: until you've listened again
   SENSED_MS: 3000, // how long you still know someone is about after you last saw, heard or felt them
 
   // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
@@ -353,6 +354,8 @@ const CFG = {
   FEET_AT_ONCE: 3, // no more people than this, the nearest
   FEET: { run: 0.8, walk: 0.5, sneak: 0.12 }, // how loud your own are
   FEET_OF_OTHERS: { run: 1.6, walk: 1, sneak: 0.12 }, // louder, because they matter more, unless they sneak
+  FEET_LISTENING: 0.4, // share of your own left while you hear someone coming
+  TRAMP: 2.2, // how loud the extra weight is in the step of someone right beside you who's coming your way
   STRIDE_RUN: 62, // px between footfalls
   STRIDE_WALK: 44,
 
