@@ -404,6 +404,8 @@ const CFG = {
   FAVOR: { hit: 2, kill: 25, robbed: 20, ruined: 40, spared: 15, saved: 15, fed: 5, repaid: 20, ungrateful: -20, escaped: 15, beast: 15 }, // what the crowd makes of you
   GIFT_PRICE: 50, // in favor, on day 1. Nobody gets more than one a day.
   GIFT_PRICE_RISE: 15, // each day after
+  GIFT_HEALTH: 50, // below this, or bleeding, you need something for it
+  GIFT_HUNGER: 35, // and below this, food or water
   RARE_GIFT: [0.42, 0.62], // share of the day: when the day's rare gift is sent, to anyone. Never during the bloodbath.
   RARE_LEAST: 4, // even a tribute nobody favors counts for this much favor when it's drawn
   PRAISE_MS: 3500, // how long the HUD says what just won you favor

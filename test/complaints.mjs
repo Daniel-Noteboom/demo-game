@@ -791,8 +791,14 @@ const RULES = {
   // ----- "It should also be clear in the game how you can be more likely to get sponsor gifts" -----
   'the screen shows your favor and what just won it, and the guide what everything is worth'() {
     away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'), said = () => { run(0.1); return hud.children.list.concat(...hud.children.list.map((c) => c.list || [])).filter((o) => o.text && o.visible).map((o) => o.text).join('|'); };
-    ok(/Sponsors/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`${CFG.FAVOR[deed] > 0 ? "+" : ""}${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
-    run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes'); ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
+    ok(/Sponsor favor/.test(said()), 'the bar'); Object.keys(DEEDS).forEach((deed) => { s.pleaseCrowd(p, deed); const text = said(); ok(text.includes(`${CFG.FAVOR[deed] > 0 ? "+" : ""}${CFG.FAVOR[deed]}`) && text.includes(DEEDS[deed]), `${deed}: ${text}`); });
+    run(CFG.PRAISE_MS / 1000 + 0.2); ok(!said().includes(`+${CFG.FAVOR.beast}`), 'then it goes');
+    Object.assign(p, { hp: 100, hunger: 100, thirst: 100, giftDay: 0, favor: 12 }); const price = s.giftPrice(); ok(said().includes(`12 / ${price}`) && said().includes(`${price - 12} more and they send help`), 'how far off help is'); p.favor = price; ok(/Help comes if hurt, hungry or thirsty/.test(said()), 'when it is won'); p.giftDay = s.day; ok(/Help sent today/.test(said()), 'and when it has been');
+    ok(Object.keys(CFG.FAVOR).every((deed) => DEEDS[deed]), 'a word for each'); ok(HOWTO_PAGES.some((page) => page.title === 'Sponsors'), 'a page in the guide');
+  },
+  // ----- "Can you display the amount of health/food/water level" -----
+  'health, food, water and stamina have their numbers beside the bars'() {
+    away(); s.quiet = -1e6; const hud = game.scene.getScene('hud'); Object.assign(p, { hp: 71.4, hunger: 42.5, thirst: 63.5, stamina: 100 }); hud.update(); equal(hud.levels.map((o) => o.text).join(), '72,43,64,100', 'rounded up, so only the dead show 0');
   },
   // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
   'armor takes blows to the body until its plates are gone, but not to the legs, and it slows you'() {

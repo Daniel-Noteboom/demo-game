@@ -503,7 +503,7 @@ function drawBriefing(s, add, onLake) {
 // What wins favor, and what it brings. Shown before every Games as well as here.
 function drawSponsors(s, add) {
   const { hit, kill, robbed, ruined, escaped, saved, repaid, ungrateful } = CFG.FAVOR, head = (x, y, text) => add(s.add.text(x, y, text, textStyle(17, false, UI.gold)).setOrigin(0, 0.5));
-  add(s.add.text(480, 136, 'The bar at the top right is your favor with the crowd. Be bold, and it fills.', textStyle(15, true, UI.muted)).setOrigin(0.5));
+  add(s.add.text(480, 136, 'The bar at the top right is how much the crowd likes you. Be bold to fill it. Help empties it, and costs more each day.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   head(100, 168, 'What wins favor');
   [
     [`+${ruined}`, "Destroying the Careers' supplies"], [`+${kill}`, 'A kill, by blade, arrow or mine'], [`+${robbed}`, 'Robbing someone asleep or down, or the Careers\' pile'], [`+${repaid}`, `Paying back a debt. Betraying one costs ${-ungrateful}`], [`+${saved}`, 'Sparing or saving someone'], [`+${escaped}`, 'Shaking off a hunter, or killing a boar or a wolf'],
@@ -511,7 +511,7 @@ function drawSponsors(s, add) {
   ].forEach(([worth, text], i) => add(s.add.text(134, 193 + i * 19, worth, { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }).setOrigin(1, 0.5), s.add.text(146, 193 + i * 19, text, textStyle(14)).setOrigin(0, 0.5)));
   head(520, 168, 'What it brings');
   [
-    "Past the white line, sponsors send help when you badly need it. Once a day, and it uses favor up.",
+    `A full bar brings help once a day, if you bleed or have under ${CFG.GIFT_HEALTH} health, or ${CFG.GIFT_HUNGER} food or water.`,
     "Every day somebody gets a rare gift, by golden parachute. Twice the favor, twice the chance.",
     "Everyone hears its bells. Whoever gets there first has it, so you can take a rival's.",
   ].forEach((text, i) => add(s.add.text(520, 186 + i * 47, text, { ...textStyle(13), lineSpacing: 1, wordWrap: { width: 350 } })));
