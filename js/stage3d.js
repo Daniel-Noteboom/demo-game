@@ -36,6 +36,8 @@ const VEIL = {
     sunGlow: { value: new THREE.Color(0, 0, 0) }, // what shines through leaves and haze; nothing in the classic style
     eye: { value: new THREE.Vector3() },
     inPond: { value: 0 }, // 1 while you wade, for the rings round you
+    chances: { value: null }, // two random numbers for each square of the water's pattern
+    shapeOnly: { value: 0 }, // 1 while the finish asks only how see-through things are
   }),
   vertex: `
     uniform float time; uniform vec2 you; varying vec3 vPlace;
@@ -92,6 +94,11 @@ const VEIL = {
     }`,
 };
 
+// What the camera and the shadows tell apart, as three.js layers: what stands still, what moves (anything else), and the lights alone. SEE_THROUGH is for js/finish3d.js.
+const STILL = 1, MOVING = 2, LIGHTS = 3, SEE_THROUGH = 4;
+// How far from the middle shadows reach, in units, how many dots across they are, and how far you walk before those of the land are drawn again.
+const SHADOWS = { reach: 19.75, dots: 2128, step: 1 };
+
 // How finely to draw, from 1 (every dot of the screen) down to half as many each way, so that play stays smooth on any graphics card.
 // It drops a step as soon as frames come slowly, and tries the next one up again after a while, waiting longer each time that fails.
 class Fineness {
@@ -129,16 +136,25 @@ class Fineness {
 
 class Stage {
   // One for the whole visit: browsers allow only a few 3D canvases, and are slow to make them.
+  // A finish smooths edges itself, so its canvas doesn't: that took as long as any of the finish's own steps, and much of the graphics card's memory.
   static open(style) {
-    this.only = this.only || new Stage();
+    const antialias = !style.finish;
+    if (this.only && this.only.antialias !== antialias) { this.only.retire(); this.only = null; }
+    this.only = this.only || new Stage(antialias);
     this.only.dress(style);
     return this.only;
   }
 
-  constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+  constructor(antialias) {
+    this.antialias = antialias;
+    this.renderer = new THREE.WebGLRenderer({ antialias });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false; // see castShadows
+    const clear = this.renderer.clear.bind(this.renderer);
+    this.renderer.clear = (...what) => { if (this.reuses && this.renderer.getRenderTarget() === this.sun.shadow.map) this.copyShadows(this.stillShadows, this.sun.shadow.map); else clear(...what); };
+    this.onlyLights = new THREE.Camera();
+    this.onlyLights.layers.set(LIGHTS);
     this.canvas = this.renderer.domElement;
     Object.assign(this.canvas.style, { position: 'absolute', pointerEvents: 'none', display: 'none' });
     this.uniforms = VEIL.uniforms();
@@ -147,17 +163,27 @@ class Stage {
     this.lampMap = new THREE.DataTexture(new Uint8Array(LAMP_MAP.dots ** 2), LAMP_MAP.dots, LAMP_MAP.dots, THREE.RedFormat);
     Object.assign(this.lampMap, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1 });
     this.uniforms.lampMap.value = this.lampMap;
+    const chances = new Uint8Array(256 * 256 * 4).map(() => Math.random() * 256);
+    this.uniforms.chances.value = Object.assign(new THREE.DataTexture(chances, 256, 256), { needsUpdate: true });
     this.fireSpot = new THREE.Vector3();
     this.fineness = new Fineness();
     this.fires = []; // { at, power }: at most MAX_FIRES
     this.camera = new THREE.PerspectiveCamera(28, CFG.WIDTH / CFG.HEIGHT); // each lens in js/cameras3d.js sets its own angle
+    this.camera.layers.enable(STILL);
+  }
+  // Gives its canvas up, for one of the other kind.
+  retire() {
+    if (this.finish) this.finish.end();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
   }
   // Everything on the stage is made in one style, from js/styles3d.js, until the next arena.
   dress(style) {
     if (style === this.style) return;
     if (this.style) { [...Object.values(this.materials), ...Object.values(this.plants)].forEach((material) => material.dispose()); if (this.finish) this.finish.end(); }
     this.style = carving = style;
-    this.finish = style.finish && new Finish(this.renderer, this.camera, style.finish);
+    this.finish = style.finish && new Finish(this.renderer, this.camera, style.finish, this.uniforms);
     this.place = null; // so that the finish gets its size
     this.materials = {
       opening: this.material({ defines: { CUT: 1 } }),
@@ -177,9 +203,11 @@ class Stage {
     this.sky = new THREE.HemisphereLight();
     this.sun = new THREE.DirectionalLight();
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.setScalar(SHADOWS.dots);
     Object.assign(this.sun.shadow, { bias: -0.0006, normalBias: 0.03 });
-    Object.assign(this.sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 });
+    Object.assign(this.sun.shadow.camera, { left: -SHADOWS.reach, right: SHADOWS.reach, top: SHADOWS.reach, bottom: -SHADOWS.reach, near: 1, far: 70 });
+    [this.sky, this.sun].forEach((light) => { light.layers.enable(LIGHTS); light.layers.enable(SEE_THROUGH); });
+    this.sunDue = true;
     this.scene.add(this.sky, this.sun, this.sun.target);
     if (this.finish) this.finish.begin(this.scene);
     game.canvas.parentNode.prepend(this.canvas);
@@ -231,10 +259,48 @@ class Stage {
 
   // Shadows reach this many times farther than usual, for when the camera pulls back.
   widenShadows(times) {
-    const { camera } = this.sun.shadow, side = 19 * times;
+    const { camera } = this.sun.shadow, side = SHADOWS.reach * times;
     if (camera.right === side) return;
     Object.assign(camera, { left: -side, right: side, top: side, bottom: -side, far: 70 * times });
     camera.updateProjectionMatrix();
+    this.landChanged = true;
+  }
+  // Where the sun stands from the middle of the picture. What stands still keeps its shadows until the land is laid out again, a few times a second, or you've walked a step of SHADOWS.step,
+  // so the sun waits for that too: it moves less than one dot of shadow in between.
+  moveSun(way, middle, times) {
+    const { target, position } = this.sun, step = SHADOWS.step * times, snap = (v) => Math.round(v / step) * step, x = snap(middle.x), z = snap(middle.z);
+    if (!this.sunDue && target.position.x === x && target.position.z === z) return;
+    this.sunDue = false;
+    target.position.set(x, 0, z);
+    position.copy(way).multiplyScalar(times).add(target.position);
+    this.landChanged = true;
+  }
+  // Leaves cast most of the shadows and cost the most, and they stand still: they're kept, and only those of whatever moves are drawn on top in each frame.
+  castShadows() {
+    const { renderer, sun: { shadow } } = this, { layers } = shadow.camera;
+    if (this.landChanged) {
+      this.landChanged = false;
+      this.reuses = false;
+      layers.set(STILL);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.setRenderTarget(this.finish ? this.finish.canvas : null);
+      renderer.render(this.scene, this.onlyLights);
+      renderer.setRenderTarget(null);
+      if (!this.stillShadows) renderer.initRenderTarget(this.stillShadows = shadow.map.clone());
+      this.copyShadows(shadow.map, this.stillShadows);
+      this.reuses = true; // instead of clearing them: see the constructor
+    }
+    layers.set(MOVING); layers.enable(0);
+    renderer.shadowMap.needsUpdate = true; // as the scene is drawn
+  }
+
+  copyShadows(from, to) {
+    const { renderer: { state, properties }, renderer } = this, gl = renderer.getContext(), frame = (target) => properties.get(target).__webglFramebuffer, { width, height } = from;
+    state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
+    state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
+    state.buffers.depth.setMask(true);
+    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   }
 
   // Draws only if something changed, so a paused game leaves the graphics card alone.
@@ -259,6 +325,7 @@ class Stage {
   }
   draw() {
     this.lightFires();
+    this.castShadows();
     if (this.finish) { this.lightAir(); this.finish.draw(this.uniforms); } else this.renderer.render(this.scene, this.camera);
   }
   // Builds the shaders for all that's on the stage, so that the first sight of something doesn't stop the game.
@@ -335,31 +402,36 @@ class Stage {
       // Each corner of the water's mesh says how near the bank it is, from 0 in the middle to 1, and which way.
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec2 shore;\nvarying vec2 vShore;\nvoid main() {\nvShore = shore;');
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', `
-        varying vec2 vShore; uniform float inPond;
+        varying vec2 vShore; uniform float inPond, shapeOnly; uniform sampler2D chances;
         // Near 1 along the borders between scattered, wandering points.
         float web(vec2 at) {
           vec2 cell = floor(at), part = fract(at); float first = 9.0, second = 9.0;
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-            vec2 next = vec2(float(x), float(y)), odd = fract(sin(vec2(dot(cell + next, vec2(127.1, 311.7)), dot(cell + next, vec2(269.5, 183.3)))) * 43758.5453);
+            vec2 next = vec2(float(x), float(y)), odd = texelFetch(chances, ivec2(cell + next) & 255, 0).rg;
             float d = length(next + 0.5 + 0.4 * sin(time * 0.7 + 6.283 * odd) - part);
             if (d < first) { second = first; first = d; } else second = min(second, d);
           }
           return 1.0 - smoothstep(0.0, 0.16, second - first);
         }
+        float foamAt(vec2 p, float out_) {
+          float lap = 0.012 * sin(atan(vShore.y, vShore.x) * 9.0 + time * 0.8) + 0.01 * sin(time * 1.3);
+          return smoothstep(0.93 + lap, 0.965 + lap, out_) * (0.75 + 0.25 * sin(p.x * 3.1 + time) * sin(p.y * 3.7 - time * 0.8));
+        }
+        float waterAlpha(float out_, float foam) { return mix(0.94, 0.5, smoothstep(0.55, 1.0, out_)) + foam * 0.3; }
         void rippled() {
           vec2 p = vPlace.xz; float out_ = length(vShore), away = distance(p, you);
-          float lap = 0.012 * sin(atan(vShore.y, vShore.x) * 9.0 + time * 0.8) + 0.01 * sin(time * 1.3);
           float threads = web(p * 0.95 + 0.25 * sin(p.yx * 1.3 + time * 0.5)), fine = web(p * 1.9 + 7.0 - time * 0.08); // light bent by the surface: a net of bright threads
           float swell = 0.5 + 0.5 * sin(p.x * 0.9 + time * 0.6 + sin(p.y * 0.8)) * sin(p.y * 1.1 - time * 0.4);
           float rings = inPond * exp(-away * 1.3) * smoothstep(0.35, 0.6, away) * max(0.0, sin(away * 11.0 - time * 7.0));
           vec3 light = gl_FragColor.rgb / 0.45; // how brightly this hour and any shadow light it
           vec3 water = mix(vec3(0.05, 0.24, 0.33), vec3(0.19, 0.48, 0.49), smoothstep(0.25, 1.0, out_));
           water += vec3(0.42, 0.62, 0.62) * (threads * mix(0.16, 0.36, out_) + fine * 0.08) * (0.45 + 0.55 * swell) + vec3(0.9, 0.95, 1.0) * rings * 0.35;
-          float foam = smoothstep(0.93 + lap, 0.965 + lap, out_) * (0.75 + 0.25 * sin(p.x * 3.1 + time) * sin(p.y * 3.7 - time * 0.8));
+          float foam = foamAt(p, out_);
           water = mix(water, vec3(0.86, 0.95, 0.94), foam * 0.6);
-          gl_FragColor = vec4(water * clamp(light, 0.0, 1.35), mix(0.94, 0.5, smoothstep(0.55, 1.0, out_)) + foam * 0.3);
+          gl_FragColor = vec4(water * clamp(light, 0.0, 1.35), waterAlpha(out_, foam));
         }
-        void main() {`);
+        void main() {
+          if (shapeOnly > 0.0) { float out_ = length(vShore); gl_FragColor = vec4(0.0, 0.0, 0.0, waterAlpha(out_, foamAt(vPlace.xz, out_))); return; }`);
     };
     return material;
   }
@@ -384,6 +456,8 @@ class Stage {
     return mesh;
   }
   scenery(name) { return this.mesh(scenery(name), this.materialFor(name)); }
+  // For what never moves: its shadow is kept (see castShadows).
+  still(mesh) { mesh.layers.set(STILL); return mesh; }
   materialFor(name) {
     const plant = this.style.smooth && plantMatter(name);
     if (plant) return this.plantMaterial(plant);
@@ -439,6 +513,7 @@ class Copies {
     this.mesh.castShadow = !/^(grass|tuft|flower|stubble)/.test(name);
     this.mesh.receiveShadow = true;
     this.mesh.userData.own = [this.mesh];
+    this.mesh.layers.set(STILL);
     stage.scene.add(this.mesh);
   }
   static get spot() { return (this.sharedSpot = this.sharedSpot || new THREE.Object3D()); }
