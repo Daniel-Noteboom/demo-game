@@ -484,8 +484,7 @@ class HowToScene extends Phaser.Scene {
   init(data) { Object.assign(this, { from: (data && data.from) || 'title', page: 0, made: [] }); }
   create() {
     layOut(this);
-    if (this.from === 'title') new Backdrop(this, 'pageShade');
-    else this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x0a100c, 0.93).setOrigin(0).setInteractive(); // swallow clicks
+    new Backdrop(this, 'pageShade');
     Object.entries({ RIGHT: () => this.go(this.page + 1), LEFT: () => this.go(this.page - 1), ESC: () => this.close() }).forEach(([key, act]) => this.input.keyboard.on(`keydown-${key}`, act));
     this.show();
   }
