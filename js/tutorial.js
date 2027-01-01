@@ -64,12 +64,16 @@ class Tutorial {
 
   // Just the two of you, by day and in fair weather.
   clearGround() {
-    const { arena, foe, you } = this, start = { x: CENTER, y: CENTER + SPAR.FROM_CENTER };
+    const { arena, foe, you } = this;
     arena.aliveTributes().filter((t) => t !== you && t !== foe).forEach((t) => arena.kill(t, '', null, true));
     Object.assign(arena, { animals: [], mines: [], logLines: [], bloodbathOver: true, elapsed: CFG.BLOODBATH_SECONDS + 1, forecast: { day: arena.day, spells: [] } });
-    this.put(you, start, -Math.PI / 2);
-    this.put(foe, { x: start.x, y: start.y - 90 }, Math.PI / 2);
     Object.assign(foe, { thinkAt: Infinity, truceUntil: Infinity }); // they do as they're told
+  }
+  // Every lesson starts here: you may have chased each other in among the trees, where nobody can lock on.
+  backToTheMiddle() {
+    const start = { x: CENTER, y: CENTER + SPAR.FROM_CENTER };
+    this.put(this.you, start, -Math.PI / 2);
+    this.put(this.foe, { x: start.x, y: start.y - 90 }, Math.PI / 2);
   }
   put(t, { x, y }, facing) { t.body.reset(x, y); t.setPosition(x, y).setRotation(facing); }
 
@@ -79,6 +83,7 @@ class Tutorial {
     this.lesson = this.lessons[index];
     this.steps = this.lesson.steps.filter(({ needs }) => !needs || needs(this.arena));
     this.finished = false;
+    this.backToTheMiddle();
     this.startStep(0);
   }
   startStep(at) {

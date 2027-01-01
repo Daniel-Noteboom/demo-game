@@ -147,8 +147,8 @@ const TUTORIALS = {
       {
         id: 'net', label: 'Net', weapon: 'knife', pack: { net: 1 },
         steps: [
-          { name: 'Throw it', say: 'It waits in your pack while you fight with something else. Its number throws it. Under it they can\'t move, strike or guard.', foe: 'stands', gap: 110, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Point at {name} and press 1 to throw the net' }], done: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Press 1 to throw the net.' },
-          { name: 'Make it count', say: 'You have 2 seconds, and your blow tears the net. So make it a hard one: run in and charge it.', foe: 'stands', gap: 90, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Press 1 to throw the net' }], done: (blow) => clean(blow) && blow.def.item !== 'net' && !!blow.def.mark, sets: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Net them first with 1, then hold the click for a hard blow.' },
+          { name: 'Throw it', say: 'It waits in your pack while you fight with something else. Its number throws it. Under it they can\'t move, strike or guard.', foe: 'stands', armed: 'sling', gap: 110, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Point at {name} and press 1 to throw the net' }], done: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Press 1 to throw the net.' },
+          { name: 'Make it count', say: `You have ${secondsText(CFG.HOLD_MS.net / 1000)}, or ${secondsText(CFG.NET_CUT_MS / 1000)} if they hold a blade to cut it. Your blow tears the net too, so make it a hard one: run in and charge it.`, foe: 'stands', armed: 'sling', gap: 90, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Press 1 to throw the net' }], done: (blow) => clean(blow) && blow.def.item !== 'net' && !!blow.def.mark, sets: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Net them first with 1, then hold the click for a hard blow.' },
         ],
       },
       {
