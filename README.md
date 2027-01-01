@@ -40,11 +40,11 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | V | Jump: over rocks and snares, or off a crag |
 | H | Lie flat, anywhere but in water, in a tree or on a beam, and get up again |
 | M | Open or close the full map |
-| Esc or P | Pause (resume, How to Play, restart day, quit) |
+| Esc or P | Pause (resume, How to Play, commands, restart day, quit) |
 
 **Hints:** a line above your pack names the command that would help right now: guard or roll as a blow comes, run when you're badly hurt, eat, bandage or switch weapon by its number, craft, sneak up on someone's back. The Hints button on the title and pause screens turns them off; you still see what E would do, your progress, and warnings such as freezing water.
 
-**Commands:** the Commands button on the title and pause screens lists every command down the left side while you play. It is off until you turn it on.
+**Commands:** the Commands button on the pause screen lists every command.
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
@@ -415,7 +415,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/biomes.js`: the five biomes, landmarks and gathering
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
-- `js/command-list.js`: the list of every command, at the side of the screen
+- `js/command-list.js`: the popup that lists every command, over the pause screen
 - `js/map.js`: the arena map (corner and full size)
 - `js/view.js`: the choice of view, and what they all share. A view reads the arena's state and draws it; the rules never draw
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
