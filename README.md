@@ -464,7 +464,6 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/guide.js`: How to Play, in chapters. A page lists what it says; some are also shown before every Games
 - `js/lessons.js`: what the tutorials teach, as a list of lessons and their steps. The top of the file says what a step can hold
 - `js/tutorial.js`: runs a lesson in the arena: the sparring partner, stopping the game to ask for a key, and the page to pick lessons from
-- `js/menus.js`: pause and end-of-day screens
 - `js/menus.js`: the pause screen
 - `js/day-end.js`: nightfall, your death and your victory: the fallen over the arena, in the view you play in
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
