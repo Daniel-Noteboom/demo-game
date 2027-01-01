@@ -116,6 +116,8 @@ After the bloodbath, a tribute's killing blow has a 40% chance of only putting s
 
 Training lets you pick where the Cornucopia stands, or leave it to chance. Then it is on an island in a lake in about two Games of five, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you only get out at a bank. Rivals cross by the same rules, and fall in too.
 
+A river winds through the forest to its pond, too deep to stand in and with no bridge. Swim it, or go round by the pond. Swimming goes with your speed: about 3 seconds across for the ordinary, 2 for the fastest, less with Space. You can't fight in the water and the cold hurts after 3 seconds, but only your head shows, so arrows hit about a third as often. Hunters swim after you only if their speed is 4 or more. The others run round, and wolves and boars stop at the bank. The current carries you slowly towards the pond. All of this holds in the lake too, except the current.
+
 Five biomes surround the centre, one per wedge, in an order set by the seed.
 
 | Biome | Rule | Good for |
@@ -345,7 +347,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/config.js`: tuning values and the tribute roster
 - `js/screen.js`: how finely the picture is drawn, to suit the window and display
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
-- `js/lake.js`: the lake some Games start on: its beams, balance, swimming, and how rivals cross
+- `js/lake.js`: the lake some Games start on: its beams, balance, and how rivals cross
+- `js/river.js`: the river through the forest, swimming in it or the lake, and how rivals cross or go round
 - `js/arena.js`: the arena scene: setting up, the tributes and the main loop
 - `js/world.js`: the ground, what grows and lies on it, and what hides you
 - `js/hills.js`: hills, how high anyone stands, and what high ground does in a fight

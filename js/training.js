@@ -2,7 +2,7 @@
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
   ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
-  ['speed', 'Speed', 'Faster on your feet, for longer'],
+  ['speed', 'Speed', 'Faster on foot and swimming, for longer'],
   ['stealth', 'Stealth', 'Spotted from less far'],
   ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
 ];

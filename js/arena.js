@@ -26,6 +26,7 @@ class GameScene extends Phaser.Scene {
     this.items = [];
     this.bushes = [];
     this.ponds = [];
+    this.river = null; // dug once everything has grown
     this.trees = [];
     this.grass = [];
     this.plates = []; // where the tributes stand at the start
@@ -50,8 +51,8 @@ class GameScene extends Phaser.Scene {
     this.layoutPonds();
     this.layoutLake();
     this.setupBiomes();
-    generateGround(this);
     this.buildArena();
+    generateGround(this);
     this.setupWounds();
     this.setupBodies();
     this.setupCauses();
@@ -144,7 +145,7 @@ class GameScene extends Phaser.Scene {
         hp: 100, hunger: 100, thirst: 100, weapon: null, arrows: 0, lastAttack: -9999, attackingUntil: 0,
         mode: 'wander', dest: null, target: null, aggro: null, thinkAt: 0,
         wounds: this.freshWounds(), windupUntil: 0, stuckCheckAt: 0, lastPos: { x, y }, detourUntil: 0, detourAngle: 0, restUntil: 0,
-        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, onWatch: false, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
+        bag: null, cloak: false, job: null, asleep: false, wokenUntil: 0, up: null, climbing: null, leap: null, lying: 0, liesDown: false, haltsFirst: false, post: null, onWatch: false, watchUntil: 0, watchAgainAt: 0, landedAt: -Infinity, swims: false, fords: false, lean: 0, sway: 0, beam: null, hidden: false, concealed: false, paint: 0, stirredAt: 0, goggled: false, dazzledUntil: 0, sheltered: false, sneaking: false, revealedUntil: 0, chill: 0, fumes: 0,
         notice: {}, lastSeen: {}, chaseUntil: 0, stareUntil: -Infinity, staringAt: null, prowlUntil: 0, strafe: i % 2 ? 1 : -1, hideUntil: 0, dodgeUntil: 0, effort: { x: 0, y: 0, at: -Infinity }, heldUntil: 0, snareImmuneUntil: 0,
         stamina: 100, winded: false, running: false, ranAt: -Infinity, lost: null, searchSpots: [], lookedAt: 0,
         ...this.freshStance(), down: null, track: null, grudge: false, debt: null, standsUntil: 0, parleyUntil: -Infinity, truceUntil: 0,
@@ -154,14 +155,14 @@ class GameScene extends Phaser.Scene {
         // The pack and the bold rush the Cornucopia; everyone else runs for the trees.
         s.rushes = !!info.pack || !!info.bold;
         if (s.rushes) s.dest = { x: CENTER + this.rnd.between(-100, 100), y: CENTER + this.rnd.between(-100, 100) };
-        else s.dest = { x: CENTER + Math.cos(a) * 760 * K, y: CENTER + Math.sin(a) * 760 * K };
+        else s.dest = this.ashore(CENTER + Math.cos(a) * 760 * K, CENTER + Math.sin(a) * 760 * K);
         s.mode = 'goto';
       } else this.player = s;
       this.tributes.push(s);
     });
     this.tributes.filter((t) => t.rushes && !t.info.pack).sort((a, b) => b.info.stats.speed - a.info.stats.speed).slice(0, CFG.SPRINTERS).forEach((t) => { t.sprints = true; });
     this.arrowGroup = this.physics.add.group();
-    this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t));
+    this.physics.add.overlap(this.arrowGroup, this.tributeGroup, (arrow, t) => this.arrowHit(arrow, t), (arrow, t) => this.arrowMeets(arrow, t));
     this.physics.add.collider(this.arrowGroup, this.obstacles, (arrow) => this.arrowStuck(arrow),
       (arrow, solid) => !solid.hurdle && !this.aliveTributes().some((t) => t.up && t.up.solid === solid && t !== arrow.owner)); // aimed up at someone in a tree, it clears the trunk
     this.blockTributes();
@@ -393,4 +394,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);

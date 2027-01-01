@@ -1,5 +1,5 @@
 // The lake: in some Games the Cornucopia stands on an island, and beams are the quick way over the water.
-// Where you stand says whether you're on a beam, as with crags (docs/adr/0007-where-you-stand-is-how-high-you-are.md), unless you're swimming under it.
+// Where you stand says whether you're on a beam, as with crags (docs/adr/0007-where-you-stand-is-how-high-you-are.md), unless you're swimming under it (js/river.js).
 // On one you go along it, not off its side. What you press across it goes into your balance: `lean`, from -1 to 1, and at either end you fall in.
 // The same rules bind you and every rival. Mixed into GameScene.
 
@@ -50,7 +50,7 @@ const LakeMixin = {
     return Math.abs(off) < CFG.BEAM_HALF + CFG.BEAM_FLARE * Math.max(0, 1 + gap / CFG.BEAM_FLARE) ? { bearing, off } : null;
   },
   onBeam(t) { return t.swims ? null : this.beamAt(t); },
-  // Up to the waist or deeper, in a pond or the lake.
+  // Up to the waist or deeper, in a pond, the lake or the river.
   isWading(t) { return this.inPond(t.x, t.y) && !this.onBeam(t); },
 
   // ----- balance -----
@@ -78,23 +78,6 @@ const LakeMixin = {
   rock(t, knock) { if (this.onBeam(t)) t.lean = clamp(t.lean + (Math.sign(t.lean || t.sway) || 1) * knock * CFG.BEAM_ROCK, -0.99, 0.99); },
   // Two people meeting on a beam push each other off balance.
   bump(a, b) { if (this.lake && this.onBeam(a) && this.onBeam(b)) a.bumpedAt = b.bumpedAt = this.time.now; },
-
-  // Once a frame. Whoever is in the water swims under the beams, until they reach a bank.
-  updateSwim(t) {
-    if (!this.lake || t.leap) return;
-    const wet = this.lakeGap(t) < 0;
-    if (!wet) t.swims = false;
-    else if (!this.onBeam(t) && !t.swims) this.fallIn(t);
-    if (!this.onBeam(t)) t.lean = 0;
-    else if (t.isPlayer) this.explain('beam', 'Keep your balance. Press against the way you lean. Running makes you sway, sneaking keeps you steady.');
-  },
-  fallIn(t) {
-    t.swims = true;
-    this.dropWindup(t);
-    this.lowerGuard(t);
-    this.view.splashed(t);
-    if (t.isPlayer) this.log('You are in the lake. Swim for a bank: it is slow, cold, and you can\'t fight.');
-  },
 
   // ----- how rivals get across -----
   // Where to walk first when the water is between them and a point, as [x, y], or null if it isn't.

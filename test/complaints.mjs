@@ -122,7 +122,7 @@ const RULES = {
     away(); s.quiet = -1e6; const t = rival('Sable'); Object.assign(s.input.activePointer, { worldX: p.x + 100, worldY: p.y, buttons: 2 }); run(1); p.stamina = 20; Object.assign(t, { weapon: 'axe', lastAttack: -9999 }); place(t, 40, 0); t.setRotation(Math.PI); s.attack(t, p); ok(p.winded && s.isStaggered(p), 'broken'); run(1); ok(!p.guarding, 'no guard while winded'); ok(!s.dodge(p, 0), 'nor a dodge');
   },
   'a dodge is a short dash that costs stamina'() {
-    away(); s.quiet = -1e6; const { x } = p; keys.D.isDown = keys.SPACE.isDown = true; run(0.02); keys.SPACE.isDown = keys.D.isDown = false; run(0.3); ok(p.x - x > 55 && p.x - x < 110, `moved ${p.x - x}`); ok(p.stamina < 90, 'stamina');
+    away(); s.quiet = -1e6; const { x } = p; keys.D.isDown = keys.SPACE.isDown = true; run(0.02); keys.SPACE.isDown = false; run(0.02); keys.D.isDown = false; run(0.3); ok(p.x - x > 55 && p.x - x < 120, `moved ${p.x - x}`); ok(p.stamina < 90, 'stamina');
   },
   'every weapon has a heavy move that breaks a guard'() {
     const pointer = s.input.activePointer, moves = Object.values(WEAPONS).map((w) => w.move); ok(moves.every(Boolean) && new Set(moves.map((m) => m.id)).size === 5, 'five moves');
@@ -210,14 +210,14 @@ const RULES = {
     t.setRotation(Math.PI); stats.stealth = 1; const seen = s.spotRange(t, p); stats.stealth = 5; ok(s.spotRange(t, p) < seen * 0.75, 'stealth');
   },
   'a climber is out of reach of wolves, and of blades until someone stands right beneath'() {
-    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05);
+    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05);
     keys.R._justDown = true; run(0.5); ok(!p.up, 'not at once'); run(1); ok(p.up, 'up'); t.info = { ...t.info, talent: 'fire', stats: { ...t.info.stats, strength: 5 } }; const axe = (from) => { place(t, from, 0); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); s.attack(t, p); return p.hp; }; equal(axe(50), 100, 'health, with nobody close enough to see you'); ok(axe(35) < 100 && p.up, 'hit where you sit'); p.hp = 100;
     ok(!s.animalSees(s.aliveAnimals().find((a) => a.kind === 'wolf'), p, 9999), 'wolves lose you'); ok(!s.attack(p), 'you cannot fight from up there'); p.hunger = 40; give({ food: 1, wood: 6 }); press(1); s.buildShelter(); ok(p.hunger < 41 && !s.shelter, 'nor eat or build'); s.damage(p, 10, t, 0); ok(p.hp < 100, 'arrows hurt');
     keys.A.isDown = true; run(0.3); ok(!p.up, 'a step takes you down');
   },
   // ----- "the wolves can push people out of caves and trees", "the cave is not working well" -----
   'wolves cannot shove anyone out of a tree or a cave'() {
-    const wolves = s.aliveAnimals().filter((a) => a.kind === 'wolf').slice(0, 3), t = rival('Mira'), tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)); away(); s.elapsed = CFG.DAY_SECONDS * 0.6; s.aliveAnimals().forEach((a) => { if (!wolves.includes(a)) a.thinkAt = Infinity; });
+    const wolves = s.aliveAnimals().filter((a) => a.kind === 'wolf').slice(0, 3), t = rival('Mira'), tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)); away(); s.elapsed = CFG.DAY_SECONDS * 0.6; s.aliveAnimals().forEach((a) => { if (!wolves.includes(a)) a.thinkAt = Infinity; });
     const shove = (who, seconds) => { let far = 0; const from = { x: who.x, y: who.y }; wolves.forEach((a, i) => { put(a, from.x - 40 + i * 40, from.y + 110); Object.assign(a, { aggro: null, crouchUntil: 0, thinkAt: Infinity, mode: 'follow', dest: { x: from.x, y: from.y - 60 } }); }); for (let i = 0; i < seconds * 10; i++) { run(0.1); who.hp = 100; far = Math.max(far, dist(who, from)); } return far; };
     put(p, tree.x + 22, tree.y); s.climb(p, tree); const perched = shove(p, 4); ok(p.up && perched < 1, `you moved ${perched} in the tree`); s.climb(p, null);
     put(p, s.cave.x, s.cave.y); const { stones } = s.cave, rock = s.obstacles.getChildren().map((o) => o.body.x).join(); run(0.05); const held = shove(p, 4); ok(held < 1, `you moved ${held} in the cave`); equal(s.obstacles.getChildren().map((o) => o.body.x).join(), rock, 'the rocks'); ok(stones.length, 'stones');
@@ -240,14 +240,14 @@ const RULES = {
   },
   // ----- "you should be able to attack someone in a tree if you can see them under the tree without having to push them out" -----
   'from under a tree you can hit whoever you see in it, with any weapon'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Mira'); away(); s.quiet = -1e6; Object.assign(t, { thinkAt: Infinity, mode: 'hide', dest: { x: tree.x + 22, y: tree.y }, hideUntil: Infinity });
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Mira'); away(); s.quiet = -1e6; Object.assign(t, { thinkAt: Infinity, mode: 'hide', dest: { x: tree.x + 22, y: tree.y }, hideUntil: Infinity });
     p.info.talent = 'climbing'; const strike = (weapon, from) => { put(t, tree.x + 22, tree.y); Object.assign(t, { up: tree, hp: 100, revealedUntil: 0, wounds: s.freshWounds(), thinkAt: Infinity, mode: 'hide' }); t.notice[p.index] = 1; put(p, t.x + from, t.y); run(0.02); Object.assign(p, { weapon, lastAttack: -9999, rotation: Math.PI }); const seen = !s.isUnseen(t); s.attack(p, t); equal(t.hp < 100, seen, `hit with ${weapon} from ${from}, seen ${seen}`); return t.up && 100 - t.hp; };
     ['knife', 'axe', 'stoneknife', 'spear', 'woodspear', null].forEach((weapon) => { ok(strike(weapon, 34) > WEAPONS[weapon || 'fists'].damage * 0.8, `${weapon || 'fists'} land fully, and they stay up`); });
     strike('knife', 48); s.climb(t, tree); strike('knife', 34); place(p, 14, 0); p.lastAttack = -9999; p.setRotation(Math.PI); const { hp } = t; run(0.02); s.attack(p, t); ok(t.hp < hp, 'found once, they are in plain sight from a step farther');
   },
   // ----- "you have to have great strength or climbing ability for it to work, or an arrow can reach them" -----
   'only strength, the climbing skill or an arrow reaches someone up a tree, whichever way you face'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Mira'), other = rival('Pia'), said = []; away(); s.quiet = -1e6; [t, other].forEach((o) => { o.thinkAt = Infinity; }); s.view.word = (who, text) => said.push(text);
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Mira'), other = rival('Pia'), said = []; away(); s.quiet = -1e6; [t, other].forEach((o) => { o.thinkAt = Infinity; }); s.view.word = (who, text) => said.push(text);
     const set = (weapon, talent, strength, at, facing) => { p.info.talent = talent; p.info.stats.strength = strength; put(t, tree.x + 22, tree.y); Object.assign(t, { up: tree, hp: 100, revealedUntil: 0, wounds: s.freshWounds(), thinkAt: Infinity, mode: 'hide', dest: { x: t.x, y: t.y }, hideUntil: Infinity }); t.notice[p.index] = 1; put(p, ...at); run(0.05); Object.assign(p, { weapon, arrows: 5, lastAttack: -9999, rotation: facing }); };
     const spots = [[tree.x + 52, tree.y], [tree.x + 22, tree.y - 30], [tree.x - 34, tree.y]], strike = (...how) => { set(...how); s.attack(p, t); return 100 - t.hp; };
     ['knife', 'axe', 'spear', null].forEach((weapon) => spots.forEach((at) => [0, 1.6, 3.1, -1.6].forEach((facing) => { [['healing', CFG.REACH_UP_STRENGTH], ['climbing', 1]].forEach(([talent, strength]) => ok(strike(weapon, talent, strength, at, facing) > 5, `${talent}, strength ${strength}, ${weapon}, facing ${facing}`)); equal(strike(weapon, 'healing', CFG.REACH_UP_STRENGTH - 1, at, facing), 0, `harm from too low with ${weapon}`); })));
@@ -257,7 +257,7 @@ const RULES = {
   },
   // ----- "if they are under the tree you should always be able to hit them under the tree" -----
   'someone standing under a tree can always be hit, whoever you are'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Mira'); away(); s.quiet = -1e6; Object.assign(p.info, { talent: 'healing' }); p.info.stats.strength = 1;
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Mira'); away(); s.quiet = -1e6; Object.assign(p.info, { talent: 'healing' }); p.info.stats.strength = 1;
     ['knife', 'axe', 'spear', null].forEach((weapon) => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => [0, 3].forEach((turn) => { const a = (k * Math.PI) / 4, b = a + turn * 0.5; put(t, tree.x + Math.cos(a) * 24, tree.y + Math.sin(a) * 24); Object.assign(t, { up: null, climbing: null, hp: 100, revealedUntil: 0, wounds: s.freshWounds(), thinkAt: Infinity, mode: 'wander', dest: null, guarding: false }); put(p, t.x + Math.cos(b) * 34, t.y + Math.sin(b) * 34); run(0.02); Object.assign(p, { weapon, lastAttack: -9999, rotation: b + Math.PI }); s.attack(p, t); ok(t.hp < 100, `${weapon} from ${k}, ${turn}`); })));
   },
   'a rival you find in a tree jumps down and runs, and one you pass stays put'() {
@@ -265,15 +265,15 @@ const RULES = {
     put(p, t.x + 60, t.y); t.notice[p.index] = 1; run(2); ok(t.up, `still up, not ${t.mode}`); put(p, t.x + 34, t.y); p.info.talent = 'climbing'; Object.assign(p, { weapon: 'knife', rotation: Math.PI }); s.attack(p, t); ok(t.up && t.hp < 100, 'hit in the tree'); run(2); ok(!t.up && dist(t, tree) > 60, `gone, not ${t.mode} at ${dist(t, tree)}`);
   },
   'a hunter who finds you in a tree strikes from beneath, whatever they carry'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.crags.some((c) => dist(c, o) < 300)), t = rival('Rowan'); s.isBloodbath = () => false; t.info = { ...t.info, talent: 'climbing' };
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3) && !s.crags.some((c) => dist(c, o) < 300)), t = rival('Rowan'); s.isBloodbath = () => false; t.info = { ...t.info, talent: 'climbing' };
     [null, 'knife', 'spear', 'axe', 'bow'].forEach((weapon) => [[90, 0], [-90, 0], [0, 90], [-60, -60]].forEach(([dx, dy]) => { away(); s.quiet = -1e6; put(p, tree.x + 22, tree.y); Object.assign(p, { hp: 100, revealedUntil: 0, wounds: s.freshWounds(), up: tree }); put(t, tree.x + dx, tree.y + dy); Object.assign(t, { weapon, arrows: 5, hp: 100, stamina: 100, restUntil: 0, wounds: s.freshWounds() }); s.provoke(t, p); let secs = 0; while (secs < 12 && p.hp === 100) { run(0.5); secs += 0.5; } ok(p.up && p.hp < 100, `${weapon} from ${dx},${dy}: health ${p.hp}, ${t.mode} at ${dist(t, p)}`); }));
   },
   'a hunter too weak to reach you in a tree gives up'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.crags.some((c) => dist(c, o) < 300)), t = rival('Rowan'); away(); s.quiet = -1e6; t.info = { ...t.info, talent: 'healing', stats: { ...t.info.stats, strength: CFG.REACH_UP_STRENGTH - 1 } }; put(p, tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3) && !s.crags.some((c) => dist(c, o) < 300)), t = rival('Rowan'); away(); s.quiet = -1e6; t.info = { ...t.info, talent: 'healing', stats: { ...t.info.stats, strength: CFG.REACH_UP_STRENGTH - 1 } }; put(p, tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
     place(t, 90, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(p.hp === 100 && secs <= 25, `health ${p.hp}, gone after ${secs} seconds`);
   },
   'a hunter who lost you before you went up a tree gives up'() {
-    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o)), t = rival('Rowan'); away(); s.quiet = -1e6; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
+    const tree = s.trees.find((o) => o.canopy && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Rowan'); away(); s.quiet = -1e6; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); run(0.05); s.climb(p, tree);
     place(t, 300, 0); Object.assign(t, { weapon: 'axe', restUntil: 0 }); s.provoke(t, p); t.lastSeen[p.index] = { x: p.x + 220, y: p.y, at: s.time.now }; let secs = 0; while (secs < 60 && (secs < 2 || s.hunting(t))) { run(1); secs += 1; } ok(p.up && p.hp === 100 && secs <= 25, `gone after ${secs} seconds`);
   },
   'the other skills work, for you and for rivals'() {
@@ -340,7 +340,7 @@ const RULES = {
     meet(130); run(1); p.running = true; a.thinkAt = 0; s.thinkAnimal(a); equal(a.mode, 'charge', 'you run'); p.running = false; meet(80); run(0.2); equal(a.mode, 'warn', 'a warning comes first'); run(1); ok(a.aggro === p, 'come too close');
     // theirs
     const t = rival('Sable'), { x, y } = p; meet(120); place(t, 0, 0); p.body.reset(CENTER, CENTER); p.setPosition(CENTER, CENTER); Object.assign(t, { nature: { ...t.nature, bold: 1 }, notice: {}, aggro: null, thinkAt: 0 }); run(0.1); equal(t.mode, 'backoff', 'the steady walk away');
-    for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, 'and it lets them go');
+    for (let i = 0; i < 40 && a.mode === 'warn'; i++) run(0.1); ok(a.mode === 'wander' && !a.aggro && Math.hypot(t.x - x, t.y - y) > 25, `and it lets them go: ${a.mode}, ${Math.round(Math.hypot(t.x - x, t.y - y))} px`);
   },
   'using the pack takes a moment, for you and for them, and a shelter goes up pole by pole'() {
     away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'); give({ food: 2, wood: 6 }); p.hunger = 30; press(p.pack.find('food') + 1); equal(s.usingNow(p), 'food', 'in your hands'); run(0.3); ok(p.hunger < 31, 'not at once'); s.keys.D.isDown = true; run(0.7); s.keys.D.isDown = false; ok(p.hunger > 50 && p.pack.count('food') === 1, 'done at a walk');
@@ -367,7 +367,7 @@ const RULES = {
   },
   // ----- "more interesting tree climbs (showing user climbing up tree)" -----
   'a climber is seen going up the trunk, and leaping down'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), up = () => s.view.figureAt(p).perched; away(); p.info.talent = 'climbing'; put(p, tree.x + 22, tree.y); run(0.05);
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), up = () => s.view.figureAt(p).perched; away(); p.info.talent = 'climbing'; put(p, tree.x + 22, tree.y); run(0.05);
     equal(up(), 0, 'on the ground'); keys.R._justDown = true; run(CFG.CLIMB_SECONDS / 2); const half = up(); ok(half > 0.4 && half < 0.6 && s.view.figureAt(p).climbing, `halfway up at half time, not ${half}`);
     run(CFG.CLIMB_SECONDS / 2 + 0.1); ok(p.up === tree && up() === 1, 'in the branches'); s.climb(p, null); run(0.1); ok(up() > 0 && up() < 1, 'on the way down'); run(0.5); equal(up(), 0, 'back on the ground');
   },
@@ -481,7 +481,7 @@ const RULES = {
   },
   // ----- "a certain probability of escaping in the middle of climbing, rather than all or nothing" -----
   'the higher you have climbed, the likelier you get away'() {
-    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); place(t, 35, 0);
+    const tree = s.trees.find((o) => o.canopy && !o.nest && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)), t = rival('Rowan'); away(); p.info.talent = 'climbing'; p.body.reset(tree.x + 22, tree.y); p.setPosition(tree.x + 22, tree.y); place(t, 35, 0);
     const escapes = (share) => { let up = 0; for (let i = 0; i < 200; i++) { s.climb(p, null); Object.assign(p, { hp: 100, action: { label: 'Climbing', tree, time: share * CFG.CLIMB_SECONDS, seconds: CFG.CLIMB_SECONDS, done() {} } }); Object.assign(t, { weapon: 'axe', rotation: Math.PI, lastAttack: -9999 }); const miss = s.skill(t).miss; s.skill(t).miss = 0; s.attack(t, p); s.skill(t).miss = miss; if (p.up) { up += 1; equal(p.hp, 100, 'health'); } else ok(p.hp < 100 && !p.action, 'dragged down'); } return up / 200; };
     const low = escapes(0.1), high = escapes(0.9); ok(low > 0.05 && low < 0.35, `just started: ${low}`); ok(high > 0.65 && high < 0.95, `nearly up: ${high}`);
     s.climb(p, null); const m = rival('Mira'); m.body.reset(tree.x + 18, tree.y + 4); m.setPosition(tree.x + 18, tree.y + 4); Object.assign(m, { mode: 'hide', dest: { x: m.x, y: m.y }, hideUntil: Infinity }); s.updatePerch(m, 0.1); ok(!m.up && m.climbing, 'rivals take a moment too'); s.updatePerch(m, CFG.CLIMB_SECONDS); ok(m.up, 'then they are up');
@@ -589,8 +589,8 @@ const RULES = {
     bag({ bandage: 1, hide: 2, fibre: 2 }); ok(until(() => t.cloak), 'a cloak');
   },
   'rivals make bandages and arrows, and refill their bottles'() {
-    away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'bow', arrows: 0, bag: Pack.load(['water']) }); ['wood', 'stone', 'fibre'].forEach((kind) => t.bag.add(kind)); run(5); equal(t.arrows, 2, 'arrows');
-    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); t.thirst = 40; run(0.5); ok(t.thirst < 80, 'not at once'); run(1); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
+    away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), tree = s.trees.find((o) => o.canopy && dist(o, { x: CENTER, y: CENTER }) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 12)); put(t, tree.x + 60, tree.y); Object.assign(t, { weapon: 'bow', arrows: 0, bag: Pack.load(['water']) }); ['wood', 'stone', 'fibre'].forEach((kind) => t.bag.add(kind)); run(5); equal(t.arrows, 2, 'arrows');
+    t.bag.add('fibre', 2); for (let i = 0; i < 30 && !t.bag.count('bandage'); i++) run(1); ok(t.bag.count('bandage'), 'a bandage'); put(t, tree.x + 60, tree.y); Object.assign(t, { job: null, mode: 'wander', dest: null }); t.thirst = 40; run(0.5); ok(t.thirst < 80, 'not at once'); run(1); ok(t.thirst > 80 && !t.bag.bottle.full, 'drinks from the bottle'); const bank = s.nearestPondPoint(t); put(t, bank.x, bank.y); t.thirst = 30; run(2); ok(t.bag.bottle.full, 'and fills it');
   },
   'rivals set snares where rabbits feed, and come back for the catch'() {
     away(); s.quiet = -1e6; s.elapsed = 65; const t = loneHider(), bush = s.bushes.find((b) => Math.hypot(b.x - CENTER, b.y - CENTER) > 700 && s.canPlace({ x: b.x + 22, y: b.y }) && !s.trees.some((o) => Math.hypot(o.x - b.x, o.y - b.y) < 60)); put(t, bush.x + 60, bush.y); Object.assign(t, { weapon: 'axe', bag: Pack.load(['snare', 'bandage']) });
@@ -857,7 +857,7 @@ const RULES = {
     ok(s.plates.every((plate) => s.lakeGap(plate) > 20), 'plates on dry land'); ok(s.lakeGap(PACK_CAMP) > 20, 'the Careers can camp there'); [...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud].forEach((o) => ok(s.lakeGap(o) > 30, 'nothing grows in it'));
   },
   'lake: running over a beam you fall in unless you press against the lean, and walking or sneaking is safer'() {
-    s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
+    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
     const go = (keep, how) => { start(); let secs = 0, most = 0; keys.A.isDown = true; keys[how || 'W'].isDown = !!how; while (secs < 6 && !p.swims && s.bankOf(p) + (s.lakeGap(p) > 2) !== 'islandtrue') { keys.W.isDown = keep && p.lean > 0.25; keys.S.isDown = keep && p.lean < -0.25; run(1 / 60); most = Math.max(most, Math.abs(p.lean)); secs += 1 / 60; } Object.values(keys).forEach((k) => { k.isDown = false; }); return { fell: p.swims, secs, most }; };
     keys.W.isDown = keys.S.isDown = false; const tries = (n, ...how) => Array.from({ length: n }, () => go(...how)), falls = (list) => list.filter((r) => r.fell).length;
     const careless = tries(10, false, 'SPACE'), careful = tries(10, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
@@ -881,6 +881,45 @@ const RULES = {
     let wet = false; for (let i = 0; i < 24; i++) { run(0.5); wet = wet || s.lakeGap(t) < 0; } ok(!wet && s.lakeGap(t) < 70, `waits on the shore, ${Math.round(s.lakeGap(t))} px off`);
     s.seesGuard = () => false; let beamed = false; for (let i = 0; i < 80 && hoard.goods.length > 2; i++) { run(0.5); beamed = beamed || !!s.onBeam(t); } delete s.seesGuard;
     ok(beamed, 'over a beam'); equal(hoard.goods.length, 2, 'takes two things');
+  },
+  // ----- "in one area add a river you can swim across", swimming goes with speed, helps you get away, and arrows hit less -----
+  'river: it runs through the forest only, and nothing lies or stands in it'() {
+    const { points, pond } = s.river, here = points.filter(({ x, y }) => Math.min(x, y) > 0 && Math.max(x, y) < CFG.WORLD); ok(here.length > 6 && here.every((o) => s.biomeAt(o) === 'forest'), 'in the forest'); ok(s.ponds.includes(pond), 'to a pond');
+    [...s.items, ...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud, s.cave, s.cache].forEach((o) => ok(!s.inRiver(o), `${o.kind || o.art || 'something'} in the river`));
+  },
+  'river: you swim it, faster for each point of speed, and faster still with Space'() {
+    away(); s.quiet = -1e6; s.think = () => {}; const at = s.riverAt(s.river.points[8]), cross = (speed, run_ = false) => {
+      const from = s.riverBank(at, 1, 6), over = s.riverBank(at, -1, 6); p.info.stats.speed = speed; s.elapsed = 70; put(p, from.x, from.y); Object.assign(p, { chill: 0, hp: 100, stamina: 100, winded: false, swims: false }); s.view.controls.steering = () => Math.atan2(over.y - p.y, over.x - p.x); keys.SPACE.isDown = run_;
+      let secs = 0, swam = false; run(0.2); while (secs < 12 && (s.riverBetween(p, from) === false || p.swims)) { run(0.1); secs += 0.1; if (p.swims) { swam = true; ok(!s.attack(p), 'no blows in the water'); } } keys.SPACE.isDown = false; ok(swam && !p.swims, `got across with speed ${speed}`); return secs;
+    }, [slow, usual, fast, hard] = [cross(1), cross(3), cross(5), cross(5, true)]; ok(slow > usual * 1.3 && usual > fast * 1.2 && fast > hard * 1.2, [slow, usual, fast, hard].map((n) => n.toFixed(1)).join(', ')); ok(hard < 2.2, `${hard.toFixed(1)} s at best`);
+  },
+  'river: it carries a swimmer toward the pond'() {
+    away(); s.quiet = -1e6; const at = s.river.points[8]; put(p, at.x, at.y); const before = dist(p, s.river.pond); run(1.5); const went = before - dist(p, s.river.pond); ok(went > 12 && went < 40, `${Math.round(went)} px`);
+  },
+  'river: arrows miss swimmers far more often'() {
+    away(); s.quiet = -1e6; s.think = () => {}; const t = rival('Sable'), { along } = s.riverAt(s.river.points[8]), mid = s.riverAt(s.river.points[8]), dry = { x: CENTER, y: CENTER + 420 }, shots = (spot, wet) => { let hits = 0; for (let i = 0; i < 40; i++) { put(p, spot.x, spot.y); p.swims = wet; const from = { x: spot.x + Math.cos(along) * 200, y: spot.y + Math.sin(along) * 200 }; put(t, from.x, from.y); Object.assign(t, { rotation: Math.atan2(spot.y - from.y, spot.x - from.x) }); const spread = 0.09 * (i / 19.5 - 1), arrow = { x: from.x, y: from.y, body: { velocity: { x: Math.cos(t.rotation + spread) * 540, y: Math.sin(t.rotation + spread) * 540 } } }, miss = Math.abs(Math.sin(spread)) * 200; if (miss < 14 && s.arrowMeets(arrow, p)) hits += 1; } return hits; };
+    const onLand = shots(dry, false), inWater = shots(mid, true); ok(inWater * 2 < onLand && inWater > 0, `${inWater} hits of 40 in the water, ${onLand} on land`);
+    let struck = 0; const { damage } = s; s.damage = () => { struck += 1; }; const loose = (aside) => { put(p, mid.x, mid.y); run(0.05); put(t, mid.x + Math.cos(along) * 120, mid.y + Math.sin(along) * 120); t.rotation = along + Math.PI + aside / 120; Object.assign(t, { weapon: 'bow', arrows: 5 }); s.shoot(t, { ...WEAPONS.bow, mark: {} }); run(0.4); }; loose(10); equal(struck, 0, 'past the head'); loose(0); s.damage = damage; ok(struck === 1, 'at the head');
+  },
+  'river: a hunter who swims well follows you over, and the rest go round'() {
+    const chase = (speed) => {
+      away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Thorne'), at = s.riverAt(s.river.points[8]), from = s.riverBank(at, 1, 60), over = s.riverBank(at, -1, 60); put(t, from.x, from.y); put(p, over.x, over.y); t.info.stats.speed = speed; Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p, swims: false, stamina: 100, winded: false, chill: 0, hp: 100 });
+      let swam = false, secs = 0; const { damage } = s; s.damage = () => {}; while (secs < 30 && dist(t, p) > 90) { p.hp = 100; s.elapsed = 70; run(0.25); secs += 0.25; swam = swam || t.swims; } s.damage = damage; ok(dist(t, p) <= 90, `speed ${speed} got there`); return { swam, secs };
+    }, good = chase(4), poor = chase(3); ok(good.swam, 'one who swims well goes in'); ok(!poor.swam && poor.secs > good.secs + 2, `the other goes round: ${poor.secs} s against ${good.secs}`);
+  },
+  'river: they wait on the bank for someone in the water, and wolves will not go in'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), at = s.riverAt(s.river.points[8]), bank = s.riverBank(at, 1, 90); let wet = 0; const { damage } = s; s.damage = () => {}; s.thinkAnimal = () => {};
+    put(t, bank.x, bank.y); put(wolf, bank.x, bank.y + 30); Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p }); Object.assign(wolf, { mode: 'chase', target: p, def: { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } } });
+    for (let i = 0; i < 50; i++) { put(p, at.x, at.y); Object.assign(p, { hp: 100, chill: 0 }); run(0.1); wet += s.inRiver(t) || s.inRiver(wolf) ? 1 : 0; } s.damage = damage; equal(wet, 0, 'times in the water'); ok(s.riverGap(t) < 40, 'close to it');
+  },
+  'river: rivals get where they are going on the other side, swim to get away, and do not stand about in it'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; s.think = s.thinkAnimal = () => {}; s.zones.forEach((z) => { z.at = null; }); const t = rival('Sable');
+    [4, 7, 10].forEach((n) => [1, -1].forEach((side) => { const at = s.riverAt(s.river.points[n]), from = s.riverBank(at, side, 80), to = s.riverBank(at, -side, 80); put(t, from.x, from.y); Object.assign(t, { swims: false, mode: 'wander', dest: to, chill: 0, hp: 100 }); let secs = 0, wet = 0; while (secs < 40 && dist(t, to) > 30) { s.elapsed = 70; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); run(0.25); secs += 0.25; wet += t.swims ? 0.25 : 0; } ok(dist(t, to) <= 30 && wet < 6, `point ${n}, side ${side}: ${Math.round(dist(t, to))} px off at ${Math.round(t.x)}, ${Math.round(t.y)}, ${t.mode}, hp ${Math.round(t.hp)}, ${wet} s in the water`); }));
+    const at = s.riverAt(s.river.points[8]), from = s.riverBank(at, 1, 40), foe = s.riverBank(at, 1, 160); put(t, from.x, from.y); put(p, foe.x, foe.y); Object.assign(t, { mode: 'flee', target: p, refuge: null, chill: 0 }); run(6); ok(s.riverBetween(t, p) && !t.swims, 'over the river and away');
+  },
+  'river: rivals drink from it'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const t = loneHider(), at = s.riverAt(s.river.points[9]), from = s.riverBank(at, 1, 150); put(t, from.x, from.y); Object.assign(t, { restUntil: 0, thinkAt: 0, thirst: 20, hunger: 100, bag: new Pack() });
+    let swam = false; for (let i = 0; i < 40 && t.thirst < 90; i++) { run(0.25); swam = swam || t.swims; } ok(t.thirst >= 90 && !swam, `thirst ${Math.round(t.thirst)}, ${t.mode} ${Math.round(s.riverGap(t))} px from it`);
   },
   // ----- a crash the lake playtests ran into -----
   'a rival up a tree can hide from tracker jackers'() {

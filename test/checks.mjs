@@ -21,7 +21,7 @@ function runCheck({ source, helpers }) {
     place(o, dx, dy) { o.body.reset(p.x + dx, p.y + dy); o.setPosition(p.x + dx, p.y + dy); },
     put(o, x, y) { o.body.reset(x, y); o.setPosition(x, y); },
     loneHider: () => s.tributes.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
-    farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 2.5)),
+    farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)),
     // everyone else, and every animal, far from the player, with the bloodbath over
     // and a clear sky, with today's rare gift behind you
     away() { s.rareDay = s.day; s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.BLOODBATH_SECONDS); s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },

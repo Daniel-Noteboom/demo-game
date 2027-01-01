@@ -30,7 +30,7 @@ const CragMixin = {
     const reach = crag.rx + CFG.CRAG_CLEAR, inland = reach + 60;
     if (Math.min(crag.x, crag.y) < inland || Math.max(crag.x, crag.y) > CFG.WORLD - inland || dist(crag, { x: CENTER, y: CENTER }) < CFG.CLOSE_CORE + reach) return false;
     if (this.crags.some((o) => dist(o, crag) < reach + o.rx + CFG.CRAG_CLEAR) || [this.cave, this.cache, ...this.walls].some((o) => dist(o, crag) < reach + 60)) return false;
-    return ![...this.ponds, ...this.mud].some((p) => dist(p, crag) < reach + p.rx);
+    return this.riverGap(crag) > reach && ![...this.ponds, ...this.mud].some((p) => dist(p, crag) < reach + p.rx);
   },
   raiseCrag(crag) {
     const bare = crag.rx > CFG.CRAG_LONG[1];
