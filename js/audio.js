@@ -81,7 +81,8 @@ function noiseBurst(dur, freq, vol, pan = 0) {
 }
 
 const SFX = {
-  cannon() { tone({ from: 90, to: 28, dur: 1.4, vol: 0.9 }); noiseBurst(0.6, 380, 0.8); },
+  cannon() { Effects.play('cannon'); },
+  gong() { tone({ from: 90, to: 28, dur: 1.4, vol: 0.9 }); noiseBurst(0.6, 380, 0.8); },
   swish(loud, pan) { Effects.play('swing', { loud, pan }); },
   hit(loud, pan) { Effects.play('slash', { loud, pan }); },
   thud(loud, pan) { Effects.play('thud', { loud, pan }); }, // a blow with nothing sharp, or a hard landing

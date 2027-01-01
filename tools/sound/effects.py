@@ -29,6 +29,7 @@ SWISH = find('Micro Pack - Organic Wooshes/Swish *.wav')
 PUNCH, SOFT_PUNCH, THUMP = find('kenney_impactsounds/*/impactPunch_heavy*'), find('kenney_impactsounds/*/impactPunch_medium*'), find('kenney_impactsounds/*/impactSoft_heavy*')
 PLATE, METAL = find('kenney_impactsounds/*/impactPlate_medium*'), find('kenney_impactsounds/*/impactMetal_medium*')
 WOOD, HEAVY_WOOD = find('kenney_impactsounds/*/impactWood_medium*'), find('kenney_impactsounds/*/impactWood_heavy*')
+BLAST, THUNDER = find('100-CC0-SFX/explosion.ogg'), find('100-cc0-sfx-2/sfx100v2_thunder_01.ogg')
 SLICE, CHOP = find('kenney_rpgaudio/*/knifeSlice*'), find('kenney_rpgaudio/*/chop*')
 
 
@@ -184,12 +185,29 @@ def flock(t):
 def flutter(t): bird(t, 0, .6, 0, .4, .9, 1.1)
 
 
+def cannon(t):
+    """A big gun a long way off: the blast, dulled by the distance, then its echoes off the hills, each later, fainter and duller."""
+    s = np.arange(int(1.6 * RATE)) / RATE
+    thump = np.sin(2 * np.pi * np.cumsum(58 + 60 * np.exp(-s * 10)) / RATE) * np.exp(-s * 4) * np.minimum(1, s / .004)
+    blast = faster(load(BLAST[0]), rng.uniform(.5, .58))
+    t.put(thump, .3)
+    t.put(highpass(lowpass(blast, 2200), 70), 1)
+    at, side = 0, rng.choice([-1, 1])
+    for i in range(5):
+        at += rng.uniform(.3, .5)
+        side = -side
+        t.put(highpass(lowpass(blast, 1500 * .8 ** i), 70), .6 * .72 ** i, at, side * rng.uniform(.4, .8))
+    rumble = highpass(lowpass(faster(load(THUNDER[0]), rng.uniform(.75, .9)), 900), 60)
+    fading = np.arange(len(rumble)) / RATE
+    t.put(rumble * np.minimum(1, fading / .25) * np.exp(-fading * .3), .5, .1)
+
+
 # What, takes, seconds each, how loud (see loudness; the battle music's loud moments are about -38), and whether it spreads across both ears.
 EFFECTS = [
     (grass, 6, .6, -27, False), (forest, 6, .6, -27, False), (rock, 6, .6, -27, False), (mud, 6, .6, -27, False), (water, 6, .8, -25, False), (step, 6, .6, -23, False),
     (plunge, 2, 2.4, -19, True), (dripping, 2, 2.6, -27, True), (swing, 5, .5, -25, False), (slash, 5, .7, -19, False), (thud, 4, .6, -21, False),
     (parry, 4, 1.1, -19, False), (block, 4, .7, -21, False), (bow, 3, .7, -22, False), (stuck, 4, .6, -23, False), (chop, 5, .6, -23, False), (breath, 4, .5, -31, False),
-    (flock, 3, 4.2, -17, True), (flutter, 2, 1.2, -23, True),
+    (flock, 3, 4.2, -17, True), (flutter, 2, 1.2, -23, True), (cannon, 3, 5.5, -21, True),
 ]
 
 

@@ -82,6 +82,6 @@ const BloodbathMixin = {
     const shots = this.fallen.length;
     if (!shots) return;
     this.log(`The fighting at the Cornucopia is over. ${shots === 1 ? 'One cannon sounds' : `${shots} cannons sound, one after another`}.`);
-    this.time.addEvent({ delay: CFG.CANNON_GAP_MS, repeat: shots - 1, callback: () => this.fireCannon() });
+    this.fallen.forEach(() => this.fireCannon());
   },
 };

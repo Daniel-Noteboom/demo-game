@@ -44,11 +44,11 @@ const SPONSORS_PAGE = {
       [hit, 'Each blow you land'], [CFG.FAVOR_PER_POINT, 'At the start, for each point you scored above 4'],
     ];
     return [
-      lead('The bar at the top right is your favor with the crowd. Be bold, and it fills.'),
+      lead('The bar at the top right is how much the crowd likes you. Be bold to fill it.'),
       beside(330, [subtitle('What wins favor'), ...rows(deeds.map(([worth, text]) => ({ art: figure(`+${worth}`, 17), text })), { gutter: 48, size: 14 })], [
         subtitle('What it brings'),
         ...[
-          'Past the white line, sponsors send help when you badly need it. Once a day, and it uses favor up.',
+          `A full bar brings help once a day, if you bleed or have under ${CFG.GIFT_HEALTH} health, or ${CFG.GIFT_HUNGER} food or water. Help empties it, and costs more each day.`,
           'Every day somebody gets a rare gift, by golden parachute. Twice the favor, twice the chance.',
           "Everyone hears its bells. Whoever gets there first has it, so you can take a rival's. The next page says what they are.",
         ].map((words) => paragraph(words, 15, UI.cream)),
@@ -181,7 +181,7 @@ const GUIDE = {
       title: 'Stay alive',
       blocks: () => [
         named([
-          [icon('ic_heart'), 'Health', 'Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
+          [icon('ic_heart'), 'Health', 'Full at 100, like the rest. Lost to wounds, hunger and thirst. Slowly heals while you are fed and watered.'],
           [icon('ic_food'), 'Hunger', 'Drains all day, and food is scarce. Berry bushes regrow slowly, so hunt and plan ahead.'],
           [icon('ic_water'), 'Thirst', 'Drains faster than hunger. Drink from the bank: wading in will freeze you.'],
         ]),

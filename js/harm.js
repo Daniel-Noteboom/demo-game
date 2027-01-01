@@ -101,7 +101,14 @@ const HarmMixin = {
     t.weapon = null;
   },
 
+  // A shot for each of the dead, one at a time: whoever falls while one still echoes waits their turn.
   fireCannon() {
+    const now = this.time.now, wait = this.nextCannonAt - now;
+    this.nextCannonAt = Math.max(now, this.nextCannonAt) + CFG.CANNON_GAP_MS;
+    if (wait > 0) this.time.delayedCall(wait, () => this.soundCannon());
+    else this.soundCannon(); // at once, because your own death stops the clock
+  },
+  soundCannon() {
     SFX.cannon();
     Music.duck(2.5);
     this.view.cannonFired();
