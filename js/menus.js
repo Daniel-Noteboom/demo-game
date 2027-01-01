@@ -597,7 +597,7 @@ function drawHighGround(s, add) {
   const rows = [
     ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
     ['V', 'Jump', 'Over a log, low wall, rock or snare, or off a crag. Leaping off\nleaves you off balance for a moment, unless you trained in climbing.'],
-    ['H', 'Lie flat, anywhere', `Spotted from half as far, or a third on high ground, but not by whoever\nis above or after you. Down and up take a second each.`],
+    ['H', 'Lie flat, anywhere', `Spotted from half as far, or a third up high, except from above or in\na chase. Down and up take a second each, and your hands aren't free.`],
   ];
   rows.forEach(([key, name, text], i) => {
     const y = 184 + i * 68;
@@ -616,7 +616,7 @@ const ARENA_RULES = [
   ['Careers\' pile', 'What the bloodbath leaves. E steals, a campfire or mine destroys it. Smoke or noise lures its guard.'],
   ['Debts', 'Spare someone who is down, feed a stranger (tap T) or save them. They owe you, and the loyal pay up.'],
   ['Crags', 'R climbs these rocks. What you see from the top stays on your map. You are easier to see, too.'],
-  ['Lying flat', 'H, anywhere. You\'re spotted from half as far, but not by those above or after you. Up again takes a second.'],
+  ['Lying flat', 'H, on any dry ground. Spotted from half as far, except from above or in a chase. Up again takes a second.'],
   ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
   ['Jumping', 'V takes you over logs, low walls, rocks and snares. Most are in the ruins. Animals go round.'],
