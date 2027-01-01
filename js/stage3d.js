@@ -211,6 +211,16 @@ class Stage {
     this.scene.add(sky);
     return sky;
   }
+  addStars(sky) {
+    const at = [], spot = new THREE.Vector3(), rnd = chance(7);
+    while (at.length < 2100) { spot.set(rnd.between(-1, 1), rnd.between(0.05, 1), rnd.between(-1, 1)); if (spot.length() < 1) at.push(...spot.setLength(95).toArray()); }
+    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    const material = new THREE.PointsMaterial({ color: '#dfe8ff', size: 0.6, transparent: true, depthWrite: false, toneMapped: false }), stars = new THREE.Points(geometry, material);
+    stars.frustumCulled = false;
+    stars.userData.own = [geometry, material];
+    sky.add(stars);
+    return stars;
+  }
   end() {
     this.game.events.off('prerender', this.onRender);
     this.canvas.style.display = 'none';
@@ -288,6 +298,7 @@ class Stage {
     });
     this.lampMap.needsUpdate = true;
   }
+  forgetLamps() { this.lampMap.image.data.fill(0); this.lampMap.needsUpdate = true; }
   // How brightly a lamp lights a spot d of the way to the edge of its reach.
   static lampLight(d) { return d < 0.45 ? 1 - d / 3 : Math.max(0, 0.85 * (1 - (d - 0.45) / 0.55)); }
   lightFires() {

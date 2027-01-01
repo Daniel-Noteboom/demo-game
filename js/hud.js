@@ -26,6 +26,8 @@ class HudScene extends Phaser.Scene {
     this.goggleShade = this.add.rectangle(0, 0, W, H, 0x4dff6a, 0).setOrigin(0);
     this.eyepieces = this.add.image(0, 0, 'eyepieces').setOrigin(0).setVisible(false);
 
+    this.weather = [...this.children.list]; // all that lies over the picture itself; the rest is words and panels
+
     // survival panel
     const g = this.add.graphics();
     g.fillStyle(0x0c100b, 0.72).fillRoundedRect(12, 12, 296, 127, 12);
