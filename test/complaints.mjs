@@ -78,6 +78,21 @@ const RULES = {
       t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
     } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
   },
+  // ----- "can we have voices when they say something to you" -----
+  'tributes speak what they say to you, each in their own voice'() {
+    const { sayFrom } = TributeVoices, { log } = s; let said = [], logged = []; const only = (...lines) => { equal(said.join(), lines.join(), 'what is spoken'); said = []; };
+    TributeVoices.sayFrom = ({ pan }, ...lines) => { said.push(...lines); ok(Math.abs(pan) <= 1, 'from a side'); }; s.log = (words) => { logged.push(words); };
+    try {
+      away(); const t = rival('Pia'), hunter = rival('Thorne'), career = rival('Rowan'); Object.assign(hunter.info, { type: 'hunter' }); place(t, 60, 0); p.hunger = p.thirst = 100;
+      s.feed(t); only('pia/why'); t.nature = { ...t.nature, loyal: 1 }; t.debt = { to: p.index, life: false }; place(hunter, 400, 0); t.notice[hunter.index] = 1; s.warnOf(t, p); only('pia/thorne', 'pia/east', 'pia/even');
+      ok(logged.at(-1).includes('"Thorne, to the east! Now we\'re even."'), `the same words in the log: ${logged.at(-1)}`);
+      place(career, 0, -250); s.spotAt = 0; s.callOut(t, [career]); only('pia/careers', 'pia/north'); place(s.partner, -60, 0); s.offerPact(s.partner); only('linnet/found'); s.endPact();
+      place(hunter, 60, 60); hunter.debt = null; hunter.grudge = false; p.weapon = null; s.offerPact(hunter); only('thorne/weapon');
+    } finally { TributeVoices.sayFrom = sayFrom; s.log = log; }
+    const names = s.tributes.filter((t) => !t.isPlayer).map((t) => t.info), heard = (path) => { const ask = new XMLHttpRequest(); ask.open('HEAD', `sound/voice/${path}.mp3`, false); ask.send(); return ask.status === 200; };
+    const ways = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], mute = names.filter((o) => !o.pack).flatMap(({ name }) => ['why', 'even', 'weapon', 'careers', ...ways, ...names.filter((o) => o.name !== name).map((o) => o.name.toLowerCase())].map((line) => `${name.toLowerCase()}/${line}`)).filter((path) => !heard(path));
+    equal(mute.join(), '', 'lines without a recording');
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
@@ -869,11 +884,11 @@ const RULES = {
     ok(s.plates.every((plate) => s.lakeGap(plate) > 20), 'plates on dry land'); ok(s.lakeGap(PACK_CAMP) > 20, 'the Careers can camp there'); [...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud].forEach((o) => ok(s.lakeGap(o) > 30, 'nothing grows in it'));
   },
   'lake: running over a beam you fall in unless you press against the lean, and walking or sneaking is safer'() {
-    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
+    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0, hp: 100, thirst: 100, hunger: 100 }); s.aliveAnimals().forEach((a) => put(a, 100, 100)); }; // animals still wander, and a wolf on the beam bumps you off it
     const go = (keep, how) => { start(); let secs = 0, most = 0; keys.A.isDown = true; keys[how || 'W'].isDown = !!how; while (secs < 6 && !p.swims && s.bankOf(p) + (s.lakeGap(p) > 2) !== 'islandtrue') { keys.W.isDown = keep && p.lean > 0.25; keys.S.isDown = keep && p.lean < -0.25; run(1 / 60); most = Math.max(most, Math.abs(p.lean)); secs += 1 / 60; } Object.values(keys).forEach((k) => { k.isDown = false; }); return { fell: p.swims, secs, most }; };
     keys.W.isDown = keys.S.isDown = false; const tries = (n, ...how) => Array.from({ length: n }, () => go(...how)), falls = (list) => list.filter((r) => r.fell).length;
-    const careless = tries(10, false, 'SPACE'), careful = tries(10, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
-    ok(falls(careless) >= 6, `careless: ${falls(careless)} of 10 fell`); ok(falls(careful) <= 3, `careful: ${falls(careful)} of 10 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
+    const careless = tries(40, false, 'SPACE'), careful = tries(40, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
+    ok(falls(careless) >= 20, `careless: ${falls(careless)} of 40 fell`); ok(falls(careful) <= 8, `careful: ${falls(careful)} of 40 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
   },
   'lake: in the water you are slow, cannot fight, and get out only at a bank'() {
     away(); s.elapsed = 70; s.quiet = -1e6; const [b] = s.lake.beams, at = s.bankAt('shore', b, -100), side = { x: at.x, y: at.y + 60 }; put(p, side.x, side.y); run(0.1); ok(p.swims, 'in the lake'); ok(!s.attack(p), 'no blow'); keys.W.isDown = true; run(1); keys.W.isDown = false; ok(p.swims && !s.onBeam(p), 'under the beam, not onto it');

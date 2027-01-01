@@ -47,3 +47,11 @@ def cut(x, seconds, fade):
     n = min(len(x), int(fade * RATE))
     x[len(x) - n:] = (x[len(x) - n:].T * np.linspace(1, 0, n)).T
     return x
+
+
+def loudness(x):
+    """The loudest tenth of a second in dB, counting only what small speakers can play."""
+    x = highpass(highpass(x, 400), 400)
+    n = RATE // 10
+    power = (x ** 2 if x.ndim == 1 else (x ** 2).mean(1))[:len(x) // n * n].reshape(-1, n).mean(1).max()
+    return 10 * np.log10(power) - (3 if x.ndim == 1 else 0)  # a mono file is shared between two ears

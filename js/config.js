@@ -325,6 +325,7 @@ const CFG = {
 
   // sounds of what goes on around you (js/soundscape.js). EFFECTS lists the recorded ones
   EARSHOT: 450, // px from which you hear a blow, an arrow or a branch
+  EARSHOT_VOICE: 900, // someone speaking to you
   EARSHOT_FEET: 260, // and the feet of someone in sight
   FARTHEST: 0.45, // loudness of what is only just in earshot
   FEET_AT_ONCE: 3, // no more people than this, the nearest

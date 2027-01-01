@@ -91,34 +91,39 @@ const Music = {
   },
 };
 
-// The voice over the arena.
-const Announcer = {
-  LINES: ['feast', 'fallen', 'victor', ...[1, 2, 3, 4, 5].map((n) => `count-${n}`), ...Array.from({ length: 12 }, (_, i) => `district-${i + 1}`)],
-  ECHO: 1.5, // seconds at the end of each line that the next may speak over
-  LATE_MS: 500, // a line whose recording takes longer than this to load is better left unsaid
-  output: null, freeAt: 0, speaking: [], turn: 0,
-
-  open(output) {
+// Somebody speaking: one line after another, following whatever they are saying. Lines are files in sound/voice.
+class Voice {
+  // echo is how many seconds at the end of each line the next may speak over. A line that takes longer than lateMs to load is better left unsaid.
+  constructor({ echo = 0, lateMs }) { Object.assign(this, { echo, lateMs, output: null, freeAt: 0, speaking: [], turn: 0 }); }
+  open(output, lines = []) {
     this.output = output;
-    this.LINES.forEach((line) => Recordings.load(`voice/${line}`));
-  },
-  // One line after another, following whatever is being said.
-  async say(...lines) {
+    lines.forEach((line) => Recordings.load(`voice/${line}`));
+  }
+  say(...lines) { return this.sayFrom({}, ...lines); }
+  // loud is from 0 to 1, and pan from -1 (left) to 1.
+  async sayFrom({ loud = 1, pan = 0 }, ...lines) {
     if (!this.output) return;
     const { turn } = this, asked = performance.now(), clips = await Promise.all(lines.map((line) => Recordings.load(`voice/${line}`)));
-    if (turn !== this.turn || performance.now() - asked > this.LATE_MS) return; // hushed before it could begin, or too late
+    if (turn !== this.turn || performance.now() - asked > this.lateMs) return; // hushed before it could begin, or too late
+    const gain = audioCtx.createGain(), side = audioCtx.createStereoPanner();
+    gain.gain.value = loud;
+    side.pan.value = clamp(pan, -1, 1);
+    gain.connect(side).connect(this.output);
     clips.filter(Boolean).forEach((clip) => {
-      const source = Recordings.source(clip, this.output), at = Math.max(audioCtx.currentTime, this.freeAt);
+      const source = Recordings.source(clip, gain), at = Math.max(audioCtx.currentTime, this.freeAt);
       source.start(at);
       source.onended = () => { this.speaking = this.speaking.filter((o) => o !== source); };
       this.speaking.push(source);
-      this.freeAt = at + clip.duration - this.ECHO;
+      this.freeAt = at + clip.duration - this.echo;
     });
     Music.duck(this.freeAt - audioCtx.currentTime);
-  },
+  }
   hush() {
     this.turn += 1;
     this.speaking.forEach((source) => source.stop());
     Object.assign(this, { speaking: [], freeAt: 0 });
-  },
-};
+  }
+}
+// The voice over the arena, and the tributes who speak to you (js/voices.js), whose lines load as they're needed.
+const ANNOUNCED = ['feast', 'fallen', 'victor', ...[1, 2, 3, 4, 5].map((n) => `count-${n}`), ...Array.from({ length: 12 }, (_, i) => `district-${i + 1}`)];
+const Announcer = new Voice({ echo: 1.5, lateMs: 500 }), TributeVoices = new Voice({ lateMs: 1500 });
