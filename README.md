@@ -34,7 +34,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
-| Tab | In full 3D: turn on whoever is after you, and stay on them |
+| Tab | In full 3D: lock on to whoever is after you, or in front of you, and keep facing them |
 | Hold Y | In full 3D: look all the way up and down with the mouse |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
@@ -48,7 +48,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
+In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. Tab locks on to the nearest person or animal after you (the game reminds you when one you've seen, heard or been hit by is behind you), or else to whoever is in front of you. The camera stays on them and you keep facing them, walking or running, so you can circle, back off, guard and strike. Running sideways you lose 15% of your speed, and backwards 25%, so to get away you still have to turn your back: Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
 
 ## Training
 
@@ -79,7 +79,7 @@ Careers go for high scorers first and look farther for them. A high score is als
 
 ## Pack and crafting
 
-You carry six slots. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
+You carry six slots. Each box shows what the thing in it does for you, in a word or a number, and its colour says what kind of thing it is: food, water, medicine, weapon, trap, gear or material. Food takes a slot each, a spare weapon takes one, and you need only one bottle, refilled at any pond. Gather wood from trees, stone from rocks, fibre from tall grass (stripped grass hides no one), herbs from plants, and hide from boars and wolves.
 
 By hand you can make a bandage, a snare, a stone knife, a campfire, or arrows for a bow. Beside a lit campfire you can also make cooked meat, salve, a wooden spear and a hide cloak. Using something from the pack takes 0.8 seconds at a walk, and a bandage 1.5 standing still; running, attacking or being hit stops it and nothing is spent. Rivals need the same time, and you can see what is in their hands. Standing still is part of the price of making things: moving, attacking or being hit stops the work, at no cost.
 
@@ -424,7 +424,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/view3d.js`: draws the arena in 3D
 - `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and close over your shoulder for full 3D
 - `js/mouselook.js`: turning the full 3D camera with the mouse, and holding on to the pointer while you play
-- `js/lockon.js`: turning on someone who is after you in full 3D, and staying on them
+- `js/lockon.js`: locking on to someone in full 3D, and facing them however you move
 - `js/settings.js`: something chosen in the menus and remembered
 - `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
 - `js/styles3d.js`: the looks 3D can have, chosen beside the view: light, colours and finish of each

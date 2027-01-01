@@ -93,7 +93,7 @@ const FootworkMixin = {
     const beam = this.onBeam(t);
     if (beam) ({ angle, speed } = this.balance(t, beam, angle, speed, dt));
     if (t.leap) return this.leapVelocity(t); // off it
-    if (t.running && Math.abs(Phaser.Math.Angle.Wrap(angle - t.rotation)) > CFG.RUN_FACING) speed *= CFG.TURNING_PACE;
+    if (t.running) speed *= this.runningPace(t, Math.abs(Phaser.Math.Angle.Wrap(angle - t.rotation)));
     const now = this.time.now;
     // Their own effort carries on when something is in the way, or they'd stick to every tree they brush against.
     let v = now - t.effort.at < 100 ? t.effort : t.body.velocity;
@@ -104,6 +104,12 @@ const FootworkMixin = {
     t.effort = { x: v.x + dx * share, y: v.y + dy * share, at: now };
     t.setVelocity(t.effort.x, t.effort.y);
     this.drift(t);
+  },
+  // The share of their speed they run at, going this far off the way they face. They have to turn first, unless they're keeping their eyes on someone.
+  runningPace(t, off) {
+    if (!t.locked) return off > CFG.RUN_FACING ? CFG.TURNING_PACE : 1;
+    const side = Math.PI / 2, { Linear } = Phaser.Math;
+    return off < side ? Linear(1, CFG.SIDEWAYS_PACE, off / side) : Linear(CFG.SIDEWAYS_PACE, CFG.BACKWARD_PACE, off / side - 1);
   },
   turnTo(t, angle, dt) { t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, angle, (t.running ? CFG.RUN_TURN_RATE : CFG.TURN_RATE) * dt)); },
 

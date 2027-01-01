@@ -172,6 +172,8 @@ const CFG = {
   RUN_TURN_RATE: 6, // while running
   RUN_FACING: 1, // nobody runs until they've turned this close to where they're going (radians)
   TURNING_PACE: 0.45, // share of their speed until then
+  SIDEWAYS_PACE: 0.85, // share of it while they keep their eyes on someone and run sideways
+  BACKWARD_PACE: 0.75, // and backwards
 
   // running (js/stamina.js). Stamina runs 0 to 100.
   PLAYER_RUN: 205,
@@ -745,25 +747,28 @@ const ARROWS_WITH_BOW = 6;
 const ARROWS_PER_BUNDLE = 5;
 
 // Everything else you can carry. `about` is shown when you first pick one up, or use something that has no use by itself.
+// sort = which of SORTS it is. does = what its box in the pack says it does (`short` is its name there), unless that is a number: see effectOf in js/pack-hud.js.
 const ITEMS = {
-  wood: { label: 'Wood', stack: 6, about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
-  stone: { label: 'Stone', stack: 4, about: 'For blades, spears and arrowheads.' },
-  fibre: { label: 'Fibre', stack: 4, about: 'For bandages, snares and bindings.' },
-  hide: { label: 'Hide', stack: 4, about: 'Two make a cloak, at a fire. It keeps out the cold.' },
-  herbs: { label: 'Herbs', stack: 4, about: 'Bind a cut at once, or make a salve at a fire.' },
-  food: { label: 'Ration', stack: 1, about: 'A good meal. It keeps.' },
-  cooked: { label: 'Cooked meat', stack: 1, about: 'A decent meal. It keeps.' },
-  meat: { label: 'Raw meat', stack: 1, about: 'Poor eating, and it spoils overnight. Cook it at a campfire.' },
-  water: { label: 'Bottle', stack: 1, about: 'Hold E by water to refill it.' },
-  bandage: { label: 'Bandage', stack: 2, about: 'Closes your wounds. Takes a moment, standing still.' },
-  salve: { label: 'Salve', stack: 2, about: 'Closes your wounds and heals you over a few seconds.' },
-  binoculars: { label: 'Binoculars', stack: 1, about: 'Press their number to look through them. You make out even those hiding in trees and grass.' },
-  armor: { label: 'Body armor', stack: 4, comes: 4, about: 'Worn as soon as you carry it. Four plates, and each takes one blow to the body. It leaves your legs open and slows your running.' },
-  nightglasses: { label: 'Night glasses', stack: 1, about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
-  paint: { label: 'Camouflage paint', stack: 1, about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
-  mine: { label: 'Landmine', stack: 1, about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
-  snare: { label: 'Snare', stack: 2, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
+  wood: { label: 'Wood', stack: 6, sort: 'material', does: 'B  Build', about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
+  stone: { label: 'Stone', stack: 4, sort: 'material', does: 'C  Craft', about: 'For blades, spears and arrowheads.' },
+  fibre: { label: 'Fibre', stack: 4, sort: 'material', does: 'C  Craft', about: 'For bandages, snares and bindings.' },
+  hide: { label: 'Hide', stack: 4, sort: 'material', does: 'C  Craft', about: 'Two make a cloak, at a fire. It keeps out the cold.' },
+  herbs: { label: 'Herbs', stack: 4, sort: 'medicine', does: 'Stop bleeding', about: 'Bind a cut at once, or make a salve at a fire.' },
+  food: { label: 'Ration', stack: 1, sort: 'food', about: 'A good meal. It keeps.' },
+  cooked: { label: 'Cooked meat', stack: 1, sort: 'food', about: 'A decent meal. It keeps.' },
+  meat: { label: 'Raw meat', stack: 1, sort: 'food', about: 'Poor eating, and it spoils overnight. Cook it at a campfire.' },
+  water: { label: 'Bottle', stack: 1, sort: 'water', about: 'Hold E by water to refill it.' },
+  bandage: { label: 'Bandage', stack: 2, sort: 'medicine', about: 'Closes your wounds. Takes a moment, standing still.' },
+  salve: { label: 'Salve', stack: 2, sort: 'medicine', about: 'Closes your wounds and heals you over a few seconds.' },
+  binoculars: { label: 'Binoculars', stack: 1, sort: 'gear', does: 'Spot people', about: 'Press their number to look through them. You make out even those hiding in trees and grass.' },
+  armor: { label: 'Body armor', stack: 4, comes: 4, sort: 'gear', does: 'Stops blows', about: 'Worn as soon as you carry it. Four plates, and each takes one blow to the body. It leaves your legs open and slows your running.' },
+  nightglasses: { label: 'Night glasses', stack: 1, sort: 'gear', does: 'See at night', about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
+  paint: { label: 'Camouflage paint', short: 'Camo paint', stack: 1, sort: 'gear', does: 'Hide', about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
+  mine: { label: 'Landmine', stack: 1, sort: 'trap', does: 'Bury', about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
+  snare: { label: 'Snare', stack: 2, sort: 'trap', does: 'Set trap', about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
+// What kinds of things there are, and the colour of their boxes.
+const SORTS = { food: 0xe8943a, water: 0x3ea0e8, medicine: 0xe5646a, weapon: 0xc3ced6, trap: 0xb98ae0, gear: 0x6fc98a, material: 0xb08a5a };
 const FOODS = ['food', 'cooked', 'meat'];
 const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor', 'nightglasses', 'paint', 'mine']; // what rivals pick up and keep
 const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint']; // one of these is sent to somebody every day
@@ -782,7 +787,7 @@ const RECIPES = [
   { id: 'cooked', label: 'Cooked meat', cost: { meat: 1 }, seconds: 3, atFire: true, blurb: 'more filling, and keeps' },
   { id: 'salve', label: 'Salve', cost: { herbs: 2, fibre: 1 }, seconds: 4, atFire: true, blurb: 'closes wounds, +30 health' },
   { id: 'woodspear', label: 'Wooden spear', cost: { wood: 3, stone: 1 }, seconds: 4, atFire: true, blurb: 'long reach' },
-  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'cold nights cost 5, frost a quarter' },
+  { id: 'cloak', label: 'Hide cloak', cost: { hide: 2, fibre: 2 }, seconds: 5, atFire: true, blurb: 'keeps out cold and frost' },
 ];
 // Listed with them, but built where you stand with a key of its own: see buildShelter in js/player.js.
 const SHELTER_RECIPE = { id: 'shelter', key: 'B', label: 'Shelter', cost: { wood: CFG.WOOD_FOR_SHELTER }, blurb: `hold B for ${CFG.BUILD_SECONDS} seconds; sleep there to heal` };
