@@ -58,3 +58,5 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |
 | **True victory** | Winning without a single retry. |
+| **Tutorial** | Lessons played in the arena under the real rules, outside the Games. Each **lesson** has **steps**, and a step is done once you have made the move it teaches. |
+| **Sparring partner** | The one rival in a tutorial. They do what the step needs, and nobody there can die. |
