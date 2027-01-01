@@ -21,7 +21,7 @@ const HarmMixin = {
     this.noteHarm(t, src, amount);
     t.wounds.binding = 0;
     if (t.down && blow && blow.def.damage) amount = t.hp; // one blow is enough
-    t.hp = this.tutorial ? Math.max(1, t.hp - amount) : t.hp - amount;
+    this.hurt(t, amount);
     this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
     if (t.charging) { this.dropWindup(t); this.log('The blow spoils your aim.'); }
@@ -59,9 +59,11 @@ const HarmMixin = {
     }
   },
 
+  hurt(t, amount) { t.hp = this.tutorial ? Math.max(1, t.hp - amount) : t.hp - amount; }, // nobody dies in a tutorial
+
   // Health lost to anything but a blow. `by` is what hurt them (see js/interview.js), `cause` how it reads if it kills them, and src whoever is to blame.
   harm(t, amount, by, cause, src = null) {
-    t.hp -= amount;
+    this.hurt(t, amount);
     t.hurtBy = by;
     if (t.hp <= 0) this.kill(t, cause, src);
   },

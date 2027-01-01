@@ -14,7 +14,7 @@ Open `index.html` through any static web server, or play the GitHub Pages build.
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-New to it? **Tutorial** on the title screen teaches fighting: the game stops, says what to press, and goes on once you do. You practise striking, defending and every weapon against a sparring partner who can't kill you. Pick any lesson, in any order; your saved run is left alone.
+New to it? **Tutorial** on the title screen has four sets of lessons: Attack, Crafting, Items and Animals. The game stops, says what to press, and goes on once you do. You practise every weapon against a sparring partner who can't kill you, make everything there is to make, use every item down to the rarest gifts, and learn how each animal thinks. Pick any lesson, in any order; your saved run is left alone.
 
 | Control | Action |
 | --- | --- |
@@ -350,7 +350,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
-`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D and full 3D. Add a lesson's id (such as `sword`) to play only that one.
+`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D and full 3D. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
@@ -366,7 +366,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?debug`: show physics bodies
 - `?cast=roster`: keep every rival as written in `AI_ROSTER`, for scripted tests
 - `?howto`: open the How to Play guide directly
-- `?tutorial=attack`: start the attack tutorial, and `&lesson=3` at its third lesson
+- `?tutorial=attack`: start the attack tutorial (or `crafting`, `items`, `animals`), and `&lesson=3` at its third lesson
 
 ## Layout
 
@@ -464,7 +464,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
 - `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
 - `js/guide.js`: How to Play, in chapters. A page lists what it says. It also holds the overview before the Games
-- `js/lessons.js`: what the tutorials teach, as a list of lessons and their steps. The top of the file says what a step can hold
+- `js/lessons.js`: the attack tutorial, as a list of lessons and their steps. The top of the file says what a step can hold
+- `js/lessons-crafting.js`, `js/lessons-items.js`, `js/lessons-animals.js`: the other tutorials
+- `js/practice-ground.js`: finds room in the arena for a step, puts out what it needs, and clears everything away again
 - `js/tutorial.js`: runs a lesson in the arena: the sparring partner, stopping the game to ask for a key, and the page to pick lessons from
 - `js/menus.js`: the pause screen
 - `js/day-end.js`: nightfall, your death and your victory: the fallen over the arena, in the view you play in

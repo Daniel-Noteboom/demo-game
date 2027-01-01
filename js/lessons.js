@@ -1,6 +1,10 @@
 // What the tutorials teach, one list of lessons each. js/tutorial.js runs them in the real arena, under the real rules, so a lesson only says
 // what to ask of you and how to tell that you did it. To teach something else, add a tutorial here.
-//   weapon   what you hold, with `pack` for what you carry besides
+// The other tutorials are in js/lessons-crafting.js, js/lessons-items.js and js/lessons-animals.js.
+//   about, end   what the tutorial is for, and what to say after its last lesson
+//   at, log      for those that aren't about fighting: where a step starts unless it says so itself, and that the arena's hints and log show
+//   crafts       in a lesson: C opens the crafting panel. Elsewhere the numbers always use what is in the pack
+//   weapon   what you hold, with `pack` for what you carry besides. A step can have its own of either
 //   steps    one thing to practise at a time:
 //     say      what it is and why, beside the game. {name} is your sparring partner
 //     foe      what they do meanwhile (SPARRING in js/tutorial.js), holding `armed`, and `gap` px away
@@ -11,6 +15,15 @@
 //     times    how often, twice unless it says otherwise. Once you've done it with help, the game no longer stops for you
 //     advice   what to say when you tried something else
 //     needs    leaves the step out where this doesn't hold
+//     at       where you start, as a spot on the PracticeGround (js/practice-ground.js), and foeAt where they do. Without a foe your partner is out of the way
+//     set      puts out whatever else the step needs: animals, a fire, a wound. `memo` is the step's own to note things in
+//     each     done every frame, say to keep an animal coming
+//     goal     where to go now, which is marked, or null. aim is what to point at, if it isn't your partner
+//     makes    the recipe it is about: you get what that costs
+//     again    whether to hand out what you carry again, once it's used up. Usually it is
+//     lost     whether it has gone wrong, and has to be set up again
+//     warns    what to say while something is going wrong
+//     hurts    your wounds stay until you treat them, and timed lets the day go on
 //     keeps    your weapon and whatever lies about stay as they are from the step before
 
 // ----- when to stop -----
@@ -42,9 +55,34 @@ const fetchBack = { name: 'Fetch it back', say: 'You have only your fists until 
 // A thrust from behind your guard, which stays up. Spears and tridents.
 const pointThrust = { name: 'Thrust', say: 'Only a spear or a trident thrusts with its guard still up. Keep them at the end of it: up close it only grazes.', foe: 'stands', cues: [{ when: atOnce, press: 'thrust', say: 'Hold X, and click while you guard' }], done: withMove('thrust'), advice: 'Keep X down when you click, and stay at arm\'s length.' };
 
+// ----- lessons that the items tutorial has too -----
+const LESSON_TRIDENT = {
+  id: 'trident', label: 'Trident', weapon: 'trident',
+  steps: [
+    pointThrust,
+    { name: 'Trap their weapon', say: 'Only ever a rare gift. Parry with it, and the prongs take their weapon and hold them fast. Then strike.', foe: 'slashes', armed: 'axe', cues: [parryNow('Press X now to trap it'), { when: canStrikeBack, press: 'click', say: 'They are caught. Click to strike' }], done: struckBack, advice: 'Too early. Press X only as it lands.' },
+    heavy('trident', 'Thrown, like a spear, and it hits harder still.', { gap: 150 }),
+    fetchBack,
+  ],
+};
+const LESSON_NET = {
+  id: 'net', label: 'Net', weapon: 'knife', pack: { net: 1 },
+  steps: [
+    { name: 'Throw it', say: 'It waits in your pack while you fight with something else. Its number throws it. Under it they can\'t move, strike or guard.', foe: 'stands', armed: 'sling', gap: 110, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Point at {name} and press 1 to throw the net' }], done: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Press 1 to throw the net.' },
+    { name: 'Make it count', say: `You have ${secondsText(CFG.HOLD_MS.net / 1000)}, or ${secondsText(CFG.NET_CUT_MS / 1000)} if they hold a blade to cut it. Your blow tears the net too, so make it a hard one: run in and charge it.`, foe: 'stands', armed: 'sling', gap: 90, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Press 1 to throw the net' }], done: (blow) => clean(blow) && blow.def.item !== 'net' && !!blow.def.mark, sets: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Net them first with 1, then hold the click for a hard blow.' },
+  ],
+};
+const LESSON_KNIVES = {
+  id: 'throwknife', label: 'Throwing knives', weapon: 'knife', pack: { throwknife: 3 },
+  steps: [
+    { name: 'Throw them', say: 'Also thrown from your pack with their number, even at a run. No guard stops them. Fetch them back afterwards.', foe: 'guards', gap: 130, cues: [{ when: atOnce, press: 'item', say: '{name} is guarding. Point and press 1 to throw a knife' }], done: withMove('flick'), advice: 'Press 1 to throw one.' },
+  ],
+};
+
 const TUTORIALS = {
   attack: {
     label: 'Attack',
+    end: 'You have practised every move and every weapon.',
     about: 'Practise every move and every weapon with your partner from home. The game stops and tells you what to press. Nobody gets hurt for real.',
     lessons: [
       {
@@ -128,15 +166,7 @@ const TUTORIALS = {
           heavy('sling', 'A long cast goes farther and hits harder. You stand still for it.'),
         ],
       },
-      {
-        id: 'trident', label: 'Trident', weapon: 'trident',
-        steps: [
-          pointThrust,
-          { name: 'Trap their weapon', say: 'Only ever a rare gift. Parry with it, and the prongs take their weapon and hold them fast. Then strike.', foe: 'slashes', armed: 'axe', cues: [parryNow('Press X now to trap it'), { when: canStrikeBack, press: 'click', say: 'They are caught. Click to strike' }], done: struckBack, advice: 'Too early. Press X only as it lands.' },
-          heavy('trident', 'Thrown, like a spear, and it hits harder still.', { gap: 150 }),
-          fetchBack,
-        ],
-      },
+      LESSON_TRIDENT,
       {
         id: 'branch', label: 'Burning branch', weapon: 'branch',
         steps: [
@@ -144,19 +174,8 @@ const TUTORIALS = {
           heavy('branch', 'Scorch them: it staggers and throws them back.'),
         ],
       },
-      {
-        id: 'net', label: 'Net', weapon: 'knife', pack: { net: 1 },
-        steps: [
-          { name: 'Throw it', say: 'It waits in your pack while you fight with something else. Its number throws it. Under it they can\'t move, strike or guard.', foe: 'stands', armed: 'sling', gap: 110, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Point at {name} and press 1 to throw the net' }], done: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Press 1 to throw the net.' },
-          { name: 'Make it count', say: `You have ${secondsText(CFG.HOLD_MS.net / 1000)}, or ${secondsText(CFG.NET_CUT_MS / 1000)} if they hold a blade to cut it. Your blow tears the net too, so make it a hard one: run in and charge it.`, foe: 'stands', armed: 'sling', gap: 90, times: 1, cues: [{ when: atOnce, press: 'item', say: 'Press 1 to throw the net' }], done: (blow) => clean(blow) && blow.def.item !== 'net' && !!blow.def.mark, sets: ({ mine, hit }) => mine && hit.holds === 'net', advice: 'Net them first with 1, then hold the click for a hard blow.' },
-        ],
-      },
-      {
-        id: 'throwknife', label: 'Throwing knives', weapon: 'knife', pack: { throwknife: 3 },
-        steps: [
-          { name: 'Throw them', say: 'Also thrown from your pack with their number, even at a run. No guard stops them. Fetch them back afterwards.', foe: 'guards', gap: 130, cues: [{ when: atOnce, press: 'item', say: '{name} is guarding. Point and press 1 to throw a knife' }], done: withMove('flick'), advice: 'Press 1 to throw one.' },
-        ],
-      },
+      LESSON_NET,
+      LESSON_KNIVES,
     ],
   },
 };
