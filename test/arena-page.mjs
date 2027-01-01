@@ -26,8 +26,8 @@ export function openArena(seed, { cast = '', view = '2d', look = '', character =
   return openPage(`autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}`, window);
 }
 // The same for a tutorial, with a run already saved as 'mine'.
-export function openTutorial(id, { view = '2d', ...window } = {}) {
-  return openPage(`tutorial=${id}&view=${view}`, window, () => localStorage.setItem('arena-run', 'mine'));
+export function openTutorial(id, { view = '2d', look = '', ...window } = {}) {
+  return openPage(`tutorial=${id}&view=${view}&look=${look}`, window, () => localStorage.setItem('arena-run', 'mine'));
 }
 
 async function openPage(query, { width = 1280, height = 720 }, before = () => {}) {

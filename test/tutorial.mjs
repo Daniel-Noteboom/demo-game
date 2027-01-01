@@ -33,13 +33,14 @@ function learn({ only }) {
   for (const [id, index] of lessons) {
     t.begin(index);
     for (let at = 0; at < t.steps.length; at++) {
-      let frames = 0, next = 0, releaseAt = 0, restUntil = 0;
+      let frames = 0, next = 0, releaseAt = 0, restUntil = 0, asked = null;
       for (; t.at === at && !t.finished; frames++) {
         if (frames > 60 * 60) return { problem: `${id}, ${t.step.name}: not done after a minute (${t.count} of ${t.times}, ${t.advice})`, took };
         const cues = t.step.cues || [], clock = a.time.now;
         if (p.hp < 1 || a.over) return { problem: `${id}, ${t.step.name}: someone died`, took };
         if (down && clock >= releaseAt && !t.cue) { let_go(); down = false; restUntil = clock + 250; }
-        if (t.cue && !t.armed) { let_go(); down = false; }
+        if (t.cue && t.cue !== asked) { let_go(); down = false; }
+        asked = t.cue;
         const netted = t.step.name === 'Make it count' && a.isHeld(t.foe);
         closing = netted && dist(p, t.foe) > 45;
         let cue = t.cue;

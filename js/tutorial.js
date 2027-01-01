@@ -127,7 +127,7 @@ class Tutorial {
   // ----- stopping the arena -----
   hold(cue) {
     const { arena, you, foe } = this;
-    Object.assign(this, { cue, armed: false });
+    Object.assign(this, { cue, armed: !PRESSES[cue.press].down(arena) });
     arena.frozen = true;
     arena.physics.pause();
     if (!you.windupUntil) you.setRotation(Phaser.Math.Angle.Between(you.x, you.y, foe.x, foe.y));
@@ -141,13 +141,14 @@ class Tutorial {
   // Called first thing each frame: whether you've pressed what was asked. It has to be pressed afresh.
   listen() {
     if (!this.cue) return;
-    const { arena, you, foe } = this, { down, act } = PRESSES[this.cue.press], pressed = down(arena);
+    const { arena, you, foe } = this, { down, act } = PRESSES[this.cue.press], { lands } = this.cue, pressed = down(arena);
     if (!pressed) { this.armed = true; return; }
     if (!this.armed) return;
     this.release();
     you.setRotation(Phaser.Math.Angle.Between(you.x, you.y, foe.x, foe.y));
     Object.assign(you, { guardDownAt: -Infinity }); // rested, so that it can parry
     Object.assign(arena, { spaceSince: 0, moveHeld: false });
+    if (lands) foe.windupUntil = Math.min(foe.windupUntil, arena.time.now + lands);
     if (act) act(arena);
   }
   // Whether it's time to stop for the next of this step's cues.
@@ -251,8 +252,9 @@ class Tutorial {
     }
     const mine = arena.stats(you), close = way.blow ? 6 : 12, gap = way.blow ? reach - 14 : this.canRiposte ? mine.range * 0.7 : step.gap || (mine.ranged ? 190 : mine.tooClose ? (mine.tooClose + mine.range) / 2 : mine.range * 0.75);
     if (d > SPAR.STRAYS) this.put(t, { x: you.x, y: you.y - 120 }, Math.PI / 2);
-    if (d > gap + close) return [you.x, you.y, speed * 1.1];
-    if (d < gap - close) return [...at(facing + Math.PI, 60), speed];
+    const pace = Math.min(speed * 1.1, Math.abs(d - gap) * 4); // not past it, however slow the frames come
+    if (d > gap + close) return [you.x, you.y, pace];
+    if (d < gap - close) return [...at(facing + Math.PI, 60), pace];
     return way.circles ? [...at(facing + (Math.PI / 2) * t.strafe, 60), speed * 0.6] : [t.x, t.y, speed];
   }
 

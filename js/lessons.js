@@ -4,7 +4,8 @@
 //   steps    one thing to practise at a time:
 //     say      what it is and why, beside the game. {name} is your sparring partner
 //     foe      what they do meanwhile (SPARRING in js/tutorial.js), holding `armed`, and `gap` px away
-//     cues     when to stop the game and ask for a key (PRESSES in js/tutorial.js): { when, press, say }, in the order they come
+//     cues     when to stop the game and ask for a key (PRESSES in js/tutorial.js): { when, press, say }, in the order they come.
+//              lands brings their blow on, in ms from your press
 //     done     whether a blow was what you were asked for: { mine, hit, def, missed }. hit is how it was judged (js/wounds.js, js/combat.js)
 //     until    or, if it isn't about a blow, whether you've done it by now
 //     times    how often, twice unless it says otherwise. Once you've done it with help, the game no longer stops for you
@@ -19,7 +20,9 @@ const blowIn = (ms) => ({ arena: a, foe, you }) => !!foe.windupUntil && foe.wind
 const inReach = ({ arena: a, foe, you }) => a.canStrike(you) && dist(foe, you) < a.stats(you).range && dist(foe, you) > (a.stats(you).tooClose || 0);
 const canStrikeBack = (lesson) => lesson.canRiposte && inReach(lesson);
 const isOpen = (lesson) => lesson.arena.isStaggered(lesson.foe) && inReach(lesson);
-const LAST_MOMENT = CFG.PARRY_MS * 0.7;
+
+// At the last moment. Once you press it the blow lands at once, so that it's always in time, this once.
+const parryNow = (say, ms = CFG.PARRY_MS) => ({ when: blowIn(ms * 0.7), press: 'guard', say, lands: 50 });
 
 // ----- what counts -----
 const clean = ({ mine, hit }) => mine && !hit.graze && !hit.blocked && !hit.parried;
@@ -57,8 +60,8 @@ const TUTORIALS = {
         id: 'defending', label: 'Defending', weapon: 'knife',
         steps: [
           { name: 'Guard', say: 'Red means a slash is coming. Hold X, or the right button, before it lands. A guard stops most of it and leaves them open, but costs you stamina. It covers only the way you face.', foe: 'slashes', armed: 'axe', cues: [{ when: blowIn(450), press: 'guard', say: 'A slash is coming. Hold X' }], done: ({ mine, hit }) => !mine && !!(hit.blocked || hit.parried), advice: 'Hold X while you face them, and keep it down until the blow lands.' },
-          { name: 'Parry, and strike back', say: `Raise the same guard only at the last moment, in the final ${secondsText(CFG.PARRY_MS / 1000)}, and it becomes a parry: no harm, no stamina, and your next strike hits ${harder(CFG.RIPOSTE_DAMAGE)} harder. Let go of X between tries.`, foe: 'slashes', armed: 'axe', cues: [{ when: blowIn(LAST_MOMENT), press: 'guard', say: 'Now! Press X as it lands' }, { when: canStrikeBack, press: 'click', say: 'Parried. Click to strike back' }], done: struckBack, advice: 'Too early, so you only blocked it. Let go of X and wait until it is almost on you.' },
-          { name: 'Turn a thrust aside', say: 'Blue means a thrust. It goes past a guard you are already holding. Parry it at the last moment, or step aside.', foe: 'thrusts', armed: 'knife', cues: [{ when: blowIn(LAST_MOMENT), press: 'guard', say: 'A thrust. Press X as it lands' }], done: turnedAside, advice: 'A held guard doesn\'t stop a thrust. Raise it at the last moment.' },
+          { name: 'Parry, and strike back', say: `Raise the same guard only at the last moment, in the final ${secondsText(CFG.PARRY_MS / 1000)}, and it becomes a parry: no harm, no stamina, and your next strike hits ${harder(CFG.RIPOSTE_DAMAGE)} harder. Let go of X between tries.`, foe: 'slashes', armed: 'axe', cues: [parryNow('Now! Press X as it lands'), { when: canStrikeBack, press: 'click', say: 'Parried. Click to strike back' }], done: struckBack, advice: 'Too early, so you only blocked it. Let go of X and wait until it is almost on you.' },
+          { name: 'Turn a thrust aside', say: 'Blue means a thrust. It goes past a guard you are already holding. Parry it at the last moment, or step aside.', foe: 'thrusts', armed: 'knife', cues: [parryNow('A thrust. Press X as it lands')], done: turnedAside, advice: 'A held guard doesn\'t stop a thrust. Raise it at the last moment.' },
           { name: 'Roll', say: 'Orange means a heavy move. No guard stops it, so get out of the way. Space rolls the way you walk, or straight back.', foe: 'heaves', armed: 'axe', cues: [{ when: blowIn(420), press: 'roll', say: 'A heavy blow. Press Space to roll clear' }], done: ({ missed, rolled }) => missed && rolled, advice: 'Get clear of it with Space.' },
         ],
       },
@@ -74,7 +77,7 @@ const TUTORIALS = {
         id: 'fists', label: 'Fists', weapon: null,
         steps: [
           strike('You start with these. They are weak, but they stagger.', { times: 3 }),
-          { name: 'Catch a weapon', say: 'Only bare hands can do this: parry a blow and you wrench the weapon away. It falls to the ground, for anyone to take.', foe: 'slashes', armed: 'axe', cues: [{ when: blowIn(LAST_MOMENT), press: 'guard', say: 'Press X now to catch it' }], done: turnedAside, advice: 'Too early. Press X only as it lands.' },
+          { name: 'Catch a weapon', say: 'Only bare hands can do this: parry a blow and you wrench the weapon away. It falls to the ground, for anyone to take.', foe: 'slashes', armed: 'axe', cues: [parryNow('Press X now to catch it')], done: turnedAside, advice: 'Too early. Press X only as it lands.' },
           heavy('fists', 'Shove them off to get away, or into water.'),
         ],
       },
@@ -106,7 +109,7 @@ const TUTORIALS = {
         id: 'sword', label: 'Sword', weapon: 'sword',
         steps: [
           strike('There is only one, at the Cornucopia. Quick, strong and wide.'),
-          { name: 'Parry, and strike back', say: `You have ${secondsText(WEAPONS.sword.parry / 1000)} to parry instead of ${secondsText(CFG.PARRY_MS / 1000)}, and the strike back does double.`, foe: 'slashes', armed: 'axe', cues: [{ when: blowIn(WEAPONS.sword.parry * 0.7), press: 'guard', say: 'Press X now to parry' }, { when: canStrikeBack, press: 'click', say: 'Parried. Click to strike back' }], done: struckBack, advice: 'Too early, so you only blocked it. Wait a little longer.' },
+          { name: 'Parry, and strike back', say: `You have ${secondsText(WEAPONS.sword.parry / 1000)} to parry instead of ${secondsText(CFG.PARRY_MS / 1000)}, and the strike back does double.`, foe: 'slashes', armed: 'axe', cues: [parryNow('Press X now to parry', WEAPONS.sword.parry), { when: canStrikeBack, press: 'click', say: 'Parried. Click to strike back' }], done: struckBack, advice: 'Too early, so you only blocked it. Wait a little longer.' },
           heavy('sword', 'Quicker than other heavy moves, and it cuts straight through a guard.', { foe: 'guards' }),
         ],
       },
@@ -129,7 +132,7 @@ const TUTORIALS = {
         id: 'trident', label: 'Trident', weapon: 'trident',
         steps: [
           pointThrust,
-          { name: 'Trap their weapon', say: 'Only ever a rare gift. Parry with it, and the prongs take their weapon and hold them fast. Then strike.', foe: 'slashes', armed: 'axe', cues: [{ when: blowIn(LAST_MOMENT), press: 'guard', say: 'Press X now to trap it' }, { when: canStrikeBack, press: 'click', say: 'They are caught. Click to strike' }], done: struckBack, advice: 'Too early. Press X only as it lands.' },
+          { name: 'Trap their weapon', say: 'Only ever a rare gift. Parry with it, and the prongs take their weapon and hold them fast. Then strike.', foe: 'slashes', armed: 'axe', cues: [parryNow('Press X now to trap it'), { when: canStrikeBack, press: 'click', say: 'They are caught. Click to strike' }], done: struckBack, advice: 'Too early. Press X only as it lands.' },
           heavy('trident', 'Thrown, like a spear, and it hits harder still.', { gap: 150 }),
           fetchBack,
         ],
