@@ -32,7 +32,9 @@ function initAudio() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
   Effects.open();
   Music.open(Volumes.music.open(speakers));
-  Announcer.open(Volumes.voice.open(speakers));
+  const voices = Volumes.voice.open(speakers);
+  Announcer.open(voices, ANNOUNCED);
+  TributeVoices.open(voices);
 }
 
 function tone({ type = 'sine', from, to, dur, vol }) {

@@ -78,6 +78,21 @@ const RULES = {
       t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
     } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
   },
+  // ----- "can we have voices when they say something to you" -----
+  'tributes speak what they say to you, each in their own voice'() {
+    const { sayFrom } = TributeVoices, { log } = s; let said = [], logged = []; const only = (...lines) => { equal(said.join(), lines.join(), 'what is spoken'); said = []; };
+    TributeVoices.sayFrom = ({ pan }, ...lines) => { said.push(...lines); ok(Math.abs(pan) <= 1, 'from a side'); }; s.log = (words) => { logged.push(words); };
+    try {
+      away(); const t = rival('Pia'), hunter = rival('Thorne'), career = rival('Rowan'); Object.assign(hunter.info, { type: 'hunter' }); place(t, 60, 0); p.hunger = p.thirst = 100;
+      s.feed(t); only('pia/why'); t.nature = { ...t.nature, loyal: 1 }; t.debt = { to: p.index, life: false }; place(hunter, 400, 0); t.notice[hunter.index] = 1; s.warnOf(t, p); only('pia/thorne', 'pia/east', 'pia/even');
+      ok(logged.at(-1).includes('"Thorne, to the east! Now we\'re even."'), `the same words in the log: ${logged.at(-1)}`);
+      place(career, 0, -250); s.spotAt = 0; s.callOut(t, [career]); only('pia/careers', 'pia/north'); place(s.partner, -60, 0); s.offerPact(s.partner); only('linnet/found'); s.endPact();
+      place(hunter, 60, 60); hunter.debt = null; hunter.grudge = false; p.weapon = null; s.offerPact(hunter); only('thorne/weapon');
+    } finally { TributeVoices.sayFrom = sayFrom; s.log = log; }
+    const names = s.tributes.filter((t) => !t.isPlayer).map((t) => t.info), heard = (path) => { const ask = new XMLHttpRequest(); ask.open('HEAD', `sound/voice/${path}.mp3`, false); ask.send(); return ask.status === 200; };
+    const ways = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], mute = names.filter((o) => !o.pack).flatMap(({ name }) => ['why', 'even', 'weapon', 'careers', ...ways, ...names.filter((o) => o.name !== name).map((o) => o.name.toLowerCase())].map((line) => `${name.toLowerCase()}/${line}`)).filter((path) => !heard(path));
+    equal(mute.join(), '', 'lines without a recording');
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
