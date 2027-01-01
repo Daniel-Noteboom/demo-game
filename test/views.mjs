@@ -256,6 +256,21 @@ function trails() {
   }));
 }
 
+// Runs in the page: in full 3D, sweeps the mouse up and down, alone, with Y held, after that and through binoculars. Says how far, in degrees,
+// the camera tilts between the two, and how far from where it was it ends up.
+function nods() {
+  const { game } = window, a = window.__arena, { lens } = a.view, look = new THREE.Vector3(), step = 1000 / 60;
+  let t = 1e6;
+  game.loop.stop();
+  a.canGlass = () => true;
+  const tilt = () => { a.view.stage.camera.getWorldDirection(look); return Phaser.Math.RadToDeg(Math.asin(look.y)); };
+  const sweep = (down) => { for (let i = 0; i < 40; i++) { t += step; a.player.hp = 100; lens.nod.by(down); game.headlessStep(t, step); } return tilt(); };
+  const range = () => Math.round(sweep(-0.1) - sweep(0.1)), settle = () => sweep(0), alone = range(), before = settle();
+  const freely = (on) => { on(true); const far = range(); on(false); return far; };
+  const held = freely((on) => { lens.nod.key.isDown = on; }), strayed = Math.round(Math.abs(settle() - before)), glasses = freely((on) => { a.player.glassing = on; });
+  return { alone, held, strayed, glasses };
+}
+
 // In full 3D, played for real: does the mouse still turn the camera after everything that lets go of it?
 async function mouseStopsAfter(page) {
   const stops = [], ready = () => page.waitForFunction(() => { const a = window.__arena; return a.scene.isActive() && !a.over && document.pointerLockElement; }, null, { timeout: 8000 });
@@ -361,6 +376,11 @@ for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), { W, D, S, A } = await page.evaluate(trails);
   await page.close();
   report('in full 3D the camera swings round behind you when the mouse is still', errors[0] || (!(Math.abs(W) < 5 && Math.abs(S) < 5 && D > 40 && A < -40) && JSON.stringify({ W, D, S, A })));
+}
+{
+  const { page, errors } = await openArena('arena-1', { view: 'full' }), nod = await page.evaluate(nods);
+  await page.close();
+  report('in full 3D the mouse looks up and down only slightly, unless you hold Y', errors[0] || (!(nod.alone > 5 && nod.alone < 20 && nod.held > 70 && nod.strayed <= 1 && nod.glasses > 70) && JSON.stringify(nod)));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' });
