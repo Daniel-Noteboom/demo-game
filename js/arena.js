@@ -70,7 +70,7 @@ class GameScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,F,B,G,H,T,Q,R,V,X,Z,SHIFT,SPACE,UP,DOWN,LEFT,RIGHT');
     this.setupHearing();
     this.setupScore();
-    Announcer.hush(); // whatever was being said in the game before this one
+    [Announcer, TributeVoices].forEach((voice) => voice.hush()); // whatever was being said in the game before this one
     this.setupPartner();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
@@ -394,4 +394,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);

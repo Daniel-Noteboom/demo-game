@@ -38,13 +38,13 @@ const AllyMixin = {
     return now < t.parleyUntil;
   },
 
-  // Why they would say no, or null if they'd accept.
+  // Why they would say no, as { words, said } (see js/voices.js), or null if they'd accept.
   refusal(t) {
     const name = t.info.name;
-    if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return `${name} shakes their head. Too few are left to trust anyone.`;
+    if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return { words: `${name} shakes their head. Too few are left to trust anyone.` };
     if (this.isPartner(t, this.player)) return null;
-    if (t.info.type === 'hunter' && this.rank(this.player) === 0) return `${name} looks at your empty hands. "Come back with a weapon."`;
-    if (!this.owes(t, this.player) && !this.canShare()) return `You are too hungry or thirsty to share with ${name}.`;
+    if (t.info.type === 'hunter' && this.rank(this.player) === 0) return { words: `${name} looks at your empty hands. "Come back with a weapon."`, said: 'weapon' };
+    if (!this.owes(t, this.player) && !this.canShare()) return { words: `You are too hungry or thirsty to share with ${name}.` };
     return null;
   },
   canShare() { return Math.min(this.player.hunger, this.player.thirst) > CFG.SHARE_COST + 10; },
@@ -60,13 +60,16 @@ const AllyMixin = {
   offerPact(t) {
     const no = this.refusal(t);
     if (no) {
-      this.log(no);
+      this.log(no.words);
+      if (no.said) this.speak(t, no.said);
       t.parleyUntil = Math.min(t.parleyUntil, this.time.now + 1500); // time to back away
       return;
     }
     const partner = this.isPartner(t, this.player);
-    if (partner) this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
-    else if (this.owes(t, this.player)) this.log(`${t.info.name} hasn't forgotten what you did for them. You are allies.`);
+    if (partner) {
+      this.log(`${t.info.name} grins. "I hoped I'd find you." You are allies.`);
+      this.speak(t, 'found');
+    } else if (this.owes(t, this.player)) this.log(`${t.info.name} hasn't forgotten what you did for them. You are allies.`);
     else { this.giveSupplies(t); this.log(`You share your supplies with ${t.info.name}. You are allies, for now.`); }
     if (t.down) this.getUp(t);
     this.breakCamp([t]);
@@ -267,6 +270,8 @@ const AllyMixin = {
     const hunter = now > this.spotAt && this.nearest(seen.filter((o) => o.info.type === 'hunter'), t);
     if (!hunter) return;
     this.spotAt = now + 20000;
-    this.log(`${t.info.name} whispers: "${this.packOf(hunter) && hunter.info.pack ? 'Careers' : hunter.info.name}, to the ${this.bearing(hunter)}."`);
+    const { words, said } = this.sighting(hunter);
+    this.log(`${t.info.name} whispers: "${words}."`);
+    this.speak(t, ...said);
   },
 };
