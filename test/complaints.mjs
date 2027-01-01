@@ -203,15 +203,12 @@ const RULES = {
     start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face'); start(); put(t, p.x + 300, p.y); s.trees = []; says('H  Lie flat');
     start(); p.hunger = 30; give({ food: 1 }); Hints.next(); run(0.05); equal(s.hintText, '', 'turned off'); ok(!s.aiming(), 'nor at anyone'); s.addItem('food', p.x + 5, p.y); run(0.05); ok(s.hintText.startsWith('E  '), `but what E does stays: ${s.hintText}`); Hints.next(); says('E  ');
   },
-  // ----- "can you display all the commands on the side as an option in the menu (guard, jump, lie down, throw, etc…)" -----
-  'the menu can list every command at the side, clear of the other panels'() {
-    away(); const list = game.scene.getScene('hud').commandList, shown = () => list.list.filter((o) => o.text).map((o) => o.text), was = Commands.id;
-    try {
-      Commands.choose('off'); run(0.05); ok(!list.visible, 'off'); Commands.choose('on'); p.weapon = 'spear'; run(0.05); ok(list.visible, 'on');
-      ['Guard', 'Jump', 'Lie down, get up', 'Throw'].forEach((what) => ok(shown().includes(what), `${what}? ${shown()}`)); p.weapon = null; run(0.05); ok(shown().includes('Shove'), 'Q follows your weapon');
-      const [, y, , height] = CommandList.box(s); ok(y > 200 && y + height + 2 * CommandList.ROW <= 525, `between your wounds and the log, with room for the keys of full 3D: ${y + height}`);
-      s.craftOpen = true; run(0.05); ok(!list.visible, 'it makes way for crafting');
-    } finally { s.craftOpen = false; Commands.choose(was); }
+  // ----- "Can I actually just have the instruction menu as a popup when I pause rather than on the screen, it's too big" -----
+  'the pause screen opens a popup with every command, and closing it leaves you paused'() {
+    away(); p.weapon = 'spear'; const { scene } = game, words = (key) => scene.getScene(key).children.list.map((o) => o.text), press = (key, label) => scene.getScene(key).children.list.find((o) => o.label && o.label.text === label).emit('pointerdown');
+    s.pauseGame(); run(0.1); press('pause', 'Commands'); run(0.1); ok(scene.isActive('commands') && !scene.isActive('pause'), 'open');
+    ['Guard', 'Jump', 'Lie down, get up', 'Throw'].forEach((what) => ok(words('commands').includes(what), `${what}? ${words('commands')}`));
+    press('commands', 'X'); run(0.1); ok(!scene.isActive('commands') && scene.isActive('pause') && scene.isPaused('game'), 'closed, and still paused');
   },
   // ----- "The starting screen should show the version currently selected" -----
   'the starting screen lights the view that is chosen'() {

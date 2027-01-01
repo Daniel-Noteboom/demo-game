@@ -60,8 +60,7 @@ class TitleScene extends Phaser.Scene {
     volumeSliders(this, 720, 28);
     const corner = (i) => [890, 124 + i * 38];
     settingButton(this, ...corner(0), Hints, SMALL_BUTTON);
-    settingButton(this, ...corner(1), Commands, SMALL_BUTTON);
-    const mouse = settingButton(this, ...corner(2), MouseSpeed, SMALL_BUTTON);
+    const mouse = settingButton(this, ...corner(1), MouseSpeed, SMALL_BUTTON);
     arrange();
     Music.play('anthem');
 
@@ -103,7 +102,7 @@ const HOWTO_PAGES = [
         ['Shift', 'Hold to sneak: harder to spot'],
         ['B', `Hold for ${CFG.BUILD_SECONDS} seconds to build a shelter (6 wood)`],
         ['M', 'Open or close the map. It fills in where you have been'],
-        ['Esc', 'Pause (or P), show hints or all commands, restart the day'],
+        ['Esc', 'Pause (or P), see every command, or restart the day'],
       ]);
       column(620, [
         ['V', 'Jump over rocks and snares'],
@@ -731,10 +730,12 @@ class PauseScene extends Phaser.Scene {
     this.add.text(cx, 90, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
     volumeSliders(this, cx - 140, 136, { width: 280, gap: 30 });
-    const settings = [Hints, Commands, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
+    const settings = [Hints, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
     settings.forEach((setting, i) => settingButton(this, cx + (i - (settings.length - 1) / 2) * 126, 546, setting, SMALL_BUTTON));
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
-    button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
+    const over = (scene, data) => () => { this.scene.launch(scene, data); this.scene.bringToTop(scene); this.scene.pause(); }, half = { width: 136, size: 18 };
+    button(this, cx - 72, 322, 'How to Play', over('howto', { from: 'pause' }), half);
+    button(this, cx + 72, 322, 'Commands', over('commands'), half);
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
     button(this, cx, 446, 'Quit to Title', () => { this.scene.stop('game'); this.scene.start('title'); }, { width: 280 });
     this.add.text(cx, 494, 'Restart or quit, and it\'s this dawn again, as a retry', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
