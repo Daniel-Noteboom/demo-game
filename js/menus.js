@@ -5,7 +5,6 @@ const SMALL_BUTTON = { width: 120, height: 32, size: 14 };
 function settingButton(scene, x, y, setting, look) {
   const toggle = button(scene, x, y, setting.label, () => { setting.next(); toggle.label.setText(setting.label); }, look);
 }
-function volumeButtons(scene, place, look) { Object.values(Volumes).forEach((volume, i) => settingButton(scene, ...place(i), volume, look)); }
 
 // ---------- Pause ----------
 class PauseScene extends Phaser.Scene {
@@ -16,13 +15,13 @@ class PauseScene extends Phaser.Scene {
     const cx = CFG.WIDTH / 2;
     const shade = this.add.rectangle(0, 0, CFG.WIDTH, CFG.HEIGHT, 0x05070a, 0.62).setOrigin(0);
     shade.setInteractive(); // swallow clicks
-    panel(this, cx - 190, 120, 380, 400, { alpha: 0.94 });
-    this.add.text(cx, 150, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
+    panel(this, cx - 190, 18, 380, 502, { alpha: 0.94 });
+    this.add.text(cx, 36, 'PAUSED', { fontFamily: UI.font, fontSize: '40px', color: UI.cream }).setOrigin(0.5, 0);
     const arena = this.scene.get('game');
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
-    this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
+    this.add.text(cx, 90, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], SMALL_BUTTON);
+    Object.values(Volumes).forEach((volume, i) => slider(this, cx - 140, 136 + i * 30, volume, { width: 280 }));
     const settings = [Hints, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
     settings.forEach((setting, i) => settingButton(this, cx + (i - (settings.length - 1) / 2) * 126, 546, setting, SMALL_BUTTON));
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });

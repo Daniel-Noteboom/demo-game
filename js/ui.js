@@ -41,6 +41,34 @@ function button(scene, x, y, label, onClick, { width = 260, height = 50, size = 
   return c;
 }
 
+// A bar to drag, for a setting from 0 to 1, with its name on the left and its share on the right. The notch is where it starts out. Returns what it's made of.
+function slider(scene, x, y, setting, { width, size = 14 }) {
+  const from = x + size * 4.7, long = width - size * 7.9, style = { fontFamily: UI.sans, fontSize: `${size}px`, color: UI.cream, fontStyle: 'bold' };
+  const label = scene.add.text(x, y, setting.name, style).setOrigin(0, 0.5), number = scene.add.text(x + width, y, '', style).setOrigin(1, 0.5), bar = scene.add.graphics();
+  let held = false, over = false;
+  const draw = () => {
+    const at = from + long * setting.level;
+    bar.clear().fillStyle(0x4a463c, 1).fillRoundedRect(from, y - 3, long, 6, 3);
+    bar.fillStyle(0xb9b2a0, 0.9).fillRect(from + long * setting.usual - 1, y - 7, 2, 14);
+    if (setting.level) bar.fillStyle(0xc9a54a, 1).fillRect(from, y - 3, at - from, 6);
+    bar.fillStyle(held || over ? 0xffd166 : 0xf2e6c9, 1).fillCircle(at, y, held || over ? 9 : 8);
+    number.setText(setting.value);
+  };
+  const drag = (pointer) => {
+    if (!held) return;
+    setting.choose(Math.round(clamp((scene.cameras.main.getWorldPoint(pointer.x, pointer.y).x - from) / long, 0, 1) * 100) / 100);
+    draw();
+  };
+  const drop = () => { if (held) { held = false; draw(); setting.sample(); } };
+  const zone = scene.add.zone(from - 12, y - 14, long + 24, 28).setOrigin(0).setInteractive({ useHandCursor: true });
+  zone.on('pointerdown', (pointer) => { initAudio(); held = true; drag(pointer); });
+  zone.on('pointerover', () => { over = true; draw(); }).on('pointerout', () => { over = false; draw(); });
+  scene.input.on('pointermove', drag).on('pointerup', drop).on('pointerupoutside', drop);
+  zone.once('destroy', () => { if (scene.input) scene.input.off('pointermove', drag).off('pointerup', drop).off('pointerupoutside', drop); });
+  draw();
+  return [label, number, bar, zone];
+}
+
 // A keyboard key cap, for the instructions
 function keyCap(scene, x, y, label, { w = 38, depth = 0 } = {}) {
   const g = scene.add.graphics().setDepth(depth);
