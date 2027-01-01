@@ -256,7 +256,8 @@ const CraftingMixin = {
       if (!owner.isPlayer && dist(owner, snare) < CFG.CHORE_RANGE) owner.gift = this.items.at(-1); // they come back for it
       return;
     }
-    Object.assign(t, { action: null, heldUntil: now + hold, snareImmuneUntil: now + hold + CFG.SNARE_IMMUNE_MS });
+    this.hold(t, 'snare', hold);
+    t.snareImmuneUntil = now + hold + CFG.SNARE_IMMUNE_MS;
     if (t.isPlayer) this.noteCause('snare', 5, 'You were caught in a snare.');
     if (!owner.isPlayer) {
       if (t.isPlayer) this.log("A snare closes on your leg! Someone set it, and they won't be far.");
@@ -267,6 +268,8 @@ const CraftingMixin = {
     // caught, they look around: no free ambush
     if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }
   },
+  // Something keeps them where they stand, until it lets go or a blow frees them. `by` is what: a snare, an arrow.
+  hold(t, by, ms) { Object.assign(t, { action: null, heldBy: by, heldUntil: this.time.now + ms }); },
   isHeld(t) { return this.time.now < t.heldUntil; },
   freeFromSnare(t) {
     if (this.isHeld(t)) Object.assign(t, { heldUntil: 0, snareImmuneUntil: this.time.now + CFG.SNARE_IMMUNE_MS });
@@ -317,6 +320,7 @@ const CraftingMixin = {
   // ----- each frame -----
   updateCrafting(dt) {
     const p = this.player;
+    if (p.weapon) this.explain(`trick-${p.weapon}`, `${labelOf(p.weapon)}: ${WEAPONS[p.weapon].trick.toLowerCase().replace(/^q/, 'Q')}.`);
     this.updateAction(dt);
     this.updateSnares();
     this.updateFire();

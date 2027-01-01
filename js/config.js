@@ -148,6 +148,15 @@ const CFG = {
   THRUST_AT_GUARDER: 0.45, // at someone who guarded a moment ago
   THRUST_AT_GUARD: 0.75, // at a raised guard
   GUARDER_MS: 6000,
+  // what each weapon alone can do (the fields under WEAPONS)
+  SLIP_MS: 700, // roll this soon before a blow that would have hit you, and it's a clean dodge
+  SLIP_DODGE: 0.3, // how much likelier rivals with a knife are to roll
+  POINT_THRUST: 0.35, // how often rivals with a spear thrust: they needn't lower their guard for it
+  HOOKED_MS: 900, // staggered, once an axe has dragged your guard down
+  FEINT_MS: 600, // how long a hunter holds back a slash that is meant to draw your guard. An axe takes that long anyway
+  FEINT_TURN_MS: 340, // and how long you then have to get out of the way of the thrust or hook it turns into
+  PIN_MS: 1000, // held by a fully drawn arrow
+  CATCH_THROW: 55, // px a weapon flies when bare hands catch it
   GUARD_REST_MS: 600, // down at least this long before it can parry again
   DODGE_MS: 280, // a roll
   DODGE_REACH: 95, // px
@@ -675,10 +684,11 @@ const AI_ROSTER = [
   { name: 'Pia', district: 12, type: 'hider', stats: { strength: 2, speed: 3, stealth: 5 }, talent: 'climbing', score: 3, look: { shirt: 0x6a6f78, pants: 0x2e2a28, skin: 0xe2bfa4, hair: 0x4a2c1a, hairStyle: 'long' } },
 ];
 // How each kind of rival fights. cooldown = how much slower than you they swing. runSeconds = how long they can run.
+// feint = how often a slash is bait for your guard. steady = they come at you behind a raised guard, and lower it only to strike.
 const SKILLS = {
-  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, parry: 0.3, dodge: 0.2, raiseMs: 200 },
-  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, parry: 0.4, dodge: 0.2, raiseMs: 100 },
-  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, parry: 0.1, dodge: 0.5, raiseMs: 500 },
+  careers: { cooldown: 1.3, speed: 1, runSeconds: 11, guard: 0.65, parry: 0.3, dodge: 0.2, raiseMs: 200, feint: 0.2 },
+  loner: { cooldown: 1, speed: 1.08, runSeconds: 9.5, guard: 0.9, parry: 0.4, dodge: 0.2, raiseMs: 100, feint: 0.5, steady: true },
+  hider: { cooldown: 1.35, speed: 1, runSeconds: 5, guard: 0.2, parry: 0.1, dodge: 0.5, raiseMs: 500, feint: 0 },
 };
 const ALL_TRIBUTES = [PLAYER_INFO, ...AI_ROSTER];
 ALL_TRIBUTES.forEach((t, i) => { t.key = `tribute${i}`; });
@@ -724,15 +734,22 @@ const THROW = { id: 'throw', label: 'Throw', windup: 450, rest: 1000, damage: 50
 // A thrust: narrow, longer than a slash, and it goes past a raised guard. Only a parry or a step aside answers it.
 const THRUST = { id: 'thrust', label: 'Thrust', windup: 480, arc: 0.24, pierces: true };
 
+// An axe has no point to thrust with. It hooks instead: little harm, but it drags a raised guard down.
+const HOOK = { ...THRUST, id: 'hook', label: 'Hook', windup: 520, arc: 0.45, range: 68, damage: 14, knock: -220, solid: null, running: null, stagger: false, pierces: false, hooks: true };
+// A spear thrusts from behind its guard, which stays up.
+const POINT = { ...THRUST, keeps: true, windup: 440, yours: 260 };
+
+// Each weapon bends one rule: fists disarm with a parry, a knife slips (a clean dodge earns a riposte), a spear keeps its guard up
+// as it thrusts, an axe hooks a guard down, and a bow pins with its full draw. `trick` says so to the player.
 // Weapons. rank = how much the AI wants it. windup = warning (ms) before a rival's blow lands. arc = half-width of a melee swing (radians).
 const WEAPONS = {
-  fists: { label: 'Fists', blurb: 'weak, but always with you', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, blunt: true, stagger: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
-  knife: { label: 'Knife', blurb: 'quick and reliable', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
-  spear: { label: 'Spear', blurb: 'the longest thrust', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.45, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 98, damage: 40 }, move: THROW },
-  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: { ...THRUST, windup: 620, range: 68, damage: 36 }, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
-  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, thrust: { ...THRUST, windup: 460, range: 64, damage: 27 }, move: { ...LUNGE, damage: 31 } },
-  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', range: 72, damage: 26, cooldown: 950, windup: 460, arc: 0.45, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...THRUST, range: 92, damage: 30 }, move: { ...THROW, damage: 38 } },
-  bow: { label: 'Bow', blurb: 'shoots arrows from range', range: 520, damage: 36, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 55, range: 620, spent: 620, speed: 780, rooted: true } },
+  fists: { label: 'Fists', blurb: 'weak, but always with you', trick: 'Parry, and you catch their weapon', range: 38, damage: 9, cooldown: 500, windup: 320, arc: 0.9, knock: 160, rank: 0, blunt: true, stagger: true, disarms: true, guard: 0.5, thrust: { ...THRUST, windup: 420, range: 46 }, move: { id: 'shove', label: 'Shove', windup: 260, rest: 5000, damage: 5, range: 42, knock: 620, stagger: true, breaks: true } },
+  knife: { label: 'Knife', blurb: 'quick and reliable', trick: 'Roll clear of a blow, then strike back 50% harder', range: 54, damage: 34, cooldown: 600, windup: 380, arc: 0.8, knock: 200, rank: 1, solid: BLEED, running: LEG, slips: true, thrust: { ...THRUST, windup: 460, range: 68, damage: 36 }, move: LUNGE },
+  spear: { label: 'Spear', blurb: 'the longest thrust', trick: 'Thrust without lowering your guard', range: 78, damage: 34, cooldown: 950, windup: 460, arc: 0.45, knock: 240, rank: 2, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...POINT, range: 94, damage: 30 }, move: THROW },
+  axe: { label: 'Axe', blurb: 'slow, heavy, wide swing', trick: 'Click while guarding to hook their guard down', range: 60, damage: 55, cooldown: 1350, windup: 620, arc: 1.0, knock: 380, rank: 2, solid: BLEED, running: LEG, stagger: true, thrust: HOOK, move: { id: 'cleave', label: 'Cleave', windup: 700, rest: 8000, damage: 62, range: 66, arc: Math.PI, sweeps: true, breaks: true } },
+  stoneknife: { label: 'Stone knife', art: 'knife', blurb: 'crude, but it cuts', trick: 'Roll clear of a blow, then strike back 50% harder', range: 50, damage: 25, cooldown: 650, windup: 380, arc: 0.8, knock: 180, rank: 0.5, solid: BLEED, running: LEG, slips: true, thrust: { ...THRUST, windup: 460, range: 64, damage: 27 }, move: { ...LUNGE, damage: 31 } },
+  woodspear: { label: 'Wooden spear', art: 'spear', blurb: 'long reach, light hits', trick: 'Thrust without lowering your guard', range: 72, damage: 26, cooldown: 950, windup: 460, arc: 0.45, knock: 220, rank: 1, solid: LEG, running: DEEP_LEG, tooClose: 42, thrust: { ...POINT, range: 88, damage: 23 }, move: { ...THROW, damage: 38 } },
+  bow: { label: 'Bow', blurb: 'shoots arrows from range', trick: 'Q pins them to the spot for a second', range: 520, damage: 36, cooldown: 1100, windup: 550, ranged: true, speed: 540, knock: 140, guard: 0.5, rank: 3, solid: BLEED, running: LEG, move: { id: 'draw', label: 'Full draw', windup: 900, rest: 6000, damage: 55, range: 620, spent: 620, speed: 780, rooted: true, pins: true } },
 };
 const WEAPON_KINDS = ['knife', 'spear', 'axe', 'bow']; // the ones with their own character art
 const ARROWS_WITH_BOW = 6;

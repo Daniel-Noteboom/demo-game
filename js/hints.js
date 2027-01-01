@@ -21,7 +21,7 @@ const HintMixin = {
     if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
-    if (this.isHeld(p)) return 'Caught in a snare! Hold on…';
+    if (this.isHeld(p)) return { snare: 'Caught in a snare! Hold on…', arrow: 'The arrow pins you down! Guard yourself' }[p.heldBy];
     if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The water is freezing. Get to a bank!' : 'Swimming. Make for a bank. Space swims harder';
     if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';
     if (this.isWading(p) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
@@ -101,10 +101,12 @@ const HintMixin = {
     if (!foe || p.winded) return '';
     if (foe.isAnimal) return foe.crouchUntil > now ? 'Space  Roll aside before it leaps' : crag || climbable ? 'R  Climb out of its reach' : 'Click  Strike   ·   Space  Roll aside when it crouches';
     if (now < p.riposteUntil) return `Click  Strike back now, ${harder(CFG.RIPOSTE_DAMAGE)} harder`;
+    if (this.isHeld(foe) && foe.heldBy === 'arrow') return 'They are pinned. Shoot again, or get away';
     const w = this.stats(foe), near = dist(foe, p) < this.blowOf(foe).range + CFG.GUARD_NEAR;
-    if (foe.windupUntil && near && !w.ranged) return this.isHeavy(foe) ? 'Space  Roll clear. No guard stops this' : foe.move ? 'Step aside, or guard at the last moment' : 'Right click  Guard';
+    const mine = this.stats(p);
+    if (foe.windupUntil && near && !w.ranged) return this.isHeavy(foe) ? 'Space  Roll clear. No guard stops this' : foe.move && foe.move.hooks ? 'They mean to hook your guard down. Step aside' : foe.move ? 'Step aside, or guard at the last moment' : mine.slips ? 'Space  Roll clear, then strike back harder   ·   Right click  Guard' : mine.disarms && foe.weapon ? 'Right click at the last moment  Catch their weapon' : 'Right click  Guard';
     if (p.hp < CFG.HURT_LOOK || (!p.weapon && foe.weapon)) return 'Hold Space  Run, and get out of their sight';
-    if (foe.guarding) return 'Q  Break their guard   ·   Click while guarding  Thrust past it';
+    if (foe.guarding) return `Q  Break their guard   ·   Click while guarding  ${mine.thrust && mine.thrust.hooks ? 'Hook it down' : 'Thrust past it'}`;
     if (this.isStaggered(foe) || now < foe.openUntil) return 'Click  Strike while they are open';
     if (this.advantage(foe, p) > 0.5) return 'They hit harder from up there. Get level with them, or back off';
     return near && !w.ranged ? 'Click  Strike   ·   Hold click  Lock on and charge' : 'Hold click  Lock on and charge, before they reach you';

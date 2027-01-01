@@ -43,6 +43,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Nightlock** | Poisonous berries, nearly black, on a few of the bushes. |
 | **Mockingjay** | A bird that repeats sounds from where it sits. What it sings is an **echo**. |
 | **Roost** | A tree with a flock of birds in it, another each day. The flock goes up when someone runs or fights beneath it. |
+| **Trick** | The one rule each weapon bends. Fists **catch** (a parry disarms), a knife **slips** (a clean roll earns a riposte), a spear **keeps off** (it thrusts from behind a guard), an axe **hooks** (drags a guard down) and a bow **pins** (a full draw holds them). |
+| **Bait, in a fight** | In code, a **feint**: a hunter's slash held back to draw your guard, which then turns into a thrust or a hook. |
 | **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
 | **Hovercraft** | What takes the dead away, 40 seconds after they fall, or once the bloodbath's cannons sound. |
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |

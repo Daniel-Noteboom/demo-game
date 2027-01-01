@@ -12,10 +12,10 @@ const WearingMixin = {
   // A plate takes a blow to the body and breaks. Legs aren't covered: spears find them, and so does any blow on someone running away.
   armorTakes(t, hit) {
     const legs = hit.wound && hit.wound.kind === 'leg';
-    if (hit.parried || hit.blocked || hit.graze || legs || t.down || !this.carries(t, 'armor')) return hit;
+    if (hit.parried || hit.blocked || hit.hooked || hit.graze || legs || t.down || !this.carries(t, 'armor')) return hit;
     this.bagOf(t).remove('armor');
     if (t.isPlayer) this.log(this.carries(t, 'armor') ? 'Your armor takes the blow, and a plate breaks.' : 'The last plate of your armor breaks.');
-    return { ...hit, armored: true, scale: hit.scale * CFG.ARMOR_DAMAGE, wound: null, stagger: false };
+    return { ...hit, armored: true, scale: hit.scale * CFG.ARMOR_DAMAGE, wound: null, stagger: false, pins: false };
   },
   // It is heavy: they run slower, and tire sooner.
   armorRun(t) { return this.carries(t, 'armor') ? CFG.ARMOR_RUN : 1; },

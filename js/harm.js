@@ -15,7 +15,7 @@ const HarmMixin = {
     amount *= hit.scale * severity * (blow ? this.highGround(src, t) : 1);
     if (stopped) this.showDefence(t, hit, src);
     else if (blow) this.applyHit(t, hit, src, severity);
-    if (t.isAnimal) return this.damageAnimal(t, amount, src, knock);
+    if (t.isAnimal) { this.damageAnimal(t, amount, src, knock); if (hit.pins) this.hold(t, 'arrow', CFG.PIN_MS); return; }
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     this.noteHarm(t, src, amount);
     t.wounds.binding = 0;
@@ -27,6 +27,7 @@ const HarmMixin = {
     Object.assign(t, { action: null, glassing: false });
     if (t.asleep) this.wake(t);
     this.freeFromSnare(t);
+    if (hit.pins) this.hold(t, 'arrow', CFG.PIN_MS);
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;
     this.view.struck(t, src, hit);
     if (src) {

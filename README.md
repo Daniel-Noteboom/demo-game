@@ -234,13 +234,15 @@ The disloyal say nothing and may still come for you. Careers owe nobody. Drawing
 
 ## Weapons
 
-| Weapon | Feel | Heavy move |
-| --- | --- | --- |
-| Fists | Weak, always available | Shove: throws them back and staggers them |
-| Knife | Quick and reliable: three clean hits kill | Lunge: a dash and a stab |
-| Spear | The longest thrust, weak up close, three hits | Throw: hits hard from afar, then lies where it lands, always somewhere you can walk to |
-| Axe | Slow, heavy, wide swing, big knockback, two hits | Cleave: hits everyone around you |
-| Bow | Ranged, three hits; comes with 6 arrows, more in arrow bundles | Full draw: stand still for a harder arrow that never tires |
+| Weapon | Feel | Its trick | Heavy move |
+| --- | --- | --- | --- |
+| Fists | Weak, always available | Catch: a parry wrenches the weapon from their hand | Shove: throws them back and staggers them |
+| Knife | Quick and reliable: three clean hits kill | Slip: roll clear of a blow that would have hit, and you can strike back at once, as after a parry | Lunge: a dash and a stab |
+| Spear | The longest thrust, weak up close, three hits | Keep off: it thrusts from behind your guard, which stays up | Throw: hits hard from afar, then lies where it lands, always somewhere you can walk to |
+| Axe | Slow, heavy, wide swing, big knockback, two hits | Hook: in place of a thrust, it drags their guard down and leaves them open for nearly a second. It does little harm by itself | Cleave: hits everyone around you |
+| Bow | Ranged, three hits; comes with 6 arrows, more in arrow bundles | Pin: a full draw that hits holds them to the spot for a second, unless they wear armor | Full draw: stand still for a harder arrow that never tires |
+
+Made weapons have the trick of the real one, and rivals use all of them. Knife holders roll more, and spear holders thrust more. Animals have nothing to catch.
 
 Every real weapon starts at the Cornucopia. If you run instead, make your own (25% weaker, same wounds) or take one from the fallen. Pick up a second weapon and it goes in your pack; press its number to swap. Weapon stats live in `WEAPONS` in `js/config.js`.
 
@@ -260,6 +262,8 @@ Seven things decide a fight, and rivals use all but the charge by the same rules
 - **Weight:** nobody turns or reaches full speed at once. You can only run the way you face, so breaking away from a fight means turning your back first, which takes about half a second.
 
 Rivals wind up longer than you, showing the area they will hit in the colour of its answer: red for a slash (guard), blue for a thrust (parry or step aside), orange for a heavy move (dodge). They thrust more at someone who guards a lot.
+
+Lone hunters come at you behind a raised guard and lower it only to strike. They and the Careers also bait you: they hold a slash back a little, and if you raise your guard it turns into a thrust, or a hook from an axe. So guard at the last moment, or step aside. Hiders do neither.
 
 Point at someone in reach and brackets show that holding the click would lock on to them. They close in while you hold, join into a ring once you're locked on, and the ring fills as the blow charges.
 

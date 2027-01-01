@@ -4,7 +4,11 @@ Fighting has a few actions that answer each other: a quick slash, a slower thrus
 
 The one exception is the last blow: whether it kills or only puts someone down (`js/downed.js`) is chance, because Daniel wanted endings that can't be counted on.
 
-A held guard stops slashes and nothing else. When it stopped every quick blow, standing behind it beat any lone rival, so Daniel asked for richer thrusts and parries. A thrust goes past a held guard but takes long enough to be read, and a parry earns a riposte: timing pays, waiting doesn't. A trained ability on a timer and special effects for each weapon were left out: Daniel wasn't sure about them, and they are more to learn.
+A held guard stops slashes and nothing else. When it stopped every quick blow, standing behind it beat any lone rival, so Daniel asked for richer thrusts and parries. A thrust goes past a held guard but takes long enough to be read, and a parry earns a riposte: timing pays, waiting doesn't. A trained ability on a timer was left out: Daniel wasn't sure about it, and it is more to learn.
+
+Each weapon bends one rule, on the keys you already have: bare hands disarm with a parry, a knife turns a clean roll into a riposte, a spear guards while it thrusts, an axe hooks a guard down, and a full draw pins. Daniel doubted effects like these at first, then asked for moves that depend on the weapon. One trick each keeps it learnable: you can tell what someone may do from what they carry. A trick has to matter within one exchange, because fights last only two or three.
+
+Lone hunters used to lose to anyone who waited, defended and struck back: in scripted duels, 6 of 240 such players died. So they now advance behind a guard, and some of their slashes are bait that becomes a thrust when you raise yours. The same scripted player then lost 4 of 16 with a knife. The bait is held back long enough to be told from a real slash, and a late guard still parries.
 
 Striking is free, and only defending costs stamina. It ties fighting to running, since a winded tribute can do neither, without discouraging fights. A dodge gives no invincibility: what saves you is leaving the area shown on the ground.
 

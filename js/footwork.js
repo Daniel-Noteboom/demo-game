@@ -159,12 +159,14 @@ const FootworkMixin = {
     const foe = t.target, w = this.stats(t), d = dist(t, foe);
     const now = this.time.now;
     if (t.windupUntil) { // committed: the aim is locked, so stepping aside works. Someone who ran in keeps running.
+      this.updateFeint(t, foe);
       if (now >= t.windupUntil) this.landBlow(t, foe);
       const lunge = this.blowOf(t).ranged || foe.up ? 0 : 60; // nor do they run on beneath someone in a tree
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
     this.updateRivalStance(t, foe);
-    const windUp = () => { if (this.recovered(t) && !t.guarding && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.isWading(t)) this.windUp(t, this.wantsThrust(t, foe) ? w.thrust : null); };
+    const point = t.guarding && w.thrust && w.thrust.keeps; // they can strike from behind their guard
+    const windUp = () => { if (this.recovered(t) && (!t.guarding || point || (this.skill(t).steady && now >= t.coverUntil)) && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.isWading(t)) this.windUp(t, point || this.wantsThrust(t, foe) ? w.thrust : null); };
     if (this.wantsMove(t, foe, d) && this.faces(t, foe, 0.2)) { this.startMove(t); return [t.x, t.y, speed]; }
     const facing = Phaser.Math.Angle.Between(t.x, t.y, foe.x, foe.y);
     t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, facing, 0.15));
@@ -191,7 +193,7 @@ const FootworkMixin = {
     // only a couple press the attack at once; the rest circle and wait for an opening
     const ahead = this.tributes.filter((o) => o.alive && o !== t && !o.isPlayer && o.mode === 'fight' && o.target === foe && !this.stats(o).ranged && dist(o, foe) < d).length;
     const ready = now - t.lastAttack > this.cooldown(t) - 250 && ahead < CFG.MAX_ATTACKERS;
-    const close = w.range * CFG.STRIKE_FROM, reaches = !this.beyondReach(t, foe); // up a tree, they must be right beneath
+    const close = (point ? w.thrust.range : w.range) * CFG.STRIKE_FROM, reaches = !this.beyondReach(t, foe); // up a tree, they must be right beneath
     if (reaches && d < close && ahead < CFG.MAX_ATTACKERS && Math.abs(Phaser.Math.Angle.Wrap(facing - t.rotation)) < 0.3) windUp();
     const wary = this.isCharging(foe) && !this.stats(foe).ranged; // let them waste it
     if ((ready && !wary) || foe.up) { // nobody backs off from someone who can't strike back

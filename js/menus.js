@@ -162,19 +162,20 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Every real one starts at the Cornucopia. Or make a stone knife or wooden spear: 25% weaker.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['ic_fist', 1, 0, 'Fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
-        ['knife', 1.6, -0.5, 'Knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
-        ['spear', 1, -0.3, 'Spear', 'Only stabs: far but narrow, so aim. Three hits, weak up close. Q throws it, always where you can fetch it.'],
-        ['axe', 1.4, -0.3, 'Axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
-        ['bow', 1, 0.6, 'Bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
+        ['ic_fist', 1, 0, 'fists', 'Weak, but always with you. About 12 hits to win. Q shoves them away.'],
+        ['knife', 1.6, -0.5, 'knife', 'Quick and reliable. Three clean hits kill. Q lunges at them.'],
+        ['spear', 1, -0.3, 'spear', 'Only stabs: far but narrow. Three hits, weak up close. Q throws it, so fetch it back.'],
+        ['axe', 1.4, -0.3, 'axe', 'Slow but brutal: wide swing, big knockback, 2 hits. Q sweeps all around you.'],
+        ['bow', 1, 0.6, 'bow', 'Shoots from range. Comes with 6 arrows; find more. Q draws fully: farther, harder.'],
       ];
-      rows.forEach(([key, sc, rot, name, text], i) => {
-        const y = 192 + i * 62;
-        add(s.add.image(190, y, key).setScale(sc).setRotation(rot));
-        add(s.add.text(250, y - 11, name, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
-        add(s.add.text(250, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
+      rows.forEach(([key, sc, rot, kind, text], i) => {
+        const y = 190 + i * 62, { label, trick } = WEAPONS[kind];
+        add(s.add.image(180, y, key).setScale(sc).setRotation(rot));
+        add(s.add.text(240, y - 11, label, textStyle(18, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(330, y - 11, `${trick}.`, textStyle(15, false, UI.gold)).setOrigin(0, 0.5));
+        add(s.add.text(240, y + 12, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 484, 'Click to strike, or hold it to lock on and charge. Click while guarding to thrust past a raised guard.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 484, 'In gold, what only that weapon can do. Rivals do it too, so look at what they carry.', textStyle(14, true, UI.gold)).setOrigin(0.5));
       add(s.add.text(480, 506, 'A second weapon goes in your pack: press its number to swap. Rivals drop theirs when they fall.', textStyle(14, true, UI.muted)).setOrigin(0.5));
     },
   },
@@ -183,9 +184,9 @@ const HOWTO_PAGES = [
     draw(s, add) {
       add(s.add.text(480, 140, 'Watch the other person, then answer what they do. Rivals do all of this too, except charge.', textStyle(15, true, UI.muted)).setOrigin(0.5));
       const rows = [
-        ['Slash', 'Click', 'Quick and wide, but a raised guard stops it and leaves you open for a moment.'],
+        ['Slash', 'Click', 'A guard stops it and leaves you open. A hunter\'s may be bait: it turns into a thrust if you guard early.'],
         ['Charge', 'Hold the click, then let go', `Locks on in ${secondsText(CFG.AIM_MS / 1000)}, full in ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. You can't defend, and a hit spoils it.`],
-        ['Thrust', 'Click while guarding', 'Slower and narrow, but longer, and it goes past a held guard. Parry it or step aside.'],
+        ['Thrust', 'Click while guarding', 'Slower and narrow, but goes past a held guard. An axe hooks the guard down. Parry, or step aside.'],
         ['Heavy move', 'Q', 'Slowest, and breaks a guard. Each weapon has its own, back in a few seconds.'],
         ['Guard', 'Hold right click, or X', 'Stops most of a slash from the front, and its wound. Each one costs stamina.'],
         ['Parry', 'Guard at the last moment', 'Turns a slash or thrust aside and staggers them. Strike within a second to hit 50% harder.'],
@@ -197,7 +198,7 @@ const HOWTO_PAGES = [
         add(s.add.text(270, y - 9, control, textStyle(15, false, UI.muted)).setOrigin(0, 0.5));
         add(s.add.text(150, y + 10, text, textStyle(15)).setOrigin(0, 0.5));
       });
-      add(s.add.text(480, 474, 'Rivals show where they will hit. Red slash: guard. Blue thrust: parry or step aside. Orange, heavy: roll.\nWinded, you can neither guard nor roll. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
+      add(s.add.text(480, 474, 'Rivals show where they will hit. Red slash: guard. Blue thrust or hook: parry or step aside. Orange, heavy: roll.\nWinded, you can neither guard nor roll. A guard is no use against arrows or someone behind you.', textStyle(14, true, UI.gold)).setOrigin(0.5));
     },
   },
   {
@@ -554,16 +555,17 @@ function drawBriefing(s, add, onLake) {
     add(s.add.text(x, 172, secondsText(seconds), { fontFamily: UI.font, fontSize: '28px', color }).setOrigin(0.5), s.add.text(x, 200, who, textStyle(14, true, color)).setOrigin(0.5));
   });
   [['knife', 1.6, -0.5], ['spear', 1, -0.3], ['axe', 1.4, -0.3], ['bow', 1, 0.6]].forEach(([kind, scale, turn], i) => {
-    const x = 210 + i * 180, { label, blurb, damage } = WEAPONS[kind];
-    add(s.add.image(x, 256, kind).setScale(scale).setRotation(turn), s.add.text(x, 292, label, textStyle(17, true, UI.gold)).setOrigin(0.5));
-    add(s.add.text(x, 326, `${blurb}\n${Math.ceil(100 / damage)} clean hits kill`, textStyle(13, true)).setOrigin(0.5));
+    const x = 210 + i * 180, { label, blurb, damage, trick } = WEAPONS[kind];
+    add(s.add.image(x, 246, kind).setScale(scale).setRotation(turn), s.add.text(x, 276, label, textStyle(17, true, UI.gold)).setOrigin(0.5));
+    add(s.add.text(x, 288, `${blurb}\n${Math.ceil(100 / damage)} clean hits kill`, { ...textStyle(13, true), lineSpacing: 1 }).setOrigin(0.5, 0));
+    add(s.add.text(x, 322, trick, { ...textStyle(13, true, UI.gold), lineSpacing: 1, wordWrap: { width: 166 } }).setOrigin(0.5, 0));
   });
   [
     'Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.',
     'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.',
     'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.',
     'Your partner names a pond, waits there by day and whistles when you are near. If it closes, try the next one clockwise.',
-  ].forEach((line, i) => add(s.add.text(480, (onLake === false ? 384 : 368) + i * (onLake === false ? 32 : 27), line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
+  ].forEach((line, i) => add(s.add.text(480, (onLake === false ? 388 : 376) + i * (onLake === false ? 31 : 25), line, textStyle(14, true, i >= 2 ? UI.gold : UI.cream)).setOrigin(0.5)));
   if (onLake !== false) add(s.add.text(480, 494, `${onLake ? 'This time it' : 'In some Games it'} stands on an island in a lake. ${LAKE_RULE}`, { ...textStyle(14, true, '#8fd3ee'), lineSpacing: 2, wordWrap: { width: 760 } }).setOrigin(0.5));
 }
 
@@ -631,7 +633,8 @@ const ARENA_RULES = [
   ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals and wolves jump them too. Boars can\'t.'],
   ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
   ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
-  ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
+  ['Guards', 'Click while guarding to get past one. Guard at the last moment to parry, then strike back 50% harder.'],
+  ['Bait', 'Hunters hold some slashes back, and turn them into a thrust if you guard too early. Guard late.'],
   ['Roll', 'Space, in a fight. Nobody runs at once: turning your back and getting up to speed takes half a second.'],
   ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
   ['Far ground', 'Past the bones, Brindles hunt whoever they see. Frost kills slowly, less in a hide cloak. Both hold bait.'],

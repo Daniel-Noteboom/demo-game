@@ -2,7 +2,7 @@
 // A blow is judged in js/wounds.js first; `defend` then says what a raised guard makes of it.
 // Mixed into GameScene, like the animals.
 const CombatMixin = {
-  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, risenAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, facedAt: -Infinity, move: null, charging: false, mark: null, moveReadyAt: 0, moveThinkAt: 0 }),
+  freshStance: () => ({ guarding: false, guardDownAt: -Infinity, parryUntil: 0, riposteUntil: 0, openUntil: 0, dodgeReadyAt: 0, risenAt: 0, readBlow: 0, parryBlow: 0, guardsNext: false, coverUntil: 0, rolledAt: -Infinity, rolledFrom: null, facedAt: -Infinity, move: null, feints: false, charging: false, mark: null, moveReadyAt: 0, moveThinkAt: 0 }),
 
   // ----- what they fight with -----
   skill(t) { return SKILLS[t.info.pack ? 'careers' : t.info.type === 'hunter' ? 'loner' : 'hider']; },
@@ -23,12 +23,13 @@ const CombatMixin = {
   // ----- striking -----
   // Your click: a slash, or a thrust from behind your guard. A short wind-up, then `attack` lands it. Rivals wind up in fightMove.
   startSwing(p) { if (this.canStrike(p)) this.windUp(p, this.wantsGuard() ? this.stats(p).thrust : null); },
-  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= Math.max(t.openUntil, t.risenAt) && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t); },
+  canStrike(t) { return !t.windupUntil && !this.isDodging(t) && this.time.now >= Math.max(t.openUntil, this.stats(t).slips ? 0 : t.risenAt) && this.recovered(t) && !this.isStaggered(t) && !t.up && !t.down && !t.climbing && !t.leap && this.isOnFeet(t); },
   windUp(t, move = null) {
-    this.lowerGuard(t);
-    Object.assign(t, { move, action: null });
+    if (!this.keepsGuard(t, move)) this.lowerGuard(t);
+    Object.assign(t, { move, action: null, feints: !t.isPlayer && !move && this.wantsFeint(t) });
     t.windupUntil = this.time.now + this.windupMs(t);
   },
+  keepsGuard: (t, move = t.move) => t.guarding && !!move && !!move.keeps,
   // t.move is what they're winding up: null for a slash, or the weapon's thrust or heavy move.
   isHeavy(t) { return !!t.move && t.move !== this.stats(t).thrust; },
   // what the blow being wound up will do
@@ -48,14 +49,14 @@ const CombatMixin = {
     if (w.dash) this.rush(t, t.rotation, w.dash, w.dashMs);
     return w.thrown ? this.throwWeapon(t, w) : this.attack(t, foe, w);
   },
-  dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null, charging: false, mark: null }); },
+  dropWindup(t) { Object.assign(t, { windupUntil: 0, move: null, feints: false, charging: false, mark: null }); },
 
   // ----- blows and arrows (animals share damage and arrowHit) -----
   attack(a, wantTarget = null, w = this.stats(a)) {
     const now = this.time.now;
     if (now - a.lastAttack < this.cooldown(a) || this.isStaggered(a) || a.up || a.down) return false;
     a.wounds.binding = 0;
-    this.lowerGuard(a);
+    if (!w.keeps) this.lowerGuard(a);
     if (!a.isPlayer) this.planGuard(a);
     if (this.isWading(a)) {
       if (a.isPlayer) this.log("You can't fight in the water.");
@@ -94,7 +95,15 @@ const CombatMixin = {
     if (a.isPlayer && !inFront.length && !above) this.sayTooHigh(a);
     const struck = (inFront.length || !above ? inFront : [above]).filter(([t]) => !this.pullsUp(t));
     struck.forEach(([t, reach]) => this.damage(t, w.damage * this.ability(a, 'strength', CFG.STRENGTH_DAMAGE), a, w.knock, { def: w, riposte, reach, angle: Phaser.Math.Angle.Between(a.x, a.y, t.x, t.y) }));
+    this.aliveTributes().forEach((t) => { if (t !== a && !struck.some(([o]) => o === t)) this.slipPast(t, a, w); });
     return struck.length > 0;
+  },
+  // A knife turns a clean dodge into a riposte: they rolled out of a blow that would have hit them where they were.
+  slipPast(t, a, w) {
+    const now = this.time.now;
+    if (!this.stats(t).slips || now - t.rolledAt > CFG.SLIP_MS || this.packmates(a, t) || dist(a, t.rolledFrom) > w.range + SWING_RIM || !this.faces(a, t.rolledFrom, w.arc + 0.15)) return;
+    Object.assign(t, { lastAttack: -Infinity, rolledAt: -Infinity, riposteUntil: now + CFG.RIPOSTE_MS });
+    if (t.isPlayer) this.view.word(t, 'Slipped', UI.gold);
   },
 
   // Why nothing happened when you swung at someone up a tree.
@@ -177,19 +186,29 @@ const CombatMixin = {
   },
   // Whether a rival's next blow is a thrust: seldom, unless they've seen a guard to get past.
   wantsThrust(t, foe) {
-    if (foe.isAnimal || !this.stats(t).thrust) return false;
+    const { thrust } = this.stats(t);
+    if (foe.isAnimal || !thrust) return false;
     const guards = this.time.now - foe.guardDownAt < CFG.GUARDER_MS;
-    return this.rnd.frac() < (foe.guarding ? CFG.THRUST_AT_GUARD : guards ? CFG.THRUST_AT_GUARDER : CFG.THRUST_SHARE);
+    return this.rnd.frac() < (foe.guarding ? CFG.THRUST_AT_GUARD : guards ? CFG.THRUST_AT_GUARDER : thrust.hooks ? 0 : thrust.keeps ? CFG.POINT_THRUST : CFG.THRUST_SHARE);
   },
   windupMs(t) {
     if (t.charging) return CFG.CHARGE_MS;
-    if (!t.isPlayer || this.isHeavy(t)) return this.blowOf(t).windup;
-    return t.move && this.time.now >= t.riposteUntil ? CFG.PLAYER_THRUST : CFG.PLAYER_WINDUP; // a riposte is always quick
+    if (!t.isPlayer || this.isHeavy(t)) return Math.max(this.blowOf(t).windup, t.feints ? CFG.FEINT_MS : 0);
+    return t.move && this.time.now >= t.riposteUntil ? t.move.yours || CFG.PLAYER_THRUST : CFG.PLAYER_WINDUP; // a riposte is always quick
+  },
+  // A hunter's slash may be bait: held back a little, and turned into what gets past a guard if you raise one. Not at the last moment, so a
+  // well-timed guard still parries.
+  wantsFeint(t) { return !!t.target && !t.target.isAnimal && !!this.stats(t).thrust && this.rnd.frac() < this.skill(t).feint; },
+  updateFeint(t, foe) {
+    const now = this.time.now;
+    if (!t.feints || t.move || t.windupUntil - now < CFG.PARRY_MS || !foe.guarding || !this.faces(foe, t, CFG.GUARD_ARC)) return;
+    Object.assign(t, { move: this.stats(t).thrust, feints: false, windupUntil: now + CFG.FEINT_TURN_MS });
   },
   recovered(t) { return this.time.now - t.lastAttack >= this.cooldown(t); },
 
   // ----- guard -----
   setGuard(t, up) {
+    if (up && t.guarding && (this.keepsGuard(t) || this.time.now < t.attackingUntil) && !this.isStaggered(t)) return; // a spear's stays up as it thrusts
     if (!up || !this.canDefend(t)) return this.lowerGuard(t);
     if (t.guarding) return;
     const now = this.time.now;
@@ -210,7 +229,12 @@ const CombatMixin = {
       src.wounds.steadyUntil = 0; // a parry always tells
       this.stagger(src);
       Object.assign(t, { lastAttack: -Infinity, coverUntil: 0, riposteUntil: now + CFG.RIPOSTE_MS });
+      if (this.stats(t).disarms && src.weapon) this.disarm(src, t);
       return { parried: true, scale: 0 };
+    }
+    if (def.hooks) {
+      src.lastAttack = -Infinity; // free to follow it up
+      return { ...this.breakGuard(t, hit, CFG.BROKEN_DAMAGE, CFG.HOOKED_MS), hooked: true };
     }
     if (def.pierces) return { ...hit, pierced: true };
     t.stamina -= def.damage * CFG.BLOCK_STAMINA;
@@ -223,11 +247,20 @@ const CombatMixin = {
     Object.assign(t, { lastAttack: -Infinity, coverUntil: 0 }); // a block leaves you free to strike back at once
     return { blocked: true, scale: hit.scale * (this.stats(t).guard || CFG.BLOCKED_DAMAGE) };
   },
-  breakGuard(t, hit, share) {
+  breakGuard(t, hit, share, ms) {
     this.lowerGuard(t);
     t.wounds.steadyUntil = 0;
-    this.stagger(t);
+    this.stagger(t, ms);
     return { broken: true, scale: hit.scale * share };
+  },
+  // Bare hands caught the blow: the weapon flies past whoever caught it, for anyone to pick up.
+  disarm(t, by) {
+    const { weapon } = t, a = Phaser.Math.Angle.Between(t.x, t.y, by.x, by.y) + Math.PI * 0.6;
+    const at = this.footing({ x: t.x + Math.cos(a) * CFG.CATCH_THROW, y: t.y + Math.sin(a) * CFG.CATCH_THROW }, this.cragAt(t));
+    this.addItem(weapon, at.x, at.y).count = weapon === 'bow' ? 0 : 1;
+    t.weapon = null;
+    if (t.isPlayer) this.log(`${by.info.name} catches your ${this.weaponName(weapon)} and wrenches it from your hand!`);
+    else if (by.isPlayer) this.log(`You wrench the ${this.weaponName(weapon)} out of ${t.info.name}'s hand.`);
   },
   faces(t, o, arc) { return Math.abs(Phaser.Math.Angle.Wrap(Phaser.Math.Angle.Between(t.x, t.y, o.x, o.y) - t.rotation)) < arc; },
 
@@ -238,7 +271,7 @@ const CombatMixin = {
     if (!this.canDefend(t) || this.isHeld(t) || now < t.dodgeReadyAt || t.stamina < CFG.DODGE_STAMINA) return false;
     this.lowerGuard(t);
     this.rush(t, angle, CFG.DODGE_REACH, CFG.DODGE_MS);
-    Object.assign(t, { risenAt: t.dodgeUntil + CFG.DODGE_UP_MS, dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
+    Object.assign(t, { rolledAt: now, rolledFrom: { x: t.x, y: t.y }, risenAt: t.dodgeUntil + CFG.DODGE_UP_MS, dodgeReadyAt: now + CFG.DODGE_REST_MS, stamina: t.stamina - CFG.DODGE_STAMINA, ranAt: now, action: null });
     t.wounds.binding = 0;
     this.view.dodged(t);
     this.soundAt(t, SFX.dash);
@@ -278,9 +311,14 @@ const CombatMixin = {
   wantsGuard() { return this.keys.X.isDown || !!(this.input.activePointer.buttons & 2); },
 
   // ----- how rivals defend -----
+  // What they answer a blow with. A knife makes rolling worth more than a guard or a parry.
+  defence(t) {
+    const skill = this.skill(t), less = (chance) => Math.max(0, chance - CFG.SLIP_DODGE);
+    return this.stats(t).slips ? { ...skill, guard: less(skill.guard), parry: less(skill.parry), dodge: skill.dodge + CFG.SLIP_DODGE } : skill;
+  },
   // Called each frame of a fight, before they choose their footwork.
   updateRivalStance(t, foe) {
-    const now = this.time.now, skill = this.skill(t), d = dist(t, foe);
+    const now = this.time.now, skill = this.defence(t), d = dist(t, foe);
     if (foe.isAnimal) {
       if (foe.crouchUntil && t.readBlow !== foe.crouchUntil && now > foe.crouchUntil - foe.def.pounce.crouch + CFG.REACT_MS) {
         t.readBlow = foe.crouchUntil;
@@ -310,7 +348,7 @@ const CombatMixin = {
       } else if (roll < skill.guard) t.guardsNext = true;
       else if (roll < skill.guard + skill.dodge) this.dodge(t, foe.rotation + (Math.PI / 2) * t.strafe);
     }
-    const between = now > t.attackingUntil + skill.raiseMs && now < t.coverUntil;
+    const between = (t.guarding || now > t.attackingUntil + skill.raiseMs) && (skill.steady || now < t.coverUntil);
     const parrying = coming && t.parryBlow === foe.windupUntil && now > foe.windupUntil - CFG.PARRY_MS * 0.8;
     this.setGuard(t, parrying || (threatened && t.guardsNext && (between || (coming && !w.pierces))));
   },
@@ -326,6 +364,6 @@ const CombatMixin = {
   showDefence(t, hit, src) {
     this.soundAt(t, hit.parried ? SFX.parry : SFX.block);
     this.view.defended(t, hit);
-    if (t.isPlayer || src.isPlayer) this.view.word(t, hit.parried ? 'Parried' : hit.broken ? 'Guard broken' : 'Blocked', hit.parried ? UI.gold : hit.broken ? '#ff7a6b' : '#d5d5d5');
+    if (t.isPlayer || src.isPlayer) this.view.word(t, hit.parried ? (this.stats(t).disarms && !src.isAnimal ? 'Caught' : 'Parried') : hit.hooked ? 'Hooked' : hit.broken ? 'Guard broken' : 'Blocked', hit.parried ? UI.gold : hit.broken ? '#ff7a6b' : '#d5d5d5');
   },
 };
