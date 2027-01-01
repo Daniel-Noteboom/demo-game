@@ -14,7 +14,11 @@ const TrackMixin = {
       this.tracks.push(t.track);
     });
     this.tracks = this.tracks.filter((d) => d.until > now);
+    const found = this.known.has('tracks') ? null : this.tracks.find((d) => d.who !== this.player && dist(d, this.player) < CFG.TRACK_NOTICED);
+    if (found) this.explain('tracks', `Footprints in the soft ground, to the ${this.bearing(found)}. Someone came this way.`);
   },
+  // How clearly one still shows, from 1 to 0.
+  trackStrength(d) { return clamp((d.until - this.time.now) / CFG.TRACK_FADE_MS, 0, 1); },
 
   // The newest sign of someone within r: their blood, or a footprint fresh enough to trust.
   freshSign(x, y, r, who) {

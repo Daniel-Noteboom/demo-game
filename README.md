@@ -104,7 +104,7 @@ Three trees, different ones every Games, hold a tracker jacker nest. You hear a 
 ## Weather, footprints and mockingjays
 
 - **Rain** falls on about half the days, never during the bloodbath. Sounds carry half as far, and blood and footprints wash away in seconds. **Mist** hangs over some mornings and cuts sight almost in half, yours too.
-- **Footprints:** the marsh, the banks of ponds, and everywhere for a while after rain. Hunters who lose you follow fresh ones, as they do blood. Sneaking and wading leave none.
+- **Footprints:** the marsh, the banks of ponds, and everywhere for a while after rain. Hunters who lose you follow fresh ones, as they do blood. Sneaking and wading leave none. They stay for over a minute, and grass never hides them from you. Hunters trust only those of the last few seconds.
 - **Mockingjays:** six of them repeat running, work and fighting a few seconds later, from their own tree. Rivals take the echo for the real thing, so you can use it to lead them off. Yours comes with a whistle. Running beneath one startles it to another tree.
 
 When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
@@ -315,7 +315,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 ## Rivals
 
 - **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
-- **Your partner:** from your district. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
+- **Your partner:** from your district. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle, with a golden ripple that shows where it came from. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **The Careers' supplies:** once the bloodbath is over they pile up whatever is left at the Cornucopia, live off it and add to it every morning. They eat twice what other rivals do, so without it they have to go looking for food. By day the nearest of them stays on guard: they come for anyone they see near it, chase nobody far, and go to look at smoke or noise close by. Hold E to take one thing after another, the most useful first. If three things are gone when a Career next looks, they shout, stop falling for smoke that day and post a second guard. A campfire (3 wood) or a landmine beside the pile destroys all of it for good, and they turn on whoever was guarding it. Greedy and starving rivals rob it too, and a bold one with a mine will leave it there. When the pack falls apart, it's anybody's. The code is in `js/hoard.js`.
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
@@ -350,7 +350,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
-`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D and full 3D. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
+`node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D, 3D and full 3D, a little slowly and clumsily, as people do. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
 
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 

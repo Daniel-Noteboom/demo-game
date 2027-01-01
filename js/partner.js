@@ -4,6 +4,7 @@
 const PartnerMixin = {
   setupPartner() {
     this.whistleAt = 0;
+    this.whistleFrom = ''; // the last direction you were told
     const apart = (pond) => dist(pond, this.plates[this.player.index]) + dist(pond, this.plates[this.partner.index]);
     this.agreedPond = this.ponds.reduce((a, b) => (apart(b) < apart(a) ? b : a));
   },
@@ -36,10 +37,12 @@ const PartnerMixin = {
     const carries = CFG.WHISTLE_RANGE * this.muffled() * this.keenness(p), d = dist(t, p);
     if (d > carries) return;
     this.whistleAt = now + CFG.WHISTLE_EVERY_MS;
-    const angle = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y), loud = clamp(1 - d / carries, 0.25, 1);
-    this.view.heard(angle, loud);
+    const angle = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y), from = this.bearing(t), loud = clamp(1 - d / carries, 0.25, 1);
+    this.view.heard(angle, 1, { color: 0xffd166, ms: CFG.WHISTLE_SEEN_MS });
     SFX.whistle(loud);
     Music.duck(1.5);
-    this.explain('whistle', `Four low notes, to the ${this.bearing(t)}. That is ${t.info.name}'s whistle.`);
+    if (!this.known.has('whistle')) this.explain('whistle', `Four low notes, to the ${from}. That is ${t.info.name}'s whistle.`);
+    else if (from !== this.whistleFrom) this.log(`${t.info.name}'s whistle, to the ${from}.`);
+    this.whistleFrom = from;
   },
 };

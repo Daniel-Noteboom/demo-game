@@ -389,7 +389,10 @@ class Stage {
           place = instanceMatrix * place;
         #endif
         place = modelMatrix * place; place.xyz = swayed(place.xyz, max(0.0, place.y)); vPlace = place.xyz;
-        vec4 mvPosition = viewMatrix * place; gl_Position = projectionMatrix * mvPosition;`);
+        vec4 mvPosition = viewMatrix * place; gl_Position = projectionMatrix * mvPosition;
+        #ifdef NEARER
+          vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, NEARER, 0.0)); gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+        #endif`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${film && '#include <tonemapping_pars_fragment>'}\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}`)
         .replace('void main() {', `${VEIL.firelight()}\nvoid main() {`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fireCount > 0) reflectedLight.directDiffuse += firelight(geometryPosition, geometryNormal) * BRDF_Lambert(diffuseColor.rgb);')
@@ -522,14 +525,15 @@ class Copies {
 
 // Flat shapes painted on the ground, drawn afresh each frame. `over` shows through whatever stands in front, so a warning can't be hidden by grass.
 class Marks {
-  constructor(stage, { over = false } = {}) {
+  // `nearer` by so many units is how far off they are taken to be when something stands in front: only what's taller than grass still does.
+  constructor(stage, { over = false, nearer = 0 } = {}) {
     this.stage = stage;
     this.room = 24000;
     this.geometry = new THREE.BufferGeometry();
     this.places = new THREE.BufferAttribute(new Float32Array(this.room * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.colors = new THREE.BufferAttribute(new Float32Array(this.room * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.geometry.setAttribute('position', this.places).setAttribute('color', this.colors);
-    this.material = stage.veil(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: !over, side: THREE.DoubleSide, toneMapped: false }));
+    this.material = stage.veil(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: !over, side: THREE.DoubleSide, toneMapped: false }), nearer ? { NEARER: nearer.toFixed(2) } : {});
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = over ? 5 : 1;

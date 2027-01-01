@@ -43,6 +43,9 @@ const handsFree = ({ you }) => !you.action && !you.gather;
 // Hurt, with a cut that bleeds.
 const wounded = (hp) => ({ arena, you }) => { you.hp = hp; arena.wound(you, BLEED, null); };
 
+// Long enough at it without finding the way: time to show it.
+const isLost = ({ arena, startedAt }) => arena.time.now - startedAt > 15000;
+
 // ----- what counts -----
 const clean = ({ mine, hit }) => mine && !hit.graze && !hit.blocked && !hit.parried;
 const withMove = (id) => (blow) => clean(blow) && blow.def.id === id;

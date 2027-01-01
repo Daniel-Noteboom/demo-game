@@ -1,5 +1,5 @@
-// Plays every tutorial (js/lessons.js and those beside it) from start to finish, as someone who does just what it asks: in 2D, and in full 3D,
-// whose controls are its own. Fails if a lesson can't be finished that way, if something to make or use has no lesson, or if it touches the run
+// Plays every tutorial (js/lessons.js and those beside it) from start to finish, as someone who does just what it asks: in 2D, 3D and full 3D,
+// whose controls are its own. They need a moment to see what is going on, and never walk quite straight, as people do. Fails if a lesson can't be finished that way, if something to make or use has no lesson, or if it touches the run
 // you have saved.
 //   node test/tutorial.mjs [tutorial] [lesson id]
 import { openTutorial, close } from './arena-page.mjs';
@@ -56,6 +56,10 @@ function learn({ only }) {
     if (now.name === 'Make it count' && a.isHeld(t.foe) && dist(p, t.foe) > 45) return angle(t.foe);
     return mark && mark.isAnimal && !a.stats(p).ranged && dist(p, mark) > a.stats(p).range * 0.7 ? angle(mark) : null;
   };
+  // A moment to take in where you are, each time a step starts or starts over.
+  const REACTS = 1200, LOOKS = 350, startStep = t.startStep.bind(t);
+  let readyAt = 0, lookAt = 0;
+  t.startStep = (at) => { startStep(at); readyAt = a.time.now + REACTS; };
   for (const { id } of t.lessons.filter((lesson) => !only || lesson.id === only)) {
     t.begin(t.lessons.findIndex((lesson) => lesson.id === id));
     for (let at = 0; at < t.steps.length; at++) {
@@ -68,8 +72,10 @@ function learn({ only }) {
         if (t.cue && t.cue !== asked) { letGo(); down = false; }
         asked = t.cue;
         const cue = t.cue || (!down && clock > restUntil && !t.nextAt && !(t.helping && t.cued < (t.step.cues || []).length && !(t.mark && t.mark.isAnimal)) ? unasked() : null);
-        if (!down) heading = t.cue ? null : wayTo();
-        if (cue && !down && (!t.cue || t.armed)) {
+        const ready = clock > readyAt;
+        if (!down && (t.cue || !ready)) heading = null;
+        else if (!down && (clock > lookAt || heading === null || wayTo() === null)) { const way = wayTo(); heading = way === null ? null : way + Math.sin(frames) * 0.15; lookAt = clock + LOOKS; }
+        if (cue && !down && (ready || t.cue) && (!t.cue || t.armed)) {
           const { down: push, event, walks, ms = 60 } = press[cue.press];
           if (cue.press === 'aside') heading = angle(t.mark) + Math.PI / 2; else if (!walks && (ms > 1000 || (event && cue.press !== 'click'))) heading = null;
           push();
@@ -78,7 +84,7 @@ function learn({ only }) {
           releaseAt = clock + (cue.press === 'click' ? clickFor(cue) : /^Tap/.test(cue.say) ? 200 : ms);
         }
         const runs = /old Space/.test(todo) && t.goal && !t.cue && (t.memo.chased || !/^Walk in/.test(todo));
-        if (!down && !t.cue) { hold(keys.SPACE, !!runs); hold(keys.SHIFT, /Hold Shift/.test(todo)); }
+        if (!down && !t.cue) { hold(keys.SPACE, ready && !!runs); hold(keys.SHIFT, /Hold Shift/.test(todo)); }
         if (t.step.name === 'Fetch it back' && !down) hold(keys.E, frames % 20 < 5);
         run();
       }
@@ -108,6 +114,6 @@ const play = async (tutorial, view) => {
   return !wrong;
 };
 const passed = [];
-for (const tutorial of which ? [which] : ['attack', 'moving', 'survival', 'crafting', 'items', 'animals', 'allies', 'dangers']) passed.push(...await Promise.all(['2d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
+for (const tutorial of which ? [which] : ['attack', 'moving', 'survival', 'crafting', 'items', 'animals', 'allies', 'dangers']) passed.push(...await Promise.all(['2d', '3d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
 await close();
 process.exit(passed.every(Boolean) ? 0 : 1);

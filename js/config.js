@@ -297,8 +297,10 @@ const CFG = {
 
   // footprints (js/tracks.js)
   TRACK_GAP: 44,
-  TRACK_MS: 45000,
+  TRACK_MS: 75000,
+  TRACK_FADE_MS: 25000, // the last of that, as they fade
   TRACK_FRESH_MS: 12000, // hunters trust none older than this
+  TRACK_NOTICED: 130, // px: the first ones you come this close to are pointed out
   BANK: 1.5, // soft ground around a pond, as a share of its size
 
   // nightlock (js/nightlock.js)
@@ -410,6 +412,7 @@ const CFG = {
   PARTNER_STRAYS: 420, // and go no farther from the pond than this
   WHISTLE_RANGE: 650, // you hear them from here, with ordinary ears
   WHISTLE_EVERY_MS: 6000,
+  WHISTLE_SEEN_MS: 2200, // how long you're shown where it came from
   PARTNER_UNTIL: 6, // with this few left, home no longer counts
   PART_TRUCE_MS: 25000, // a parted ally keeps away from you this long
   LAST_TWO_TRUCE_MS: 8000,

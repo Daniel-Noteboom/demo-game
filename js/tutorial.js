@@ -12,7 +12,7 @@ const SPARRING = {
   thrusts: { blow: (weapon) => weapon.thrust },
   heaves: { blow: (weapon) => weapon.move },
   waits: { stays: true },
-  hides: { stays: true },
+  hides: { stays: true }, // where nobody sees them
   walks: { stays: true, walks: true }, // to wherever the step says
   meets: { mode: 'parley' }, // they hear you out
   sleeps: { mode: 'camp', asleep: true },
@@ -124,7 +124,7 @@ class Tutorial {
   startStep(at) {
     const { arena, you } = this;
     this.release();
-    Object.assign(this, { at, slept: false, struckAt: 0, count: 0, misses: 0, cued: 0, advice: '', nextAt: 0, nextBlow: arena.time.now + SPAR.FIRST_BLOW_MS, triedAt: arena.time.now, helping: true });
+    Object.assign(this, { at, slept: false, struckAt: 0, count: 0, misses: 0, cued: 0, advice: '', nextAt: 0, nextBlow: arena.time.now + SPAR.FIRST_BLOW_MS, triedAt: arena.time.now, startedAt: arena.time.now, helping: true });
     this.foe = this.step.who === 'stranger' ? this.ground.stranger : arena.partner;
     const { foe } = this;
     if (!this.step.keeps) {
@@ -278,7 +278,7 @@ class Tutorial {
   }
   // The step has gone wrong: the same again from the top, keeping what you've done of it and why it went wrong.
   startOver() {
-    const { count, advice } = this;
+    const { count } = this, advice = this.step.advice || this.advice;
     this.startStep(this.at);
     Object.assign(this, { count, advice });
   }
