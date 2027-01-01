@@ -2,7 +2,8 @@
 class Setting {
   constructor(name, key, steps) { Object.assign(this, { name, key, steps, chosen: 1 }); }
   get level() { try { return Number(localStorage.getItem(this.key) ?? 1); } catch (e) { return this.chosen; } }
-  get label() { return `${this.name}: ${this.level ? `${Math.round(this.level * 100)}%` : 'off'}`; }
+  get value() { return this.level ? `${Math.round(this.level * 100)}%` : 'off'; }
+  get label() { return `${this.name}: ${this.value}`; }
   next() {
     const level = this.steps[(this.steps.indexOf(this.level) + 1) % this.steps.length];
     this.chosen = level;
