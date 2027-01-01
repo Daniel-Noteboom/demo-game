@@ -19,7 +19,7 @@ class View3D extends View {
     this.motes = new Motes(this.stage);
     this.floor = new Marks(this.stage);
     this.signs = new Marks(this.stage, { over: true });
-    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color(), frosted: new THREE.Color(...FROSTED) });
+    Object.assign(this, { paint: new THREE.Color(), paintTo: new THREE.Color(), frosted: new THREE.Color(...FROSTED), sunWay: new THREE.Vector3(), sunMiddle: new THREE.Vector3() });
     this.fleeting = []; // marks that fade: { paint(marks, k), ms, age }
     this.stage.groundAt = this.motes.groundAt = (point) => this.groundAt(point);
     this.focus = new THREE.Vector3(arena.player.x / UNIT, 0.5 + this.groundAt(arena.player), arena.player.y / UNIT);
@@ -128,12 +128,9 @@ class View3D extends View {
     uniforms.hazeColor.value.copy(sky.color).multiplyScalar(0.8).convertLinearToSRGB();
     sun.intensity = mix('sunPower') * (1 - 0.6 * Math.max(rain, arena.weather('mist')));
     const [x, y, z] = from.from.map((v, axis) => v + (to.from[axis] - v) * k);
-    // the shadows' grid moves in whole steps, or their edges would shimmer as you walk
     if (this.lens.haze) uniforms.haze.value.set(...this.lens.haze).multiplyScalar(this.wider);
     this.stage.widenShadows(this.wider);
-    const dots = 13.5 / this.wider, snap = (v) => Math.round(v * dots) / dots;
-    sun.target.position.set(snap(this.focus.x), 0, snap(this.focus.z - 1.5));
-    sun.position.set(x, y, z).multiplyScalar(this.wider).add(sun.target.position);
+    stage.moveSun(this.sunWay.set(x, y, z), this.sunMiddle.set(this.focus.x, 0, this.focus.z - 1.5), this.wider);
 
     const night = arena.isNight(), flicker = 1 + 0.03 * Math.sin(this.now * 11);
     uniforms.dark.value = night ? 0.93 * Math.min(1, (arena.elapsed - CFG.DAY_SECONDS) / 2 + 0.5) : 0;
@@ -212,6 +209,7 @@ class View3D extends View {
     const paint = (more) => this.stage.veil(new THREE.MeshLambertMaterial({ map, ...more }), this.stage.style.smooth ? { GRAINY: 1 } : {}), material = paint(), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
+    ground.renderOrder = 1; // after what stands on it, so that nothing is painted beneath a tree
     ground.position.set(middle, 0, middle);
     ground.userData.own = [geometry, material, map];
     this.stage.scene.add(ground);
@@ -261,7 +259,7 @@ class View3D extends View {
     if (!lake) return;
     lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
     lake.beams.forEach((b) => {
-      const beam = this.stage.scenery('beam'), at = (lake.inner + lake.outer) / 2;
+      const beam = this.stage.still(this.stage.scenery('beam')), at = (lake.inner + lake.outer) / 2;
       beam.position.set((lake.x + Math.cos(b) * at) / UNIT, 0, (lake.y + Math.sin(b) * at) / UNIT);
       beam.rotation.y = -b;
       this.stage.scene.add(beam);
@@ -269,7 +267,7 @@ class View3D extends View {
   }
   drawLandmarks() {
     const { cave } = this.arena, place = (name, { x, y }, turn = 0) => {
-      const mesh = this.stage.scenery(name);
+      const mesh = this.stage.still(this.stage.scenery(name));
       mesh.position.set(x / UNIT, 0, y / UNIT);
       mesh.rotation.y = turn;
       this.stage.scene.add(mesh);
@@ -279,7 +277,7 @@ class View3D extends View {
     this.cave = [place('cave', cave), place('cave:top', cave)];
     this.cave.forEach((mesh) => this.caveStone(mesh));
     this.crags = this.arena.crags.map((crag, i) => {
-      const mesh = this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening);
+      const mesh = this.stage.still(this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening));
       mesh.position.set(crag.x / UNIT, (crag.tier - 1) * CRAG_HEIGHT, crag.y / UNIT);
       mesh.userData.own = [mesh.geometry];
       this.stage.scene.add(mesh);
@@ -347,6 +345,7 @@ class View3D extends View {
     this.landIn = (this.landIn || 0) - dt;
     if (this.landIn > 0) return;
     this.landIn = 0.25;
+    this.stage.sunDue = true; // and the shadows with it, in the next frame
     const { arena } = this, shown = {};
     const show = (name, thing, more = {}) => {
       const place = { x: thing.x, y: thing.y, up: this.groundAt(thing), turn: thing.turn, scale: thing.scale, tint: this.stained(thing), ...more };
