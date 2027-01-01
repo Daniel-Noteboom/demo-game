@@ -150,7 +150,7 @@ Rivals do all of this by the same rules, and hunters outside the Career pack cli
 
 - **Hills:** one in the hills and one in the meadow, where there is room, and always at least one. You walk up, 15% slower where it is steepest. From the top you see as far as from a crag, are spotted from as far, and can lie flat. A hill hides people on its far side.
 - **High ground:** blows and arrows from well above hit 25% harder, and from well below 20% softer. It counts for everyone, also for arrows shot from a crag. Rivals work their way uphill as they circle.
-- **Walls and fallen trees to jump:** two broken walls in the ruins, about 350 to 470 px long, and a great fallen tree in the forest and another in the meadow. Going round one takes a second or more, often two or three, and V takes you straight over. Rivals jump them even at a walk. Animals have to go round, and so do those with a hurt leg or no breath left.
+- **Walls and fallen trees to jump:** two broken walls in the ruins, about 350 to 470 px long, and a great fallen tree in the forest and another in the meadow. Going round one takes a second or more, often two or three, and V takes you straight over. Rivals jump them even at a walk. So do wolves, which then need a third of a second to find their feet. Boars and Brindles have to go round, and so do those with a hurt leg or no breath left.
 - **Smaller ones:** two low walls and three fallen columns in the ruins, and a log in the forest and the marsh. Rivals on the run jump these. None of them stops sight or arrows.
 
 The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.

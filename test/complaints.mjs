@@ -457,7 +457,7 @@ const RULES = {
     Object.assign(p, { weapon: 'bow', arrows: 5 }); p.setRotation(over); const { hp } = t; s.shoot(p, { ...WEAPONS.bow, mark: t }); run(0.5); ok(t.hp < hp, 'the arrow flies over');
   },
   // ----- "are any objects long enough to make a jump meaningful? cooler to have some larger thing that you have to jump over" -----
-  'some are so long that a jump saves seconds: rivals jump them, animals and the lame go round'() {
+  'some are so long that a jump saves seconds: rivals jump them, boars and the lame go round'() {
     away(); s.quiet = -1e6; const long = s.hurdles.filter((row) => row.long); ok(long.length >= 3, `${long.length} long ones`); ok(long.some((row) => s.isIn(row, 'ruins')), 'in the ruins');
     const row = long[0], over = row.turn + Math.PI / 2, side = (px) => ({ x: row.x + Math.cos(over) * px, y: row.y + Math.sin(over) * px }), t = rival('Rowan'); s.doomedAt = () => false;
     long.forEach((one) => { const from = { x: one.x + Math.sin(one.turn) * 60, y: one.y - Math.cos(one.turn) * 60 }; ok(s.roundHurdle(one, from, { x: one.x * 2 - from.x, y: one.y * 2 - from.y }).extra > CFG.PLAYER_SPEED * 1.2, 'going round takes more than a second'); });
@@ -469,8 +469,19 @@ const RULES = {
       return { jumps, time };
     };
     const well = cross(false), lame = cross(true); equal(well.jumps, 1, 'even at a walk'); equal(lame.jumps, 0, 'not on a hurt leg'); ok(lame.time < 12, 'round it all the same'); ok(lame.time - well.time > 1.5, `slower: ${well.time.toFixed(1)} and ${lame.time.toFixed(1)}`);
-    const wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), near = side(-80), far = side(80); put(wolf, near.x, near.y); put(p, far.x, far.y); wolf.thinkAt = Infinity; s.setMode(wolf, 'chase', p); let time = 0, most = 0;
-    while (time < 12 && s.besideHurdle(row, wolf).off < 30) { run(0.1); time += 0.1; most = Math.max(most, Math.abs(s.besideHurdle(row, wolf).along)); } ok(most > row.half && time < 12, `the wolf goes round, in ${time.toFixed(1)} s`); ok(time > 1, 'which takes a while'); delete s.doomedAt;
+    const boar = s.aliveAnimals().find((a) => a.kind === 'boar'), near = side(-80), far = side(80); put(boar, near.x, near.y); put(p, far.x, far.y); boar.thinkAt = Infinity; s.setMode(boar, 'charge', p); let time = 0, most = 0;
+    while (time < 12 && s.besideHurdle(row, boar).off < 30) { run(0.1); time += 0.1; most = Math.max(most, Math.abs(s.besideHurdle(row, boar).along)); } ok(most > row.half && time < 12, `the boar goes round, in ${time.toFixed(1)} s`); ok(time > 1, 'which takes a while'); delete s.doomedAt;
+  },
+  // ----- "wolves should be able to jump over objects as well" -----
+  'wolves jump after you, over long walls and small logs, and bite only once they are over'() {
+    away(); s.quiet = -1e6; s.doomedAt = () => false; const wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'); s.aliveTributes().forEach((o) => { if (o !== p) put(o, 60, 60); }); s.aliveAnimals().forEach((a) => put(a, 100, 100));
+    ['rampart', 'trunk', 'log'].forEach((art) => [0, 70].forEach((aside) => {
+      const row = s.hurdles.find((o) => o.art === art), spot = (off, along) => [row.x - Math.sin(row.turn) * off + Math.cos(row.turn) * along, row.y + Math.cos(row.turn) * off + Math.sin(row.turn) * along]; let time = 0, flew = false, most = 0;
+      put(wolf, ...spot(-90, 0)); wolf.wounds = s.freshWounds(); Object.assign(wolf, { thinkAt: Infinity, leap: null, jumpReadyAt: 0, crouchUntil: 0, blockedUntil: 0 }); s.setMode(wolf, 'chase', p);
+      while (time < 4 && s.besideHurdle(row, wolf).off < 28) { put(p, ...spot(100, aside)); Object.assign(p, { hp: 100 }); run(0.05); time += 0.05; flew = flew || !!wolf.leap; most = Math.max(most, Math.abs(s.besideHurdle(row, wolf).along)); if (s.besideHurdle(row, wolf).off < 0) ok(p.hp > 98, 'no bite across it'); }
+      ok(flew && time < 2 && most < row.half + 20, `over the ${row.name}: ${time.toFixed(1)} s, ${Math.round(most)} px along`);
+      for (let t = 0; t < 3 && p.hp > 98; t += 0.05) { put(p, ...spot(100, aside)); run(0.05); } ok(p.hp < 98, 'and then it bites');
+    })); delete s.doomedAt;
   },
   'a rival on the run goes over a log, not round it'() {
     away(); const o = s.hurdles.find((row) => row.art === 'log'), t = rival('Rowan'), over = o.turn + Math.PI / 2; let jumps = 0;

@@ -629,7 +629,7 @@ const ARENA_RULES = [
   ['The river', 'More speed, faster swimming. Arrows mostly miss you and slow hunters go round, but it is cold.'],
   ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
-  ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals jump them too. Animals can\'t.'],
+  ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals and wolves jump them too. Boars can\'t.'],
   ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
   ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],

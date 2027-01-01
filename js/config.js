@@ -624,6 +624,7 @@ const CFG = {
   HURDLE_CLEAR: 62, // open ground on both sides of what you jump over, in px
   HURDLE_DETOUR: 50, // tributes walk round one when that is no farther than this
   JUMP_REST_MS: 700,
+  WOLF_LANDS_MS: 350, // a wolf coming down from a jump finds its feet for this long
   LEAP_MS: { jump: 420, mantle: 260, lower: 800, fall: 380, topple: 300 },
   NOISE_LAND_MS: 300,
 
@@ -819,7 +820,7 @@ const ANIMALS = {
   boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   // no hide, and what little meat there is the others go for
   brindle: { label: 'Brindle', hp: 65, speed: 80, chase: 210, damage: 12, vsRivals: 1, cooldown: 1200, sight: 205, duskSight: 290, meat: 1, hide: 0, pounce: { from: 95, crouch: 300, speed: 470, ms: 260, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
-  wolf: { label: 'Wolf', hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
+  wolf: { label: 'Wolf', jumps: true, hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };
 
 // The music in sound/music: how long each loop is, how loud, and how many seconds it takes to fade in. Kept below the sound effects:
