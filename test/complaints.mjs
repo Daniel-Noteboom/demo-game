@@ -925,8 +925,8 @@ const RULES = {
     }, good = chase(4), poor = chase(3); ok(good.swam, 'one who swims well goes in'); ok(!poor.swam && poor.secs > good.secs + 2, `the other goes round: ${poor.secs} s against ${good.secs}`);
   },
   'river: they wait on the bank for someone in the water, and wolves will not go in'() {
-    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), at = s.riverAt(s.river.points[8]), bank = s.riverBank(at, 1, 90), other = s.riverBank(at, -1, 90); let wet = 0; const { damage } = s; s.damage = () => {}; s.thinkAnimal = () => {};
-    put(t, bank.x, bank.y); put(wolf, other.x, other.y); /* a bank each, or one shoves the other in */ Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p }); Object.assign(wolf, { mode: 'chase', target: p, def: { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } } });
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), at = s.riverAt(s.river.points[8]), bank = s.riverBank(at, 1, 90); let wet = 0; const { damage } = s; s.damage = () => {}; s.thinkAnimal = () => {};
+    put(t, bank.x, bank.y); put(wolf, bank.x, bank.y + 30); Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p }); Object.assign(wolf, { mode: 'chase', target: p, def: { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } } });
     for (let i = 0; i < 50; i++) { put(p, at.x, at.y); Object.assign(p, { hp: 100, chill: 0 }); run(0.1); wet += s.inRiver(t) || s.inRiver(wolf) ? 1 : 0; } s.damage = damage; equal(wet, 0, 'times in the water'); ok(s.riverGap(t) < 40, 'close to it');
   },
   'river: rivals get where they are going on the other side, swim to get away, and do not stand about in it'() {
