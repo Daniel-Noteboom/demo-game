@@ -133,7 +133,7 @@ const RULES = {
   },
   'the bloodbath cannons wait until the fighting is over'() {
     const { cannon } = SFX; let shots = 0; SFX.cannon = () => { shots += 1; }; Object.assign(s, { elapsed: 5, bloodbathOver: false }); ['Juno', 'Kit', 'Pia'].forEach((name) => s.kill(rival(name), 'bled to death'));
-    equal(shots, 0, 'shots while it lasts'); s.elapsed = CFG.BLOODBATH_SECONDS; run(4); equal(shots, 3, 'shots once it is over'); SFX.cannon = cannon;
+    equal(shots, 0, 'shots while it lasts'); s.elapsed = CFG.BLOODBATH_SECONDS; run(1); equal(shots, 1, 'shots at first, as they come one at a time'); run(5); equal(shots, 3, 'shots once it is over'); SFX.cannon = cannon;
   },
   'a rival without a weapon makes one'() {
     const t = rival('Pia'), rock = s.trees.find((r) => r.gives === 'stone' && !s.doomedAt(r)); away(); t.body.reset(rock.x + 60, rock.y); t.setPosition(rock.x + 60, rock.y); const { left } = rock; s.quiet = -1e6;
