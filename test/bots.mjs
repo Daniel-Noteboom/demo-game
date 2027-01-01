@@ -18,6 +18,9 @@ export function play({ botName, days }) {
       const mine = s.cragAt(p), up = s.cragToClimb(mine, s.cragAt(to)), rock = up || mine, edge = s.edgeOf(rock, up ? p : to).at(up ? CFG.CRAG_STEP : -CFG.CRAG_STEP);
       if (!(up && s.isLame(p))) { if (dist(p, edge) < 14) { s.tryCrag(p); to = null; } else [to, stop] = [edge, 6]; }
     }
+    const way = to && !over && !beam && s.wayPast(p, to);
+    if (way) { if (!way.over && s.hurdleBetween(p, to)) stop = 4; to = way; }
+    if (way && way.over && !p.action) s.vaults(p, Math.atan2(to.y - p.y, to.x - p.x), way.over); // V
     const far = !!to && dist(p, to) > stop, straight = far && Math.atan2(to.y - p.y, to.x - p.x), next = far && { x: p.x + Math.cos(straight) * Math.min(45, dist(p, to)), y: p.y + Math.sin(straight) * Math.min(45, dist(p, to)) };
     const tilt = beam && Math.abs(p.lean) > 0.3 ? Math.sign(p.lean) * (Math.cos(straight - beam.bearing) > 0 ? -0.8 : 0.8) : 0; // leaning back against a sway
     const ang = far ? (beam ? straight + tilt : s.skirtHazard(p, s.skirtWater(p, s.roundCrag(p, straight, next) ?? straight, dist(p, to)))) : 0;
