@@ -1,68 +1,85 @@
-// Plays every tutorial (js/lessons.js) from start to finish, as someone who does just what it asks: in 2D, and in full 3D, whose controls
-// are its own. Fails if a lesson can't be finished that way, or if it touches the run you have saved.
-//   node test/tutorial.mjs [lesson id]
+// Plays every tutorial (js/lessons.js and those beside it) from start to finish, as someone who does just what it asks: in 2D, and in full 3D,
+// whose controls are its own. Fails if a lesson can't be finished that way, if something to make or use has no lesson, or if it touches the run
+// you have saved.
+//   node test/tutorial.mjs [tutorial] [lesson id]
 import { openTutorial, close } from './arena-page.mjs';
 
-const [only = ''] = process.argv.slice(2);
+const [which, only = ''] = process.argv.slice(2);
 
 // Runs in the page. Returns what went wrong, or null, and how long each step took in seconds.
 function learn({ only }) {
-  const { game } = window, a = window.__arena, { tutorial: t, player: p, keys } = a, step = 1000 / 60, buttons = { left: false, right: false }, took = [];
-  const aim = () => ({ x: t.foe.x, y: t.foe.y }), pointer = { get buttons() { return (buttons.left ? 1 : 0) + (buttons.right ? 2 : 0); }, x: 0, y: 0, updateWorldPoint() {} };
-  Object.defineProperty(a.input, 'activePointer', { value: pointer, configurable: true });
+  const { game } = window, a = window.__arena, { tutorial: t, player: p, keys } = a, step = 1000 / 60, buttons = { left: false }, took = [];
+  const all = [...Object.values(keys), ...Object.values(t.keys).flat()], angle = (to, from = p) => Math.atan2(to.y - from.y, to.x - from.x);
+  const target = () => t.mark || (t.step.foe ? t.foe : null) || t.goal, ahead = () => ({ x: p.x + Math.cos(p.rotation) * 100, y: p.y + Math.sin(p.rotation) * 100 });
+  const aim = () => { const { x, y } = target() || ahead(); return { x, y }; };
+  Object.defineProperty(a.input, 'activePointer', { value: { get buttons() { return buttons.left ? 1 : 0; }, x: 0, y: 0, updateWorldPoint() {} }, configurable: true });
   a.view.aim = aim;
   game.loop.stop();
-  let now = game.loop.now || performance.now(), down = false;
+  let now = game.loop.now || performance.now(), down = false, heading = null;
   const { canLock, camera } = a.view.controls;
   if (canLock) camera.aim = aim;
-  const run = () => { if (canLock && !a.view.controls.locked) camera.yaw = Math.atan2(t.foe.y - p.y, t.foe.x - p.x); now += step; game.headlessStep(now, step); };
+  a.view.controls.steering = () => heading;
+  const run = () => { if (canLock && !a.view.controls.locked) camera.yaw = angle(aim()); now += step; game.headlessStep(now, step); };
   run(); run(); // onto this clock
-  let closing = false; // walking up to them
-  a.view.controls.steering = () => (closing ? Math.atan2(t.foe.y - p.y, t.foe.x - p.x) : null);
-  const key = (k, on) => { k.isDown = on; };
-  const let_go = () => { buttons.left = false; [keys.X, keys.Q, keys.SPACE, keys.E, keys.W, t.oneKey, t.tabKey].forEach((k) => key(k, false)); };
+  const hold = (key, on = true) => { if (on && !key.isDown) key._justDown = true; key.isDown = on; };
+  const letGo = () => { buttons.left = false; all.forEach((key) => hold(key, false)); };
+  const number = (i) => ({ down: () => hold(t.keys[RECIPE_KEYS[i]][0]), event: () => a.pressNumber(i) }), left = () => { buttons.left = true; };
+  // What each press holds down, and for how many ms. One that the arena hears of as it happens also has an event, for when nothing has stopped the game.
   const press = {
-    click() { buttons.left = true; }, guard() { key(keys.X, true); }, thrust() { key(keys.X, true); buttons.left = true; }, heavy() { key(keys.Q, true); },
-    roll() { key(keys.SPACE, true); }, item() { key(t.oneKey, true); }, lock() { key(t.tabKey, true); },
+    click: { down: left, event: () => a.startSwing(p) }, guard: { down: () => hold(keys.X), ms: 500 }, thrust: { down: () => { hold(keys.X); left(); }, event: () => a.startSwing(p), ms: 420 },
+    heavy: { down: () => hold(keys.Q) }, roll: { down: () => hold(keys.SPACE) }, aside: { down: () => hold(keys.SPACE) }, lock: { down: () => hold(t.keys.Tab[0]), event: () => a.view.controls.lockOnto(t.foe) },
+    item: number(0), drop: { down: () => { hold(keys.G); hold(t.keys['1'][0]); }, event: () => a.pressNumber(0) }, panel: { down: () => hold(t.keys.C[0]), event: () => { a.craftOpen = true; } },
+    use: { down: () => hold(keys.E), ms: 8000 }, bind: { down: () => hold(keys.F), ms: 8000 }, build: { down: () => hold(keys.B), event: () => a.buildShelter(), ms: 8000 }, climb: { down: () => hold(keys.R), ms: 300 }, lie: { down: () => hold(keys.H), event: () => a.toggleLying(p), ms: 100 },
+    ...Object.fromEntries(RECIPES.map(({ id }, i) => [`make-${id}`, number(i)])),
   };
-  // A press when nothing has stopped the game also has to reach what listens for it as it happens.
-  const event = { click: () => a.startSwing(p), thrust: () => a.startSwing(p), item: () => a.useItem(0), lock: () => a.view.controls.lockOnto(t.foe) };
   // Long enough a click for what the step is about.
-  const clickFor = (cue) => (/full/.test(cue.say) ? CFG.CHARGE_MS + 60 : /closes/.test(cue.say) ? CFG.AIM_MS + 60 : t.step.name === 'Make it count' ? CFG.AIM_MS + 60 : 30);
-  const lessons = t.lessons.map(({ id }, i) => [id, i]).filter(([id]) => !only || id === only);
-  for (const [id, index] of lessons) {
-    t.begin(index);
+  const clickFor = (cue) => (/full/.test(cue.say) ? CFG.CHARGE_MS + 60 : /closes/.test(cue.say) || t.step.name === 'Make it count' ? CFG.AIM_MS + 60 : 30);
+  // What to press with nothing asked: what the step asked for before, or for a beast, whatever it takes to bring it down.
+  const unasked = () => {
+    const cues = t.step.cues || [], ready = cues.find((c, i) => i > 0 && c.when(t) && !(c.unless && c.unless(t))), [first] = cues, beast = t.mark && t.mark.isAnimal ? t.mark : null;
+    if (t.step.name === 'Make it count' && a.isHeld(t.foe)) return dist(p, t.foe) < a.stats(p).range * 0.9 ? { press: 'click', say: '' } : null;
+    if (beast && beast.crouchUntil && beast.crouchUntil - a.time.now < 200) return { press: 'aside', say: '' };
+    if (beast && !a.stats(p).ranged && dist(p, beast) < a.stats(p).range && a.canStrike(p)) return { press: 'click', say: '' };
+    if (ready) return ready;
+    if (!first || !first.when(t) || (first.unless && first.unless(t)) || (t.step.foe && t.step.done && !a.canStrike(p)) || (first.press === 'heavy' && !a.canMove(p))) return null;
+    return cues.length > 1 && a.time.now < p.riposteUntil ? null : first;
+  };
+  // Where to go with nothing asked.
+  const wayTo = () => {
+    const { step: now, goal, mark } = t, fetched = now.name === 'Fetch it back' && a.items.find((i) => i.kind === t.lesson.weapon);
+    if (goal) return angle(goal);
+    if (fetched) return dist(p, fetched) > 24 ? angle(fetched) : null;
+    if (now.name === 'Make it count' && a.isHeld(t.foe) && dist(p, t.foe) > 45) return angle(t.foe);
+    return mark && mark.isAnimal && !a.stats(p).ranged && dist(p, mark) > a.stats(p).range * 0.7 ? angle(mark) : null;
+  };
+  for (const { id } of t.lessons.filter((lesson) => !only || lesson.id === only)) {
+    t.begin(t.lessons.findIndex((lesson) => lesson.id === id));
     for (let at = 0; at < t.steps.length; at++) {
-      let frames = 0, next = 0, releaseAt = 0, restUntil = 0, asked = null;
+      let frames = 0, releaseAt = 0, restUntil = 0, asked = null;
       for (; t.at === at && !t.finished; frames++) {
+        const clock = a.time.now, { todo = '' } = t.step;
         if (frames > 60 * 60) return { problem: `${id}, ${t.step.name}: not done after a minute (${t.count} of ${t.times}, ${t.advice})`, took };
-        const cues = t.step.cues || [], clock = a.time.now;
         if (p.hp < 1 || a.over) return { problem: `${id}, ${t.step.name}: someone died`, took };
-        if (down && clock >= releaseAt && !t.cue) { let_go(); down = false; restUntil = clock + 250; }
-        if (t.cue && t.cue !== asked) { let_go(); down = false; }
+        if (down && clock >= releaseAt && !t.cue) { letGo(); down = false; restUntil = clock + 250; }
+        if (t.cue && t.cue !== asked) { letGo(); down = false; }
         asked = t.cue;
-        const netted = t.step.name === 'Make it count' && a.isHeld(t.foe);
-        closing = netted && dist(p, t.foe) > 45;
-        let cue = t.cue;
-        if (!cue && !down && clock > restUntil && !t.nextAt && !(t.helping && t.cued < cues.length)) { // on your own now
-          cue = netted ? { press: 'click', say: '', alone: true } : cues.find((c, i) => i > 0 && c.when(t)) || (cues[0] && cues[0].when(t) && a.canStrike(p) && (cues[0].press !== 'heavy' || a.canMove(p)) ? cues[0] : null);
-          if (cue && !netted && cues.length > 1 && cue === cues[0] && clock < p.riposteUntil) cue = null;
-        } else if (!cue && netted && !down) cue = { press: 'click', say: '', alone: true };
+        const cue = t.cue || (!down && clock > restUntil && !t.nextAt && !(t.helping && t.cued < (t.step.cues || []).length && !(t.mark && t.mark.isAnimal)) ? unasked() : null);
+        if (!down) heading = t.cue ? null : wayTo();
         if (cue && !down && (!t.cue || t.armed)) {
-          press[cue.press]();
-          if (!t.cue && event[cue.press]) event[cue.press]();
+          const { down: push, event, ms = 60 } = press[cue.press];
+          if (cue.press === 'aside') heading = angle(t.mark) + Math.PI / 2; else if (ms > 1000 || (event && cue.press !== 'click')) heading = null;
+          push();
+          if (!t.cue && event) event();
           down = true;
-          releaseAt = clock + (cue.press === 'guard' ? 500 : cue.press === 'click' ? clickFor(cue) : cue.press === 'thrust' ? 420 : 60);
+          releaseAt = clock + (cue.press === 'click' ? clickFor(cue) : ms);
         }
-        if (t.step.name === 'Fetch it back') { // walk over and press E
-          const item = a.items.find((i) => i.kind === t.lesson.weapon);
-          if (item && frames === 90) { p.body.reset(item.x, item.y); p.setPosition(item.x, item.y); }
-          if (frames > 95) { key(keys.E, frames % 20 < 5); keys.E._justDown = frames % 20 === 0; }
-        }
+        const runs = /old Space/.test(todo) && t.goal && !t.cue && (t.memo.chased || !/^Walk in/.test(todo));
+        if (!down && !t.cue) hold(keys.SPACE, !!runs);
+        if (t.step.name === 'Fetch it back' && !down) hold(keys.E, frames % 20 < 5);
         run();
       }
       took.push([`${id}: ${t.steps[at].name}`, Math.round(frames / 6) / 10]);
-      let_go(); down = false;
+      letGo(); down = false; heading = null;
     }
     for (let i = 0; i < 20; i++) run();
   }
@@ -70,14 +87,23 @@ function learn({ only }) {
   return { problem: null, took };
 }
 
-const play = async (view) => {
-  const { page, errors } = await openTutorial('attack', { view }), { problem, took } = await page.evaluate(learn, { only });
+// Runs in the page too: what there is to make or carry that no lesson has you make or use.
+function untaught() {
+  const steps = Object.values(TUTORIALS).flatMap(({ lessons }) => lessons.flatMap((lesson) => lesson.steps.map((step) => ({ ...lesson, ...step })))), said = JSON.stringify(steps.map(({ label, name, say }) => [label, name, say])).toLowerCase();
+  const handled = new Set(steps.flatMap(({ makes, pack, weapon, armed }) => [makes && makes.id, ...Object.keys({ ...(makes && makes.cost), ...pack }), weapon, armed]));
+  return [...RECIPES.filter(({ id }) => !steps.some(({ makes }) => makes && makes.id === id)).map(({ id }) => `making ${id}`), ...Object.keys(ITEMS).filter((id) => !handled.has(id) && !said.includes(labelOf(id).toLowerCase()))];
+}
+
+const play = async (tutorial, view) => {
+  const { page, errors } = await openTutorial(tutorial, { view }), { problem, took } = await page.evaluate(learn, { only });
+  const missing = await page.evaluate(untaught);
   await page.close();
   took.forEach(([name, seconds]) => console.log(`      ${String(seconds).padStart(5)} s  ${name}`));
-  const wrong = problem || errors[0];
-  console.log(`${wrong ? 'FAIL' : 'ok  '}  the attack tutorial, in ${view}${wrong ? `\n        ${wrong}` : ''}`);
+  const wrong = problem || errors[0] || (missing.length ? `no lesson for ${missing.join(', ')}` : null);
+  console.log(`${wrong ? 'FAIL' : 'ok  '}  the ${tutorial} tutorial, in ${view}${wrong ? `\n        ${wrong}` : ''}`);
   return !wrong;
 };
-const passed = await Promise.all(['2d', 'full'].map(play));
+const passed = [];
+for (const tutorial of which ? [which] : ['attack', 'crafting', 'items', 'animals']) passed.push(...await Promise.all(['2d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
 await close();
 process.exit(passed.every(Boolean) ? 0 : 1);

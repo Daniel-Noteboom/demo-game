@@ -64,6 +64,11 @@ class View3D extends View {
   }
 
   // ----- the camera -----
+  cutTo(facing) {
+    const { player } = this.arena;
+    super.cutTo(facing);
+    this.focus.set(player.x / UNIT, 0.5 + this.lens.heightOf(player), player.y / UNIT);
+  }
   moveCamera() {
     const { arena, focus, lens, stage: { camera } } = this, p = arena.player, at = this.magnifies ? p : this.lookingAt(), { follow } = lens;
     this.zoom += (CFG.ZOOM / arena.farther(p) - this.zoom) * 0.03; // high ground: you see farther

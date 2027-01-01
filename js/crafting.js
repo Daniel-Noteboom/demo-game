@@ -14,19 +14,24 @@ const CraftingMixin = {
       if (e.repeat || this.over || this.frozen) return;
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const i = RECIPE_KEYS.indexOf({ Minus: '-', Equal: '=' }[e.code] || e.code.replace(/^(Digit|Numpad)/, '')); // by position, so it works while sneaking with Shift
-      if (i < 0) return;
-      const slot = p.pack.slots[i];
-      if (slot && slot.kind === 'binoculars' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleBinoculars(); // also up a tree, or lying flat
-      if (slot && slot.kind === 'nightglasses' && !this.craftOpen && !this.keys.G.isDown && !p.down) return this.toggleNightGlasses();
-      if (this.handsFull()) return;
-      if (this.craftOpen) this.craft(RECIPES[i]);
-      else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
+      if (i >= 0) this.pressNumber(i);
     });
 
     if (!saved) return;
     Object.assign(p, { pack: new Pack(saved.pack), cloak: saved.cloak });
     this.known = new Set(saved.known);
     saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy, this.tributes[s.owner]));
+  },
+  // What a key of the top row does, counted from 0: makes something while the panel is open, and otherwise uses what is in that slot, or drops it with G.
+  pressNumber(i) {
+    const p = this.player, slot = p.pack.slots[i];
+    if (slot && !this.craftOpen && !this.keys.G.isDown && !p.down) { // also up a tree, or lying flat
+      if (slot.kind === 'binoculars') return this.toggleBinoculars();
+      if (slot.kind === 'nightglasses') return this.toggleNightGlasses();
+    }
+    if (this.handsFull()) return;
+    if (this.craftOpen) this.craft(RECIPES[i]);
+    else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
   },
   craftingSnapshot() {
     const { pack, cloak } = this.player;

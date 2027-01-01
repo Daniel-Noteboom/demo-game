@@ -20,6 +20,7 @@ class View2D extends View {
     this.camera.setZoom(CFG.ZOOM * DOTS).fadeIn(600, 0, 0, 0);
     this.update(0);
   }
+  cutTo(facing) { super.cutTo(facing); this.camera.centerOn(this.arena.player.x, this.arena.player.y); }
 
   update(dt) {
     this.driftWater(dt);

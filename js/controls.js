@@ -10,6 +10,7 @@ class Controls {
   get locked() { return false; }
   get canLock() { return false; }
   hint() { return ''; }
+  face() {} // brings the camera round to look this way, if it can turn
   get commands() { return []; } // [key, what it does]
   get ahead() { return -Math.PI / 2; } // the angle in the arena that "up" stands for
   // From -1, on your left, to 1.
@@ -42,6 +43,7 @@ class CameraControls extends Controls {
   get locked() { return !!this.camera.lock.foe; }
   get canLock() { return true; }
   lockOnto(who) { this.camera.lock.hold(who); }
+  face(angle) { this.camera.lock.hold(null); this.camera.yaw = angle; }
   hint() { return this.camera.lock.hint(); }
   get commands() { return [['Tab', 'Lock on to someone'], ['Hold Y', 'Look up and down']]; }
   turn(p, dt) {

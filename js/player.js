@@ -45,7 +45,7 @@ const PlayerMixin = {
     return (t.concealed || overEdge) && dist(t, this.player) > 100;
   },
   canMakeOut(o) { return !this.isUnseen(o) && this.isLit(o) && !this.isLostInMist(o); },
-  knowsName(t) { return this.frozen || this.isAlly(t) || ((dist(t, this.player) < CFG.NAME_RANGE || this.isFound(t)) && !this.isUnseen(t) && this.isLit(t) && (this.isFound(t) || !this.isLostInMist(t))); },
+  knowsName(t) { return (this.frozen && !this.tutorial) || this.isAlly(t) || ((dist(t, this.player) < CFG.NAME_RANGE || this.isFound(t)) && !this.isUnseen(t) && this.isLit(t) && (this.isFound(t) || !this.isLostInMist(t))); },
 
   // ----- what is around you -----
   // Everything E could do something with, most pressing first: { hint, act }. No act means it's only worth a warning.

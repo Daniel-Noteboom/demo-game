@@ -50,7 +50,7 @@ const NightMixin = {
     this.log(this.isWarm(this.player) ? 'You stay up. Press Z when you want to sleep.' : 'You stay up. Find warmth, or the cold will wear you down. Press Z to sleep.');
   },
   trySleep() {
-    if (this.over || !this.isNight()) return;
+    if (this.over || this.tutorial || !this.isNight()) return;
     const trouble = this.sleepTrouble();
     if (trouble) return this.log(trouble);
     const night = this.nightOutcome();

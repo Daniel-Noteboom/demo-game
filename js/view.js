@@ -141,6 +141,8 @@ class View {
   }
   // The texture with someone's face, for the screens. Each view shows them as it draws them.
   portrait(info) { return `${info.key}_portrait`; }
+  // You're somewhere else all at once, looking this way.
+  cutTo(facing) { this.controls.face(facing); }
   // Gets ready to turn to the sky, for the fallen. Returns what turns it that share of the way, from 0 to 1. Null where there is no sky to see.
   lookUp() { return null; }
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }

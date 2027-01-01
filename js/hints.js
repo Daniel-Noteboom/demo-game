@@ -8,7 +8,7 @@ const HintMixin = {
 
   // The one line that matters most right now.
   hintFor(p, around, talk) {
-    const advises = this.givesHints();
+    const advises = this.givesHints() && !this.tutorial; // there the lesson says what to do
     if (p.charging) return p.mark ? '' : this.chargeHint(p); // it's said at whoever you're locked on to
     return this.plightOf(p) || (advises && this.view.controls.hint()) || this.progressOf(p, around, talk) || (advises && this.aboveHint(p))
       || (around.reach.length ? around.reach[0].hint : '') || (advises && this.adviceFor(p, around, talk)) || '';
