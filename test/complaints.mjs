@@ -72,7 +72,9 @@ const RULES = {
       const tread = (who, x, y) => { heard = []; put(who, x, y); who.running = true; who.body.velocity.set(140, 0); s.hearFeet(0.5); return heard.map(([what]) => what).join(); };
       away(); const pond = s.ponds[0], [mud] = s.mud; tread(p, p.x, p.y); equal(tread(p, mud.x, mud.y), 'mud', 'in mud'); equal(tread(p, pond.x, pond.y), 'plunge', 'running into a pond'); equal(tread(p, pond.x, pond.y), 'water', 'wading');
       ok(tread(p, mud.x, mud.y).startsWith('dripping'), 'climbing out'); equal(tread(p, s.cave.x, s.cave.y), 'rock', 'in the cave');
-      away(); p.body.velocity.set(0, 0); s.view.shows = () => true; s.isLit = () => true; t.concealed = false; tread(t, p.x + 150, p.y); equal(heard.length, 1, 'someone running in sight'); ok(heard[0][1] < 1 && heard[0][2] > 0.5, 'fainter than your own, and from the right');
+      away(); p.body.velocity.set(0, 0); s.view.shows = () => true; s.isLit = () => true; t.concealed = false; tread(t, p.x + 150, p.y); equal(heard.length, 1, 'someone running in sight'); ok(heard[0][2] > 0.5, 'from the right'); const far = heard[0][1];
+      tread(t, p.x + 60, p.y); const close = heard[0][1]; ok(close > far, 'louder the closer they are'); tread(p, p.x, p.y); ok(close > heard[0][1], 'and louder than your own feet');
+      p.body.velocity.set(0, 0); t.sneaking = true; heard = []; put(t, p.x + 60, p.y); t.running = false; t.body.velocity.set(60, 0); s.hearFeet(0.8); ok(heard.every(([, loud]) => loud < 0.15), 'sneaking stays quiet'); t.sneaking = false;
       t.concealed = true; tread(t, p.x + 150, p.y); equal(heard.length, 0, 'someone hidden');
     } finally { Object.assign(SFX, { footstep, plunge, dripping }); }
   },
