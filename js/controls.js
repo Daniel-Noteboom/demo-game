@@ -2,12 +2,13 @@
 // brings the controls that suit its camera, as view.controls, and the rules in js/player.js ask no more than these three things of them:
 //   steering()   the way you're pressing, as an angle in the arena, or null
 //   turn(p, dt)  brings you round to face the way you should
-//   locked       whether that is toward someone, so that you keep facing them even while you run
+//   locked       whether that is toward someone, so that you keep facing them even while you run. Only some can: canLock, and lockOnto(who)
 // They also say what a key of their own would do for you right now: hint(), or ''. And they name those keys for the list of commands: commands.
 // Which way is up on screen also settles which side you hear things from: pan(angle).
 class Controls {
   constructor(arena) { this.arena = arena; }
   get locked() { return false; }
+  get canLock() { return false; }
   hint() { return ''; }
   get commands() { return []; } // [key, what it does]
   get ahead() { return -Math.PI / 2; } // the angle in the arena that "up" stands for
@@ -39,6 +40,8 @@ class CameraControls extends Controls {
     return foe ? Phaser.Math.Angle.Between(player.x, player.y, foe.x, foe.y) : this.camera.yaw;
   }
   get locked() { return !!this.camera.lock.foe; }
+  get canLock() { return true; }
+  lockOnto(who) { this.camera.lock.hold(who); }
   hint() { return this.camera.lock.hint(); }
   get commands() { return [['Tab', 'Lock on to someone'], ['Hold Y', 'Look up and down']]; }
   turn(p, dt) {

@@ -121,7 +121,7 @@ class HudScene extends Phaser.Scene {
   update() {
     const a = this.arena;
     if (!a || !a.player) return;
-    const p = a.player, g = this.barG, now = this.time.now;
+    const p = a.player, g = this.barG, { now } = a.time;
     this.map.refresh();
     this.drawAim(a);
     this.drawBalance(a);
