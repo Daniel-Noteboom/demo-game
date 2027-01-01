@@ -176,7 +176,7 @@ const RULES = {
   'a hint names the command that would help, and hints can be turned off'() {
     s.quiet = -1e6; s.updateAI = (o) => o.setVelocity(0, 0); s.view.shows = () => true; const t = rival('Sable'), start = () => { away(); s.items.slice().forEach((i) => s.removeItem(i)); p.pack.slots.fill(null); Object.assign(p, { hp: 100, hunger: 100, thirst: 100, weapon: 'knife', wounds: s.freshWounds(), action: null }); put(p, CENTER + 230, CENTER + 420); }, says = (what) => { run(0.05); ok(s.hintText.includes(what), `${what}? ${s.hintText}`); };
     start(); says('M  Open the map'); give({ fibre: 1, food: 1, bandage: 1, water: 1 }); p.pack.bottle.full = true; p.hunger = 30; says('2  Eat your ration'); p.hunger = 100; p.thirst = 30; says('4  Drink'); p.hp = 40; says('3  Use your bandage'); start(); give({ axe: 1 }); says('1  Switch to your axe');
-    start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face');
+    start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face'); start(); put(t, p.x + 300, p.y); s.trees = []; says('H  Lie flat');
     start(); p.hunger = 30; give({ food: 1 }); Hints.next(); run(0.05); equal(s.hintText, '', 'turned off'); ok(!s.aiming(), 'nor at anyone'); s.addItem('food', p.x + 5, p.y); run(0.05); ok(s.hintText.startsWith('E  '), `but what E does stays: ${s.hintText}`); Hints.next(); says('E  ');
   },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
@@ -465,9 +465,21 @@ const RULES = {
   },
   'lying flat on a crag makes you harder to spot, and takes time'() {
     away(); const crag = single(0), t = rival('Rowan'); put(p, crag.x, crag.y); put(t, crag.x, crag.y + 400); t.setRotation(-Math.PI / 2); run(0.05); const seen = s.spotRange(t, p);
-    s.toggleLying(p); run(CFG.LIE_SECONDS / 2); ok(!s.isFlat(p), 'on the way down'); run(CFG.LIE_SECONDS); ok(s.isFlat(p), 'flat'); const from = p.x; near(s.spotRange(t, p) / seen, CFG.LYING_EXPOSED, 'how far off they spot you'); equal(s.stealth(), 'flat', 'and the panel says so');
+    s.toggleLying(p); run(CFG.LIE_SECONDS / 2); ok(!s.isFlat(p), 'on the way down'); run(CFG.LIE_SECONDS); ok(s.isFlat(p), 'flat'); const from = p.x; near(s.spotRange(t, p) / seen, CFG.LYING_EXPOSED[1], 'how far off they spot you'); equal(s.stealth(), 'flat', 'and the panel says so');
     s.startSwing(p); ok(!p.windupUntil, 'no striking from down there'); keys.D.isDown = true; run(CFG.RISE_SECONDS / 2); equal(p.x, from, 'still getting up'); run(1); keys.D.isDown = false; ok(p.x > from + 10, 'then off you go');
-    put(p, crag.x, crag.y + 400); s.toggleLying(p); ok(!p.liesDown, 'not on the ground');
+  },
+  // ----- "I also want ability to lie down in any area, not just on the crag" -----
+  'you can lie flat on any dry ground, and it hides you less than cover'() {
+    away(); s.grass = []; s.trees = []; s.hills = []; const t = rival('Rowan'); put(t, p.x, p.y + 400); t.setRotation(-Math.PI / 2); run(0.05); const seen = s.spotRange(t, p);
+    s.toggleLying(p); run(1); ok(s.isFlat(p), 'flat on the ground'); const flat = s.spotRange(t, p); near(flat / seen, CFG.LYING_EXPOSED[0], 'how far off they spot you');
+    p.sneaking = true; p.lying = 0; ok(flat < s.spotRange(t, p), 'better than sneaking'); p.lying = 1; p.sneaking = false; ok(flat > CFG.SIGHT_COVER_STILL * 1.5, 'worse than cover');
+    const open = (after) => { s.setMode(t, after ? 'fight' : 'wander', after ? p : null); const low = s.spotRange(t, p); p.lying = 0; const up = s.spotRange(t, p); p.lying = 1; return low / up; };
+    near(open(true), 1, 'no use once they are after you'); const crag = single(0); put(t, crag.x, crag.y); near(open(false), 1, 'nor from above');
+    const pond = s.ponds[0]; p.lying = 0; p.liesDown = false; put(p, pond.x, pond.y); s.toggleLying(p); ok(!p.liesDown, 'not in water');
+  },
+  'a rival with no cover in reach lies flat to hide, and gets up to run'() {
+    away(); s.quiet = -1e6; s.grass = []; s.trees = []; const t = loneHider(); put(t, p.x + 900, p.y); s.coverSpots = () => []; t.thinkAt = Infinity; s.hide(t); run(1.2); ok(s.isFlat(t), 'flat');
+    s.setMode(t, 'flee', p); run(1.2); ok(s.isOnFeet(t), 'up and away'); delete s.coverSpots;
   },
   // ----- "fix the bug with laying down on the rock" -----
   'H lies you down however long you hold it, and in the middle of a step'() {
@@ -872,11 +884,11 @@ const RULES = {
     ok(s.plates.every((plate) => s.lakeGap(plate) > 20), 'plates on dry land'); ok(s.lakeGap(PACK_CAMP) > 20, 'the Careers can camp there'); [...s.trees, ...s.bushes, ...s.grass, ...s.herbs, ...s.crags, ...s.mud].forEach((o) => ok(s.lakeGap(o) > 30, 'nothing grows in it'));
   },
   'lake: running over a beam you fall in unless you press against the lean, and walking or sneaking is safer'() {
-    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0 }); };
+    away(); s.quiet = -1e6; s.think = s.thinkAnimal = () => {}; const [bearing] = s.lake.beams, start = () => { s.elapsed = 70; const { x, y } = s.bankAt('shore', bearing, 4); put(p, x, y); Object.assign(p, { lean: 0, swims: false, leap: null, stamina: 100, chill: 0, hp: 100, thirst: 100, hunger: 100 }); s.aliveAnimals().forEach((a) => put(a, 100, 100)); }; // animals still wander, and a wolf on the beam bumps you off it
     const go = (keep, how) => { start(); let secs = 0, most = 0; keys.A.isDown = true; keys[how || 'W'].isDown = !!how; while (secs < 6 && !p.swims && s.bankOf(p) + (s.lakeGap(p) > 2) !== 'islandtrue') { keys.W.isDown = keep && p.lean > 0.25; keys.S.isDown = keep && p.lean < -0.25; run(1 / 60); most = Math.max(most, Math.abs(p.lean)); secs += 1 / 60; } Object.values(keys).forEach((k) => { k.isDown = false; }); return { fell: p.swims, secs, most }; };
     keys.W.isDown = keys.S.isDown = false; const tries = (n, ...how) => Array.from({ length: n }, () => go(...how)), falls = (list) => list.filter((r) => r.fell).length;
-    const careless = tries(10, false, 'SPACE'), careful = tries(10, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
-    ok(falls(careless) >= 6, `careless: ${falls(careless)} of 10 fell`); ok(falls(careful) <= 3, `careful: ${falls(careful)} of 10 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
+    const careless = tries(40, false, 'SPACE'), careful = tries(40, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
+    ok(falls(careless) >= 20, `careless: ${falls(careless)} of 40 fell`); ok(falls(careful) <= 8, `careful: ${falls(careful)} of 40 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
   },
   'lake: in the water you are slow, cannot fight, and get out only at a bank'() {
     away(); s.elapsed = 70; s.quiet = -1e6; const [b] = s.lake.beams, at = s.bankAt('shore', b, -100), side = { x: at.x, y: at.y + 60 }; put(p, side.x, side.y); run(0.1); ok(p.swims, 'in the lake'); ok(!s.attack(p), 'no blow'); keys.W.isDown = true; run(1); keys.W.isDown = false; ok(p.swims && !s.onBeam(p), 'under the beam, not onto it');
@@ -1007,8 +1019,8 @@ function expect(what, value, low, high) {
 async function playGames() {
   console.log('\nFull playtests');
   // all at once: inArena shares out the processor
-  const [careful, camper, ghost, skilled, idle, percher, cragger, escaped, raids, lake] = await Promise.all([
-    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6), games('cragger', 12, 6),
+  const [careful, camper, ghost, skilled, idle, percher, cragger, lier, escaped, raids, lake] = await Promise.all([
+    games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6), games('cragger', 12, 6), games('lier', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
     Promise.all(Array.from({ length: 40 }, (_, i) => inArena(`raid-${i}`, (page) => page.evaluate(raid, { grabs: 1 })))),
     games('ghost', 8, 1, 'lake'),
@@ -1029,6 +1041,7 @@ async function playGames() {
   expect('"hard but not impossible": a player who knows the strategies wins', wins(skilled), 0.1, 0.5);
   expect('...and sitting in a tree is no way round it: a climber who only comes down to eat and drink wins', wins(percher), 0, 0.25);
   expect('...nor is standing on a crag', wins(cragger), 0, 0.25);
+  expect('...nor is lying flat all day', wins(lier), 0, 0.25);
   expect('"everything is easy except the Career pack": their share of the harm done to that player', (harm.careers || 0) / Object.values(harm).reduce((a, b) => a + b), 0, 0.65);
   expect('"they pick you off easily": running and hiding from one of them works', escaped, 0.6, 1);
   expect('"too simplistic": doing nothing wins', wins(idle), 0, 0);

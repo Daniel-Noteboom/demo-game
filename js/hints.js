@@ -55,6 +55,7 @@ const HintMixin = {
     if (canBuild) return `Hold B  Move your shelter here (${CFG.WOOD_FOR_SHELTER} wood)`;
     if (talk) return talk.text;
     if (this.isHigh(p) && !this.isNight()) return 'H  Lie flat, to be harder to spot';
+    if (!p.hidden && this.strangerInSight(p)) return 'H  Lie flat, and they may pass you by';
     if (this.isNight()) return `Z  Sleep until dawn${this.isWarm(p) ? '' : '. You are getting cold'}`;
     if (p.sheltered) return 'In your shelter: hidden, healing faster, safe tonight';
     if (p.concealed && this.inCave(p)) return 'In the cave: hidden while you keep still, and out of the cold tonight';
@@ -62,6 +63,10 @@ const HintMixin = {
     if (p.concealed) return 'Hidden. Stay still, or hold Shift to sneak.';
     if (p.hidden) return 'Hold still or sneak (Shift) to hide here';
     return this.known.has('map') || this.isBloodbath() ? '' : 'M  Open the map';
+  },
+  // Someone you can see, near enough that they might see you.
+  strangerInSight(p) {
+    return !this.isBloodbath() && this.aliveTributes().some((t) => t !== p && !t.asleep && dist(t, p) < CFG.SIGHT && !this.isAlly(t) && !this.isFriendly(t) && this.view.shows(t) && this.canMakeOut(t));
   },
   // Something in your pack that you need now, by the number that uses it, or something you could make.
   packHint(p) {

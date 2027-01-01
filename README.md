@@ -38,7 +38,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Y | In full 3D: look all the way up and down with the mouse |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
-| H | Lie flat on top of a crag, and get up again |
+| H | Lie flat, anywhere but in water, in a tree or on a beam, and get up again |
 | M | Open or close the full map |
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
@@ -137,7 +137,7 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 
 - **Double crags:** the first in the hills and the one in the meadow have a second crag on top of the first, with a ledge between. Climb twice.
 - **The view:** a crag widens your view by a quarter, and the top of a double one by 60%. In the hills that comes on top of the wider view you already have. People, smoke and land show on your map from much farther, out to 750 px, or 1150 from a double top. The map keeps people and smoke for 25 seconds after you last saw them. Cover, trees and higher rock hide people from you.
-- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You're spotted from about a third as far, but can do nothing else.
+- **Lying flat** (H) takes 0.8 seconds, and getting up takes 1. You can do it on any dry ground. You're spotted from about half as far, or a third on high ground, but can do nothing else. It doesn't fool anyone looking down at you from higher up, or already chasing you, and tall grass still hides you better. Rivals with no cover in reach lie flat to hide.
 - **On top** you are spotted from 30% farther, or 50% from a double top. Wolves and boars can't follow. Blades don't reach between levels, but arrows do, and people can climb after you. If you wait for them at the edge, they go round to the other side.
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
