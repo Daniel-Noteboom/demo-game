@@ -93,6 +93,22 @@ const RULES = {
     const ways = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], mute = names.filter((o) => !o.pack).flatMap(({ name }) => ['why', 'even', 'weapon', 'careers', ...ways, ...names.filter((o) => o.name !== name).map((o) => o.name.toLowerCase())].map((line) => `${name.toLowerCase()}/${line}`)).filter((path) => !heard(path));
     equal(mute.join(), '', 'lines without a recording');
   },
+  // ----- "Starting character option to be a girl as well" -----
+  'you can play as a girl or a boy, and your partner is the other, with a voice and a face'() {
+    const before = PLAYER_INFO.character, heard = (path) => { const ask = new XMLHttpRequest(); ask.open('HEAD', `sound/voice/${path}.mp3`, false); ask.send(); return ask.status === 200; };
+    try {
+      const partners = Object.keys(CHARACTERS).map((id) => {
+        playAs(id); const { name } = s.partner.info, who = name.toLowerCase(), others = AI_ROSTER.filter((o) => o !== s.partner.info).map((o) => [o.name.toLowerCase(), o.pack]);
+        ok([p, s.partner].every((t) => s.textures.exists(`${t.info.key}_portrait`) && s.textures.exists(`${t.info.key}_bow`)), `${id}: drawn in 2D`); ok(NATURES[name], `${id}: a nature for ${name}`);
+        equal([...['why', 'even', 'weapon', 'found', 'careers', 'north'], ...others.map(([o]) => o)].map((line) => `${who}/${line}`).concat(others.filter(([, pack]) => !pack).map(([o]) => `${o}/${who}`)).filter((path) => !heard(path)).join(), '', 'lines without a recording');
+        return [name, p.info.look.hairStyle, s.partner.info.look.hairStyle].join();
+      });
+      equal(partners.join(' '), 'Tobin,long,short Linnet,short,long', 'who you both are');
+      const { write } = Run; let saved; Run.write = (key, run) => { saved = run; };
+      try { params.delete('autoplay'); playAs('girl'); Run.save({ seed: 'x', snapshot: null, retries: 0, day: 1 }); } finally { params.set('autoplay', ''); Run.write = write; }
+      playAs('boy'); Run.resume(saved); equal(PLAYER_INFO.character, 'girl', 'a saved run goes on as who you were'); delete saved.trained.character; Run.resume(saved); equal(PLAYER_INFO.character, 'boy', 'and older ones as a boy');
+    } finally { playAs(before); }
+  },
   // ----- "tributes aren't dying at the beginning, weapons are lying around, there are a ton of animals" -----
   'every real weapon starts at the Cornucopia, and nowhere else'() {
     const real = s.items.filter((i) => WEAPONS[i.kind] || i.kind === 'arrows'); ok(real.length >= 10, 'enough to fight over');
