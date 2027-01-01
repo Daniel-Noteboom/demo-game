@@ -1,5 +1,5 @@
 // Hurdles: logs, low walls and the like, solid to whoever doesn't jump. Sight and arrows pass over them. The long ones, a broken wall or a
-// great fallen tree, take seconds to go round, so in a chase it matters who can jump: animals can't, nor can the lame or the winded.
+// great fallen tree, take seconds to go round, so in a chase it matters who can jump: people and wolves do, but not other animals, the lame or the winded.
 // Each is a row { art, name, x, y, turn, half, long }, half being half its length, made of pieces in arena.trees. Mixed into GameScene.
 const HURDLE_STEP = 34; // from one piece to the next, in px
 
@@ -88,11 +88,41 @@ const HurdleMixin = {
   // A runner clears a rock, a log or a low wall in their way instead of going round it, and anyone jumps the long one they mean to.
   vaults(t, angle, over = null) {
     if (!t.running && !over) return false;
-    const inWay = this.trees.some((r) => {
-      if (r.canopy || r.wall || (r.hurdle ? r.hurdle.long && r.hurdle !== over : !t.running)) return false;
+    return this.justAhead(t, angle, (r) => !(r.hurdle ? r.hurdle.long && r.hurdle !== over : !t.running)) && this.jump(t, angle);
+  },
+  // Is there something low to jump right in front of them, of the kind that counts?
+  justAhead(t, angle, counts) {
+    return this.trees.some((r) => {
+      if (r.canopy || r.wall || !counts(r)) return false;
       const dx = r.x - t.x, dy = r.y - t.y, along = dx * Math.cos(angle) + dy * Math.sin(angle);
-      return along > 28 && along < 50 && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < 22;
+      return along > 24 && along < 50 && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < 22;
     });
-    return inWay && this.jump(t, angle);
+  },
+
+  // ----- wolves -----
+  // Over whatever is in its way, unless there is no good ground to come down on. It's slow off the mark again, so a jump still gains you a step.
+  wolfJumps(a, angle, over) {
+    if (!a.def.jumps || this.isLame(a) || this.isHeld(a) || this.isStaggered(a) || this.time.now < (a.jumpReadyAt || 0)) return false;
+    if (!this.justAhead(a, angle, (r) => r.hurdle && (!r.hurdle.long || r.hurdle === over))) return false;
+    const way = this.squareTo(a, angle), land = Array.from({ length: 8 }, (_, i) => CFG.JUMP_RUN + i * 6).map((px) => ({ x: a.x + Math.cos(way) * px, y: a.y + Math.sin(way) * px }))
+      .find((at) => this.canLand(at) && !this.onRock(at) && !this.inPond(at.x, at.y) && !this.doomedAt(at));
+    if (!land) return false;
+    Object.assign(a, { leap: { kind: 'jump', to: land, from: { x: a.x, y: a.y }, at: this.time.now, ms: CFG.LEAP_MS.jump }, jumpReadyAt: this.time.now + CFG.LEAP_MS.jump + CFG.JUMP_REST_MS });
+    a.setRotation(way);
+    this.view.leapt(a);
+    this.soundAt(a, SFX.dash);
+    return true;
+  },
+  // Once a frame. True while it's in the air, or finding its feet.
+  wolfInAir(a) {
+    const { leap } = a, now = this.time.now;
+    if (!leap) return false;
+    if (now < leap.at + leap.ms) this.leapVelocity(a);
+    else {
+      if (!leap.down) { leap.down = true; this.view.landed(a); }
+      a.setVelocity(0, 0);
+      if (now >= leap.at + leap.ms + CFG.WOLF_LANDS_MS) a.leap = null;
+    }
+    return true;
   },
 };

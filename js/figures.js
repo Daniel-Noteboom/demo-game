@@ -254,8 +254,8 @@ class Beast extends Figure {
   strike() { this.struck = 0; }
   pose(now) {
     const { lean, legs, knock } = this, amount = Math.min(1, now.speed / 2.5), lunge = this.struck < 1 ? Math.sin(this.struck * Math.PI) : 0;
-    this.place(now, 0);
-    this.stride += now.speed * now.dt * (this.hops ? 3 : 2.6);
+    this.place(now, now.lift);
+    this.stride += now.speed * now.dt * (now.hopping ? 0 : this.hops ? 3 : 2.6);
     this.crouch = ease(this.crouch, now.crouching ? 1 : 0, 0.2);
     this.struck = Math.min(1, this.struck + now.dt / 0.35);
     const bound = Math.sin(this.stride);
