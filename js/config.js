@@ -82,7 +82,7 @@ const CFG = {
   PILE: 240, // the pile reaches this far from the centre
   BLOODBATH_SIGHT: 520, // an armed fighter goes for anyone this close
   BLOODBATH_GROUND: 640, // the fight stays this near the centre
-  CANNON_GAP_MS: 700, // the bloodbath's cannons all sound once it's over
+  CANNON_GAP_MS: 2500, // from one shot to the next, however fast they die. The bloodbath's all sound once it's over
 
   KILL_REST_MS: 40000, // a hunter rests after a kill
   CHASE_MS: 14000, // give up a chase this long after the last hit, if it hasn't worn them out sooner
@@ -863,4 +863,5 @@ const EFFECTS = {
   breath: { takes: 4, seconds: 0.5, level: 0.10 },
   flock: { takes: 3, seconds: 4.2, level: 0.40 },
   flutter: { takes: 2, seconds: 1.2, level: 0.30 },
+  cannon: { takes: 3, seconds: 5.5, level: 0.99 },
 };
