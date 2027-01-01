@@ -135,6 +135,10 @@ class View {
     const k = this.arena.liftOf(body), ease = (part) => clamp(part, 0, 1) ** 2;
     return { away: ease(1 - k / 0.3) - ease((k - 0.75) / 0.25), up: ease((k - 0.35) / 0.4) };
   }
+  // The texture with someone's face, for the screens. Each view shows them as it draws them.
+  portrait(info) { return `${info.key}_portrait`; }
+  // Gets ready to turn to the sky, for the fallen. Returns what turns it that share of the way, from 0 to 1. Null where there is no sky to see.
+  lookUp() { return null; }
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 

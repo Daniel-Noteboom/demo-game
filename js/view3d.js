@@ -47,6 +47,7 @@ class View3D extends View {
     this.stage.changed = true;
     this.lens.update(dt);
     if (this.arena.over) return;
+    if (this.stars) this.stars.visible = false;
     this.floor.clear(); this.signs.clear();
     this.moveCamera();
     this.drawLight();
@@ -99,6 +100,22 @@ class View3D extends View {
   }
   get scale() { return this.zoom; }
   isNear({ x, y }, reach = this.reach) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < reach; }
+
+  portrait({ look }) { return Portraits.of(this.arena.textures, this.stage.style, look); }
+  // Night comes as the camera tilts up, and the stars with it. The next frame of play puts everything back.
+  lookUp() {
+    if (!this.sky) return null;
+    const { stage } = this, { dark, cutCount } = stage.uniforms, turn = this.lens.lookUp(stage.camera), light = dark.value;
+    if (!light) stage.forgetLamps();
+    cutCount.value = 0; // nobody to keep in sight
+    this.stars = this.stars || this.stage.addStars(this.sky);
+    return (k) => {
+      turn(k);
+      dark.value = Math.max(light, 0.72 * k);
+      Object.assign(this.stars, { visible: true }).material.opacity = k;
+      stage.changed = true;
+    };
+  }
 
   // ----- light -----
   drawLight() {

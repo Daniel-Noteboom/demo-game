@@ -920,4 +920,12 @@ function generateArt(scene) {
     shade(400, 0, CFG.WIDTH, 0, [[0, 0], [0.32, 0.55], [0.7, 0.84], [1, 0.84]]);
     ctx.fillStyle = 'rgba(10,16,12,0.9)'; ctx.fillRect(0, TITLE_STRIP.y, CFG.WIDTH, TITLE_STRIP.height);
   });
+  // Light round a face in the sky
+  canvasTex(scene, 'skyGlow', 150, 150, (ctx) => { ctx.fillStyle = radial(ctx, 75, 75, 40, 75, [[0, 'rgba(159,190,255,0.55)'], [0.35, 'rgba(159,190,255,0.2)'], [1, 'rgba(159,190,255,0)']]); ctx.fillRect(0, 0, 150, 150); });
+  // Over the arena at the end of a day, for the fallen and the words round them
+  canvasTex(scene, 'nightShade', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, CFG.HEIGHT);
+    [[0, 0.84], [0.28, 0.6], [0.7, 0.5], [0.8, 0.78], [1, 0.88]].forEach(([at, alpha]) => g.addColorStop(at, `rgba(5,9,26,${alpha})`));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);
+  });
 }
