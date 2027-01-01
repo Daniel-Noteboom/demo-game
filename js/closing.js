@@ -46,15 +46,17 @@ const ClosingMixin = {
   clock() { return (this.day - 1) * CFG.DAY_SECONDS + Math.min(this.elapsed, CFG.DAY_SECONDS); },
   // The signs start now, and what takes the zone follows. If people could still be alive in the zone behind it, that goes first, so nobody is cut off.
   closeZone(z) {
-    const behind = !z.outer && this.zones.find((o) => o.outer && o.wedge === z.wedge), start = this.clock() + CFG.CLOSE_SIGNS, both = behind && !HAZARDS[behind.kind].deadly;
-    if (both) Object.assign(behind, { kind: z.kind, at: start });
-    z.at = start + (both ? CFG.CLOSE_SWEEP : 0);
+    const behind = !z.outer && this.zones.find((o) => o.outer && o.wedge === z.wedge), start = this.clock() + CFG.CLOSE_SIGNS;
+    if (behind && (behind.at === null || !HAZARDS[behind.kind].deadly)) Object.assign(behind, { kind: z.kind, at: start });
+    z.at = behind ? Math.max(start, behind.at + CFG.CLOSE_SWEEP) : start;
   },
+  // Still open, and not the last near zone, which never closes.
+  canClose(z) { return !!z && z.at === null && (z.outer || this.zones.filter((o) => !o.outer && o.at === null).length > 1); },
+  // On its way: signs still to come, signs, or the sweep.
+  isBeingClosed(z) { return !!z && z.at !== null && this.zoneAge(z) < CFG.CLOSE_SWEEP; },
   // The nearest ground to someone that can close: far zones before the near ones behind them, and never the last near one.
   zoneToClose(near) {
-    const spent = (z) => z.at !== null;
-    const inner = this.zones.filter((z) => !z.outer && !spent(z)), outer = this.zones.filter((z) => z.outer);
-    const ready = [...outer.filter((z) => !spent(z)), ...(inner.length > 1 ? inner.filter((z) => this.zoneAge(outer[z.wedge]) > CFG.CLOSE_SWEEP) : [])];
+    const outer = this.zones.filter((z) => z.outer), ready = this.zones.filter((z) => this.canClose(z) && (z.outer || this.zoneAge(outer[z.wedge]) > CFG.CLOSE_SWEEP));
     if (ready.includes(this.zoneAt(near))) return this.zoneAt(near);
     const middle = (z) => { const r = (z.inner + CFG.CLOSE_MID + (z.outer ? 300 : 0)) / 2, a = z.wedge * WEDGE_ANGLE; return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
     return ready.reduce((a, b) => (!a || dist(middle(b), near) < dist(middle(a), near) ? b : a), null);

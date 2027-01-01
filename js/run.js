@@ -13,10 +13,11 @@ const Run = {
   inTodaysWords(run) {
     return JSON.parse(JSON.stringify(run).replaceAll('"contenders":', '"tributes":').replaceAll('"vanguard"', '"careers"').replace(/"region (\d+)"/g, '"district $1"'));
   },
-  // Closings and the feast are kept by the clock, so a run saved when days were longer or shorter needs them moved along with it.
+  // Closings, stays and the feast are kept by the clock, so a run saved when days were longer or shorter needs them moved along with it.
   inTodaysDays({ daySeconds = 240, ...run }) { // the first saves didn't say
-    const now = CFG.DAY_SECONDS, scale = now / daySeconds, { zones, show } = run.snapshot || {};
+    const now = CFG.DAY_SECONDS, scale = now / daySeconds, { zones, show, stays } = run.snapshot || {};
     if (scale !== 1 && zones) run.snapshot.zones = zones.map((at) => (at === null ? null : at * scale));
+    if (stays) stays.forEach((stay) => { stay.seconds *= scale; });
     if (scale !== 1 && show && show.feast) show.feast.at *= scale;
     return { ...run, daySeconds: now };
   },

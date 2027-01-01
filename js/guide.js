@@ -76,6 +76,7 @@ const RULE_PAGES = [
   {
     title: 'Staying hidden',
     blocks: () => rulesOf([
+      ['Hiding out', 'Spend two thirds of a day around one spot and the Gamemakers close it, or send wolves. Move camp.'],
       ['Half seen', 'A rival who stops and stares has half seen you. Freeze, run, or strike while they wonder.'],
       ['Lying flat', 'H, on any dry ground. Spotted from half as far, except from above or in a chase. Up again takes a second.'],
       ['Roosting birds', 'Run or fight beneath them and the flock goes up. It gives away you, and them.'],
@@ -426,7 +427,7 @@ const GUIDE = {
       blocks: () => [
         lead('All of it is watched. Be worth watching.'),
         named([
-          [icon('ic_moon'), 'Quiet bores them', 'No deaths for a while, and the Gamemakers send fire, poison or beasts to whoever hid longest.'],
+          [icon('ic_moon'), 'Quiet bores them', 'No deaths for a while, or someone hiding in one place for two thirds of a day, and the Gamemakers send fire, poison or beasts.'],
           [icon('parachute', { size: 48 }), 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
           [icon('fog'), 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
           [icon('axe', { turn: -0.3 }), 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
