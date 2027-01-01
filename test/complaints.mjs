@@ -935,9 +935,10 @@ const RULES = {
     }, good = chase(4), poor = chase(3); ok(good.swam, 'one who swims well goes in'); ok(!poor.swam && poor.secs > good.secs + 2, `the other goes round: ${poor.secs} s against ${good.secs}`);
   },
   'river: they wait on the bank for someone in the water, and wolves will not go in'() {
-    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), at = s.riverAt(s.river.points[8]), bank = s.riverBank(at, 1, 90); let wet = 0; const { damage } = s; s.damage = () => {}; s.thinkAnimal = () => {};
-    put(t, bank.x, bank.y); put(wolf, bank.x, bank.y + 30); Object.assign(t, { weapon: 'axe', thinkAt: Infinity, mode: 'fight', target: p }); Object.assign(wolf, { mode: 'chase', target: p, def: { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } } });
-    for (let i = 0; i < 50; i++) { put(p, at.x, at.y); Object.assign(p, { hp: 100, chill: 0 }); run(0.1); wet += s.inRiver(t) || s.inRiver(wolf) ? 1 : 0; } s.damage = damage; equal(wet, 0, 'times in the water'); ok(s.riverGap(t) < 40, 'close to it');
+    away(); s.quiet = -1e6; s.elapsed = 70; const pair = ['Sable', 'Thorne'].map(rival), wolf = s.aliveAnimals().find((a) => a.kind === 'wolf'), all = [...pair, wolf]; s.damage = () => {}; s.thinkAnimal = () => {}; wolf.def = { ...wolf.def, pounce: { ...wolf.def.pounce, from: 0 } };
+    [5, 8, 11].forEach((n) => { const at = s.riverAt(s.river.points[n]), bank = s.riverBank(at, 1, 90); // side by side, so they also jostle
+      all.forEach((o, i) => { put(o, bank.x, bank.y + i * 25); Object.assign(o, { mode: o.isAnimal ? 'chase' : 'fight', target: p }, o.isAnimal ? {} : { weapon: 'axe', thinkAt: Infinity, stamina: 100, hp: 100, swims: false }); });
+      for (let i = 0; i < 300; i++) { if (i % 6 === 0) put(p, at.x, at.y); Object.assign(p, { hp: 100, chill: 0 }); run(1 / 60); const wet = all.find((o) => s.inRiver(o)); ok(!wet, `someone is in the water at ${n}: ${wet && (wet.kind || wet.info.name)}, after ${(i / 60).toFixed(1)} s`); } const gaps = pair.map((t) => Math.round(s.riverGap(t))); ok(Math.min(...gaps) < 40 && Math.max(...gaps) < 110, `close to it: ${gaps}`); });
   },
   'river: rivals get where they are going on the other side, swim to get away, and do not stand about in it'() {
     away(); s.quiet = -1e6; s.elapsed = 70; s.think = s.thinkAnimal = () => {}; s.zones.forEach((z) => { z.at = null; }); const t = rival('Sable');

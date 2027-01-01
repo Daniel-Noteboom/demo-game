@@ -109,11 +109,12 @@ const FootworkMixin = {
 
   // One step toward a point, round whatever is in the way.
   walkTo(t, x, y, speed, dt) {
-    const step = this.crossWater(t, { x, y }) || this.crossLevels(t, { x, y }), beam = this.onBeam(t);
+    const goal = { x, y }, step = this.crossWater(t, goal) || this.crossLevels(t, goal), beam = this.onBeam(t);
     if (step === true) return;
     if (step) [x, y] = step;
     const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
-    const want = !!step || left > (typeof stop === 'function' ? stop(t) : stop);
+    const waits = !!step && !t.fords && this.inRiver(goal); // on the bank, for someone to come out
+    const want = (!!step && !waits) || left > (typeof stop === 'function' ? stop(t) : stop);
     if (now >= t.stuckCheckAt) {
       if (want && dist(t, t.lastPos) < 10) { t.detourUntil = now + 700; t.detourAngle = (this.rnd.frac() < 0.5 ? 1 : -1) * Math.PI / 2; }
       t.lastPos = { x: t.x, y: t.y };

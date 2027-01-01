@@ -36,6 +36,7 @@ const CFG = {
   RIVER_SLANT: 0.5, // radians from the middle of its area to where it comes in
   RIVER_POINTS: 28,
   RIVER_BEND: 60, // px it winds to either side
+  BANK_EDGE: 7, // px from the water where whoever means to stay dry steps back
   RIVER_FLOW: 14, // px per second
   SWIM_PACE: 0.42, // share of your speed on land, for the ordinary
   SPEED_SWIM: 0.17, // and how much more for each point of speed
