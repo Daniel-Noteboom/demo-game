@@ -42,6 +42,7 @@ const pointThrust = { name: 'Thrust', say: 'Only a spear or a trident thrusts wi
 const TUTORIALS = {
   attack: {
     label: 'Attack',
+    about: 'Practise every move and every weapon with your partner from home. The game stops and tells you what to press. Nobody gets hurt for real.',
     lessons: [
       {
         id: 'striking', label: 'Striking', weapon: 'knife',

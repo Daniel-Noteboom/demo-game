@@ -172,6 +172,7 @@ class Tutorial {
     both.forEach((t) => arena.updateCover(t));
     arena.updatePlayer(dt);
     arena.setHint(''); // the lesson says what to do
+    arena.logLines = [];
     arena.updateCrafting(dt);
     arena.updateSoundscape(dt);
     arena.updateScore();
@@ -304,7 +305,7 @@ class CoachScene extends Phaser.Scene {
     this.dots.clear();
     if (!finished) for (let i = 0; i < t.times; i++) this.dots.fillStyle(i < t.count ? 0xffd166 : 0x4a463c, 1).fillCircle(x + 22 + i * 18, y + 9, 6);
     recolor(this.foot.setText(finished ? `Enter  ${t.isLast ? 'Finish' : 'Next lesson'}` : 'N  Skip this lesson').setOrigin(finished ? 0 : 1, 0).setPosition(finished ? x + 16 : x + width - 16, y), finished ? UI.gold : UI.muted);
-    back.clear().fillStyle(0x0c100b, 0.94).fillRoundedRect(x, 12, width, Math.max(186, y + 16), 12).lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(x, 12, width, Math.max(186, y + 16), 12); // no shorter than what it covers
+    back.clear().fillStyle(0x0c100b, 1).fillRoundedRect(x, 12, width, Math.max(186, y + 16), 12).lineStyle(1.5, 0xc9a54a, 0.6).strokeRoundedRect(x, 12, width, Math.max(186, y + 16), 12); // no shorter than what it covers
   }
   // The keys to press, and what they'll do.
   drawPrompt(t) {
@@ -324,4 +325,37 @@ class CoachScene extends Phaser.Scene {
     words.setX(x + 8).setDepth(1);
     this.prompt = [back, ...drawn, words];
   }
+}
+
+// Where you pick a lesson. Every tutorial is a place at the left, with its lessons beside it and the next one lit.
+class LessonsScene extends Phaser.Scene {
+  constructor() { super('lessons'); }
+  init(data) { this.chosen = (data && data.tutorial) || Object.keys(TUTORIALS)[0]; this.made = []; }
+  create() {
+    layOut(this);
+    new Backdrop(this, 'pageShade');
+    this.input.keyboard.on('keydown-ESC', () => this.close());
+    this.input.keyboard.on('keydown-ENTER', () => this.learn(Learned.next(this.chosen)));
+    Music.play('anthem');
+    this.show();
+  }
+  show() {
+    const { chosen } = this, { label, about, lessons } = TUTORIALS[chosen], next = Learned.next(chosen), gap = 14, width = (PAGE.width - gap) / 2, per = Math.ceil(lessons.length / 2);
+    const places = Object.fromEntries(Object.entries(TUTORIALS).map(([id, tutorial]) => [id, tutorial.label]));
+    this.made.forEach((o) => o.destroy());
+    this.made = [
+      ...pageFrame(this, 'Tutorial', places, chosen, (id) => { this.chosen = id; this.show(); }), pageTitle(this, label),
+      this.add.text(PAGE.x, 74, about, { ...textStyle(16, false, '#d3d6c8'), wordWrap: { width: PAGE.width } }),
+      ...lessons.flatMap((lesson, i) => this.lessonButton(lesson, i, PAGE.x + (width + gap) * Math.floor(i / per), 136 + (i % per) * 56, width, i === next)),
+      flatButton(this, PAGE.left, 578, 'Close', () => this.close(), { width: 110 }),
+      flatButton(this, PAGE.x + PAGE.width - 200, 578, next ? `Go on: ${lessons[next].label}` : 'Start', () => this.learn(next), { width: 200, lit: true }),
+    ];
+  }
+  lessonButton({ id, label, steps }, i, x, y, width, next) {
+    const back = flatButton(this, x, y, '', () => this.learn(i), { width, height: 48 }), done = Learned.has(this.chosen, id);
+    const name = this.add.text(x + 16, y + 24, `${i + 1}  ${label}`, { ...textStyle(17, false, next ? UI.gold : UI.cream), fontStyle: 'bold' }).setOrigin(0, 0.5);
+    return [back, name, this.add.text(x + width - 16, y + 24, done ? 'Done' : `${steps.length} to practise`, textStyle(13, false, done ? '#9fd68a' : UI.muted)).setOrigin(1, 0.5)];
+  }
+  learn(lesson) { initAudio(); this.scene.start('game', Tutorial.start(this.chosen, lesson)); }
+  close() { this.scene.start('title'); }
 }
