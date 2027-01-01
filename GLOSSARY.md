@@ -59,5 +59,5 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |
 | **True victory** | Winning without a single retry. |
-| **Tutorial** | Lessons played in the arena under the real rules, outside the Games. Each **lesson** has **steps**, and a step is done once you have done what it teaches. There are four: Attack, Crafting, Items and Animals. |
-| **Sparring partner** | Your partner, the only other tribute in a tutorial, and away from where you are when a step has no use for them. They do what the step needs, and nobody there can die. |
+| **Tutorial** | Lessons played in the arena under the real rules, outside the Games. Each **lesson** has **steps**, and a step is done once you have done what it teaches. There are eight: Attack, Moving and Hiding, Survival, Crafting, Items, Animals, Allies and Rivals, and Arena Dangers. |
+| **Sparring partner** | The other tribute in a step of a tutorial: your partner, or a **stranger** when it's about someone who isn't. Either is away from where you are when a step has no use for them. They do what the step needs, and nobody there can die. |

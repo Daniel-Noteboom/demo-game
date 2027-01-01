@@ -179,6 +179,8 @@ class GameScene extends Phaser.Scene {
 
   get partner() { return this.tributes.find((t) => !t.isPlayer && t.info.district === this.player.info.district); }
   aliveTributes() { return this.tributes.filter((t) => t.alive); }
+  // How many are left, for those who wonder whom to trust. A tutorial is as early in the Games as it gets.
+  fieldLeft() { return this.tutorial ? this.tributes.length : this.aliveTributes().length; }
 
   // Something that moves and gets in the way: a circle, r across from the middle. The view draws whoever is in it.
   addBody(group, x, y, r) {

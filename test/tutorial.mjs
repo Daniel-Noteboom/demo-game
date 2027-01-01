@@ -29,6 +29,8 @@ function learn({ only }) {
     click: { down: left, event: () => a.startSwing(p) }, guard: { down: () => hold(keys.X), ms: 500 }, thrust: { down: () => { hold(keys.X); left(); }, event: () => a.startSwing(p), ms: 420 },
     heavy: { down: () => hold(keys.Q) }, roll: { down: () => hold(keys.SPACE) }, aside: { down: () => hold(keys.SPACE) }, lock: { down: () => hold(t.keys.Tab[0]), event: () => a.view.controls.lockOnto(t.foe) },
     item: number(0), drop: { down: () => { hold(keys.G); hold(t.keys['1'][0]); }, event: () => a.pressNumber(0) }, panel: { down: () => hold(t.keys.C[0]), event: () => { a.craftOpen = true; } },
+    talk: { down: () => hold(keys.T), ms: 1700 }, jump: { down: () => hold(keys.V), event: () => a.tryJump(p) }, sleep: { down: () => hold(keys.Z), event: () => a.trySleep() },
+    map: { down: () => { hold(t.keys.M[0]); game.scene.getScene('hud').input.keyboard.emit('keydown-M', {}); } }, bindwalk: { down: () => { hold(keys.SHIFT); hold(keys.F); }, ms: 8000, walks: true },
     use: { down: () => hold(keys.E), ms: 8000 }, bind: { down: () => hold(keys.F), ms: 8000 }, build: { down: () => hold(keys.B), event: () => a.buildShelter(), ms: 8000 }, climb: { down: () => hold(keys.R), ms: 300 }, lie: { down: () => hold(keys.H), event: () => a.toggleLying(p), ms: 100 },
     ...Object.fromEntries(RECIPES.map(({ id }, i) => [`make-${id}`, number(i)])),
   };
@@ -48,6 +50,8 @@ function learn({ only }) {
   const wayTo = () => {
     const { step: now, goal, mark } = t, fetched = now.name === 'Fetch it back' && a.items.find((i) => i.kind === t.lesson.weapon);
     if (goal) return angle(goal);
+    if (/whistle/.test(now.todo)) return angle(t.foe); // as the ripples say
+    if (/prints/.test(now.todo)) { const [next] = a.tracks.filter(({ who, seen }) => who === t.foe && !seen); if (next && dist(p, next) < 20) next.seen = true; return next ? angle(next) : null; }
     if (fetched) return dist(p, fetched) > 24 ? angle(fetched) : null;
     if (now.name === 'Make it count' && a.isHeld(t.foe) && dist(p, t.foe) > 45) return angle(t.foe);
     return mark && mark.isAnimal && !a.stats(p).ranged && dist(p, mark) > a.stats(p).range * 0.7 ? angle(mark) : null;
@@ -66,15 +70,15 @@ function learn({ only }) {
         const cue = t.cue || (!down && clock > restUntil && !t.nextAt && !(t.helping && t.cued < (t.step.cues || []).length && !(t.mark && t.mark.isAnimal)) ? unasked() : null);
         if (!down) heading = t.cue ? null : wayTo();
         if (cue && !down && (!t.cue || t.armed)) {
-          const { down: push, event, ms = 60 } = press[cue.press];
-          if (cue.press === 'aside') heading = angle(t.mark) + Math.PI / 2; else if (ms > 1000 || (event && cue.press !== 'click')) heading = null;
+          const { down: push, event, walks, ms = 60 } = press[cue.press];
+          if (cue.press === 'aside') heading = angle(t.mark) + Math.PI / 2; else if (!walks && (ms > 1000 || (event && cue.press !== 'click'))) heading = null;
           push();
           if (!t.cue && event) event();
           down = true;
-          releaseAt = clock + (cue.press === 'click' ? clickFor(cue) : ms);
+          releaseAt = clock + (cue.press === 'click' ? clickFor(cue) : /^Tap/.test(cue.say) ? 200 : ms);
         }
         const runs = /old Space/.test(todo) && t.goal && !t.cue && (t.memo.chased || !/^Walk in/.test(todo));
-        if (!down && !t.cue) hold(keys.SPACE, !!runs);
+        if (!down && !t.cue) { hold(keys.SPACE, !!runs); hold(keys.SHIFT, /Hold Shift/.test(todo)); }
         if (t.step.name === 'Fetch it back' && !down) hold(keys.E, frames % 20 < 5);
         run();
       }
@@ -104,6 +108,6 @@ const play = async (tutorial, view) => {
   return !wrong;
 };
 const passed = [];
-for (const tutorial of which ? [which] : ['attack', 'crafting', 'items', 'animals']) passed.push(...await Promise.all(['2d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
+for (const tutorial of which ? [which] : ['attack', 'moving', 'survival', 'crafting', 'items', 'animals', 'allies', 'dangers']) passed.push(...await Promise.all(['2d', 'full'].map((view) => play(tutorial, view)))); // all at once runs out of memory
 await close();
 process.exit(passed.every(Boolean) ? 0 : 1);

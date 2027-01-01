@@ -20,7 +20,7 @@ const AllyMixin = {
 
   // From the same district. Partners leave each other be until one draws blood or too few are left.
   isPartner(a, b) {
-    return a !== b && !a.isAnimal && !b.isAnimal && a.info.district === b.info.district && this.aliveTributes().length > CFG.PARTNER_UNTIL
+    return a !== b && !a.isAnimal && !b.isAnimal && a.info.district === b.info.district && this.fieldLeft() > CFG.PARTNER_UNTIL
       && !(b.isPlayer && a.grudge) && !(a.isPlayer && b.grudge);
   },
 
@@ -41,7 +41,7 @@ const AllyMixin = {
   // Why they would say no, as { words, said } (see js/voices.js), or null if they'd accept.
   refusal(t) {
     const name = t.info.name;
-    if (this.aliveTributes().length <= CFG.PACT_MIN_FIELD) return { words: `${name} shakes their head. Too few are left to trust anyone.` };
+    if (this.fieldLeft() <= CFG.PACT_MIN_FIELD) return { words: `${name} shakes their head. Too few are left to trust anyone.` };
     if (this.isPartner(t, this.player)) return null;
     if (t.info.type === 'hunter' && this.rank(this.player) === 0) return { words: `${name} looks at your empty hands. "Come back with a weapon."`, said: 'weapon' };
     if (!this.owes(t, this.player) && !this.canShare()) return { words: `You are too hungry or thirsty to share with ${name}.` };
@@ -132,7 +132,7 @@ const AllyMixin = {
   // ----- keeping it -----
   addLoyalty(n) {
     const pact = this.pact;
-    pact.loyalty = clamp(pact.loyalty + n, 0, Math.min(100, CFG.LOYALTY_CAP * this.aliveTributes().length));
+    pact.loyalty = clamp(pact.loyalty + n, 0, Math.min(100, CFG.LOYALTY_CAP * this.fieldLeft()));
     if (pact.loyalty >= CFG.LOYALTY_WARN) pact.warned = false;
   },
   loyaltyMood() {
@@ -143,7 +143,7 @@ const AllyMixin = {
   updatePact(dt) {
     if (!this.pact) return;
     const pact = this.pact, { ally } = pact, p = this.player, name = ally.info.name;
-    const field = this.aliveTributes().length;
+    const field = this.fieldLeft();
     if (field === 2) {
       this.log(`Only you and ${name} are left. The alliance is over.`);
       this.allyEnds('last');

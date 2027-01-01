@@ -1,5 +1,5 @@
 // Runs a tutorial (js/lessons.js) in the arena, under the same rules as in the Games: you and, where a step needs somebody, your partner from
-// home, with whatever the step puts out on the practice ground (js/practice-ground.js). It stops the arena at the right moment, asks for a key, and
+// home or a stranger, with whatever the step puts out on the practice ground (js/practice-ground.js). It stops the arena at the right moment, asks for a key, and
 // goes on once you press it. Nobody is killed here.
 // The arena asks it only to play a frame, where the partner steps, and to look at each blow. CoachScene, below, draws what it says.
 
@@ -14,9 +14,12 @@ const SPARRING = {
   waits: { stays: true },
   hides: { stays: true },
   walks: { stays: true, walks: true }, // to wherever the step says
+  meets: { mode: 'parley' }, // they hear you out
+  sleeps: { mode: 'camp', asleep: true },
+  lies: { mode: 'down' }, // where you put them, until they get up
 };
 // Keys that the arena doesn't listen for itself, by what is drawn on them. Browsers don't agree on the last two.
-const KEY_CODES = { Tab: [9], C: [67], '-': [189, 173], '=': [187, 61], ...Object.fromEntries([...'0123456789'].map((n) => [n, [48 + Number(n)]])) };
+const KEY_CODES = { Tab: [9], C: [67], M: [77], '-': [189, 173], '=': [187, 61], ...Object.fromEntries([...'0123456789'].map((n) => [n, [48 + Number(n)]])) };
 // What you can be asked to press: whether it's down, its keys as drawn, and what it sets off, where the arena wouldn't see it for itself.
 const PRESSES = {
   click: { keys: ['mouse'], down: (a) => a.holdsBlow(), act: (a) => a.startSwing(a.player) },
@@ -33,6 +36,11 @@ const PRESSES = {
   climb: { keys: ['R'], down: (a) => a.keys.R.isDown },
   lie: { keys: ['H'], down: (a) => a.keys.H.isDown, act: (a) => a.toggleLying(a.player) },
   aside: { keys: ['A or D', 'Space'], down: (a) => a.keys.SPACE.isDown && a.view.controls.steering() !== null },
+  bindwalk: { keys: ['Shift', 'F'], down: (a) => a.keys.SHIFT.isDown && a.keys.F.isDown },
+  jump: { keys: ['V'], down: (a) => a.keys.V.isDown, act: (a) => a.tryJump(a.player) },
+  talk: { keys: ['T'], down: (a) => a.keys.T.isDown },
+  sleep: { keys: ['Z'], down: (a) => a.keys.Z.isDown, act: (a) => a.trySleep() },
+  map: { keys: ['M'], down: (a) => a.tutorial.isDown('M') }, // the HUD listens for it
   panel: { keys: ['C'], down: (a) => a.tutorial.isDown('C'), act: (a) => { a.craftOpen = true; } },
   ...Object.fromEntries(RECIPES.map(({ id }, i) => [`make-${id}`, { keys: [RECIPE_KEYS[i]], down: (a) => a.tutorial.isDown(RECIPE_KEYS[i]), act: (a) => a.pressNumber(i) }])),
 };
@@ -96,10 +104,12 @@ class Tutorial {
       const spot = place(ground), { facing = you.rotation } = spot;
       ground.put(you, spot, facing);
       arena.view.cutTo(facing);
-      if (step.foe) ground.put(foe, step.foeAt ? step.foeAt(spot, ground) : { x: spot.x + Math.cos(facing) * 90, y: spot.y + Math.sin(facing) * 90 }, facing + Math.PI);
+      if (step.foe) {
+        const at = step.foeAt ? step.foeAt(spot, ground) : { x: spot.x + Math.cos(facing) * 90, y: spot.y + Math.sin(facing) * 90 };
+        ground.put(foe, at, at.facing ?? facing + Math.PI);
+      }
       this.moves += 1;
     }
-    if (!step.foe) ground.sendAway(foe);
   }
 
   // ----- lessons and steps -----
@@ -112,9 +122,11 @@ class Tutorial {
     this.startStep(0);
   }
   startStep(at) {
-    const { arena, you, foe } = this;
+    const { arena, you } = this;
     this.release();
-    Object.assign(this, { at, struckAt: 0, count: 0, misses: 0, cued: 0, advice: '', nextAt: 0, nextBlow: arena.time.now + SPAR.FIRST_BLOW_MS, triedAt: arena.time.now, helping: true });
+    Object.assign(this, { at, slept: false, struckAt: 0, count: 0, misses: 0, cued: 0, advice: '', nextAt: 0, nextBlow: arena.time.now + SPAR.FIRST_BLOW_MS, triedAt: arena.time.now, helping: true });
+    this.foe = this.step.who === 'stranger' ? this.ground.stranger : arena.partner;
+    const { foe } = this;
     if (!this.step.keeps) {
       this.ground.clear();
       you.weapon = this.weapon;
@@ -199,19 +211,20 @@ class Tutorial {
 
   // ----- a frame of it -----
   play(dt) {
-    const { arena, you, foe, step, subject } = this, now = arena.time.now, both = [you, foe];
+    const { arena, you, foe, step, subject, ground: { others } } = this, now = arena.time.now;
+    const present = others.filter((t) => arena.isAlly(t) || (t === foe && step.foe)), both = [you, ...present];
     if (!this.lesson.crafts) arena.craftOpen = false; // the number keys use what you carry
     if (step.timed) arena.elapsed += dt;
-    Object.assign(foe, step.foe ? { mode: 'fight', target: you, aggro: you } : { mode: 'wander', target: null, aggro: null });
-    foe.notice[you.index] = step.foe && !step.unseen ? 1 : 0;
     this.sawBlow = false;
     const struckAt = { foe: foe.windupUntil };
+    others.forEach((t) => this.direct(t));
     both.forEach((t) => arena.updateCover(t));
     arena.updatePlayer(dt);
     if (!subject.log) { arena.setHint(''); arena.logLines = []; } // the lesson says what to do
     this.runArena(dt);
-    both.forEach((t) => { arena.updateChill(t, dt); arena.updateWounds(t, dt); arena.updateHeights(t, dt); arena.updateSwim(t); });
-    if (step.foe) arena.updateAI(foe, dt); else this.ground.sendAway(foe);
+    both.forEach((t) => { arena.updateChill(t, dt); arena.updateHazard(t, dt); arena.updateWounds(t, dt); arena.updatePoison(t, dt); arena.updateHeights(t, dt); arena.updateSwim(t); });
+    others.forEach((t) => { if (!present.includes(t)) this.ground.sendAway(t); else if (!t.down) arena.updateAI(t, dt); });
+    both.forEach((t) => { if (t.down) arena.updateDowned(t); });
     both.forEach((t) => arena.updateStamina(t, dt));
     if (step.each) step.each(this, dt);
     arena.aliveAnimals().forEach((a) => arena.updateAnimal(a));
@@ -227,19 +240,36 @@ class Tutorial {
     if (warning) this.advice = warning;
     this.watchForCue();
   }
+  // What the others have in mind this frame. An ally of yours thinks for themselves.
+  direct(t) {
+    const { arena, you, foe, step } = this;
+    if (arena.isAlly(t)) { if (t.thinkAt === Infinity) t.thinkAt = 0; return; }
+    t.thinkAt = Infinity; // the rest do as they're told
+    if (t.down) return;
+    const { mode = 'fight', asleep = false } = (t === foe && SPARRING[step.foe]) || { mode: 'wander' }, fights = mode === 'fight';
+    Object.assign(t, { mode, asleep, target: fights || mode === 'parley' ? you : null, aggro: fights ? you : null, dest: fights ? t.dest : null });
+    t.notice[you.index] = t === foe && step.foe && !step.unseen && !asleep ? 1 : 0;
+  }
   // Whatever of the arena goes on by itself. What the Gamemakers do, and the passing of the day, a step brings about where it needs them.
   runArena(dt) {
     const { arena } = this;
+    arena.updateWeather();
     arena.updateBlood();
+    arena.updateTracks();
+    arena.updatePact(dt);
     arena.updateClosing();
     arena.updateBrindles();
     arena.updateGifts();
     arena.updateCrafting(dt);
+    arena.updateHearing();
     arena.updateMockingjays();
+    arena.updatePartner();
     arena.updateRoosts();
     arena.updateSoundscape(dt);
     arena.updateScore();
     arena.updateJackers(dt);
+    arena.updateExploring();
+    arena.updateLookout();
     arena.updateBinoculars();
     arena.updateWearing(dt);
     arena.updateBranches(dt);
@@ -259,13 +289,12 @@ class Tutorial {
     if (now - (this.struckAt || 0) > SPAR.HEAL_MS) (hurts ? [foe] : [you, foe]).forEach((t) => this.heal(t));
     you.moveReadyAt = Math.min(you.moveReadyAt, now + SPAR.HEAVY_REST_MS);
     if (this.canRiposte) you.riposteUntil = now + CFG.RIPOSTE_MS; // it waits until you've used it
-    foe.stamina = 100;
-    foe.winded = false;
+    Object.assign(foe, { stamina: 100, winded: false });
     if (this.struckAt && now - this.struckAt < SPAR.HEAL_MS) return;
     this.supply();
     if (!this.step.keeps && !foe.windupUntil) this.rearm(foe);
   }
-  heal(t) { t.hp = 100; Object.assign(t.wounds, { bleed: null, legUntil: 0 }); }
+  heal(t) { if (!t.down) t.hp = 100; Object.assign(t.wounds, { bleed: null, legUntil: 0, poisonUntil: 0 }); }
   // What you hold and carry, at the start of a step and again once it's used up.
   supply(first = false) {
     const { you, arena, step, lesson, weapon } = this, pack = (step.makes && step.makes.cost) || step.pack || lesson.pack || {};
@@ -283,7 +312,7 @@ class Tutorial {
   // Theirs is back in their hand, if you had it off them.
   rearm(foe) {
     const kind = this.step.armed || 'knife', { arena } = this;
-    if (foe.weapon === kind) return;
+    if (foe.weapon === kind || foe.down) return;
     foe.weapon = kind;
     if (kind !== this.weapon) arena.items = arena.items.filter((i) => i.kind !== kind);
   }
@@ -291,6 +320,7 @@ class Tutorial {
   // ----- what the arena asks -----
   // A blow landed on one of you: how it was judged.
   saw(t, src, hit, { def }) {
+    if (src !== this.you && src !== this.foe) { if (this.arena.isAlly(src)) this.memo.helped = true; return; }
     this.sawBlow = true;
     this.struckAt = this.arena.time.now;
     this.judge({ mine: src === this.you, hit, def });

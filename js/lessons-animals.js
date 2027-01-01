@@ -87,7 +87,7 @@ TUTORIALS.animals = {
         },
         {
           name: 'Climb out of reach', say: 'Nothing on four legs can climb. Get up on a crag, or up a tree if you have the climbing skill, and wait until they lose interest.', times: 1,
-          at: (ground) => { const { arena } = ground, edges = arena.crags.filter((c) => !c.base).map((crag) => ({ crag, ...arena.edgeOf(crag, { x: CENTER, y: CENTER }).at(CFG.CRAG_STEP + 4) })), spots = edges.flatMap((edge) => [80, 65, 50].map((px) => ({ ...awayFrom(edge.crag, edge, dist(edge.crag, edge) + px), facing: Phaser.Math.Angle.Between(edge.x, edge.y, edge.crag.x, edge.crag.y) }))); return spots.find((at) => ground.isClear(at)) || spots[0]; },
+          at: (ground) => ground.byCrag(106),
           set: ({ arena, ground, you, memo }) => { memo.crag = arena.nearest(arena.crags.filter((c) => !c.base), you); ground.animals('wolf', awayFrom(memo.crag, you, dist(memo.crag, you) + 420), { count: 3, hunting: true }); }, each: keepHunting,
           goal: ({ arena, you, memo }) => (arena.cragAt(you) || arena.cragInReach(you) ? null : memo.crag), cues: [{ when: ({ arena, you }) => !you.action && !arena.cragAt(you) && !!arena.cragInReach(you), press: 'climb', say: 'Press R to climb, and keep still' }],
           until: ({ arena, you }) => !!arena.cragAt(you) && !you.leap, todo: 'Get to the rock and press R', advice: 'They pulled you down. Press R again.',
@@ -99,16 +99,16 @@ TUTORIALS.animals = {
       steps: [
         {
           name: 'Their collars', say: 'The Gamemakers\' own beasts, on ground marked by bones along its edge. Faster than you, but their collars turn them back a little way outside it. Go in, and run for it when they laugh.', times: 1,
-          at: (ground) => ground.brindleGround(110).outside,
-          set: ({ ground, memo }) => { Object.assign(memo, ground.brindleGround(110)); ground.takeForBrindles(memo.zone); ground.animals('brindle', memo.at(260), { count: 3 }).forEach((a) => { a.keeps = memo.zone; }); },
+          at: (ground) => ground.edgeOfZone(110).outside,
+          set: ({ ground, memo }) => { Object.assign(memo, ground.edgeOfZone(110)); ground.take(memo.zone, 'brindles'); ground.animals('brindle', memo.at(260), { count: 3 }).forEach((a) => { a.keeps = memo.zone; }); },
           each: ({ arena, memo }) => { if (arena.aliveAnimals().some((a) => a.quarry)) memo.chased = true; },
           goal: ({ memo }) => (memo.chased ? memo.outside : memo.at(140)), until: ({ arena, you, memo }) => !!memo.chased && arena.outsideBy(memo.zone, you) > 0 && (arena.aliveAnimals().some((a) => arena.time.now < a.heeledUntil) || !arena.aliveAnimals().some((a) => a.quarry)),
           lost: allGone, todo: 'Walk in. When they laugh, hold Space and run back out', advice: 'Keep running until their collars bite.',
         },
         {
           name: 'Feed them', say: 'They can\'t resist raw meat. While they eat they notice nobody, so you can get by, or take what lies on their ground.', times: 1, pack: { meat: 1 }, again: ({ arena }) => !arena.items.length,
-          at: (ground) => { const { outside, at } = ground.brindleGround(110); return { ...at(70), facing: outside.facing }; },
-          set: ({ ground, memo }) => { Object.assign(memo, ground.brindleGround(110)); ground.takeForBrindles(memo.zone); ground.animals('brindle', memo.at(290), { count: 2 }).forEach((a) => { a.keeps = memo.zone; }); },
+          at: (ground) => { const { outside, at } = ground.edgeOfZone(110); return { ...at(70), facing: outside.facing }; },
+          set: ({ ground, memo }) => { Object.assign(memo, ground.edgeOfZone(110)); ground.take(memo.zone, 'brindles'); ground.animals('brindle', memo.at(290), { count: 2 }).forEach((a) => { a.keeps = memo.zone; }); },
           cues: [{ when: handsFree, press: 'drop', say: 'Hold G and press 1 to drop the meat' }], goal: ({ arena, memo }) => (arena.items.length ? memo.outside : null),
           until: ({ arena }) => arena.aliveAnimals().some((a) => a.mode === 'chew'), lost: allGone, todo: 'Hold G and press 1, then get away from it',
         },

@@ -170,7 +170,7 @@ const FootworkMixin = {
       const lunge = this.blowOf(t).ranged || foe.up || this.tutorial ? 0 : 60; // nor do they run on beneath someone in a tree, or past you while you're learning
       return [t.x + Math.cos(t.rotation) * lunge, t.y + Math.sin(t.rotation) * lunge, speed * CFG.WINDUP_LUNGE];
     }
-    if (this.tutorial) return this.tutorial.footwork(t, speed);
+    if (this.tutorial && !this.isAlly(t)) return this.tutorial.footwork(t, speed);
     this.updateRivalStance(t, foe);
     const point = t.guarding && w.thrust && w.thrust.keeps; // they can strike from behind their guard
     const windUp = () => { if (this.recovered(t) && (!t.guarding || point || (this.skill(t).steady && now >= t.coverUntil)) && !this.isDodging(t) && now > t.openUntil && !this.isStaggered(t) && !this.isWading(t)) this.windUp(t, point || this.wantsThrust(t, foe) ? w.thrust : null); };
