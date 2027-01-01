@@ -7,7 +7,7 @@ class HudScene extends Phaser.Scene {
   // Where it has words of its own, as [x, y, width, height], for a view that keeps names clear of them.
   static taken({ centerText, hintText }) {
     const W = CFG.WIDTH, H = CFG.HEIGHT;
-    return [[12, 12, 296, 185], [W - 262, 12, 250, 182], [W - 165, H - 230, 165, 230], [0, H - 90, 640, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
+    return [[12, 12, 296, 185], [W - 262, 12, 250, 182], [W - 165, H - 230, 165, 230], [0, H - 90, 680, 90], ...(centerText ? [[150, 190, W - 300, 230]] : []), ...(hintText ? [[W / 2 - 250, H - 152, 500, 36]] : [])];
   }
 
   create() {
@@ -40,6 +40,9 @@ class HudScene extends Phaser.Scene {
     this.weaponIcon = this.add.image(265, 52, 'ic_fist');
     this.weaponText = this.add.text(265, 80, 'FISTS', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(0.5);
     this.moveText = this.add.text(238, 24, 'Q', { fontFamily: UI.sans, fontSize: '11px', color: UI.gold, fontStyle: 'bold' });
+
+    this.add.image(277, 32, 'ic_hit').setScale(0.42);
+    this.damageText = this.add.text(293, 32, '', { fontFamily: UI.sans, fontSize: '10px', color: UI.cream, fontStyle: 'bold' }).setOrigin(1, 0.5);
 
     this.stealthText = this.add.text(20, 145, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
     this.allyText = this.add.text(20, 165, '', { fontFamily: UI.sans, fontSize: '13px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 });
@@ -77,7 +80,7 @@ class HudScene extends Phaser.Scene {
     this.balanceG = this.add.graphics();
     this.hintBg = this.add.graphics();
     this.hint = this.add.text(W / 2, H - 134, '', { fontFamily: UI.sans, fontSize: '16px', color: UI.gold, fontStyle: 'bold' }).setOrigin(0.5);
-    this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 300 } }).setOrigin(0, 1);
+    this.logText = this.add.text(18, H - 16, '', { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, stroke: '#000', strokeThickness: 3, lineSpacing: 3, wordWrap: { width: 262 } }).setOrigin(0, 1);
     this.add.text(W - 16, H - 14, 'C  Craft     M  Map     Esc  Pause', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted, stroke: '#000', strokeThickness: 3 }).setOrigin(1, 1);
     this.center = this.add.text(W / 2, H / 2 - 80, '', { fontFamily: UI.font, fontSize: '68px', color: '#fff', stroke: '#000', strokeThickness: 7 }).setOrigin(0.5);
     this.centerSubBg = this.add.graphics();
@@ -145,6 +148,7 @@ class HudScene extends Phaser.Scene {
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
     const shots = this.arena.shotsLeft(p);
     this.weaponText.setText(shots < Infinity ? `${labelOf(p.weapon).toUpperCase()} · ${shots}` : this.arena.stats(p).label.toUpperCase());
+    this.damageText.setText(a.stats(p).damage);
     // the heavy move: a strip that fills as it comes back
     const { move } = a.stats(p), back = Phaser.Math.Clamp(1 - (p.moveReadyAt - now) / move.rest, 0, 1);
     this.moveText.setAlpha(back < 1 ? 0.35 : 1);

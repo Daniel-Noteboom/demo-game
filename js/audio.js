@@ -1,40 +1,48 @@
 // The game's sound effects and the volume of everything. Some effects are synthesized as they play, and the rest are recorded, like the
 // music and the voice (js/recordings.js). `loud` is from 0 to 1, and `pan` from -1, on your left, to 1.
-let audioCtx = null, speakers = null; // everything plays through `speakers`
+let audioCtx = null, speakers = null; // every effect plays through `speakers`
 
-// How loud something is, from 0 to 1.
+// How loud one kind of sound is: a slider from 0 to 1, with room to go louder than usual.
 class Volume extends Setting {
-  constructor(name, key) { super(name, key, [1, 0.7, 0.4, 0]); }
-  next() {
-    super.next();
-    if (this.knob) this.knob.gain.value = this.level;
+  static USUAL = 0.6;
+  // gain is how loud it is against the other kinds with every slider where it starts. sample plays something to judge it by.
+  constructor(name, key, gain, sample = () => {}) { super(name, key, null, Volume.USUAL); Object.assign(this, { base: gain, sample }); }
+  get gain() { return this.base * (this.level / Volume.USUAL) ** 2; } // squared, so that it seems to change evenly
+  choose(level) {
+    super.choose(level);
+    if (this.knob) this.knob.gain.setTargetAtTime(this.gain, audioCtx.currentTime, 0.02);
   }
   // What to play through to be heard this loud.
   open(output) {
     this.knob = audioCtx.createGain();
-    this.knob.gain.value = this.level;
+    this.knob.gain.value = this.gain;
     this.knob.connect(output);
     return this.knob;
   }
 }
-const Volumes = { all: new Volume('Sound', 'arena-volume'), music: new Volume('Music', 'arena-music'), voice: new Volume('Voice', 'arena-voice') };
+const Volumes = {
+  music: new Volume('Music', 'arena-music-level', 1.5),
+  effects: new Volume('Effects', 'arena-effects-level', 0.6, () => SFX.hit(1, 0)),
+  voices: new Volume('Voices', 'arena-voices-level', 1, () => { Announcer.hush(); Announcer.say('count-3'); }),
+};
 
 // Browsers allow sound only once you've clicked or pressed something.
 function initAudio() {
   if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  let limiter;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     // Several loud sounds at once are pressed together instead of crackling.
-    const limiter = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.002, release: 0.15 });
-    limiter.connect(audioCtx.destination);
-    speakers = Volumes.all.open(limiter);
+    limiter = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.002, release: 0.15 });
   } catch (e) { audioCtx = null; return; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
+  limiter.connect(audioCtx.destination);
+  speakers = Volumes.effects.open(limiter);
   Effects.open();
-  Music.open(Volumes.music.open(speakers));
-  const voices = Volumes.voice.open(speakers);
+  Music.open(Volumes.music.open(limiter));
+  const voices = Volumes.voices.open(limiter);
   Announcer.open(voices, ANNOUNCED);
   TributeVoices.open(voices);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) audioCtx.suspend(); else audioCtx.resume(); });
 }
 
 function tone({ type = 'sine', from, to, dur, vol }) {
