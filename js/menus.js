@@ -1,77 +1,9 @@
-// Title screen, How to Play, Pause and end-of-day screens.
+// How to Play, Pause and end-of-day screens.
 
 const SMALL_BUTTON = { width: 120, height: 32, size: 14 };
 // Steps a setting round.
-function settingButton(scene, x, y, setting, look, changed = () => {}) {
-  const toggle = button(scene, x, y, setting.label, () => { setting.next(); toggle.label.setText(setting.label); changed(); }, look);
-  return toggle;
-}
-// Every option of a choice side by side, with the chosen one lit. Returns the buttons.
-function choiceButtons(scene, place, choice, look, changed = () => {}) {
-  const buttons = Object.entries(choice.options).map(([id, { label }], i) => button(scene, ...place(i), label, () => { choice.choose(id); light(); changed(); }, look));
-  const light = () => Object.keys(choice.options).forEach((id, i) => buttons[i].light(id === choice.id));
-  light();
-  return buttons;
-}
-// A slider for each kind of sound, one below the other. x is the left edge, and y the middle of the first.
-function volumeSliders(scene, x, y, { width, gap = 28 } = {}) { Object.values(Volumes).forEach((volume, i) => slider(scene, x, y + i * gap, volume, { width })); }
-
-class TitleScene extends Phaser.Scene {
-  constructor() { super('title'); }
-  create() {
-    layOut(this);
-    const cx = CFG.WIDTH / 2;
-    this.add.image(0, 0, 'menuBg').setOrigin(0);
-
-    // Tributes strolling across the meadow
-    ALL_TRIBUTES.filter((_, i) => i % 2 === 0).forEach((info, i) => {
-      const y = 470 + (i % 2) * 34;
-      const s = this.add.sprite(-60 - i * 150, y, `${info.key}_fists`, 'w0').setScale(1.3).setAlpha(0.85);
-      s.anims.play(`${info.key}_u_walk`);
-      s.anims.timeScale = 0.7;
-      this.tweens.add({ targets: s, x: CFG.WIDTH + 120, duration: 16000, delay: i * 1200, repeat: -1, onRepeat: () => { s.x = -60; } });
-    });
-
-    const title = this.add.text(cx, 128, 'THE ARENA', { fontFamily: UI.font, fontSize: '78px', color: UI.cream, stroke: '#2a1d06', strokeThickness: 8 }).setOrigin(0.5);
-    title.setShadow(0, 4, '#000000', 12, true, true);
-    this.add.text(cx, 190, 'A Demo Game  ·  twenty-four tributes, one victor', { fontFamily: UI.sans, fontSize: '17px', color: UI.muted }).setOrigin(0.5);
-    const g = this.add.graphics();
-    g.lineStyle(1.5, 0xc9a54a, 0.6).lineBetween(cx - 200, 215, cx + 200, 215);
-
-    // pick up where you left off, if there is anything to pick up
-    const run = Run.load();
-    const main = run ? () => this.leaveFor('game', Run.resume(run)) : () => this.leaveFor('training');
-    button(this, cx, run ? 268 : 290, run ? `Continue Day ${run.day}` : 'Enter the Arena', main, { width: 300, height: 58, size: 24, primary: true });
-    if (run) {
-      this.add.text(cx, 308, run.underway ? 'You left during the day, so it starts over and counts as a retry' : 'From dawn', textStyle(13, true, UI.muted)).setOrigin(0.5);
-      button(this, cx, 346, 'New Games', () => this.leaveFor('training'), { width: 300, height: 44, size: 19 });
-    }
-    const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, styled = { ...small, width: 175 };
-    const howTo = button(this, cx, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
-    const views = choiceButtons(this, () => [cx, row], ChosenView, { ...small, width: 84, size: 17 }, () => arrange()), styleButton = settingButton(this, cx, row, ChosenLook, styled);
-    // how 3D is drawn has a button only while 3D is chosen
-    const arrange = () => {
-      const left = is3D() ? -302 : -211; // the whole row, in the middle
-      howTo.x = cx + left + 72.5; views.forEach((toggle, i) => { toggle.x = cx + left + 203 + i * 88; }); styleButton.x = cx + left + 516.5;
-      styleButton.setVisible(is3D());
-      mouse.setVisible(!!ChosenView.chosen.turnsWithMouse);
-    };
-    this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
-    volumeSliders(this, 720, 28);
-    const corner = (i) => [890, 124 + i * 38];
-    settingButton(this, ...corner(0), Hints, SMALL_BUTTON);
-    const mouse = settingButton(this, ...corner(1), MouseSpeed, SMALL_BUTTON);
-    arrange();
-    Music.play('anthem');
-
-    this.input.keyboard.once('keydown-ENTER', main);
-    this.cameras.main.fadeIn(400, 0, 0, 0);
-  }
-  leaveFor(scene, data) {
-    initAudio();
-    this.cameras.main.fadeOut(350, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, data));
-  }
+function settingButton(scene, x, y, setting, look) {
+  const toggle = button(scene, x, y, setting.label, () => { setting.next(); toggle.label.setText(setting.label); }, look);
 }
 
 // ---------- How to Play ----------
@@ -729,7 +661,7 @@ class PauseScene extends Phaser.Scene {
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
     this.add.text(cx, 90, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    volumeSliders(this, cx - 140, 136, { width: 280, gap: 30 });
+    Object.values(Volumes).forEach((volume, i) => slider(this, cx - 140, 136 + i * 30, volume, { width: 280 }));
     const settings = [Hints, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
     settings.forEach((setting, i) => settingButton(this, cx + (i - (settings.length - 1) / 2) * 126, 546, setting, SMALL_BUTTON));
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });

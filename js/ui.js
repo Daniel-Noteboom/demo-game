@@ -1,6 +1,7 @@
 // Shared UI pieces for menus and overlays (screen-space scenes, no camera scroll).
 const UI = {
   font: 'Georgia, "Times New Roman", serif',
+  title: 'Marcellus, Georgia, "Times New Roman", serif', // vendor/fonts, for the title screen
   sans: '"Trebuchet MS", "Segoe UI", sans-serif',
   gold: '#ffd166',
   cream: '#f2e6c9',
@@ -40,11 +41,10 @@ function button(scene, x, y, label, onClick, { width = 260, height = 50, size = 
   return c;
 }
 
-// A bar to drag, for a setting from 0 to 1, with its name on the left and its share on the right. The notch is where it starts out.
-function slider(scene, x, y, setting, { width = 230, name = 66, share = 44, depth = 0 } = {}) {
-  const from = x + name, long = width - name - share, style = { fontFamily: UI.sans, fontSize: '14px', color: UI.cream, fontStyle: 'bold' };
-  scene.add.text(x, y, setting.name, style).setOrigin(0, 0.5).setDepth(depth);
-  const number = scene.add.text(x + width, y, '', style).setOrigin(1, 0.5).setDepth(depth), bar = scene.add.graphics().setDepth(depth);
+// A bar to drag, for a setting from 0 to 1, with its name on the left and its share on the right. The notch is where it starts out. Returns what it's made of.
+function slider(scene, x, y, setting, { width, size = 14 }) {
+  const from = x + size * 4.7, long = width - size * 7.9, style = { fontFamily: UI.sans, fontSize: `${size}px`, color: UI.cream, fontStyle: 'bold' };
+  const label = scene.add.text(x, y, setting.name, style).setOrigin(0, 0.5), number = scene.add.text(x + width, y, '', style).setOrigin(1, 0.5), bar = scene.add.graphics();
   let held = false, over = false;
   const draw = () => {
     const at = from + long * setting.level;
@@ -52,7 +52,7 @@ function slider(scene, x, y, setting, { width = 230, name = 66, share = 44, dept
     bar.fillStyle(0xb9b2a0, 0.9).fillRect(from + long * setting.usual - 1, y - 7, 2, 14);
     if (setting.level) bar.fillStyle(0xc9a54a, 1).fillRect(from, y - 3, at - from, 6);
     bar.fillStyle(held || over ? 0xffd166 : 0xf2e6c9, 1).fillCircle(at, y, held || over ? 9 : 8);
-    number.setText(setting.level ? `${Math.round(setting.level * 100)}%` : 'Off');
+    number.setText(setting.value);
   };
   const drag = (pointer) => {
     if (!held) return;
@@ -60,11 +60,13 @@ function slider(scene, x, y, setting, { width = 230, name = 66, share = 44, dept
     draw();
   };
   const drop = () => { if (held) { held = false; draw(); setting.sample(); } };
-  const zone = scene.add.zone(from - 12, y - 14, long + 24, 28).setOrigin(0).setDepth(depth).setInteractive({ useHandCursor: true });
+  const zone = scene.add.zone(from - 12, y - 14, long + 24, 28).setOrigin(0).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', (pointer) => { initAudio(); held = true; drag(pointer); });
   zone.on('pointerover', () => { over = true; draw(); }).on('pointerout', () => { over = false; draw(); });
   scene.input.on('pointermove', drag).on('pointerup', drop).on('pointerupoutside', drop);
+  zone.once('destroy', () => { if (scene.input) scene.input.off('pointermove', drag).off('pointerup', drop).off('pointerupoutside', drop); });
   draw();
+  return [label, number, bar, zone];
 }
 
 // A keyboard key cap, for the instructions
