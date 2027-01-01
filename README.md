@@ -34,7 +34,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Hold Space | Run, until you tire |
 | Hold Shift | Sneak |
 | Q | Your weapon's heavy move |
-| Tab | In full 3D: turn on whoever is after you, and stay on them |
+| Tab | In full 3D: lock on to whoever is after you, or in front of you, and keep facing them |
 | Hold Y | In full 3D: look all the way up and down with the mouse |
 | R | Climb a crag, up or down. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
@@ -48,7 +48,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
-In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. When someone is after you, Tab swings the camera round to the nearest of them and keeps you facing them, so you can circle, guard and strike (the game reminds you when someone you've seen, heard or been hit by is behind you); Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
+In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. Tab locks on to the nearest person or animal after you (the game reminds you when one you've seen, heard or been hit by is behind you), or else to whoever is in front of you. The camera stays on them and you keep facing them, walking or running, so you can circle, back off, guard and strike. Running sideways you lose 15% of your speed, and backwards 25%, so to get away you still have to turn your back: Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
 
 ## Training
 
@@ -422,7 +422,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/view3d.js`: draws the arena in 3D
 - `js/cameras3d.js`: the cameras of the 3D view: tilted from above, and close over your shoulder for full 3D
 - `js/mouselook.js`: turning the full 3D camera with the mouse, and holding on to the pointer while you play
-- `js/lockon.js`: turning on someone who is after you in full 3D, and staying on them
+- `js/lockon.js`: locking on to someone in full 3D, and facing them however you move
 - `js/settings.js`: something chosen in the menus and remembered
 - `js/controls.js`: how keys and mouse become a way to go and a way to face, which depends on the view
 - `js/styles3d.js`: the looks 3D can have, chosen beside the view: light, colours and finish of each
@@ -435,7 +435,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/portraits3d.js`: pictures of the tributes' 3D models, for the screens
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
-- `js/menus.js`: How to Play and pause screens
+- `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
+- `js/guide.js`: How to Play, in chapters. A page lists what it says; some are also shown before every Games
+- `js/menus.js`: the pause screen
 - `js/day-end.js`: nightfall, your death and your victory: the fallen over the arena, in the view you play in
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects
 - `js/main.js`: boot and game config

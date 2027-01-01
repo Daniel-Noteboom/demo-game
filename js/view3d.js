@@ -544,7 +544,7 @@ class View3D extends View {
     }
     if (!root.visible) return;
     figure.pose({
-      ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0,
+      ...perch, dt, now: this.now, armor: arena.carries(t, 'armor'), goggles: arena.seesInDark(t), speed: speed > CFG.STRIDE ? speed / UNIT : 0, backward: Math.cos(t.body.velocity.angle() - t.rotation) < -0.3,
       weapon: artOf(t.weapon), ...this.blowPose(t), staggered: arena.isStaggered(t),
       guarding: t.guarding, asleep: t.asleep, down: !!t.down, lying: t.lying, slope: t.lying || t.down ? this.slopeUnder(t) : 0, kneeling: arena.isKneeling(t), using: arena.usingNow(t), pressing: t.pressing, up: !!t.up, winded: t.winded, dodging: now < t.dodgeUntil,
       roll: arena.isRolling(t) && { progress: arena.dodgeProgress(t), towards: t.dodgeAngle - t.rotation },

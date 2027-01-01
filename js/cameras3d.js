@@ -54,7 +54,7 @@ class TiltedCamera {
   end() {}
 }
 
-// Close over your right shoulder at eye level, turned by the mouse (js/mouselook.js), or by whoever you've turned on (js/lockon.js).
+// Close over your right shoulder at eye level, turned by the mouse (js/mouselook.js), or by whoever you're locked on to (js/lockon.js).
 class FollowCamera {
   static BACK = 2.5; // units behind you
   static SIDE = 0.62; // to your right, so that you don't stand in front of what you aim at
@@ -82,7 +82,7 @@ class FollowCamera {
   update(dt) {
     const { arena } = this;
     this.mouse.hold(!arena.over);
-    if (!arena.over && !arena.frozen) arena.explain('lock-on', 'Tab turns you on whoever is after you. Tab again lets go.');
+    if (!arena.over && !arena.frozen) arena.explain('lock-on', 'Tab locks on to whoever is after you or in front of you: you face them even as you run, slower sideways and backwards. Tab again lets go.');
     this.nod.update(dt);
     this.yaw = this.lock.update(dt, this.yaw, FollowCamera.SIDE * UNIT);
     if (!arena.over && !this.lock.foe) this.trail(arena.player, dt);

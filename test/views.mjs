@@ -232,7 +232,17 @@ function turnsOnChasers() {
   start(-90); check(!hint()(false), 'the hint gives away someone you have not noticed'); check(hint()(true), 'no hint that Tab turns you to a chaser');
   tab(); run(30); check(!hint()(true), 'the hint stays once you have turned'); start(90); check(!hint()(true), 'it says so of someone in front of you');
   start(); a.isUnseen = () => true; tab(); check(!lens.lock.foe, 'it finds someone hidden'); delete a.isUnseen;
-  start(); attackers.length = 0; tab(); check(!lens.lock.foe, 'it finds someone who is not after you'); attackers.push(foe);
+  start(); attackers.length = 0; tab(); check(!lens.lock.foe, 'it finds someone behind you who is not after you');
+  start(150); run(20); tab(); check(lens.lock.foe === foe, 'it does not find someone in front of you who is not after you');
+  // Locked on, you run any way you like and still face them, slower sideways and slowest backwards.
+  const runs = (key) => {
+    start(150); run(20); tab(); Object.assign(p, { stamina: 100, winded: false }); a.keys[key].isDown = a.keys.SPACE.isDown = true; run(50);
+    const found = { off: off(p.rotation, foe), pace: p.body.velocity.length() / a.runSpeed(p), running: p.running, hint: a.hintText };
+    a.keys[key].isDown = a.keys.SPACE.isDown = false; run(20); return found;
+  };
+  ['A', 'D', 'S'].forEach((key) => { const { off, pace, running } = runs(key), wanted = key === 'S' ? CFG.BACKWARD_PACE : CFG.SIDEWAYS_PACE; check(running && off < 0.3 && Math.abs(pace - wanted) < 0.06, `locked on, running with ${key}: ${off.toFixed(2)} off them at ${pace.toFixed(2)} of full speed`); });
+  check(runs('S').hint.startsWith('Tab  Let go'), 'backing off at a run, nothing says how to run faster');
+  lens.lock.hold(null); attackers.push(foe);
 
   const withS = () => { blow = null; a.keys.S.isDown = true; run(15); a.startSwing(p); run(20); a.keys.S.isDown = false; };
   start(-90); withS(); check(blow !== null && blow < 0.15, 'turned back with S, you strike away from them');
