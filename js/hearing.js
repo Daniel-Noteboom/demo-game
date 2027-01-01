@@ -6,6 +6,7 @@ const HearingMixin = {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ears`]);
     this.tributes.forEach((t) => Object.assign(t, { ears: t.isPlayer ? t.info.stats.hearing : rnd.between(1, 5), heard: null, listenUntil: 0, listenAngle: 0 }));
     this.sensedAt = new Map(); // when you last saw, heard or were hit by each of the others
+    this.heardAt = new Map(); // when you last heard each of those you can't see
     this.listenAt = 0;
     this.luck = new Phaser.Math.RandomDataGenerator([`${this.seed}-luck`]); // yours alone: what is on screen must never change how a seed plays out
   },
@@ -70,6 +71,19 @@ const HearingMixin = {
   },
 
   // ----- your own ears -----
+  // How far off you can follow someone's noise once you know they're about. By then you can pick them out over your own running.
+  earshotOf(o) {
+    const p = this.player, dulled = p.running && !p.winded && !this.isEnvenomed(p);
+    return this.noise(o) * this.keenness(p) / (dulled ? CFG.HEARING_DULLED : 1);
+  },
+  // No luck needed to hear the steps of someone coming your way, or of someone you know is about.
+  picksUp(o) {
+    const d = dist(o, this.player);
+    return this.onTheMove(o) && (this.isSensed(o) ? d < this.earshotOf(o) : d < this.noise(o) * this.keenness(this.player) && this.isHeadedForYou(o));
+  },
+  // Someone out of sight whose feet you're hearing. It stops the moment they sneak or stand still.
+  isHeard(o) { return !this.isBloodbath() && this.onTheMove(o) && (this.time.now - this.heardAt.get(o) < CFG.HEARD_FOR_MS || this.picksUp(o)); },
+  onTheMove(o) { return !o.sneaking && o.body.velocity.length() > CFG.FOOTSTEPS; },
   // Ripples beside you, toward what you can hear but not see: how loud it is to you, and from which side.
   updateHearing() {
     const p = this.player, now = this.time.now, deafened = this.isBloodbath(); // it drowns everything out
@@ -78,9 +92,11 @@ const HearingMixin = {
     [...this.aliveTributes(), ...this.aliveAnimals()].forEach((o) => {
       if (o === p || this.isAlly(o)) return;
       if (this.inPlainSight(o)) return this.sense(o);
-      if (deafened || !this.hears(p, o, this.luck)) return;
+      if (deafened || !(this.picksUp(o) || this.hears(p, o, this.luck))) return;
       this.sense(o);
-      this.hearFrom(o, this.noise(o), this.loudness(o) === CFG.NOISE.pant ? SFX.pant : SFX.steps, CFG.HEARING_ERROR);
+      this.heardAt.set(o, now);
+      const footfalls = !o.isAnimal && this.onTheMove(o); // one by one, as they fall: see hearFeet
+      this.hearFrom(o, this.noise(o), footfalls ? () => {} : this.loudness(o) === CFG.NOISE.pant ? SFX.pant : SFX.steps, CFG.HEARING_ERROR);
     });
   },
   sense(o) { this.sensedAt.set(o, this.time.now); },
