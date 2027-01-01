@@ -9,3 +9,7 @@
 - A rule about reach asks about crags (`apart`, `beyondReach`): nobody on a hillside is out of reach. A rule about sight or the strength of a blow asks for `heightAt`.
 - High ground changes the damage of every blow and arrow, by everyone and against everyone, animals too. There is no chance in it (see [0005](0005-fights-are-read-not-rolled.md)).
 - The views turn `riseAt` into a slope. Whatever 3D lays on the ground must follow it: use `groundAt`, or `overHills` for something wide and flat.
+
+## What you jump over
+
+Height by place doesn't cover walls and logs: nobody stands on one, so they have no height to the rules. Each is a row of low, solid pieces (`js/hurdles.js`) that only a leap crosses. A long one is meant to cost seconds to go round, so whoever moves someone to a spot must ask `hurdleBetween` first: tributes through `wayPast`, animals through `roundHurdle`. Steering a step at a time, as round a tree, would leave them walking along it.
