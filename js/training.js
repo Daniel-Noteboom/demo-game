@@ -1,4 +1,4 @@
-// Before the Games: who you are, your skill, everyone's scores, then what waits in the arena and at the Cornucopia. A list at the left says what is to come, and lets you jump ahead or back.
+// Before the Games: an overview you can start from straight away, with your choices and everyone's scores a click away at the left. "Learn more" opens the guide.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
   ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
@@ -7,11 +7,11 @@ const TRAINED_STATS = [
   ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
 ];
 
-const PAGES_BEFORE = { body: 'Training', skill: 'Your skill', scores: 'The scores', sponsors: 'Sponsors', gifts: 'Rare gifts', ...Object.fromEntries(RULE_PAGES.map(({ title }, i) => [`rules${i}`, title])), cornucopia: 'The Cornucopia', first: 'The first minute' };
+const PAGES_BEFORE = { overview: 'Overview', body: 'Training', skill: 'Your skill', scores: 'The scores' };
 
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
-  init() { Object.assign(this, { leaving: false, made: [], step: 'body' }); }
+  init() { Object.assign(this, { leaving: false, made: [], step: 'overview' }); }
   create() {
     layOut(this);
     PLAYER_INFO.talent = PLAYER_INFO.talent || 'climbing';
@@ -19,10 +19,10 @@ class TrainingScene extends Phaser.Scene {
     this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
-    this.show('body');
-    this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.advance(); });
-    this.input.keyboard.on('keydown-RIGHT', () => { if (this.step !== 'first') this.advance(); });
-    this.input.keyboard.on('keydown-LEFT', () => this.back());
+    this.show('overview');
+    this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.enter(); });
+    this.input.keyboard.on('keydown-RIGHT', () => this.turn(1));
+    this.input.keyboard.on('keydown-LEFT', () => this.turn(-1));
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
@@ -31,28 +31,20 @@ class TrainingScene extends Phaser.Scene {
 
   // ----- from page to page -----
   show(step) {
-    const last = step === 'first', ids = Object.keys(PAGES_BEFORE), next = PAGES_BEFORE[ids[ids.indexOf(step) + 1]], width = last ? 180 : Math.max(150, next.length * 9 + 70);
-    const pages = { sponsors: SPONSORS_PAGE, gifts: GIFTS_PAGE, cornucopia: CORNUCOPIA_PAGE, first: FIRST_MINUTE_PAGE, ...Object.fromEntries(RULE_PAGES.map((page, i) => [`rules${i}`, page])) };
+    const right = PAGE.x + PAGE.width;
     this.made.forEach((o) => o.destroy());
     this.step = step;
-    this.over = 0;
-    this.made = [...pageFrame(this, 'Before the Games', PAGES_BEFORE, step, (id) => this.show(id)), pageTitle(this, PAGES_BEFORE[step]), flatButton(this, PAGE.left, 578, 'Leave', () => this.scene.start('title'), { width: 110 })];
-    this.put(flatButton(this, PAGE.x + PAGE.width - width, 578, last ? 'Enter the Arena' : `Next: ${next}`, () => this.advance(), { width, lit: true }));
-    if (step !== 'body') this.put(flatButton(this, PAGE.x + PAGE.width - width - 116, 578, 'Back', () => this.back(), { width: 110 }));
-    if (pages[step]) {
-      const blocks = layBlocks(this, pages[step].blocks(startsOnLake(this.seed)), PAGE.top);
-      this.over = blocks.over;
-      this.put(...blocks);
-    } else ({ body: () => this.showBody(), skill: () => this.showSkill(), scores: () => this.showScores() })[step]();
+    this.made = [
+      ...pageFrame(this, 'Before the Games', PAGES_BEFORE, step, (id) => this.show(id)), pageTitle(this, PAGES_BEFORE[step]), flatButton(this, PAGE.left, 578, 'Leave', () => this.scene.start('title'), { width: 110 }),
+      flatButton(this, right - 316, 578, 'Learn more', () => this.learnMore(), { width: 130 }), flatButton(this, right - 180, 578, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
+    ];
+    ({ overview: () => this.put(...layBlocks(this, overview(startsOnLake(this.seed)), PAGE.top)), body: () => this.showBody(), skill: () => this.showSkill(), scores: () => this.showScores() })[step]();
   }
-  advance() {
-    const ids = Object.keys(PAGES_BEFORE), next = ids[ids.indexOf(this.step) + 1];
-    if (next) this.show(next); else this.enter();
+  turn(by) {
+    const ids = Object.keys(PAGES_BEFORE), to = ids[ids.indexOf(this.step) + by];
+    if (to) this.show(to);
   }
-  back() {
-    const ids = Object.keys(PAGES_BEFORE), before = ids[ids.indexOf(this.step) - 1];
-    if (before) this.show(before);
-  }
+  learnMore() { this.scene.launch('howto', { from: 'training', chapter: 'At a glance' }); this.scene.bringToTop('howto'); this.scene.pause(); }
   put(...objects) { this.made.push(...objects); return objects[0]; }
   text(x, y, words, style) { return this.put(this.add.text(x, y, words, style)); }
   // A box you can pick, with its top left corner at x, y. Choosing draws the page again.

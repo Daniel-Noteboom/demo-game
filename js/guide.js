@@ -1,39 +1,59 @@
-// How to Play: what there is to know, in chapters, and the scene that shows it. The pages before the Games (js/training.js) share some of it.
+// How to Play: what there is to know, in chapters, and the scene that shows it. "Learn more" in the overview before the Games (js/training.js) opens it at a glance.
 // A page is { title, blocks }, and blocks() lists what it says with the blocks of js/pages.js, which see to the layout.
 
-// ----- pages also shown before every Games -----
+// ----- at a glance -----
 const LAKE_RULE = 'Beams are the quick way over. Run and you sway, so press against the lean, or walk. Fall or get knocked in and you swim: slow, cold and unable to fight.';
-// How long a weapon takes to pull, with the weapons, so that you can choose whether to run for one.
+// What you can pull from the pile, each with how far to turn its picture.
+const PILE = [['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['sword', -0.5], ['throwknife', -0.5], ['net', 0]];
+const hitsToKill = (kind) => { const { damage } = WEAPONS[kind] || THROWN[kind]; return damage ? Math.ceil(100 / damage) : 0; };
+// How long a weapon takes to pull, so that you can choose whether to run for one.
+const pullTimes = drawn(54, (s, width) => {
+  const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
+  return [['Hunters', fighter], [`With ${TALENTS.hands.label.toLowerCase()}`, trained], ['Without', other], ['You', yours, UI.gold]].flatMap(([who, seconds, color = UI.cream], i) => [
+    s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
+  ]);
+});
 const CORNUCOPIA_PAGE = {
   title: 'The Cornucopia',
-  blocks() {
-    const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
-    const pulls = [['Hunters', fighter], [`With ${TALENTS.hands.label.toLowerCase()}`, trained], ['Without', other], ['You', yours, UI.gold]];
-    return [
-      lead('Every weapon is wedged in the pile. Stand still to pull one free.'),
-      drawn(54, (s, width) => pulls.flatMap(([who, seconds, color = UI.cream], i) => [
-        s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
-      ])),
-      rows([['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['sword', -0.5], ['throwknife', -0.5], ['net', 0]].map(([kind, turn]) => {
-        const { damage, trick } = WEAPONS[kind] || THROWN[kind], hits = damage ? `${Math.ceil(100 / damage)} clean hits kill. ` : '';
-        return { art: icon(kind, { turn }), name: labelOf(kind), text: `${hits}${trick}.` };
-      }), { columns: 2 }),
-      note('Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.'),
-    ];
-  },
+  blocks: () => [
+    lead('Every weapon is wedged in the pile. Stand still to pull one free.'),
+    pullTimes,
+    rows(PILE.map(([kind, turn]) => {
+      const hits = hitsToKill(kind), { trick } = WEAPONS[kind] || THROWN[kind];
+      return { art: icon(kind, { turn }), name: labelOf(kind), text: `${hits ? `${hits} clean hits kill. ` : ''}${trick}.` };
+    }), { columns: 2 }),
+    note('Strength makes you quicker, or slower, than that. A blow makes you start over, and someone else can get there first.'),
+  ],
 };
-// onLake: whether these Games start on the lake, or undefined in the guide, which doesn't know.
 const FIRST_MINUTE_PAGE = {
   title: 'The first minute',
-  blocks: (onLake) => [
+  blocks: () => [
     rulesOf([
       ['The rush', 'Most rivals run for the pile, and a few sprint faster than you can. Hunters go for whoever has their back turned.'],
       ['Getting away', 'Get well clear of the Cornucopia and they let you go. Whoever runs for the trees is likely to live.'],
       ['Your partner', 'They name a pond, wait there by day and whistle when you are near. If it closes, try the next one clockwise.'],
-      ...(onLake === false ? [] : [['The lake', `${onLake ? 'This time the Cornucopia' : 'In some Games the Cornucopia'} stands on an island in a lake. ${LAKE_RULE}`]]),
+      ['The lake', `In some Games the Cornucopia stands on an island in a lake. ${LAKE_RULE}`],
     ]),
   ],
 };
+// All you are told before the Games. onLake: whether these start on the lake.
+const overview = (onLake) => [
+  lead('Twenty-four go in and one comes out. First, decide: run for a weapon, or for the trees.'),
+  subtitle('How long it takes to pull a weapon free, standing still'),
+  pullTimes,
+  drawn(64, (s, width) => PILE.flatMap(([kind, turn], i) => {
+    const x = (i + 0.5) * (width / PILE.length), hits = hitsToKill(kind);
+    return [...icon(kind, { turn, size: 32 })(s).map((o) => o.setPosition(x, 14)), s.add.text(x, 32, `${labelOf(kind)}\n${hits ? `${hits} hits kill` : 'Holds them'}`, { ...textStyle(13, true), lineSpacing: 1 }).setOrigin(0.5, 0)];
+  })),
+  rulesOf([
+    ...(onLake ? [['The lake', `This time the Cornucopia stands on an island in a lake. ${LAKE_RULE}`]] : []),
+    ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
+    ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
+    ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
+    ['The arena', 'It closes in, bit by bit. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
+    ['Your partner', 'They name a pond, and wait there for you by day.'],
+  ]),
+];
 
 const SPONSORS_PAGE = {
   title: 'Sponsors',
@@ -71,7 +91,7 @@ const GIFTS_PAGE = {
   ],
 };
 
-// What to know after the first minute, in short. A new rule goes in the group it belongs to.
+// What to know after the first minute, in short. A new rule goes in the group it belongs to, and in the overview only if nobody should start without it.
 const RULE_PAGES = [
   {
     title: 'Staying hidden',
@@ -499,7 +519,8 @@ const HOWTO_PAGES = Object.entries(GUIDE).flatMap(([chapter, pages]) => pages.ma
 
 class HowToScene extends Phaser.Scene {
   constructor() { super('howto'); }
-  init(data) { Object.assign(this, { from: (data && data.from) || 'title', page: 0, made: [] }); }
+  // from: the scene to go back to, and chapter: where to open it.
+  init({ from = 'title', chapter } = {}) { Object.assign(this, { from, page: Math.max(0, HOWTO_PAGES.findIndex((p) => p.chapter === chapter)), made: [] }); }
   create() {
     layOut(this);
     new Backdrop(this, 'pageShade');
@@ -528,6 +549,6 @@ class HowToScene extends Phaser.Scene {
     this.tweens.add({ targets: words, alpha: { from: 0, to: 1 }, duration: 180 });
   }
   close() {
-    if (this.from === 'pause') { this.scene.resume('pause'); this.scene.stop(); } else this.scene.start('title');
+    if (this.from === 'title') this.scene.start('title'); else { this.scene.resume(this.from); this.scene.stop(); }
   }
 }
