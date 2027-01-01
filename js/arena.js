@@ -43,6 +43,7 @@ class GameScene extends Phaser.Scene {
     this.result = null;
     this.duskWarned = false;
     this.bloodbathOver = !!this.saved;
+    this.nextCannonAt = 0;
     this.awake = false; // up during the night
   }
 
@@ -237,7 +238,7 @@ class GameScene extends Phaser.Scene {
     }
     Object.assign(this, { centerText: 'GO', centerSub: '', frozen: false });
     this.time.delayedCall(1000, () => { if (this.centerText === 'GO') this.centerText = ''; });
-    SFX.cannon();
+    SFX.gong();
     this.log('The gong sounds. The Games begin.');
   }
 
