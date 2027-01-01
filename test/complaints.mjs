@@ -195,6 +195,23 @@ const RULES = {
     start(); p.weapon = null; give({ stone: 1, fibre: 1 }); says('C  Make a stone knife'); start(); put(t, p.x + 150, p.y); t.setRotation(0); t.concealed = false; says('Sneak up'); t.setRotation(Math.PI); run(0.05); ok(!s.hintText.includes('Sneak up'), 'not to their face'); start(); put(t, p.x + 300, p.y); s.trees = []; says('H  Lie flat');
     start(); p.hunger = 30; give({ food: 1 }); Hints.next(); run(0.05); equal(s.hintText, '', 'turned off'); ok(!s.aiming(), 'nor at anyone'); s.addItem('food', p.x + 5, p.y); run(0.05); ok(s.hintText.startsWith('E  '), `but what E does stays: ${s.hintText}`); Hints.next(); says('E  ');
   },
+  // ----- "can you display all the commands on the side as an option in the menu (guard, jump, lie down, throw, etc…)" -----
+  'the menu can list every command at the side, clear of the other panels'() {
+    away(); const list = game.scene.getScene('hud').commandList, shown = () => list.list.filter((o) => o.text).map((o) => o.text), was = Commands.id;
+    try {
+      Commands.choose('off'); run(0.05); ok(!list.visible, 'off'); Commands.choose('on'); p.weapon = 'spear'; run(0.05); ok(list.visible, 'on');
+      ['Guard', 'Jump', 'Lie down, get up', 'Throw'].forEach((what) => ok(shown().includes(what), `${what}? ${shown()}`)); p.weapon = null; run(0.05); ok(shown().includes('Shove'), 'Q follows your weapon');
+      const [, y, , height] = CommandList.box(s); ok(y > 200 && y + height + 2 * CommandList.ROW <= 525, `between your wounds and the log, with room for the keys of full 3D: ${y + height}`);
+      s.craftOpen = true; run(0.05); ok(!list.visible, 'it makes way for crafting');
+    } finally { s.craftOpen = false; Commands.choose(was); }
+  },
+  // ----- "The starting screen should show the version currently selected" -----
+  'the starting screen lights the view that is chosen'() {
+    const was = ChosenView.id; game.scene.stop('game'); game.scene.start('title'); run(0.1);
+    const buttons = game.scene.getScene('title').children.list.filter((o) => o.label), views = Object.entries(VIEWS).map(([id, { label }]) => [id, buttons.find((o) => o.label.text === label)]), plain = buttons.find((o) => o.label.text === 'How to Play').label.style.color;
+    const lit = () => views.filter(([, o]) => o.label.style.color !== plain).map(([id]) => id).join();
+    try { equal(lit(), was, 'at first'); views.forEach(([id, o]) => { o.emit('pointerdown'); equal(ChosenView.id, id, 'chosen'); equal(lit(), id, 'lit'); }); } finally { ChosenView.choose(was); }
+  },
   // ----- "I just thought we could have more complicated thrusts/parries going on" -----
   'a click slashes, and a click behind your guard thrusts'() {
     const pointer = s.input.activePointer; s.quiet = -1e6; ['knife', 'spear', 'axe', null].forEach((weapon) => { away(); Object.assign(p, { weapon, lastAttack: -9999, attackingUntil: 0 }); pointer.buttons = 0; run(0.02); s.startSwing(p); ok(p.windupUntil && !p.move, `${weapon} slashes`); const quick = p.windupUntil - s.time.now; s.dropWindup(p); pointer.buttons = 2; run(0.02); s.startSwing(p); equal(p.move, WEAPONS[weapon || 'fists'].thrust, 'thrust'); ok(p.windupUntil - s.time.now > quick * 2, 'and it is slower'); s.dropWindup(p); });

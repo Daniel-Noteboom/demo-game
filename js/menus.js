@@ -1,9 +1,17 @@
 // Title screen, How to Play, Pause and end-of-day screens.
 
+const SMALL_BUTTON = { width: 120, height: 32, size: 14 };
 // Steps a setting round.
 function settingButton(scene, x, y, setting, look, changed = () => {}) {
   const toggle = button(scene, x, y, setting.label, () => { setting.next(); toggle.label.setText(setting.label); changed(); }, look);
   return toggle;
+}
+// Every option of a choice side by side, with the chosen one lit. Returns the buttons.
+function choiceButtons(scene, place, choice, look, changed = () => {}) {
+  const buttons = Object.entries(choice.options).map(([id, { label }], i) => button(scene, ...place(i), label, () => { choice.choose(id); light(); changed(); }, look));
+  const light = () => Object.keys(choice.options).forEach((id, i) => buttons[i].light(id === choice.id));
+  light();
+  return buttons;
 }
 function volumeButtons(scene, place, look) { Object.values(Volumes).forEach((volume, i) => settingButton(scene, ...place(i), volume, look)); }
 
@@ -39,17 +47,20 @@ class TitleScene extends Phaser.Scene {
     }
     const small = { width: 145, height: run ? 44 : 50, size: 18 }, row = run ? 398 : 362, styled = { ...small, width: 175 };
     const howTo = button(this, cx, row, 'How to Play', () => this.scene.start('howto', { from: 'title' }), small);
-    const viewButton = settingButton(this, cx, row, ChosenView, small, () => arrange()), styleButton = settingButton(this, cx, row, ChosenLook, styled);
+    const views = choiceButtons(this, () => [cx, row], ChosenView, { ...small, width: 84, size: 17 }, () => arrange()), styleButton = settingButton(this, cx, row, ChosenLook, styled);
     // how 3D is drawn has a button only while 3D is chosen
     const arrange = () => {
-      howTo.x = cx - (is3D() ? 170 : 77.5); viewButton.x = cx + (is3D() ? -15 : 77.5); styleButton.x = cx + 155;
+      const left = is3D() ? -302 : -211; // the whole row, in the middle
+      howTo.x = cx + left + 72.5; views.forEach((toggle, i) => { toggle.x = cx + left + 203 + i * 88; }); styleButton.x = cx + left + 516.5;
       styleButton.setVisible(is3D());
       mouse.setVisible(!!ChosenView.chosen.turnsWithMouse);
     };
     this.add.text(cx, run ? 436 : 420, Run.record().wins ? Run.recordText() : 'Esc pauses the game at any time', textStyle(14, true, UI.muted)).setOrigin(0.5);
-    volumeButtons(this, (i) => [890, 34 + i * 38], { width: 120, height: 32, size: 14 });
-    settingButton(this, 890, 34 + 3 * 38, Hints, { width: 120, height: 32, size: 14 });
-    const mouse = settingButton(this, 890, 34 + 4 * 38, MouseSpeed, { width: 120, height: 32, size: 14 });
+    const corner = (i) => [890, 34 + i * 38];
+    volumeButtons(this, corner, SMALL_BUTTON);
+    settingButton(this, ...corner(3), Hints, SMALL_BUTTON);
+    settingButton(this, ...corner(4), Commands, SMALL_BUTTON);
+    const mouse = settingButton(this, ...corner(5), MouseSpeed, SMALL_BUTTON);
     arrange();
     Music.play('anthem');
 
@@ -91,7 +102,7 @@ const HOWTO_PAGES = [
         ['Shift', 'Hold to sneak: harder to spot'],
         ['B', `Hold for ${CFG.BUILD_SECONDS} seconds to build a shelter (6 wood)`],
         ['M', 'Open or close the map. It fills in where you have been'],
-        ['Esc', 'Pause (or P), turn hints on or off, or restart the day'],
+        ['Esc', 'Pause (or P), show hints or all commands, restart the day'],
       ]);
       column(620, [
         ['V', 'Jump over rocks and snares'],
@@ -718,10 +729,9 @@ class PauseScene extends Phaser.Scene {
     const night = arena.isNight(), left = Math.max(0, CFG.DAY_SECONDS + (night ? CFG.NIGHT_SECONDS : 0) - (arena.elapsed || 0));
     this.add.text(cx, 202, `Day ${arena.day}  ·  ${arena.bloodbathOver ? `${arena.aliveTributes().length} tributes left` : 'The bloodbath'}  ·  ${clockText(left)} to ${night ? 'dawn' : 'nightfall'}`, { fontFamily: UI.sans, fontSize: '13px', color: UI.muted }).setOrigin(0.5, 0);
 
-    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], { width: 116, height: 32, size: 14 });
-    const turns = !!ChosenView.chosen.turnsWithMouse;
-    settingButton(this, cx - (turns ? 63 : 0), 546, Hints, { width: 116, height: 32, size: 14 });
-    if (turns) settingButton(this, cx + 63, 546, MouseSpeed, { width: 116, height: 32, size: 14 });
+    volumeButtons(this, (i) => [cx + (i - 1) * 126, 96], SMALL_BUTTON);
+    const settings = [Hints, Commands, ...(ChosenView.chosen.turnsWithMouse ? [MouseSpeed] : [])];
+    settings.forEach((setting, i) => settingButton(this, cx + (i - (settings.length - 1) / 2) * 126, 546, setting, SMALL_BUTTON));
     button(this, cx, 260, 'Resume', () => this.resumeGame(), { width: 280, primary: true });
     button(this, cx, 322, 'How to Play', () => { this.scene.launch('howto', { from: 'pause' }); this.scene.bringToTop('howto'); this.scene.pause(); }, { width: 280 });
     button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });

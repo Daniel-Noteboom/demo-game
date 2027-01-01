@@ -1,6 +1,6 @@
 # Demo Game — The Arena
 
-A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: **View** on the title screen switches between them. It is the same game either way, down to the saved run.
+A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: the buttons on the title screen switch between them, and the lit one is chosen. It is the same game either way, down to the saved run.
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
@@ -43,6 +43,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | Esc or P | Pause (resume, How to Play, restart day, quit) |
 
 **Hints:** a line above your pack names the command that would help right now: guard or roll as a blow comes, run when you're badly hurt, eat, bandage or switch weapon by its number, craft, sneak up on someone's back. The Hints button on the title and pause screens turns them off; you still see what E would do, your progress, and warnings such as freezing water.
+
+**Commands:** the Commands button on the title and pause screens lists every command down the left side while you play. It is off until you turn it on.
 
 The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reasons behind some choices are in `docs/adr`.
 
@@ -413,6 +415,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/biomes.js`: the five biomes, landmarks and gathering
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
+- `js/command-list.js`: the list of every command, at the side of the screen
 - `js/map.js`: the arena map (corner and full size)
 - `js/view.js`: the choice of view, and what they all share. A view reads the arena's state and draws it; the rules never draw
 - `js/view2d.js`: draws the arena in 2D, and runs that camera
