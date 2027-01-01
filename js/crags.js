@@ -129,9 +129,10 @@ const CragMixin = {
   // The way they're going, as far as their pace carries them, or a little farther if they'd land on something.
   jump(t, angle) {
     if (!this.canJump(t)) return false;
+    angle = this.squareTo(t, angle);
     const speed = t.body.velocity.length(), base = speed > CFG.QUIET_SPEED * 2 ? CFG.JUMP_RUN : CFG.JUMP_WALK, crag = this.cragAt(t), under = crag && crag.base;
     const to = (px) => ({ x: clamp(t.x + Math.cos(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM), y: clamp(t.y + Math.sin(angle) * px, CFG.EDGE_ROOM, CFG.WORLD - CFG.EDGE_ROOM) });
-    const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
+    const clear = (at) => !this.trees.some((tr) => dist(tr, at) < (tr.canopy ? 22 : tr.hurdle ? tr.solid.body.halfWidth + 12 : 29)) && !this.crags.some((c) => { const { gap } = this.edgeOf(c, at); return c === crag || c === under ? Math.abs(gap) < CFG.CRAG_STEP : gap < CFG.CRAG_STEP; }) && !(under && !this.isOver(under, at)); // from the upper half, no farther than the ledge
     const far = Array.from({ length: 11 }, (_, i) => base + i * 6).find((px) => clear(to(px))), blocked = !far && crag && this.isOver(crag, to(base)), land = far ? to(far) : crag ? this.edgeOf(crag, to(base)).at(CFG.CRAG_STEP) : to(base);
     if (blocked) return false; // straight into the upper half of a double crag
     this.leap(t, 'jump', land, crag && this.cragAt(land) !== crag ? crag : null);
@@ -229,16 +230,6 @@ const CragMixin = {
     const foe = t.target, near = this.edgeOf(crag, t);
     if (!foe || this.cragAt(foe) !== crag || dist(near.at(0), foe) > CFG.CRAG_WATCHED) return near.at(CFG.CRAG_STEP);
     return this.edgeOf(crag, { x: crag.x * 2 - foe.x, y: crag.y * 2 - foe.y }).at(CFG.CRAG_STEP);
-  },
-  // A runner clears a rock, a log or a low wall in their way instead of going round it.
-  vaults(t, angle) {
-    if (!t.running) return false;
-    const inWay = this.trees.some((r) => {
-      if (r.canopy || r.wall) return false;
-      const dx = r.x - t.x, dy = r.y - t.y, along = dx * Math.cos(angle) + dy * Math.sin(angle);
-      return along > 28 && along < 50 && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < 22;
-    });
-    return inWay && this.jump(t, angle);
   },
   // The top of a crag near enough to climb before an animal is on them, or null.
   highRefuge(t, beast) {

@@ -75,21 +75,6 @@ const WorldMixin = {
     this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), gives: 'stone', left: CFG.SOURCE_YIELD.stone, solid: Object.assign(this.addObstacle(x, y, 17), { low: true }) }); // low enough to jump
   },
 
-  // Logs, fallen columns and low walls: three pieces in a row, solid to whoever doesn't jump. They come last, so everything else stays where it was.
-  buildHurdles() {
-    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-hurdles`]), centre = { x: CENTER, y: CENTER };
-    const open = (at) => dist(at, centre) > CFG.CLOSE_CORE && !this.inPond(at.x, at.y, 1.6) && this.riseAt(at) === 0 && !this.crags.some((c) => this.edgeOf(c, at).gap < CFG.CRAG_CLEAR)
-      && dist(this.cave, at) > CFG.CAVE_WALL.r + 90 && dist(this.cache, at) > 80 && !this.trees.some((o) => dist(o, at) < 70);
-    HURDLES.forEach(({ art, biome, count }) => {
-      for (let built = 0, tries = 0; built < count && tries < 1000; tries++) {
-        const at = this.somewhereIn(biome, tries % 2 === 0, rnd), turn = rnd.realInRange(0, Math.PI), pieces = [-1, 0, 1].map((i) => ({ x: at.x + Math.cos(turn) * 34 * i, y: at.y + Math.sin(turn) * 34 * i }));
-        if (!pieces.every(open)) continue;
-        built += 1;
-        pieces.forEach(({ x, y }, i) => this.trees.push({ x, y, canopy: false, hurdle: art, left: 0, art: `${art}${i === 1 ? 1 : 0}`, turn: i === 2 ? turn + Math.PI : turn, solid: Object.assign(this.addObstacle(x, y, 17), { low: true, hurdle: true }) })); // the ends look alike
-      }
-    });
-  },
-
   plantTree({ x, y }, biome) {
     const rnd = this.rnd;
     const pines = { forest: 0.5, hills: 0.9, marsh: 0, meadow: 0 }[biome] ?? 0.3;

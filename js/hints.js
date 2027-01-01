@@ -42,7 +42,7 @@ const HintMixin = {
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
     const hurdle = this.nearest(this.trees.filter((o) => o.hurdle), p, 56);
-    if (hurdle) return `V  Jump over the ${HURDLE_NAMES[hurdle.hurdle]}`;
+    if (hurdle) return `V  Jump over the ${hurdle.hurdle.name}`;
     const carried = this.packHint(p);
     if (carried) return carried;
     if (this.isBleeding(p)) return 'Hold F  Stand still and bind your wound, or sneak with a hand on it';

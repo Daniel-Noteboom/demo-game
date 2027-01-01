@@ -141,7 +141,7 @@ const AnimalMixin = {
       tx = a.target.x; ty = a.target.y;
       speed = a.mode === 'charge' ? def.charge : def.chase;
       const d = dist(a, a.target);
-      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !this.beyondReach(a, a.target)) {
+      if (d < def.pounce.from && !a.crouchUntil && now - a.lastAttack > def.cooldown && !this.isStaggered(a) && !this.beyondReach(a, a.target) && !this.hurdleBetween(a, a.target)) {
         a.crouchUntil = now + def.pounce.crouch;
         a.setRotation(Phaser.Math.Angle.Between(a.x, a.y, a.target.x, a.target.y)); // the line is set now, so stepping off it works
       }
@@ -155,6 +155,8 @@ const AnimalMixin = {
     if (this.pouncing(a)) this.updatePounce(a);
     else if (now >= a.knockUntil) {
       const want = Math.hypot(tx - a.x, ty - a.y) > 6;
+      const row = this.hurdleBetween(a, { x: tx, y: ty });
+      if (row) ({ x: tx, y: ty } = this.roundHurdle(row, a, { x: tx, y: ty }));
       ({ x: tx, y: ty } = this.roundCave(a, { x: tx, y: ty }));
       if (want) {
         let ang = Phaser.Math.Angle.Between(a.x, a.y, tx, ty);

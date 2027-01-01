@@ -144,8 +144,8 @@ function generateLandArt(scene) {
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
   };
 
-  // what you jump over, in pieces: 0 is an end, on the left, and 1 a middle
-  [0, 1].forEach((i) => {
+  // what you jump over, in pieces: 0 is an end, on the left, and 1 and 2 are middles
+  [0, 1, 2].forEach((i) => {
     const moss = (ctx, n) => { for (let m = 0; m < n; m++) { ctx.fillStyle = 'rgba(96,124,58,0.75)'; ellipse(ctx, rnd.between(8, 34), rnd.between(12, 20), rnd.realInRange(1.5, 4), rnd.realInRange(1, 2)); ctx.fill(); } };
     const round = (ctx, dark, mid, light) => { const g = ctx.createLinearGradient(0, 9, 0, 33); g.addColorStop(0, dark); g.addColorStop(0.3, light); g.addColorStop(0.65, mid); g.addColorStop(1, dark); ctx.fillStyle = g; ctx.fillRect(i ? 0 : 5, 9, i ? 42 : 37, 24); };
     canvasTex(scene, `log${i}`, 42, 42, (ctx) => {
@@ -159,6 +159,21 @@ function generateLandArt(scene) {
       for (let k = 0; k < 4; k++) line(ctx, 'rgba(80,76,64,0.5)', 1.2, [i ? 0 : 8, 13 + k * 5.3], [42, 13 + k * 5.3]);
       if (!i) { ctx.fillStyle = '#c4bfae'; roundRect(ctx, 1, 6, 8, 30, 2); ctx.fill(); ctx.strokeStyle = 'rgba(60,56,46,0.6)'; ctx.lineWidth = 1; ctx.stroke(); }
       moss(ctx, 3);
+    });
+    canvasTex(scene, `trunk${i}`, 42, 58, (ctx) => {
+      const g = ctx.createLinearGradient(0, 6, 0, 52); g.addColorStop(0, '#3f2c1b'); g.addColorStop(0.3, '#94704a'); g.addColorStop(0.65, '#6b4d33'); g.addColorStop(1, '#33230f'); ctx.fillStyle = g; ctx.fillRect(i ? 0 : 6, 6, 42, 46);
+      for (let k = 0; k < 8; k++) line(ctx, 'rgba(40,26,14,0.45)', 1.2, [i ? 0 : 9, 10 + k * 5.4], [42, 10 + k * 5.4 + rnd.realInRange(-1.5, 1.5)]);
+      if (!i) [[7, 23, '#d0ab78'], [4, 12, '#b98f5a']].forEach(([rx, ry, color]) => { ellipse(ctx, 8, 29, rx, ry); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#8a6640'; ctx.lineWidth = 1.2; ctx.stroke(); });
+      if (i === 2) line(ctx, '#4d3622', 9, [21, 46], [25, 56]);
+      for (let m = 0; m < 9; m++) { ctx.fillStyle = 'rgba(96,124,58,0.75)'; ellipse(ctx, rnd.between(10, 34), rnd.between(14, 30), rnd.realInRange(2, 5), rnd.realInRange(1, 3)); ctx.fill(); }
+    });
+    canvasTex(scene, `rampart${i}`, 42, 42, (ctx) => {
+      ctx.fillStyle = '#4e4c44'; ctx.fillRect(i ? 0 : 3, 5, 42, 32);
+      [[i ? 1 : 4, 6, 19], [i ? 22 : 25, 6, 19], [i ? 1 : 4, 17, 11], [i ? 14 : 17, 17, 27], [i ? 1 : 4, 28, 22], [i ? 25 : 28, 28, 16]].slice(0, i === 2 ? 5 : 6).forEach(([x, y, w]) => {
+        ctx.fillStyle = rnd.pick(['#b1ad9d', '#a39f90', '#c0bbaa']); roundRect(ctx, x, y, w, 9.5, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(x + 2, y + 1, w - 4, 1.5);
+      });
+      moss(ctx, 7);
     });
     canvasTex(scene, `sill${i}`, 42, 42, (ctx) => {
       ctx.fillStyle = '#4e4c44'; ctx.fillRect(i ? 0 : 3, 10, 42, 23);

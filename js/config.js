@@ -621,6 +621,8 @@ const CFG = {
   JUMP_WALK: 62, // px
   JUMP_RUN: 96,
   JUMP_STAMINA: 12,
+  HURDLE_CLEAR: 62, // open ground on both sides of what you jump over, in px
+  HURDLE_DETOUR: 50, // tributes walk round one when that is no farther than this
   JUMP_REST_MS: 700,
   LEAP_MS: { jump: 420, mantle: 260, lower: 800, fall: 380, topple: 300 },
   NOISE_LAND_MS: 300,
@@ -782,10 +784,11 @@ const CRAGS = [
 ];
 // Long, low things that you jump over or walk round, most of them in the ruins. No tribute's sight or arrow is stopped by one.
 const HURDLES = [
-  { art: 'sill', biome: 'ruins', count: 5 }, { art: 'column', biome: 'ruins', count: 3 },
-  { art: 'log', biome: 'forest', count: 2 }, { art: 'log', biome: 'meadow', count: 1 }, { art: 'log', biome: 'marsh', count: 1 },
+  { art: 'rampart', biome: 'ruins', count: 2, pieces: [10, 14] }, { art: 'trunk', biome: 'forest', count: 1, pieces: [8, 10] }, { art: 'trunk', biome: 'meadow', count: 1, pieces: [8, 10] },
+  { art: 'sill', biome: 'ruins', count: 2, pieces: [3, 3] }, { art: 'column', biome: 'ruins', count: 3, pieces: [3, 3] },
+  { art: 'log', biome: 'forest', count: 1, pieces: [3, 3] }, { art: 'log', biome: 'marsh', count: 1, pieces: [3, 3] },
 ];
-const HURDLE_NAMES = { sill: 'low wall', column: 'fallen column', log: 'log' };
+const HURDLE_NAMES = { rampart: 'broken wall', trunk: 'great fallen tree', sill: 'low wall', column: 'fallen column', log: 'log' };
 // Half their length and half their width, in px.
 const HILLS = [
   { biome: 'hills', long: [250, 290], short: [205, 235] }, { biome: 'meadow', long: [215, 250], short: [180, 205] },

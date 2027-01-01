@@ -594,7 +594,7 @@ function drawHighGround(s, add) {
   add(s.add.text(480, 140, 'Climb a crag to see who is where. Two of the six are double: climb twice for the widest view.', textStyle(15, true, UI.muted)).setOrigin(0.5));
   const rows = [
     ['R', 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing.\nAny blow breaks your grip.`],
-    ['V', 'Jump', 'Over a log, low wall, rock or snare, or off a crag. Leaping off\nleaves you off balance for a moment, unless you trained in climbing.'],
+    ['V', 'Jump', 'Over a wall, fallen tree, rock or snare, or off a crag. Leaping off\nleaves you off balance for a moment, unless you trained in climbing.'],
     ['H', 'Lie flat, anywhere', `Spotted from half as far, or a third up high, except from above or in\na chase. Down and up take a second each, and your hands aren't free.`],
   ];
   rows.forEach(([key, name, text], i) => {
@@ -618,7 +618,7 @@ const ARENA_RULES = [
   ['The river', 'More speed, faster swimming. Arrows mostly miss you and slow hunters go round, but it is cold.'],
   ['High ground', `From up a hill or crag, blows and arrows hit ${harder(CFG.DOWNHILL_DAMAGE)} harder. From below, ${Math.round((1 - CFG.UPHILL_DAMAGE) * 100)}% softer.`],
   ['Up a tree', `Hitting someone up there takes strength ${CFG.REACH_UP_STRENGTH}, the climbing skill or an arrow. The same goes for hitting you.`],
-  ['Jumping', 'V takes you over logs, low walls, rocks and snares. Most are in the ruins. Animals go round.'],
+  ['Jumping', 'V clears long walls and fallen trees that take seconds to go round. Rivals jump them too. Animals can\'t.'],
   ['Locking on', `Hold a click for ${secondsText(CFG.AIM_MS / 1000)}, then let go: blades and arrows follow them, ${harder(CFG.AIMED_DAMAGE)} harder.`],
   ['Charging', `Hold it for ${secondsText(CFG.CHARGE_MS / 1000)}: ${harder(CFG.CHARGED_DAMAGE)} harder, and it breaks a guard. But you can't defend, and any hit spoils it.`],
   ['Guards', 'Click while guarding to thrust past one. Guard at the last moment to parry, then strike back 50% harder.'],
