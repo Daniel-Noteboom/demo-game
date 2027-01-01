@@ -2,11 +2,12 @@
 // brings the controls that suit its camera, as view.controls, and the rules in js/player.js ask no more than these two things of them:
 //   steering()   the way you're pressing, as an angle in the arena, or null
 //   turn(p, dt)  brings you round to face the way you should
-// They also say what a key of their own would do for you right now: hint(), or ''.
+// They also say what a key of their own would do for you right now: hint(), or ''. And they name those keys for the list of commands: commands.
 // Which way is up on screen also settles which side you hear things from: pan(angle).
 class Controls {
   constructor(arena) { this.arena = arena; }
   hint() { return ''; }
+  get commands() { return []; } // [key, what it does]
   get ahead() { return -Math.PI / 2; } // the angle in the arena that "up" stands for
   // From -1, on your left, to 1.
   pan(angle) { return Math.sin(angle - this.ahead); }
@@ -32,6 +33,7 @@ class CameraControls extends Controls {
   constructor(arena, camera) { super(arena); this.camera = camera; }
   get ahead() { return this.camera.yaw; }
   hint() { return this.camera.lock.hint(); }
+  get commands() { return [['Tab', 'Face your attacker'], ['Hold Y', 'Look up and down']]; }
   turn(p, dt) {
     const { arena } = this, now = arena.time.now;
     if (p.windupUntil || p.guarding || p.glassing || now < p.attackingUntil) {
