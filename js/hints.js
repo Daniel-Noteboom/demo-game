@@ -9,12 +9,18 @@ const HintMixin = {
   // The one line that matters most right now.
   hintFor(p, around, talk) {
     const advises = this.givesHints() && !this.tutorial; // there the lesson says what to do
+    if (this.dropping()) return this.dropHint(p);
     if (p.charging) return p.mark ? '' : this.chargeHint(p); // it's said at whoever you're locked on to
     return this.plightOf(p) || (advises && this.view.controls.hint()) || this.progressOf(p, around, talk) || (advises && this.aboveHint(p))
       || (around.reach.length ? around.reach[0].hint : '') || (advises && this.adviceFor(p, around, talk)) || '';
   },
 
   // ----- shown with hints off, too -----
+  // While you hold G.
+  dropHint(p) {
+    const can = [p.pack.slots.some(Boolean) && `1-${CFG.PACK_SLOTS}  Drop from your pack`, p.weapon && `Q  Drop your ${labelOf(p.weapon).toLowerCase()}`].filter(Boolean);
+    return can.join('   ·   ') || 'You have nothing to drop';
+  },
   // What has hold of you.
   plightOf(p) {
     if (p.glassing) return `Look around for anyone hiding. ${p.pack.find('binoculars') + 1} puts the binoculars away`;

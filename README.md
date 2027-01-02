@@ -24,7 +24,7 @@ New to it? **Tutorial** on the title screen has eight sets of lessons: Attack, M
 | Hold the click, then let go | Lock on to whoever you point at, charge, and strike |
 | E | Pick up items, eat berries; hold at trees, rocks, tall grass and herbs to gather |
 | 1-6 | Use what is in that pack slot |
-| G + 1-6 | Drop that slot |
+| G + 1-6, G + Q | Drop that slot, or the weapon in your hands, at any time |
 | C | Open crafting, then the key beside something to make it, or hold B for a shelter |
 | Hold B | Build a shelter (6 wood) |
 | Z | Sleep, once night has fallen |

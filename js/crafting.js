@@ -12,6 +12,7 @@ const CraftingMixin = {
 
     this.input.keyboard.on('keydown', (e) => {
       if (e.repeat || this.over || this.frozen) return;
+      if (e.code === 'KeyQ' && this.dropping()) return this.dropHeld();
       if (e.code === 'KeyC') { this.craftOpen = !this.craftOpen; return; }
       const i = RECIPE_KEYS.indexOf({ Minus: '-', Equal: '=' }[e.code] || e.code.replace(/^(Digit|Numpad)/, '')); // by position, so it works while sneaking with Shift
       if (i >= 0) this.pressNumber(i);
@@ -22,16 +23,18 @@ const CraftingMixin = {
     this.known = new Set(saved.known);
     saved.snares.forEach((s) => this.placeSnare(s.x, s.y, s.seenBy, this.tributes[s.owner]));
   },
-  // What a key of the top row does, counted from 0: makes something while the panel is open, and otherwise uses what is in that slot, or drops it with G.
+  // What a key of the top row does, counted from 0: with G it drops what is in that slot, whatever else you're doing. Otherwise it makes something
+  // while the panel is open, and uses what is in that slot while it isn't.
   pressNumber(i) {
+    if (this.dropping()) return this.dropSlot(i);
     const p = this.player, slot = p.pack.slots[i];
-    if (slot && !this.craftOpen && !this.keys.G.isDown && !p.down) { // also up a tree, or lying flat
+    if (slot && !this.craftOpen && !p.down) { // also up a tree, or lying flat
       if (slot.kind === 'binoculars') return this.toggleBinoculars();
       if (slot.kind === 'nightglasses') return this.toggleNightGlasses();
     }
     if (this.handsFull()) return;
     if (this.craftOpen) this.craft(RECIPES[i]);
-    else if (i < CFG.PACK_SLOTS) (this.keys.G.isDown ? this.dropSlot(i) : this.useItem(i));
+    else if (i < CFG.PACK_SLOTS) this.useItem(i);
   },
   craftingSnapshot() {
     const { pack, cloak } = this.player;
@@ -87,11 +90,20 @@ const CraftingMixin = {
     item.count = kind === 'bow' ? 0 : n;
     return item;
   },
+  dropping() { return this.keys.G.isDown; },
   dropSlot(i) {
-    const { pack } = this.player, slot = pack.slots[i];
-    if (!slot) return;
+    const p = this.player, { pack } = p, slot = pack.slots[i];
+    if (!slot || !p.alive) return;
     this.dropItem(slot.kind, slot.kind === 'water' && !slot.full ? 0 : slot.n);
     pack.slots[i] = null;
+    if (p.action && p.action.uses === slot.kind && !pack.count(slot.kind)) p.action = null; // it was in your hands
+    SFX.click();
+  },
+  dropHeld() {
+    const p = this.player;
+    if (!p.weapon || !p.alive) return;
+    this.dropWindup(p);
+    this.wield(p, null);
     SFX.click();
   },
 
@@ -230,7 +242,7 @@ const CraftingMixin = {
       p.pack.remove('snare');
       this.placeSnare(spot.x, spot.y, this.aliveTributes().filter((t) => !t.isPlayer && t.notice[p.index] >= 1).map((t) => t.index));
       this.log('The snare is set.');
-    });
+    }, { uses: 'snare' });
   },
   // seenBy: whoever watched it being set, and won't step in it.
   placeSnare(x, y, seenBy, owner = this.player) {
