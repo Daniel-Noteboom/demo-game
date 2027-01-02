@@ -6,19 +6,47 @@ const reply = (says, mood, capitol, districts, host) => ({ says, mood, capitol, 
 
 // Each question and the three answers to choose from: one that plays to the Capitol, one that is honest, and one the Capitol won't like.
 const QUESTIONS = {
-  // ----- before the Games: the score, if it's one from SESSIONS -----
+  // ----- before the Games: the score, as you chose it or as the Gamemakers gave it (js/hall-session.js) -----
+  score12: { asks: 'A twelve! An arrow, a full glass, and my dear friend\'s hand still holding the stem! What were you thinking?', answers: [
+    reply('That it was getting late, and nobody had looked up.', 'laugh', 2, 1, 'They look up now! I promise you, they look up!'),
+    reply('I wasn\'t. My hands were faster than I was. I shook all night.', 'hush', 1, 2, 'So did the one with the glass.'),
+    reply('That it was the only time I would ever get to aim at one of you.', 'gasp', -2, 3, 'Well! Let us all keep our glasses down.')] },
+  score11: { asks: 'An eleven! You shot at the Gamemakers\' table. In all my years! Did you mean to frighten them?', answers: [
+    reply('I meant to hit the olive.', 'laugh', 2, 0, 'The olive! Next year, the olive!'),
+    reply('I meant to be seen. I didn\'t think past that.', 'hush', 1, 2, 'Oh, you were seen.'),
+    reply('Were they frightened? Good. Now they know how it feels.', 'gasp', -2, 3, 'For one moment, yes. I think they did.')] },
   score10: { asks: 'A ten in training! The Careers had marked you before the gong ever rang. Why show them?', answers: [
     reply('If you\'re going to be hunted, you may as well be worth the trouble.', 'laugh', 2, 0, 'Worth every minute!'),
     reply('I wanted a sponsor. I forgot that Careers can read, too.', 'laugh', 1, 1, 'They can! Slowly, but they can.'),
     reply('So that somebody up here would be nervous. Was anybody?', 'gasp', -1, 3, 'Ha! Well. Shall we go on?')] },
+  score9: { asks: 'A nine in training, and every sponsor in this room sat up. Be honest. Were you showing off?', answers: [
+    reply('I was holding back. I didn\'t want to scare you.', 'laugh', 2, 0, 'Too late! I was terrified!'),
+    reply('I was thinking of home, and that I wanted to see it again.', 'weep', 1, 2, 'And now you shall.'),
+    reply('I was showing them what they were about to throw away.', 'gasp', -1, 3, 'Hm! That one will keep me awake.')] },
+  score8: { asks: 'An eight in training. Good, very good, and yet I heard no shouting. Did you want more?', answers: [
+    reply('I left the last four points for the arena.', 'laugh', 2, 0, 'And you spent them so well!'),
+    reply('I was glad to get out of that room without falling over.', 'laugh', 1, 1, 'You and me both, on most nights.'),
+    reply('It\'s a number. They had already decided what I was worth.', 'gasp', -1, 3, 'And how wrong they were.')] },
   score7: { asks: 'A seven in training. Nobody here lost any sleep over you. So who is sorry tonight?', answers: [
     reply('Everyone who bet against me. Pay up!', 'laugh', 2, 0, 'I will be paying until spring!'),
     reply('Nobody should be. I wouldn\'t have bet on me either.', 'weep', 1, 1, 'And modest, too! We can cure that.'),
     reply('Anyone who puts money on children, I hope.', 'gasp', -2, 3, 'Well! Straight to the point, this one.')] },
+  score6: { asks: 'A six in training. Right in the middle. Were you a little disappointed?', answers: [
+    reply('A six is just a nine that knows when to lie down.', 'laugh', 2, 0, 'I am having that stitched on a cushion!'),
+    reply('My mother would have said well done. So I said it for her.', 'weep', 1, 2, 'She can say it herself tomorrow.'),
+    reply('I was busy counting who else was in the room, and who wouldn\'t be.', 'gasp', -1, 3, 'You counted well.')] },
+  score5: { asks: 'A five in training. Oh, I remember the silence! What went through your head?', answers: [
+    reply('That five was more than I ever got at school.', 'laugh', 2, 0, 'They should give you the school!'),
+    reply('That my little brother would see it, and be frightened.', 'weep', 1, 2, 'He can sleep tonight.'),
+    reply('That you can\'t measure it, what people do when they have to.', 'hush', 0, 3, 'No. No, I suppose we can\'t.')] },
   score4: { asks: 'A four in training. A four! I must confess, we all looked straight past you.', answers: [
     reply('So did everyone with a spear. I recommend it.', 'laugh', 2, 0, 'I shall try it at my next party!'),
     reply('I was shaking too hard to hold the knife. That part wasn\'t an act.', 'hush', 1, 2, 'You would never know it now.'),
     reply('I know. I was watching to see who was watching.', 'gasp', -1, 3, 'Oh, that gives me a chill.')] },
+  score3: { asks: 'A three. Out of twelve! I have seen chairs score better. What on earth did you do in there?', answers: [
+    reply('I waved. Then I left. I had a dinner to get to.', 'laugh', 2, 0, 'You have my kind of priorities!'),
+    reply('I couldn\'t move. I stood there until they told me to go.', 'hush', 1, 2, 'And look where you are standing now.'),
+    reply('I did nothing for them. I thought somebody should.', 'gasp', -2, 3, 'And nobody noticed. How very clever.')] },
 
   // ----- the gong -----
   armed: { asks: 'The gong! Everyone with any sense runs away. And there you go, straight for the Cornucopia!', answers: [

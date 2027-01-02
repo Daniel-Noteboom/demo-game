@@ -41,6 +41,7 @@ const SKILLED = () => {
     climbing(run) { hold('E', false); const { meter } = run; if (meter && run.time > 0.4 && meter.at > meter.from + 0.04 && meter.at < meter.to - 0.04) tap('E'); },
     fire(run) { hold('E', run.heat < 0.62); },
     crafts(run) { if (run.ready && !run.judged) h.pick(run.round.right[run.given]); },
+    glass() { const { glass } = h, late = (p.windupUntil || s.time.now + 550) + 190, x = CENTER + GAMEMAKERS[3].x + Math.sin((late / SESSION.SWAY_MS) * Math.PI * 2) * SESSION.SWAY; face(Phaser.Math.Angle.Between(p.x, p.y, x, glass.y)); c.steering = () => null; if (!p.windupUntil && h.practice.time > 0.5) s.startSwing(p); },
     free,
   };
 };
@@ -70,7 +71,7 @@ const CHECKS = {
       bot.free(); ok(!h.practice, `${id} ends`); ok(!p.weapon && !p.climbing && !h.crowd.busy, `${id} leaves you as you were`); shares[`${id}${tries ? '' : ', idle'}`] = Math.round(share * 100); run(0.5);
     }));
     Object.keys(STATIONS).forEach((id) => { ok(shares[id] >= 70, `${id}: ${JSON.stringify(shares)}`); ok(shares[`${id}, idle`] < 35, `${id} idle: ${JSON.stringify(shares)}`); });
-    equal(Object.values(h.trained).reduce((a, b) => a + b, 0), CFG.HALL_POINTS, 'points'); ok(h.skill, 'a skill');
+    if (h.open) h.close(); equal(Object.values(h.trained).reduce((a, b) => a + b, 0), CFG.HALL_POINTS, 'points'); ok(h.skill, 'a skill');
   },
   'a talk stops the clock, and only an offer taken costs one': () => {
     const o = stranger(); put(p, o.x + 30, o.y + 30); run(0.1); hold('T'); run(0.05); ok(h.open, 'T opens it'); const { left } = h; run(1); equal(h.left, left, 'time stands'); ok(h.close(), 'closed'); hold('T', false); equal(h.talks, CFG.HALL_TALKS, 'free so far');
@@ -83,7 +84,7 @@ const CHECKS = {
     promise(shy, 'ally'); ok(bars(s.partner).ally, 'one alliance only');
   },
   'time runs out, and the choices show what you promised': () => {
-    const o = stranger(); promise(o, 'owes'); const { seed } = s, names = ALL_TRIBUTES.slice(1).map(({ talent }) => talent).join(); h.left = 0.1; run(1);
+    const o = stranger(); promise(o, 'owes'); const { seed } = s, names = ALL_TRIBUTES.slice(1).map(({ talent }) => talent).join(); h.left = 0.1; run(1); ok(h.open.must, 'the Gamemakers call'); h.pick(1); run(1);
     ok(training().scene.isActive(), 'back at the choices'); equal(training().seed, seed, 'the same Games'); equal(ALL_TRIBUTES.slice(1).map(({ talent }) => talent).join(), names, 'the same people');
     const words = () => training().made.map((one) => one.text || '').join('|'); ok(words().includes(`${o.info.name} won't attack you`), 'it says so'); equal(localStorage.getItem('arena-run'), 'mine', 'your saved run is untouched');
     training().change(() => training().drawLots()); ok(!words().includes('OWES YOU') && training().seed !== seed, 'other Games know nothing of it');
@@ -106,6 +107,18 @@ const CHECKS = {
     ok(s.keepsTruce(c, p) && s.leavesBe(c, p), 'they leave you be'); ok(s.appeal(c, p) > 1.5 * (1 + (p.info.score - 7) * CFG.SCORE_APPEAL), 'for now'); put(p, c.x + 50, c.y); s.damage(c, 5, p, 0, { def: s.stats(p), reach: 30, angle: 0 }); ok(!s.leavesBe(c, p), 'until you hurt one');
     s.careerTruce = true; s.day = 2; ok(!s.leavesBe(c, p), 'or the day is over');
     s.prelude = { ...noPrelude(), promises: [{ kind: 'bluff', who: index }] }; ok(s.appeal(c, p) < 0.75, 'harmless');
+  },
+  'the Gamemakers score you on one station, and dare you to do more': () => {
+    const { bot, free } = { bot: SKILLED(), free: SKILLED().free }, drill = (id, tries) => { h.train(id); const go = h.practice; for (let i = 0; i < 3600 && h.practice; i++) { if (tries) (bot[id] || bot.crafts)(go); run(1 / 60); } free(); };
+    Object.assign(PLAYER_INFO, { score: 7 }); h.left = 0.01; run(0.1); ok(h.open && h.open.must, 'they call you when time is up'); h.pick(0); ok(h.session, 'in you go'); equal(s.aliveTributes().length, 2, 'alone with a trainer'); ok(!h.near, 'with nobody to talk to');
+    drill('plants', true); equal(h.session.score, 9, 'as good as it gets there'); ok(h.open && h.open.offers.length === 2, 'the glass is raised'); equal(h.open.offers[0].tag, 'DARE', 'a dare');
+    const { open } = h; h.pick(0); equal(h.practice.id, 'glass', 'one arrow'); run(25); equal(h.session.score, 9, 'you need not shoot'); h.close(); h.session.judged({ id: 'glass', share: 0, shot: true }); equal(h.session.score, 5, 'but a miss costs you');
+    const got = [0, 1, 2, 3, 4, 5].map(() => { h.close(); h.session.judged({ id: 'plants', share: 1 }); h.pick(0); run(Math.random()); for (let i = 0; i < 1300 && h.practice; i++) { bot.glass(); run(1 / 60); } return h.session.score; }); free(); ok(got.some((n) => n >= 11), `it can be hit: ${got}`);
+    h.close(); h.session.judged({ id: 'plants', share: 0.2 }); equal(h.session.score, 4, 'or a poor show'); h.pick(0); run(0.7);
+    equal(training().showing, 'scores', 'everyone hears theirs'); equal(PLAYER_INFO.score, 4, 'yours'); training().enter(); run(0.6); equal(s.player.info.score, 4, 'in the arena'); s.scene.start('training'); run(0.2); equal(PLAYER_INFO.score, 7, 'and the next Games are as you picked');
+  },
+  'you can go without a session, or walk out of it with what you have': () => {
+    PrivateSession.ask(h, false); h.pick(2); ok(!h.open && !h.session, 'not yet'); PrivateSession.ask(h, false); h.pick(0); h.train('sparring'); ok(h.practice.foe.plays === 'Trainer', 'the trainer'); run(1); h.walkOut(); equal(h.session.score, 3, 'no show'); h.pick(0); run(0.7); equal(training().prelude.score, 3, 'kept');
   },
   'your partner runs with you from the gong': () => {
     promise(s.partner, 'ally'); begin(); ok(s.isAlly(s.partner), 'allies'); equal(Math.round(s.pact.loyalty), CFG.PROMISED_LOYALTY, 'loyalty'); ok(!s.indoors && s.trees.length > 50, 'in the arena');

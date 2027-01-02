@@ -74,10 +74,20 @@ class HallCrowd {
   // Who fights you at the sparring: whoever is there, or else nearby. The rest of it is kept clear.
   sparsWith(you) {
     const up = (t) => !t.up && !t.climbing && !t.leap, here = this.groups.filter(({ place }) => place === 'sparring').flatMap(({ members }) => members).filter(up);
-    const foe = this.arena.nearest(here.length ? here : this.arena.tributes.filter((t) => !t.isPlayer && up(t)), you);
+    const foe = this.arena.nearest(here.length ? here : this.arena.aliveTributes().filter((t) => !t.isPlayer && up(t)), you);
     this.groups.filter((group) => group.place === 'sparring' && !group.members.includes(foe)).forEach((group) => this.moveOn(group));
     this.letGo(foe);
     return this.busy = foe;
+  }
+  // Everyone goes, but for one to spar with.
+  dismiss() {
+    const { arena } = this, rivals = arena.tributes.filter((t) => !t.isPlayer), trainer = rivals.find((t) => t.info.type === 'hunter' && !t.info.pack) || rivals[0];
+    this.groups = [];
+    rivals.forEach((t) => { this.letGo(t); if (t !== trainer) arena.kill(t, '', null, true); });
+    trainer.plays = 'Trainer';
+    this.stand(trainer, { ...inHall([45, -10]), facing: Math.PI });
+    trainer.setVelocity(0, 0);
+    arena.view.relabel(trainer);
   }
   free() { this.busy = this.mine = null; }
 

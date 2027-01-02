@@ -7,7 +7,7 @@ class TrainingHall {
   static start(seed) { return { seed, tutorial: { visit: true } }; }
 
   constructor(arena) {
-    Object.assign(this, { arena, left: CFG.HALL_SECONDS, talks: CFG.HALL_TALKS, promises: [], watched: [], trained: {}, skill: null, marked: false, practice: null, open: null, watching: null, ended: false, pressed: false });
+    Object.assign(this, { arena, left: CFG.HALL_SECONDS, talks: CFG.HALL_TALKS, promises: [], watched: [], trained: {}, skill: null, marked: false, practice: null, session: null, open: null, watching: null, ended: false, pressed: false });
     arena.indoors = true;
     this.clearTheLand();
     this.furnish();
@@ -18,7 +18,7 @@ class TrainingHall {
   get you() { return this.arena.player; }
   get title() { return 'The Training Centre'; }
   get exit() { return { label: 'Leave Now', to: ['training', { seed: this.arena.seed, prelude: this.prelude }] }; }
-  get prelude() { const { promises, watched, trained, skill, marked } = this; return { promises, watched, trained, skill, marked }; }
+  get prelude() { const { promises, watched, trained, skill, marked, session } = this; return { promises, watched, trained, skill, marked, score: session && session.score }; }
   get dice() { return this.crowd.dice; }
   // While something is open to read, nothing moves.
   get cue() { return this.open; }
@@ -62,12 +62,13 @@ class TrainingHall {
     arena.updateStamina(you, dt);
     Object.assign(you, { hp: 100, hunger: 100, thirst: 100 });
     this.crowd.update(dt);
-    if (this.practice) { if (Phaser.Input.Keyboard.JustDown(arena.keys.T)) this.stopPractice(); return; }
+    if (this.practice) { if (Phaser.Input.Keyboard.JustDown(arena.keys.T)) this.walkOut(); return; }
+    if (this.session) { const { station } = this; if (station && this.session.offers(station) && Phaser.Input.Keyboard.JustDown(arena.keys.E)) this.train(station); return; }
     this.watch(dt);
-    if (!this.left) return this.leave();
+    if (!this.left) return PrivateSession.ask(this, true);
     const { T, E } = arena.keys;
     if (this.near && Phaser.Input.Keyboard.JustDown(T)) this.talkTo(this.near);
-    else if ((this.atDoor || this.station) && Phaser.Input.Keyboard.JustDown(E)) { if (this.atDoor) this.leave(); else this.train(this.station); }
+    else if ((this.atDoor || this.station) && Phaser.Input.Keyboard.JustDown(E)) { if (this.atDoor) PrivateSession.ask(this, false); else this.train(this.station); }
   }
   // The station you stand at, by its name in STATIONS.
   get station() {
@@ -83,6 +84,7 @@ class TrainingHall {
   get hint() {
     const { near, atDoor, watching, station, practice } = this;
     if (practice) return '';
+    if (this.session) return station && this.session.offers(station) ? `E  ${this.session.offers(station)}` : '';
     if (watching) return `Watching ${watching.t.info.name}…`;
     return [near && `T  Talk to ${near.info.name}`, atDoor ? 'E  Leave the Training Centre' : station && `E  ${trainsIn(station)}`].filter(Boolean).join('   ·   ');
   }
@@ -106,14 +108,19 @@ class TrainingHall {
     this.tell(`${name}'s best skill: ${TALENTS[talent].label.toLowerCase()}. You'll see it under their name in the arena.`);
   }
   get watchShare() { return this.watching ? this.watching.time / CFG.HALL_WATCH_SECONDS : 0; }
+  // The Head Gamemaker's glass, which is never quite still.
+  get glass() { const [head] = GAMEMAKERS.slice(3), { now } = this.arena.time; return inHall([head.x + Math.sin((now / SESSION.SWAY_MS) * Math.PI * 2) * SESSION.SWAY, head.y + 12]); }
   tell(text) { this.news = { text, at: this.arena.time.now }; }
 
   // ----- training yourself (js/hall-drills.js) -----
   train(id) { this.watching = null; this.practice = new Practice(this, id); }
   // Given up, which earns nothing and nobody notices.
+  walkOut() { if (this.session) this.finish(); else this.stopPractice(); }
   stopPractice() { this.practice.end(); this.practice = null; this.crowd.free(); }
   finish() {
-    const { practice } = this, { id, share, station: { label, teaches } } = practice, grade = share >= DRILL.WELL ? 'well' : share >= DRILL.FAIR ? 'fair' : 'badly';
+    const { practice } = this, { id, share } = practice;
+    if (this.session) { this.stopPractice(); return this.session.judged(practice); }
+    const { label, teaches } = STATIONS[id], grade = share >= DRILL.WELL ? 'well' : share >= DRILL.FAIR ? 'fair' : 'badly';
     this.stopPractice();
     const earned = this.earn(teaches, grade), seenBy = this.showed(grade), how = { well: 'Well done', fair: 'Not bad', badly: 'That went badly' }[grade];
     this.tell(`${label}: ${how.toLowerCase()}. ${earned} ${seenBy}`);
@@ -160,7 +167,8 @@ class TrainingHall {
     if (this.practice) return this.practice.answer(n);
     const { open, arena } = this, offer = open && open.offers[n];
     if (!open) return;
-    if (!offer) { if (n === open.offers.length) this.close(); return; }
+    if (!offer) { if (n === open.offers.length && !open.must) this.close(); return; }
+    if (offer.act) return offer.act();
     if (offer.bar || !this.talks) return;
     const { who } = open;
     this.talks -= 1;

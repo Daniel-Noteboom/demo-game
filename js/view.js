@@ -129,7 +129,7 @@ class View {
   // In the crowd of the Training Centre a name is enough, and nobody has a score yet. Whoever you watched there shows what they're good at from then on.
   labelOf(t) {
     const { info, index } = t, { indoors, prelude } = this.arena;
-    return `${info.name}${indoors ? '' : `\nDistrict ${info.district} · Score ${info.score}`}${SAW_YOU[t.sawYou] || ''}${prelude.watched.includes(index) ? `\n${TALENTS[info.talent].label}` : ''}`;
+    return `${t.plays || info.name}${indoors ? '' : `\nDistrict ${info.district} · Score ${info.score}`}${SAW_YOU[t.sawYou] || ''}${prelude.watched.includes(index) ? `\n${TALENTS[info.talent].label}` : ''}`;
   }
   relabel(t) { this.drawingOf('people', t).label.setText(this.labelOf(t)); } // you know more of them than before
   // Green for your ally and whoever promised to be, red for an enemy you made, gold for whoever owes you, and blue for whoever you owe.

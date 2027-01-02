@@ -25,7 +25,7 @@ class TrainingScene extends Phaser.Scene {
     if (this.prelude) { castGames(this.seed); trainAs(this.prelude); } else this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
-    this.show('choices');
+    this.show(this.prelude && this.prelude.score ? 'scores' : 'choices'); // fresh from your session, you hear everyone's
     this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.enter(); });
     this.input.keyboard.on('keydown-ESC', () => this.back());
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -152,6 +152,15 @@ class TrainingScene extends Phaser.Scene {
   }
   showJudges() {
     const { x, width, judges: y } = CHOICES, from = x + 92, wide = (width - 92 - 24) / 3;
+    if (this.prelude && this.prelude.score) {
+      const { score } = this.prelude;
+      this.text(x, y + 25, 'Your score', textStyle(16, false, UI.gold)).setOrigin(0, 0.5);
+      this.put(this.add.rectangle(from, y, width - 92, 50, 0x1f2720).setOrigin(0));
+      this.text(from + 34, y + 25, String(score), { fontFamily: UI.title, fontSize: '30px', color: UI.gold }).setOrigin(0.5);
+      this.text(from + 68, y + 5, 'From the Gamemakers, after your private session', textStyle(15));
+      this.text(from + 68, y + 26, meaningOf(score), textStyle(13, false, '#d3d6c8'));
+      return;
+    }
     this.text(x, y + 25, 'Show the\njudges', { ...textStyle(16, false, UI.gold), lineSpacing: 0 }).setOrigin(0, 0.5);
     SESSIONS.forEach(({ label, score, about }, i) => {
       const at = from + i * (wide + 12);

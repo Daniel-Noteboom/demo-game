@@ -246,13 +246,13 @@ const GUIDE = {
     {
       title: 'Training Centre',
       blocks: () => [
-        lead('A visit before the Games, if you like. The people there are the ones you will meet.'),
+        lead(`A visit before the Games, if you like: ${CFG.HALL_SECONDS / 60} minutes, and ${CFG.HALL_TALKS} talks that come to something.`),
         rulesOf([
           ['Watching', 'Stand and look at someone who is training, and you learn their best skill.'],
           ['Training', `E at a station. Your skill, and your last ${CFG.HALL_POINTS} points, go where you do well.`],
           ['Being seen', 'Do well in front of people, and they will hear you out. But if a Career sees it, they all look out for you.'],
           ...Object.values(PROMISES).map(({ tag, about }) => [capital(tag.toLowerCase()), about]),
-          ['Your time', `${CFG.HALL_SECONDS / 60} minutes, and ${CFG.HALL_TALKS} talks that come to something.`],
+          ['Your score', `Then show the Gamemakers one station, for a score from ${SESSION.LEAST} to ${SESSION.BEST}. From ${SESSION.DARES_FROM} you can risk it on one shot.`],
         ]),
       ],
     },

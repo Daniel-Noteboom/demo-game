@@ -5,6 +5,8 @@ https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 
     pip install kokoro-onnx numpy scipy soundfile   # and ffmpeg and node on the PATH
     python tools/sound/voice.py path/to/models [announcer | tribute ... | interview]
+
+For only the lines whose names start a certain way, add that: interview/score9
 """
 import json
 import subprocess
@@ -106,7 +108,7 @@ if __name__ == '__main__':
         x, rate = kokoro.create(words, voice=voice, speed=speed, lang='en-gb' if voice[0] == 'b' else 'en-us')
         return resample_poly(x, RATE, rate)
 
-    for who in wanted:
+    for who, _, only in (one.partition('/') for one in wanted):
         if who == 'announcer':
             for name, words in LINES.items():
                 mp3(loudspeaker(spoken(speak(words, 'bm_george', .86))), OUT / f'{name}.mp3', 64)
@@ -115,6 +117,8 @@ if __name__ == '__main__':
             for speaker, lines in interview_lines().items():
                 first, second = (kokoro.get_voice_style(voice) for voice in STUDIO[speaker])
                 for name, words in lines.items():
+                    if not name.startswith(only):
+                        continue
                     x, rate = kokoro.create(words, voice=(first + second) / 2, speed=.95 if speaker == 'host' else 1, lang='en-gb' if speaker == 'host' else 'en-us')
                     mp3(studio(resample_poly(x, RATE, rate)), OUT / who / speaker / f'{name}.mp3', 32, STUDIO_RATE)
             continue
