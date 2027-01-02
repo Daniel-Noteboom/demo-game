@@ -52,7 +52,7 @@ const OVERVIEW_PAGE = {
       ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
       ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
       ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
-      ['The arena', 'It closes in, bit by bit. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
+      ['The arena', 'It closes in, and by day 5 only the centre and one pond are left. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
       ['Your partner', 'They name a pond, and wait there for you by day.'],
     ]),
   ],
@@ -436,9 +436,9 @@ const GUIDE = {
     },
     {
       title: 'Closing in',
-      blocks: () => [beside(250, [drawn(250, drawZones), lead('A far zone closes first, then the near one behind it. The centre never closes.')], [
+      blocks: () => [beside(250, [drawn(250, drawZones), lead('Far zones close before the near ones behind them. By day 5 only the centre and one pond are left.')], [
         rulesOf([
-          ['The arena closes, bit by bit', 'Nobody tells you which ground is next, but it\'s often where someone has hidden too long. Animals bolt, birds scatter, the ground rumbles, a haze builds. About 10 seconds later it sweeps in from the edge.'],
+          ['It closes faster every day', 'One zone on day 1, two on day 2, then three a day. Nobody tells you which ground is next, but it\'s often where someone has hidden too long. Animals bolt, birds scatter, the ground rumbles, a haze builds. About 10 seconds later it sweeps in from the edge.'],
           ['Fire and poison', 'Fire kills in seconds. Poison builds up: a short dash is survivable, and rivals won\'t follow you in. Both take shelters.'],
           ['Brindles and frost', 'Three far zones can still be entered, and hold bait. Brindles own two, and hunt whoever they notice. Frost takes one. It kills slowly, but a hide cloak lets in only a quarter, and a fire none of it. It takes shelters after a night.'],
         ], {}),

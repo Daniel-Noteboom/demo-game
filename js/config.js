@@ -427,8 +427,9 @@ const CFG = {
   SHOW_QUIET: 30, // seconds without a death before the Gamemakers step in
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
-  CLOSE_BY: 0.62, // something closes each day, quiet or not, while there is ground to close
-  CLOSE_PER_DAY: [1, 2], // at most, on day 1, day 2 and after
+  CLOSED_AFTER: [1, 3, 6, 9], // zones taken by the end of day 1, day 2 and so on, quiet or not. Nine is all but the centre and the last pond's ground.
+  CLOSE_BY: 0.6, // share of the day when the day's last one starts, so that even a near zone with beasts behind it has gone by night,
+  CLOSE_GAP: 0.12, // and how far apart they start, when it's busy
   WOLVES_CHANCE: 0.35, // they release wolves instead
   WOLVES_MAX: 9,
   WOLVES_FROM: 520,

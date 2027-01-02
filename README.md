@@ -159,7 +159,7 @@ The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` a
 
 ## The show
 
-- **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
+- **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but the arena closes on schedule however busy it is (see The closing arena).
 - **Hiding out:** whoever spends two thirds of a day's light within 400 px of one spot has that ground closed on them, far zone and near zone alike. Where it can't close, at the centre or the last pond, wolves come instead. Time carries over from one day to the next, and time away undoes it second for second, so a trip for water won't do: move camp. Stepping over the line into the next zone buys half as long. It never happens late in the day. Rivals live by the same rule and mostly move on in the morning, leaving their shelters behind; only the Careers and your waiting partner are left alone. The code is in `js/hideouts.js`; tuning is the `STAY_` settings.
 - **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **What wins them:** the bar under the day shows your favor and names whatever just raised it. It is full once you have what help costs today, and the line below says when help will come. The guide's "Sponsors" page lists what each deed is worth.
@@ -176,7 +176,7 @@ The code is in `js/show.js`, `js/wearing.js` and `js/mines.js`; tuning is under 
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts. The centre and one last pond stay open.
+The arena is five wedges, one per pond, each split into a far and a near zone. Zones close for good, faster as the days pass: one on day 1, two on day 2, then three a day, each far zone before the near one behind it. By day 5 only the centre and one last pond are open. A day's closings start early when it's quiet and on time when it isn't, and ground closed on someone hiding out counts. The schedule is `CLOSED_AFTER` in `js/config.js`. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts.
 
 ### Fire and poison
 

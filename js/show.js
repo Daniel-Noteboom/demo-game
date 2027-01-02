@@ -35,18 +35,19 @@ const ShowMixin = {
   // ----- the Gamemakers -----
   // Late in the day they leave things be, so you know where it's safe to sleep.
   stirThingsUp() {
-    const share = this.elapsed / CFG.DAY_SECONDS, dawn = (this.day - 1) * CFG.DAY_SECONDS;
+    const share = this.elapsed / CFG.DAY_SECONDS;
     if (share < CFG.SHOW_FROM || share > CFG.SHOW_UNTIL || this.flushOut()) return;
-    const today = this.zones.filter((z) => z.at !== null && z.at >= dawn).length;
-    const due = !today && share > CFG.CLOSE_BY; // no day passes without one
+    const toClose = this.leftToClose(), due = toClose > 0 && share > CFG.CLOSE_BY - (toClose - 1) * CFG.CLOSE_GAP; // the later ones can't wait for quiet
     if (!due && (this.quiet < CFG.SHOW_QUIET || (this.feast && !this.feast.over))) return;
-    const target = this.dullest(), zone = today < CFG.CLOSE_PER_DAY[Math.min(this.day, CFG.CLOSE_PER_DAY.length) - 1] && this.zoneToClose(target);
+    const target = this.dullest(), zone = toClose > 0 && this.zoneToClose(target);
     const wolves = this.packsReleased < this.day && this.hasRoomForWolves();
     if (!zone && !wolves) return;
     if (zone && (due || !wolves || this.rnd.frac() > CFG.WOLVES_CHANCE)) this.closeZone(zone); else this.releaseWolves(target);
     target.lull = 0;
     this.quiet = 0;
   },
+  // How many more zones have to go today to keep to the schedule. Ground closed on someone hiding counts too.
+  leftToClose() { return CFG.CLOSED_AFTER[Math.min(this.day, CFG.CLOSED_AFTER.length) - 1] - this.zones.filter((z) => z.at !== null).length; },
   // Whoever has gone longest without a fight, or anything else worth watching.
   dullest() { return this.aliveTributes().reduce((a, b) => (b.lull > a.lull ? b : a)); },
   hasRoomForWolves() { return this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize; },
