@@ -7,7 +7,7 @@ Falling off a beam could have been a dice roll, or a narrow path you must steer 
 ## Consequences
 
 - You can pick the centre in training. That only looks for a seed with that centre (`newSeed`), so the seed alone still says what an arena is, and retries and saved runs need nothing more.
-- Being on a beam follows from where you stand, as with crags (0007), with one exception to keep track of: whoever fell in swims under it (`t.swims`) until they reach a bank.
+- Being on a beam follows from where you stand, as with crags (0007), with one exception to keep track of: whoever fell in swims under it (`t.swims`) until they reach a bank or climb back on (`mountBeam`).
 - Ask `isWading(t)` whether someone is in the water, and `inPond(x, y)` whether a spot is wet. A beam is a wet spot, so nothing can be put down on one.
 - Rivals balance by the same rules and sometimes don't notice that they sway. Nothing decides beforehand that they fall.
 - Whatever moves a rival goes through `walkTo`, which finds the way over the water.

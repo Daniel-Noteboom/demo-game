@@ -28,6 +28,9 @@ const CFG = {
   BEAM_BUMP: 1.6, // per second, against someone
   BEAM_ROCK: 0.0025, // per point of a blow's knock
   BEAM_TOPPLE: 34, // px to the side you land
+  BEAM_CLIMB_REACH: 52, // px from the middle of a beam that a swimmer can climb back onto it from
+  BEAM_CLIMB_SECONDS: 1, // and how long that takes, half for those who climb
+  BEAM_CLIMB_WORTH: 80, // px: rivals swim on when the bank is closer than this
   BEAM_CARELESS: 0.25, // how often a rival doesn't notice they're swaying
   BEAM_NOTICED: 0.3, // a smaller lean than this doesn't worry them
   BEAM_CALM: 0.65, // share of their speed they cross at when nothing is pressing
@@ -735,7 +738,7 @@ const CHARACTERS = {
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R takes you up trees, where you can strike others. Climb crags twice as fast, land on your feet, sway half as much on beams.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R takes you up trees, where you can strike others. Climb crags and beams twice as fast, land on your feet, sway half as much.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },

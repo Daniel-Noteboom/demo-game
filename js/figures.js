@@ -1,6 +1,7 @@
 // The tributes and animals of the 3D view: models from js/models.js with joints, and how they hold themselves.
 // They know nothing of the arena. The view tells them each frame what someone is doing, and they move towards it.
 const HOVER = 5.5; // and how high a hovercraft stops above the dead
+const SWIM_DEPTH = 0.75; // how far a swimmer's feet are below the land, in units
 const UPPER_ARM = 0.2, FOREARM = 0.26;
 const ease = (from, to, k) => from + (to - from) * k;
 const heading = (rotation) => Math.PI / 2 - rotation; // from the arena's angles to the stage's
@@ -85,7 +86,7 @@ class Person extends Figure {
     blow.update(dt, now);
     this.knock.update(dt);
     this.hold(now.weapon || null, now.climbing);
-    this.place(now, now.swimming ? -0.75 : now.wading && !now.lift ? -0.22 : now.lift);
+    this.place(now, now.swimming ? -SWIM_DEPTH : now.wading && !now.lift ? -0.22 : now.lift);
     this.take(now.using || null);
     this.wear('armor', now.armor, this.hips, gear('vest'));
     this.wear('goggles', now.goggles, this.head, gear('goggles'));

@@ -38,7 +38,7 @@ New to it? **Tutorial** on the title screen has eight sets of lessons: Attack, M
 | Q | Your weapon's heavy move |
 | Tab | In full 3D: lock on to whoever is after you, or in front of you, and keep facing them |
 | Hold Y | In full 3D: look all the way up and down with the mouse |
-| R | Climb a crag, up or down. Climb a tree, if you trained for it |
+| R | Climb a crag, up or down. Climb back onto a beam from the water. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
 | H | Lie flat, anywhere but in water, in a tree or on a beam, and get up again |
 | M | Open or close the full map |
@@ -119,7 +119,7 @@ After the bloodbath, a tribute's killing blow has a 40% chance of only putting s
 
 ## The land
 
-Training lets you pick where the Cornucopia stands, or leave it to chance. Then it is on an island in a lake in about two Games of five, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you only get out at a bank. Rivals cross by the same rules, and fall in too.
+Training lets you pick where the Cornucopia stands, or leave it to chance. Then it is on an island in a lake in about two Games of five, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you get out at a bank, or back onto a beam: swim up to it, press R and keep still for a second, or half that with the climbing skill. Any blow breaks your grip. Rivals cross by the same rules, fall in too, and climb back on when the bank is far.
 
 A river winds through the forest to its pond, too deep to stand in and with no bridge. Swim it, or go round by the pond. Swimming goes with your speed: about 3 seconds across for the ordinary, 2 for the fastest, less with Space. You can't fight in the water and the cold hurts after 3 seconds, but only your head shows, so arrows hit about a third as often. Hunters swim after you only if their speed is 4 or more. The others run round, and wolves and boars stop at the bank. The current carries you slowly towards the pond. All of this holds in the lake too, except the current.
 

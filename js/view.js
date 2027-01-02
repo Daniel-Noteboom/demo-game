@@ -68,7 +68,7 @@ class View {
   hopOf({ leap, x, y }) { return leap ? Math.max(0, this.leapHeight(leap) - this.groundAt({ x, y })) : 0; }
   leapHeight({ kind, from, to, at, ms }) {
     const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
-    if (kind === 'mantle') return end - 0.35 * (1 - k);
+    if (kind === 'mantle') return end - (from.swims ? BEAM_HEIGHT + SWIM_DEPTH : 0.35) * (1 - k);
     if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
   }
