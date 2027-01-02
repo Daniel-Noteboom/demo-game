@@ -2,7 +2,7 @@
 // A page is { title, blocks }, and blocks() lists what it says with the blocks of js/pages.js, which see to the layout.
 
 // ----- at a glance -----
-const LAKE_RULE = 'Beams are the quick way over. Run and you sway, so press against the lean, or walk. Fall or get knocked in and you swim: slow, cold and unable to fight.';
+const LAKE_RULE = `Beams are the quick way over. Run and you sway, so press against the lean, or walk. Fall in and you swim: slow, cold and unable to fight. By a beam, R climbs back on, in ${CFG.BEAM_CLIMB_SECONDS} second.`;
 // What you can pull from the pile, each with how far to turn its picture.
 const PILE = [['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['sword', -0.5], ['throwknife', -0.5], ['net', 0]];
 const hitsToKill = (kind) => { const { damage } = WEAPONS[kind] || THROWN[kind]; return damage ? Math.ceil(100 / damage) : 0; };
@@ -193,7 +193,7 @@ const GUIDE = {
         [cap('Space'), 'Roll and run', 'Tap to roll, hold to run.'],
         [cap('Shift'), 'Sneak', 'Hold it: harder to spot.'],
         [cap('V'), 'Jump', 'Over rocks and snares.'],
-        [cap('R'), 'Climb', 'A crag, or a tree if trained.'],
+        [cap('R'), 'Climb', 'A crag, a beam, or a tree if trained.'],
         [cap('F'), 'Bind a wound', 'Hold it.'],
         [cap('B'), 'Build a shelter', `Hold for ${CFG.BUILD_SECONDS} seconds, with 6 wood.`],
         [cap('M'), 'Map', 'It fills in where you have been.'],

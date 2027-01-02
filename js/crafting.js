@@ -160,9 +160,9 @@ const CraftingMixin = {
   },
 
   // Something that takes a moment. Moving, attacking or being hit stops it, and costs nothing. `how` says more about it:
-  // uses (what is in their hands), walks (only running stops it), kneels, held (the key to keep down), site (what is being built).
+  // uses (what is in their hands), walks (only running stops it), swims (it can be done in the water), kneels, held (the key to keep down), site (what is being built).
   startAction(label, seconds, done, how = {}) {
-    if (!how.walks && this.isWading(this.player)) return this.log("You can't do that in the water.");
+    if (!how.walks && !how.swims && this.isWading(this.player)) return this.log("You can't do that in the water.");
     this.player.action = { label, seconds, time: 0, done, ...how };
   },
   // Rivals use what they carry in the same time, and lose nothing if they're stopped.

@@ -1,7 +1,7 @@
 // The lake: in some Games the Cornucopia stands on an island, and beams are the quick way over the water.
 // Where you stand says whether you're on a beam, as with crags (docs/adr/0007-where-you-stand-is-how-high-you-are.md), unless you're swimming under it (js/river.js).
 // On one you go along it, not off its side. What you press across it goes into your balance: `lean`, from -1 to 1, and at either end you fall in.
-// The same rules bind you and every rival. Mixed into GameScene.
+// Whoever fell in can climb back on from the water, with R for you. The same rules bind you and every rival. Mixed into GameScene.
 
 // Which Games have one follows from the seed, so retries and saved runs keep it. ?start=lake or ?start=field decides it for this visit.
 const startsOnLake = (seed) => {
@@ -41,13 +41,17 @@ const LakeMixin = {
     return { x: x + Math.cos(bearing) * r, y: y + Math.sin(bearing) * r };
   },
   nearestBank(spot, px) { return this.bankAt(this.bankOf(spot), Math.atan2(spot.y - this.lake.y, spot.x - this.lake.x), px); },
-  // The beam over this bit of water: { bearing, off }, with how far to the clockwise side of its middle. It's wider at both ends.
-  beamAt(spot) {
-    const gap = this.lakeGap(spot);
-    if (gap >= 0) return null;
+  // The beam closest to this bit of water: { bearing, off }, with how far to the clockwise side of its middle. Null on land.
+  nearestBeam(spot) {
+    if (this.lakeGap(spot) >= 0) return null;
     const { x, y, beams } = this.lake, a = Math.atan2(spot.y - y, spot.x - x), r = dist(spot, this.lake);
     const bearing = beams.reduce((best, b) => (Math.abs(wrapAngle(a - b)) < Math.abs(wrapAngle(a - best)) ? b : best)), off = r * Math.sin(wrapAngle(a - bearing));
-    return Math.abs(off) < CFG.BEAM_HALF + CFG.BEAM_FLARE * Math.max(0, 1 + gap / CFG.BEAM_FLARE) ? { bearing, off } : null;
+    return { bearing, off };
+  },
+  // The one right over it. It's wider at both ends.
+  beamAt(spot) {
+    const beam = this.nearestBeam(spot);
+    return beam && Math.abs(beam.off) < CFG.BEAM_HALF + CFG.BEAM_FLARE * Math.max(0, 1 + this.lakeGap(spot) / CFG.BEAM_FLARE) ? beam : null;
   },
   onBeam(t) { return t.swims ? null : this.beamAt(t); },
   // Up to the waist or deeper, in a pond, the lake or the river.
@@ -74,6 +78,34 @@ const LakeMixin = {
     const side = bearing + (Math.PI / 2) * Math.sign(t.lean);
     this.leap(t, 'topple', { x: t.x + Math.cos(side) * CFG.BEAM_TOPPLE, y: t.y + Math.sin(side) * CFG.BEAM_TOPPLE });
   },
+
+  // ----- climbing back on -----
+  // The beam a swimmer could climb onto from here, or null.
+  beamInReach(t) {
+    const { bearing, off } = (t.swims && this.nearestBeam(t)) || {};
+    return Math.abs(off) < CFG.BEAM_CLIMB_REACH ? { bearing, off } : null;
+  },
+  beamSeconds(t) { return CFG.BEAM_CLIMB_SECONDS * (this.knows(t, 'climbing') ? 0.5 : 1); },
+  // The last heave, onto the middle of it.
+  mountBeam(t, { bearing, off }) {
+    this.leap(t, 'mantle', { x: t.x + Math.sin(bearing) * off, y: t.y - Math.cos(bearing) * off });
+    t.swims = false;
+  },
+  // R in the water, for you.
+  tryBeam(p) {
+    const beam = this.beamInReach(p);
+    if (!beam) return this.log('There is nothing to climb onto here. Swim to a beam or a bank.');
+    this.startAction('Climbing onto the beam', this.beamSeconds(p), () => this.mountBeam(p, beam), { swims: true, beam });
+  },
+  // A rival with a fair swim left climbs back on, unless someone is standing there. True once they've started.
+  climbsBack(t, left) {
+    const beam = left > CFG.BEAM_CLIMB_WORTH && this.beamInReach(t);
+    if (!beam || this.aliveTributes().some((o) => o !== t && this.onBeam(o) && dist(o, t) < CFG.BEAM_CLIMB_REACH * 1.5)) return false;
+    t.climbing = { beam, time: 0, seconds: this.beamSeconds(t) };
+    return true;
+  },
+
+  // ----- blows and bumps -----
   // A blow along the beam rocks them. One across it throws them off by itself.
   rock(t, knock) { if (this.onBeam(t)) t.lean = clamp(t.lean + (Math.sign(t.lean || t.sway) || 1) * knock * CFG.BEAM_ROCK, -0.99, 0.99); },
   // Two people meeting on a beam push each other off balance.
