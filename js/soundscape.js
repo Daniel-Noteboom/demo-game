@@ -20,7 +20,7 @@ const SoundscapeMixin = {
   // heavier, and you listen past your own feet and the music. Nothing gives away someone who sneaks.
   hearFeet(dt) {
     const p = this.player, { feet } = this.ownSounds;
-    const near = this.aliveTributes().filter((t) => t !== p && (this.inPlainSight(t) ? dist(t, p) < CFG.EARSHOT_FEET : this.isHeard(t))).sort((a, b) => dist(a, p) - dist(b, p));
+    const near = this.aliveTributes().filter((t) => t !== p && t.body.velocity.length() > CFG.STRIDE && (this.inPlainSight(t) ? dist(t, p) < CFG.EARSHOT_FEET : this.isHeard(t))).sort((a, b) => dist(a, p) - dist(b, p));
     const heard = [p, ...near.slice(0, CFG.FEET_AT_ONCE)];
     [...feet.keys()].filter((t) => !heard.includes(t)).forEach((t) => feet.delete(t));
     this.ownSounds.listening = heard.some((t) => this.isClosingIn(t));
@@ -50,6 +50,7 @@ const SoundscapeMixin = {
   },
   // What is underfoot, as EFFECTS names it.
   groundAt(t) {
+    if (this.lesson && this.lesson.visit) return 'rock'; // the floor of the Training Centre
     if (this.isWading(t)) return 'water';
     if (this.inMud(t.x, t.y)) return 'mud';
     if (this.onBeam(t) || this.tierAt(t) || this.inCave(t)) return 'rock';

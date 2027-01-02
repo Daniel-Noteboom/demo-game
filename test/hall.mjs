@@ -120,6 +120,19 @@ const CHECKS = {
   'you can go without a session, or walk out of it with what you have': () => {
     PrivateSession.ask(h, false); h.pick(2); ok(!h.open && !h.session, 'not yet'); PrivateSession.ask(h, false); h.pick(0); h.train('sparring'); ok(h.practice.foe.plays === 'Trainer', 'the trainer'); run(1); h.walkOut(); equal(h.session.score, 3, 'no show'); h.pick(0); run(0.7); equal(training().prelude.score, 3, 'kept');
   },
+  'you hear the room, and everyone in it says what you read': () => {
+    const { sayFrom } = TributeVoices, said = [], feet = [], { footstep } = SFX; TributeVoices.sayFrom = async (how, ...lines) => { said.push(...lines); return 0; }; SFX.footstep = (ground) => { feet.push(ground); };
+    try {
+      equal(Music.playing, 'hall', 'the room'); run(4); ok(feet.length && feet.every((ground) => ground === 'rock'), `feet on a hard floor: ${[...new Set(feet)]}`);
+      const words = (clip) => { const [who, name] = clip.split('/'); return Object.values(hallLines()).some((lines) => lines[name] === (who === 'staff' ? STAFF[name] : h.open.says)); }, met = new Set();
+      rivals().forEach((o) => ['', 'well', 'badly'].forEach((seen) => { o.sawYou = seen || null; h.promises.length = 0; said.length = 0; h.talkTo(o); ok(said.length === 1 && said[0].startsWith(`${o.info.name.toLowerCase()}/hall-`) && words(said[0]), `${o.info.name}: ${said}`); met.add(said[0]); h.close(); }));
+      ok(met.size > 24, `${met.size} greetings`);
+      said.length = 0; h.announce('well'); PrivateSession.ask(h, true); equal(said.join(), 'staff/well,staff/up', 'the staff'); h.pick(0); equal(said.at(-1), 'staff/begin', 'on the balcony'); equal(Music.playing, 'wary', 'and the room is empty');
+    } finally { Object.assign(TributeVoices, { sayFrom }); Object.assign(SFX, { footstep }); }
+    const lines = hallLines(), kind = (o) => (o === s.partner ? 'partner' : o.info.pack ? 'career' : 'other'), heard = (path) => { const ask = new XMLHttpRequest(); ask.open('HEAD', `sound/voice/${path}.mp3`, false); ask.send(); return ask.status === 200; };
+    rivals().forEach((o) => offersTo(sortOf(s, o)).filter((offer) => !(offer === 'ally' ? sortOf(s, o) === 'band' : o === s.partner)).forEach((offer) => { const { says, clip } = answerTo(offer, sortOf(s, o)); equal(lines[kind(o)][clip], says, `${o.info.name} on ${offer}`); }));
+    equal([...rivals().flatMap((o) => Object.keys(lines[kind(o)]).map((line) => `${o.info.name.toLowerCase()}/${line}`)), ...Object.keys(STAFF).map((line) => `staff/${line}`)].filter((path) => !heard(path)).join(), '', 'lines without a recording');
+  },
   'your partner runs with you from the gong': () => {
     promise(s.partner, 'ally'); begin(); ok(s.isAlly(s.partner), 'allies'); equal(Math.round(s.pact.loyalty), CFG.PROMISED_LOYALTY, 'loyalty'); ok(!s.indoors && s.trees.length > 50, 'in the arena');
     const [foe] = rivals().filter((one) => one !== s.partner); rivals().forEach((one) => { if (one !== s.partner && one !== foe) s.kill(one, '', null, true); }); put(foe, 60, 60); s.isFinale = () => false; let near = Infinity; run(8, () => { near = Math.min(near, dist(s.partner, p)); }); ok(near < 100, `they come to you, no nearer than ${near.toFixed(0)}`);

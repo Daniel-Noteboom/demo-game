@@ -49,12 +49,13 @@ class PrivateSession {
   // At the door, or once your time is up, which is when they won't wait.
   static ask(hall, late) {
     hall.stop({
-      title: 'The Gamemakers', says: late ? 'Time is up. The Gamemakers will see you now.' : 'The Gamemakers will see you whenever you are ready.', must: late,
+      title: 'The Gamemakers', says: `"${STAFF[late ? 'up' : 'ready']}"`, must: late,
       offers: [
         { tag: 'SHOW', color: '#ffd166', says: 'Go in, for a private session', gives: `You train at one station, and earn your score, from ${SESSION.LEAST} to ${SESSION.PERFECT}`, costs: 'You don\'t choose it yourself', act: () => { hall.close(); hall.session = new PrivateSession(hall); hall.session.begin(); } },
         { tag: 'SKIP', color: '#c3c8ba', says: 'Go without', gives: 'You choose your score before the Games, as always', costs: '', act: () => { hall.close(); hall.leave(); } },
       ],
     });
+    hall.announce(late ? 'up' : 'ready');
   }
   begin() {
     const { hall } = this, { arena, crowd } = hall;
@@ -63,7 +64,8 @@ class PrivateSession {
     crowd.stand(hall.you, { ...inHall([0, 90]), facing: -Math.PI / 2 });
     arena.view.controls.face(-Math.PI / 2);
     arena.cameras.main.fadeIn(600, 0, 0, 0);
-    hall.tell('Seven faces look down at you. Pick one station, and show them.');
+    Music.play('wary');
+    hall.tell(`Seven faces look down at you.\n"${hall.announce('begin')}"`);
   }
   // What you do there, in words, or '' if you can't.
   offers(id) { return this.score === null ? `Show them: ${STATIONS[id].label.toLowerCase()}` : ''; }
@@ -73,13 +75,13 @@ class PrivateSession {
   judged({ id, share, shot }) {
     const { hall } = this;
     if (id === 'glass') {
-      if (!shot) return this.close('You lower the bow. Somebody up there breathes out.');
+      if (!shot) return this.close('You lower the bow.', 'lowered');
       const hit = share === 1 ? SESSION.PERFECT : share ? SESSION.HIT : SESSION.MISS;
       this.score = hit;
-      return this.close(share ? 'Glass everywhere. Nobody says a word, and then somebody claps.' : 'The arrow goes into the wall beside somebody\'s ear. Nobody claps.');
+      return share ? this.close('Glass everywhere, and not a sound.', 'hit') : this.close('The arrow goes into the wall, beside somebody\'s ear.', 'miss');
     }
     this.score = scoreOf(share);
-    if (this.score < SESSION.DARES_FROM) return this.close(this.score <= 4 ? 'They have gone back to their dinner.' : 'A few of them wrote something down.');
+    if (this.score < SESSION.DARES_FROM) return this.close(this.score <= 4 ? 'They have gone back to their dinner.' : 'A few of them write something down.', 'enough');
     hall.stop({
       title: 'The Gamemakers', aside: `Score  ${this.score}`, says: 'They nod, and go back to their dinner. The Head Gamemaker raises a glass.', must: true,
       offers: [
@@ -88,8 +90,11 @@ class PrivateSession {
       ],
     });
   }
-  close(says) {
+  // What you see, and what the Head Gamemaker has to say.
+  close(seen, line) {
+    const says = `${seen} "${STAFF[line]}"`;
     this.hall.stop({ title: 'The Gamemakers', aside: `Score  ${this.score}`, says, must: true, offers: [{ tag: String(this.score), color: '#ffd166', says: 'Leave', gives: meaningOf(this.score).replace(/\.$/, ''), costs: '', act: () => this.end() }] });
+    this.hall.announce(line);
   }
   end() { this.hall.close(); this.hall.leave(); }
 }

@@ -123,7 +123,7 @@ Rivals hear as well as see. Ordinary ears pick up walking from 140 px, chopping 
 
 Someone winded pants loud enough to hear from 80 px, however still they keep. About twenty trees hold a roost, others each day: run or fight beneath one and the flock goes up, heard from 500 px, and settles again after 40 seconds. You also hear your own steps and breath, birds by day and insects by night. Steps sound of what is underfoot (grass, forest floor, rock, mud or water), running into a pond is a plunge, and the feet of others come from their side, whether you see them or only hear them. Someone coming your way treads heavier, louder the nearer they are, and your own feet and the music drop so that you notice. Someone who sneaks gives you nothing.
 
-Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Tributes speak what they say to you, each in a voice of their own and from where they stand. Music, effects and voices each have a slider, on the pause screen and under Settings on the title screen.
+Soft music runs beneath it all and follows what is going on: calm by day, sparse at night, uneasy when someone comes your way or you hear them, hurried when birds and animals take flight, and its own pieces for a fight and the Cornucopia. A fight grows fiercer when you're badly hurt or more than one is on you. It knows only what you can see and hear, so nobody sneaking up on you is given away. It drops when there is something to listen for. A Gamemaker's voice counts down to the gong, calls the feast, and reads the districts of the fallen. Tributes speak what they say to you, each in a voice of their own and from where they stand. The Training Centre hums with voices and weapons instead of music, and falls silent for your private session. Everyone there, the trainers and the Head Gamemaker too, speaks the words you read. Music, effects and voices each have a slider, on the pause screen and under Settings on the title screen.
 
 The pieces are listed under `MUSIC` in `js/config.js`, and the recorded effects under `EFFECTS`. The files in `sound/` are made by the scripts in `tools/sound`: original music, synthetic voices ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0), and effects layered from [public domain recordings](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds) by Kenney, Ben Burnes and others.
 
@@ -561,7 +561,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/hall-drills.js`: what you do at each station, and how well
 - `js/hall-session.js`: your private session with the Gamemakers, and your score
 - `js/hall-crowd.js`: what the others do there
-- `js/hall-talks.js`: who would agree to what, and what they say
+- `js/hall-talks.js`: who would agree to what, and what they say. After changing a word, record it with `tools/sound/voice.py staff` or the name of each tribute, such as `rowan/hall-`
 - `js/hall-screen.js`: the words over the hall
 - `js/promises.js`: what you were promised there, and how the arena keeps it
 - `js/menus.js`: the pause screen

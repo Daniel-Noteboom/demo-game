@@ -1009,6 +1009,7 @@ const MUSIC = {
   battle: { seconds: 32, level: 0.35, fade: 0.4, tune: 'fight' },
   fierce: { seconds: 32, level: 0.4, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
   cornucopia: { seconds: 40, level: 0.36, fade: 1.5 },
+  hall: { seconds: 32, level: 0.32, fade: 1.5 }, // the Training Centre: voices and weapons across the room, by tools/sound/hall.py
   showtime: { seconds: 240 / 7, level: 0.26, fade: 1 }, // the victor's interview
 };
 
