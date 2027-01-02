@@ -52,7 +52,7 @@ const FootworkMixin = {
     this.updatePerch(t, dt);
 
     if (t.leap) return this.leapVelocity(t);
-    if (t.climbing && t.climbing.crag) return t.setVelocity(0, 0);
+    if (t.climbing && !t.climbing.tree) return t.setVelocity(0, 0);
     t.liesDown = this.wantsToLie(t);
     if (this.settle(t, dt)) { this.dropWindup(t); this.lowerGuard(t); if (t.mode === 'watch') lookAround(this, t); return t.setVelocity(0, 0); }
 
@@ -118,6 +118,7 @@ const FootworkMixin = {
     const goal = { x, y }, step = this.crossWater(t, goal) || this.crossLevels(t, goal), beam = this.onBeam(t);
     if (step === true) return;
     if (step) [x, y] = step;
+    if (t.swims && this.climbsBack(t, Math.hypot(x - t.x, y - t.y))) return;
     const now = this.time.now, left = Math.hypot(x - t.x, y - t.y), { stop = 10 } = MODES[t.mode];
     const waits = !!step && !t.fords && this.inRiver(goal); // on the bank, for someone to come out
     const want = (!!step && !waits) || left > (typeof stop === 'function' ? stop(t) : stop);

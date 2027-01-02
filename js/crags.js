@@ -1,7 +1,7 @@
 // Crags: slabs of bare rock standing above the land. Anyone can climb one with R; those who know climbing do it in half the time.
 // Where you stand is how high you are: inside a crag's oval you're on top of it, so nothing else needs to keep track (docs/adr/0007-where-you-stand-is-how-high-you-are.md).
 // Its edge is solid to everyone, except while they climb it, leap off, or are knocked off. Also here: jumping, over rocks and snares as well as off a crag.
-// Leaps are { kind, from, to, at, ms }: jump, mantle (the last heave onto the top), lower (climbing back down) and fall.
+// Leaps are { kind, from, to, at, ms }: jump, mantle (the last heave onto the top, or onto a beam), lower (climbing back down) and fall.
 // Mixed into GameScene.
 const CragMixin = {
   // ----- the land -----
@@ -151,7 +151,7 @@ const CragMixin = {
     this.lowerGuard(t);
     this.dropWindup(t);
     t.wounds.binding = 0;
-    Object.assign(t, { leap: { kind, to, crag, from: { x: t.x, y: t.y }, at: this.time.now, ms: CFG.LEAP_MS[kind] }, action: null, climbing: null });
+    Object.assign(t, { leap: { kind, to, crag, from: { x: t.x, y: t.y, swims: t.swims }, at: this.time.now, ms: CFG.LEAP_MS[kind] }, action: null, climbing: null });
     this.view.leapt(t);
     this.soundAt(t, SFX.dash);
   },
@@ -184,9 +184,10 @@ const CragMixin = {
   updateHeights(t, dt) {
     if (t.leap && this.time.now >= t.leap.at + t.leap.ms) this.land(t);
     const { climbing } = t;
-    if (!climbing || !climbing.crag) return;
+    if (!climbing || climbing.tree) return; // trees are in updatePerch
     climbing.time += dt;
-    if (climbing.time >= climbing.seconds) this.mantle(t, climbing.crag);
+    if (climbing.time < climbing.seconds) return;
+    if (climbing.beam) this.mountBeam(t, climbing.beam); else this.mantle(t, climbing.crag);
   },
 
   // ----- how rivals get about on them -----

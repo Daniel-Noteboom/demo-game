@@ -54,8 +54,8 @@ const AbilityMixin = {
     SFX.chop();
     this.log(tree ? 'You climb into the branches. Only arrows, fire, the strong and other climbers can reach you here.' : 'You climb down.');
   },
-  // The climb under way, for you or a rival: { tree or crag, time, seconds }, or null. In a tree, halfway up is halfway safe.
-  climbOf(t) { return t.isPlayer ? t.action && (t.action.tree || t.action.crag) && t.action : t.climbing; },
+  // The climb under way, for you or a rival: { tree, crag or beam, time, seconds }, or null. In a tree, halfway up is halfway safe.
+  climbOf(t) { return t.isPlayer ? t.action && (t.action.tree || t.action.crag || t.action.beam) && t.action : t.climbing; },
   // The tree they're in or on the way up, and how far: 0 on the ground, 1 in the branches.
   treeOf(t) { const climb = this.climbOf(t); return t.up || (climb && climb.tree) || null; },
   heightUp(t) { const climb = this.climbOf(t); return t.up ? 1 : climb ? clamp(climb.time / climb.seconds, 0, 1) : 0; },
@@ -82,11 +82,12 @@ const AbilityMixin = {
     this.log(down ? 'It is all you can do to crawl.' : !up ? 'Get up first, with H or any step.' : 'You need both hands to hold on. Climb down first.');
     return true;
   },
-  // R goes up a tree or a crag, and back down. In a tree, any step comes down too. `moving` is whether you're pressing a direction.
+  // R goes up a tree or a crag, and back down, or onto a beam from the water. In a tree, any step comes down too. `moving` is whether you're pressing a direction.
   updateClimbing(p, moving) {
     const pressed = Phaser.Input.Keyboard.JustDown(this.keys.R);
     if (p.up) { if (pressed || moving) this.climb(p, null); return; }
     if (!pressed || p.action || p.leap || this.isHeld(p) || p.down || !this.isOnFeet(p)) return;
+    if (p.swims) return this.tryBeam(p);
     const tree = this.treeInReach(p);
     if (!(tree && this.knows(p, 'climbing')) && this.tryCrag(p)) return;
     if (!this.knows(p, 'climbing')) this.log("You never learned to climb. That was a choice you made in training.");
@@ -109,7 +110,7 @@ const AbilityMixin = {
   },
   // Rivals who climb go up once they reach the tree they were hiding or running to.
   updatePerch(t, dt) {
-    if (!this.knows(t, 'climbing') || t.leap || (t.climbing && t.climbing.crag)) return;
+    if (!this.knows(t, 'climbing') || t.leap || (t.climbing && !t.climbing.tree)) return;
     if (this.isTreed(t)) { t.refuge = null; return this.climb(t, null); }
     const waiting = (t.mode === 'hide' && t.dest && dist(t, t.dest) < 16) || (t.mode === 'flee' && (t.up || t.climbing || (t.refuge && dist(t, t.refuge) < 20)));
     const tree = waiting && !this.isLame(t) && !this.doomedAt(t) && !this.isHeld(t) && !this.swarmNear(t) ? t.up || this.treeInReach(t) : null;

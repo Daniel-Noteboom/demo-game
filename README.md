@@ -38,7 +38,7 @@ New to it? **Tutorial** on the title screen has eight sets of lessons: Attack, M
 | Q | Your weapon's heavy move |
 | Tab | In full 3D: lock on to whoever is after you, or in front of you, and keep facing them |
 | Hold Y | In full 3D: look all the way up and down with the mouse |
-| R | Climb a crag, up or down. Climb a tree, if you trained for it |
+| R | Climb a crag, up or down. Climb back onto a beam from the water. Climb a tree, if you trained for it |
 | V | Jump: over rocks and snares, or off a crag |
 | H | Lie flat, anywhere but in water, in a tree or on a beam, and get up again |
 | M | Open or close the full map |
@@ -54,9 +54,16 @@ In full 3D the mouse turns the camera instead (up and down only slightly, unless
 
 ## Difficulty
 
-Chosen on the screen before the Games, and kept until they end, retries included. Each mode only changes what the arena holds and how fast it shrinks; the rules and how well rivals fight stay the same. The numbers are `DIFFICULTIES` in `js/config.js`.
+Chosen on the screen before the Games, and kept until they end, retries included. The rules, and how well rivals fight, are the same on all four. The numbers are `DIFFICULTIES` in `js/config.js`.
 
-TABLE
+| | Easy | Medium | Hard | Extra hard |
+| --- | --- | --- | --- | --- |
+| Hunters, of 23 rivals | 7 | 10 | 12 | 14 |
+| Only the centre and one pond left by | Day 6 | Day 5 | Day 4 | Day 3 |
+| Areas with a pond, of five | 5 | 5 | 4 | 3 |
+| Berry bushes, rabbits and bottles lying about | 50% more | Usual | 25% fewer | Half |
+| A blow, arrow or bite does you | Half the harm | Full harm | Full harm | 10% more |
+
 ## Training
 
 New Games open on one screen with every choice, showing what is picked and how long a weapon takes you to pull. You can enter the arena straight from it, hear everyone's scores, or learn more in the guide. You share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy, here or on the title screen. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
@@ -124,7 +131,7 @@ After the bloodbath, a tribute's killing blow has a 40% chance of only putting s
 
 ## The land
 
-Training lets you pick where the Cornucopia stands, or leave it to chance. Then it is on an island in a lake in about two Games of five, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you only get out at a bank. Rivals cross by the same rules, and fall in too.
+Training lets you pick where the Cornucopia stands, or leave it to chance. Then it is on an island in a lake in about two Games of five, and the plates are out on its shore. Eight beams cross the water. Running over one is the fastest way to the weapons, but it makes you sway: press against the way you lean, slow down, or fall in. A blow or a collision can put you in as well. Swimming is slow and cold, you can't fight, and you get out at a bank, or back onto a beam: swim up to it, press R and keep still for a second, or half that with the climbing skill. Any blow breaks your grip. Rivals cross by the same rules, fall in too, and climb back on when the bank is far.
 
 A river winds through the forest to its pond, too deep to stand in and with no bridge. Swim it, or go round by the pond. Swimming goes with your speed: about 3 seconds across for the ordinary, 2 for the fastest, less with Space. You can't fight in the water and the cold hurts after 3 seconds, but only your head shows, so arrows hit about a third as often. Hunters swim after you only if their speed is 4 or more. The others run round, and wolves and boars stop at the bank. The current carries you slowly towards the pond. All of this holds in the lake too, except the current.
 
@@ -164,7 +171,7 @@ The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` a
 
 ## The show
 
-- **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but something closes every day until only the last pond's ground is left.
+- **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but the arena closes on schedule however busy it is (see The closing arena).
 - **Hiding out:** whoever spends two thirds of a day's light within 400 px of one spot has that ground closed on them, far zone and near zone alike. Where it can't close, at the centre or the last pond, wolves come instead. Time carries over from one day to the next, and time away undoes it second for second, so a trip for water won't do: move camp. Stepping over the line into the next zone buys half as long. It never happens late in the day. Rivals live by the same rule and mostly move on in the morning, leaving their shelters behind; only the Careers and your waiting partner are left alone. The code is in `js/hideouts.js`; tuning is the `STAY_` settings.
 - **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **What wins them:** the bar under the day shows your favor and names whatever just raised it. It is full once you have what help costs today, and the line below says when help will come. The guide's "Sponsors" page lists what each deed is worth.
@@ -181,7 +188,7 @@ The code is in `js/show.js`, `js/wearing.js` and `js/mines.js`; tuning is under 
 
 ## The closing arena
 
-The arena is five wedges, one per pond, each split into a far and a near zone. From day 1, zones close for good: one on the first day, then up to two a day, each far zone before the near one behind it. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts. The centre and one last pond stay open.
+The arena is five wedges, each with a pond unless the difficulty says otherwise, and each split into a far and a near zone. Zones close for good, faster as the days pass. On medium it is one on day 1, two on day 2, then three a day, each far zone before the near one behind it. By day 5 only the centre and one last pond are open. A day's closings start early when it's quiet and on time when it isn't, and ground closed on someone hiding out counts. The schedule is `CLOSED_AFTER`, one for each difficulty, in `js/config.js`. The Gamemakers choose where (see The show). Nobody announces them. About 10 seconds before, if you're near, animals bolt, birds break from the rim, the ground rumbles and a haze builds; then something sweeps in from the edge, slower than you walk: fire, poison, frost or beasts.
 
 ### Fire and poison
 
