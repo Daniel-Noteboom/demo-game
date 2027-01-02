@@ -229,8 +229,8 @@ const AnimalMixin = {
 
   // a few rabbits come back each dawn
   replenishAnimals() {
-    const rabbits = this.aliveAnimals().filter((a) => a.kind === 'rabbit').length;
-    for (let i = rabbits; i < plenty(ANIMALS.rabbit.count); i++) { const p = this.wildSpot(520, i % 2 ? 'meadow' : null); // half live in the meadow
+    const rabbits = this.aliveAnimals().filter((a) => a.kind === 'rabbit').length, most = plenty(ANIMALS.rabbit.count) + (this.isSnowy() ? CFG.SNOW_RABBITS : 0);
+    for (let i = rabbits; i < most; i++) { const p = this.wildSpot(520, i % 2 ? 'meadow' : null); // half live in the meadow
       this.spawnAnimal('rabbit', p.x, p.y); }
   },
 };

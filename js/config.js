@@ -66,6 +66,7 @@ const CFG = {
   SNOW_BITE: 0.15, // and how fast, where cold water is 1
   SNOW_HEAL: 0.5, // times how fast you heal, cold
   SNOW_NIGHT: 1.5, // times what a night in the open usually costs
+  SNOW_RABBITS: 10, // more of them, out looking for food: with the berries dead, they are what there is to eat
   SNOW_COVERS_MS: 15000, // blood and footprints while it snows
   SNOW_TRUST: 1.5, // times as long hunters trust a footprint in it
   SIP: 30, // thirst quenched per second of drinking,

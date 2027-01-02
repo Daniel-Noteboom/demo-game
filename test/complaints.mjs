@@ -1240,6 +1240,10 @@ const RULES = {
     put(p, pond.x, pond.y); run(0.5); ok(!s.isWading(p) && !p.swims, 'on the ice'); Object.assign(p, { thirst: 20, chill: 0 }); give({ water: 1 }); p.pack.bottle.full = false; keys.E.isDown = true; run(2); const cold = p.chill; ok(p.thirst > 35 && cold > 1, `thirst ${Math.round(p.thirst)}, chill ${cold.toFixed(1)}`); ok(!p.pack.bottle.full, 'no water in it');
     s.lightFire({ x: p.x + 20, y: p.y }); Object.assign(p, { thirst: 20, chill: 0 }); run(2); keys.E.isDown = false; ok(p.thirst > 60 && p.chill < 0.5 && p.pack.bottle.full, `melted: thirst ${Math.round(p.thirst)}, chill ${p.chill.toFixed(1)}`);
   },
+  'snow: the berries are gone, so more rabbits come out'() {
+    const rabbits = (seed) => { begin({ seed }); dawn(); return s.aliveAnimals().filter((a) => a.kind === 'rabbit').length; }, usual = rabbits('white-1');
+    equal(rabbits('white-1~snow'), usual + CFG.SNOW_RABBITS, 'rabbits on day 2');
+  },
   'snow: a cloak keeps the cold out, and without one you move and heal more slowly'() {
     begin({ seed: 'white-1~snow' }); dawn(); const after = (cloak) => { away(); s.quiet = -1e6; s.elapsed = 70; Object.assign(p, { cloak, chill: 0, hp: 50, hunger: 100, thirst: 100 }); run(25); return { hp: p.hp, pace: s.moveScale(p) }; }, bare = after(false), wrapped = after(true);
     ok(wrapped.pace > bare.pace * 1.08, `${wrapped.pace.toFixed(2)} against ${bare.pace.toFixed(2)}`); ok(wrapped.hp > bare.hp + 1, `${wrapped.hp.toFixed(1)} against ${bare.hp.toFixed(1)}`);
