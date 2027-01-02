@@ -844,10 +844,18 @@ const RULES = {
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----
   'fire and poison close ground every day'() {
-    away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds');
-    [1, 2, 3, 4].forEach((day) => { s.day = day; s.quiet = 0; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); run(0.6); ok(s.zones.filter((z) => z.at !== null).length >= day, `something closes on day ${day}, however busy it was`); });
-    s.elapsed = CFG.DAY_SECONDS * 0.95; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 4');
-    s.day = 5; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); s.feast = { at: s.clock() + 30, laid: false, over: false }; const shut = s.zones.filter((z) => z.at !== null).length; run(0.6); equal(s.zones.filter((z) => z.at !== null).length, shut + 1, 'closed on the day of the feast');
+    away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds'); s.updateHideouts = () => {};
+    const taken = () => s.zones.filter((z) => z.at !== null).length, day = (n) => { s.day = n; for (let share = CFG.SHOW_FROM; share < CFG.SHOW_UNTIL; share += 0.01) { s.quiet = 0; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); s.elapsed = CFG.DAY_SECONDS * share; run(0.6); } };
+    s.feast = { at: Infinity, laid: false, over: false }; // not even a feast holds it up
+    CFG.CLOSED_AFTER.forEach((n, i) => { day(i + 1); equal(taken(), n, `taken after day ${i + 1}, however busy it was`); });
+  },
+  // ----- "by day 5 the whole surrounding area should be closed other than inner circle and maybe one other spot" -----
+  'by the morning of day 5 only the centre and one pond are open, and it stays that way'() {
+    away(); s.updateHideouts = () => {}; s.day = 4; s.elapsed = CFG.DAY_SECONDS * CFG.SHOW_FROM; s.quiet = 0; // a run saved when it closed slower, with all of it still to go
+    while (s.elapsed < CFG.DAY_SECONDS * CFG.SHOW_UNTIL) { s.quiet = 0; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); run(1); }
+    s.day = 5; s.elapsed = 0; run(0.1); const open = s.zones.filter((z) => z.stage !== 'closed'); equal(open.length, 1, 'open'); ok(!open[0].outer, 'near the centre');
+    ok(s.ponds.some((pond) => !s.doomedAt(pond)), 'with water'); ok(!s.zoneAt({ x: CENTER, y: CENTER + 300 }), 'and the centre');
+    s.elapsed = CFG.DAY_SECONDS * CFG.CLOSE_BY; s.quiet = CFG.SHOW_QUIET; run(3); equal(s.zones.filter((z) => z.at === null).length, 1, 'still open');
   },
   'when nothing happens, the Gamemakers go after whoever hid longest'() {
     away(); s.elapsed = 70; const t = rival('Pia'), spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 1200 && !s.inPond(o.x, o.y, 2)); t.body.reset(spot.x + 50, spot.y); t.setPosition(spot.x + 50, spot.y); t.lull = 500;
