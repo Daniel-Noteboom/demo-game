@@ -369,7 +369,7 @@ const GUIDE = {
       title: 'Your pack',
       blocks: () => [
         lead('Six slots. What you carry is what you can do next.'),
-        rows([['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon.'], ['G', 'Hold it and press a number to drop that slot.'], ['C', 'Open crafting: press a number to make something, or hold B to build a shelter.']].map(([key, text]) => ({ art: cap(key), text }))),
+        rows([['1-6', 'Use what is in a slot: eat, drink, bandage, set a snare, swap weapon.'], ['G', 'Hold it and press a number to drop that slot, or Q to drop your weapon.'], ['C', 'Open crafting: press a number to make something, or hold B to build a shelter.']].map(([key, text]) => ({ art: cap(key), text }))),
         kinds([
           [['food', 'cooked', 'meat'], 'Food takes a slot each. Raw meat spoils overnight, so cook it.'],
           [['water'], 'One bottle. Hold E by water to refill it.'],

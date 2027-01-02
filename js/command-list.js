@@ -24,7 +24,7 @@ const COMMANDS = {
     ['Hold B', 'Build a shelter'],
     ['C', 'Craft'],
     [`1-${CFG.PACK_SLOTS}`, 'Use from your pack'],
-    [`G + 1-${CFG.PACK_SLOTS}`, 'Drop from your pack'],
+    [`G + 1-${CFG.PACK_SLOTS}, Q`, 'Drop item, or weapon'],
     ['T', 'Ally, share, part'],
     ['Z', 'Sleep, at night'],
     ['M', 'Map'],
