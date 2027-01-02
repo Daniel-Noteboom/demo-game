@@ -844,10 +844,18 @@ const RULES = {
   },
   // ----- "There is no closing off the arena with fires/poison throughout the game" -----
   'fire and poison close ground every day'() {
-    away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds');
-    [1, 2, 3, 4].forEach((day) => { s.day = day; s.quiet = 0; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); run(0.6); ok(s.zones.filter((z) => z.at !== null).length >= day, `something closes on day ${day}, however busy it was`); });
-    s.elapsed = CFG.DAY_SECONDS * 0.95; run(0.1); ok(s.zones.filter((z) => z.stage === 'closed').length >= 3, 'closed by day 4');
-    s.day = 5; s.elapsed = CFG.DAY_SECONDS * (CFG.CLOSE_BY + 0.01); s.feast = { at: s.clock() + 30, laid: false, over: false }; const shut = s.zones.filter((z) => z.at !== null).length; run(0.6); equal(s.zones.filter((z) => z.at !== null).length, shut + 1, 'closed on the day of the feast');
+    away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds'); s.updateHideouts = () => {};
+    const taken = () => s.zones.filter((z) => z.at !== null).length, day = (n) => { s.day = n; for (let share = CFG.SHOW_FROM; share < CFG.SHOW_UNTIL; share += 0.01) { s.quiet = 0; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); s.elapsed = CFG.DAY_SECONDS * share; run(0.6); } };
+    s.feast = { at: Infinity, laid: false, over: false }; // not even a feast holds it up
+    CFG.CLOSED_AFTER.forEach((n, i) => { day(i + 1); equal(taken(), n, `taken after day ${i + 1}, however busy it was`); });
+  },
+  // ----- "by day 5 the whole surrounding area should be closed other than inner circle and maybe one other spot" -----
+  'by the morning of day 5 only the centre and one pond are open, and it stays that way'() {
+    away(); s.updateHideouts = () => {}; s.day = 4; s.elapsed = CFG.DAY_SECONDS * CFG.SHOW_FROM; s.quiet = 0; // a run saved when it closed slower, with all of it still to go
+    while (s.elapsed < CFG.DAY_SECONDS * CFG.SHOW_UNTIL) { s.quiet = 0; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); run(1); }
+    s.day = 5; s.elapsed = 0; run(0.1); const open = s.zones.filter((z) => z.stage !== 'closed'); equal(open.length, 1, 'open'); ok(!open[0].outer, 'near the centre');
+    ok(s.ponds.some((pond) => !s.doomedAt(pond)), 'with water'); ok(!s.zoneAt({ x: CENTER, y: CENTER + 300 }), 'and the centre');
+    s.elapsed = CFG.DAY_SECONDS * CFG.CLOSE_BY; s.quiet = CFG.SHOW_QUIET; run(3); equal(s.zones.filter((z) => z.at === null).length, 1, 'still open');
   },
   'when nothing happens, the Gamemakers go after whoever hid longest'() {
     away(); s.elapsed = 70; const t = rival('Pia'), spot = s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 1200 && !s.inPond(o.x, o.y, 2)); t.body.reset(spot.x + 50, spot.y); t.setPosition(spot.x + 50, spot.y); t.lull = 500;
@@ -1083,9 +1091,21 @@ const RULES = {
     const careless = tries(40, false, 'SPACE'), careful = tries(40, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
     ok(falls(careless) >= 20, `careless: ${falls(careless)} of 40 fell`); ok(falls(careful) <= 8, `careful: ${falls(careful)} of 40 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
   },
-  'lake: in the water you are slow, cannot fight, and get out only at a bank'() {
+  'lake: in the water you are slow, cannot fight, and get out at a bank'() {
     away(); s.elapsed = 70; s.quiet = -1e6; const [b] = s.lake.beams, at = s.bankAt('shore', b, -100), side = { x: at.x, y: at.y + 60 }; put(p, side.x, side.y); run(0.1); ok(p.swims, 'in the lake'); ok(!s.attack(p), 'no blow'); keys.W.isDown = true; run(1); keys.W.isDown = false; ok(p.swims && !s.onBeam(p), 'under the beam, not onto it');
     const moved = dist(p, side); ok(moved < CFG.PLAYER_SPEED * 0.5, `slow: ${Math.round(moved)} px in a second`); const bank = s.bankAt('shore', b, 10); put(p, bank.x, bank.y); run(0.1); ok(!p.swims, 'out');
+  },
+  // ----- "I also want to be able to climb back on the wooden entry into the middle of the cornucopia if you fall in" -----
+  'lake: fallen in, you climb back onto the beam with R, and a step or a blow stops you'() {
+    away(); s.elapsed = 70; s.quiet = -1e6; p.info.talent = 'healing'; const [b] = s.lake.beams, at = s.bankAt('shore', b, -125), hint = () => s.hintFor(p, s.surroundings(p), null);
+    const fall = (lean = 1) => { put(p, at.x, at.y); Object.assign(p, { swims: false, lean, leap: null, action: null, hp: 100 }); s.topple(p, s.onBeam(p)); run(0.5); ok(p.swims, 'in the lake'); }, climb = () => { keys.R._justDown = true; run(0.1); };
+    [1, -1].forEach((lean) => { fall(lean); ok(hint().includes('R climbs'), hint()); climb(); ok(p.action, 'climbing'); run(CFG.BEAM_CLIMB_SECONDS * 0.7); ok(p.swims, 'not yet'); run(0.7); ok(!p.swims && s.onBeam(p) && !p.leap, 'back on it'); ok(Math.abs(s.onBeam(p).off) < 3 && Math.abs(p.lean) < 0.2, 'steady, in the middle'); });
+    fall(); climb(); keys.D.isDown = true; run(0.1); keys.D.isDown = false; run(1.5); ok(p.swims, 'a step stops it'); fall(); climb(); s.damage(p, 1, rival('Sable')); run(1.5); ok(p.swims, 'so does a blow');
+    put(p, at.x, at.y + 70); run(0.1); climb(); ok(p.swims && !p.action, 'out of reach'); p.info.talent = 'climbing'; fall(); climb(); run(CFG.BEAM_CLIMB_SECONDS / 2 + 0.4); ok(!p.swims && s.onBeam(p), 'sooner if you climb');
+  },
+  'lake: rivals climb back on too, unless the bank is close'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), [b] = s.lake.beams; s.think = () => {}; const back = (px) => { const at = s.bankAt('shore', b, -px); put(t, at.x, at.y + CFG.BEAM_TOPPLE); Object.assign(t, { swims: true, climbing: null, leap: null, mode: 'wander', dest: s.bankAt('island', b, 60) }); let climbed = false; for (let i = 0; i < 60 && t.swims; i++) { run(0.1); climbed = climbed || !!t.climbing; } run(0.4); ok(!t.swims, 'out of the water'); return climbed && !!s.onBeam(t); };
+    ok(back(125), 'from the middle'); ok(!back(30), 'not from beside the bank');
   },
   'lake: a blow across a beam throws you in, and one along it rocks you'() {
     away(); s.elapsed = 70; const t = rival('Sable'), [b] = s.lake.beams, at = s.bankAt('shore', b, -120), hit = (dx, dy) => { put(p, at.x, at.y); Object.assign(p, { swims: false, lean: 0, hp: 100 }); put(t, at.x + dx, at.y + dy); t.thinkAt = Infinity; s.damage(p, 1, t, 200); run(0.4); };

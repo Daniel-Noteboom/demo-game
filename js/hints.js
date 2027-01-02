@@ -29,10 +29,16 @@ const HintMixin = {
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
     if (this.isCharged(p)) return this.metalIn(p) ? 'Your hair stands on end! Drop your metal and run: hold G, then Q or its number' : 'The air crackles! Get away from there';
     if (this.isHeld(p)) return { snare: 'Caught in a snare! Hold on…', arrow: 'The arrow pins you down! Guard yourself', net: 'You are under a net! Pull free…', trident: 'Their trident has you caught!' }[p.heldBy];
-    if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The water is freezing. Get to a bank!' : 'Swimming. Make for a bank. Space swims harder';
+    if (p.swims) return this.swimHint(p);
     if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';
     if (this.isWading(p) && p.chill > CFG.CHILL_GRACE * 0.6) return 'The water is freezing. Get out!';
     return '';
+  },
+  swimHint(p) {
+    if (p.action) return this.actionHint();
+    const freezing = p.chill > CFG.CHILL_GRACE * 0.6;
+    if (this.beamInReach(p)) return `${freezing ? 'The water is freezing!' : 'Swimming.'} R climbs back onto the beam`;
+    return freezing ? 'The water is freezing. Get to a bank!' : 'Swimming. Make for a bank. Space swims harder';
   },
   // What you're in the middle of.
   progressOf(p, { source }, talk) {

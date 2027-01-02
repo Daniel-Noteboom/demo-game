@@ -74,7 +74,7 @@ const RiverMixin = {
   isDeep(t) { return !this.isAbove(t) && (this.lakeGap(t) < 0 || this.inRiver(t)); },
   // Share of their speed on land. Those who are fast on their feet are faster still in the water.
   swimPace(t) { return CFG.SWIM_PACE * this.ability(t, 'speed', CFG.SPEED_SWIM); },
-  // Once a frame. Whoever is in deep water swims, under the beams too, until they reach a bank.
+  // Once a frame. Whoever is in deep water swims, under the beams too, until they reach a bank or climb onto one.
   updateSwim(t) {
     if (t.leap) return;
     const beam = this.onBeam(t);
