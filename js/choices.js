@@ -5,7 +5,7 @@
 // How much each thing counts. Set by hand. Self-play (test/tune.mjs) has found nothing reliably better, so test a change there before keeping it.
 const WEIGHTS = {
   flee: 2.4, trap: 2.6, meet: 2.5, move: 1.3, settle: 1.15, gift: 1.9, feast: 1.8, drink: 1.5, eat: 1.4, arm: 1.25, urgent: 1.2, steal: 1.1, camp: 1.1, await: 1.1, hunt: 1, hunch: 0.85,
-  spare: 0.95, dare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, driven: 1.5, stack: 1.1, guard: 0.6, raid: 1.1, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
+  spare: 0.95, dare: 0.95, search: 0.95, look: 1.05, cache: 0.8, mine: 0.8, larder: 1.6, driven: 1.5, stack: 1.1, guard: 0.6, raid: 1.1, hold: 1.15, stay: 0.5, snare: 0.75, chores: 0.7, follow: 0.45, plan: 0.7, hide: 0.35, prowl: 0.35,
   stick: 0.12, // extra for carrying on with what they're doing
   danger: 0.35, // taken off for each person they think is near where they'd have to go
   caution: 0.5, // how much a possible bad ending puts them off a fight
@@ -49,7 +49,7 @@ const OPTIONS = {
   arm(s, t, c) {
     if (!c.hunter && t.weapon) return null;
     const mine = s.rank(t), range = c.hunter ? (mine === 0 ? 2600 : 700) : 420;
-    const held = !c.careers && !s.isFinale() && Object.values(s.packs).some((p) => p.careers && !p.broken); // the Careers hold the Cornucopia
+    const held = !c.holds && !s.isFinale() && s.careers().length > 0; // the Careers hold the Cornucopia
     const best = s.bestOf(c.items, (i) => {
       const gain = i.kind === 'arrows' ? (t.weapon === 'bow' && t.arrows < 4 ? 1 : 0) : s.rankFor(t, i) - mine;
       if (gain <= 0 || dist(i, t) > range || (held && Math.hypot(i.x - CENTER, i.y - CENTER) < CFG.CORNUCOPIA_AREA)) return -Infinity;
@@ -57,11 +57,14 @@ const OPTIONS = {
     });
     return best && { score: best.score, act: () => s.setMode(t, 'goto', null, best.one) };
   },
-  // the Careers' supplies (js/hoard.js): theirs to live off, add to and guard, and anyone's to rob
-  larder: (s, t, c) => c.careers && !c.near && s.larder(t),
-  stack: (s, t, c) => c.careers && !c.near && !s.isNight() && !s.isFinale() && { score: 1, act: () => s.thinkStack(t) },
+  // the supplies at the Cornucopia (js/hoard.js): their holders' to live off, add to and guard, and anyone's to rob
+  larder: (s, t, c) => c.holds && !c.near && s.larder(t),
+  stack: (s, t, c) => c.holds && !c.near && !s.isNight() && !s.isFinale() && { score: 1, act: () => s.thinkStack(t) },
   guard: (s, t, c) => s.isGuard(t) && !(c.near && s.guardsAgainst(t, c.near)) && { score: 1, act: () => s.thinkGuard(t) },
-  raid: (s, t, c) => !c.careers && !c.near && s.wantsRaid(t) && { score: s.carries(t, 'mine') ? 1.2 : 0.7 + 0.5 * t.nature.greedy, act: () => s.thinkRaid(t) },
+  raid: (s, t, c) => !c.holds && !c.near && s.wantsRaid(t) && { score: s.carries(t, 'mine') ? 1.2 : 0.7 + 0.5 * t.nature.greedy, act: () => s.thinkRaid(t) },
+  // and once the Careers are gone, anyone's to take over and stay by (js/holding.js)
+  hold: (s, t, c) => c.leads && !c.near && s.wantsHold(t) && { score: 0.7 + 0.3 * t.nature.bold + (c.pack ? 0.1 : 0), act: () => s.thinkTakeOver(t) },
+  stay: (s, t, c) => c.holds && !c.careers && !c.near && !s.isFinale() && { score: 1, act: () => s.stayBy(t) },
   // work that won't wait, like making a knife
   urgent: (s, t, c) => !c.near && { score: 0.9, act: () => s.thinkChores(t, { only: (chore) => chore.urgent, range: c.careers ? CFG.BAND_RANGE : CFG.CHORE_RANGE }) },
   steal: (s, t, c) => !c.careers && !s.isFinale() && s.isDusk() && { score: 0.8 + 0.4 * t.nature.greedy, act: () => s.thinkTheft(t, c.seen) },
@@ -82,7 +85,7 @@ const OPTIONS = {
     return hunch && { score: 0.8 + 0.2 * t.nature.bold, act: () => s.setMode(t, 'search', hunch.who, hunch.at) };
   },
   spare(s, t, c) {
-    const spare = !s.isGuard(t) && s.spareSupply(t, c.careers ? c.items.filter((i) => !s.isForPile(t, i)) : c.items, 260 + 200 * t.nature.greedy);
+    const spare = !s.isGuard(t) && s.spareSupply(t, c.holds ? c.items.filter((i) => !s.isForPile(t, i)) : c.items, 260 + 200 * t.nature.greedy);
     return spare && { score: 0.7 + 0.5 * t.nature.greedy - s.riskAt(t, spare), act: () => s.setMode(t, 'goto', null, spare) };
   },
   // something worth having on ground that is only dangerous (js/bait.js), for the greedy and the starving

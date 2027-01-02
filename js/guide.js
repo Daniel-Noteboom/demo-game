@@ -522,6 +522,20 @@ const GUIDE = {
       ],
     },
     {
+      title: 'The pile',
+      blocks: () => [
+        lead('The Careers stack what is left at the Cornucopia, and live off it. It doesn\'t stay theirs.'),
+        rulesOf([
+          ['Rob it', 'By day one of them stands guard, and smoke or noise draws them off. Hold E to take one thing after another. They notice three.'],
+          ['Ruin it', 'A campfire or a landmine beside the pile destroys it for good.'],
+          ['Take it over', `Once the Careers fall apart it is anyone\'s. Hold B beside it for ${CFG.HOLD_SECONDS} seconds. Rivals go for it too.`],
+          ['What you get', 'More supplies every dawn you are there, and room for what you can\'t carry: G and a number puts it by. The horn keeps the wind off at night.'],
+          ['What it costs', 'Everyone knows where you are. Hunters come to look and thieves creep in, by night as well, and a bigger pile draws more of them.'],
+          ['Keeping it', 'Go far from it, and whoever walks in has it.'],
+        ]),
+      ],
+    },
+    {
       title: 'Allies',
       blocks: () => [
         lead('You can have one ally at a time. The Careers, and those already in a band, take no outsiders.'),

@@ -95,7 +95,8 @@ const CraftingMixin = {
   dropSlot(i) {
     const p = this.player, { pack } = p, slot = pack.slots[i];
     if (!slot || !p.alive) return;
-    this.dropItem(slot.kind, slot.kind === 'water' && !slot.full ? 0 : slot.n);
+    const count = slot.kind === 'water' && !slot.full ? 0 : slot.n;
+    if (!this.putBy(slot.kind, count)) this.dropItem(slot.kind, count);
     pack.slots[i] = null;
     if (p.action && p.action.uses === slot.kind && !pack.count(slot.kind)) p.action = null; // it was in your hands
     SFX.click();
@@ -214,7 +215,7 @@ const CraftingMixin = {
   craft(recipe) {
     const p = this.player;
     if (!p.alive) return;
-    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.atHoard(p) && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.") || (recipe.id === 'campfire' && this.isStorming() && !this.inCave(this.ahead()) && 'No fire will burn in this rain. Only the cave is dry.');
+    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && this.atHoard(p) && this.isHolder(p) && 'You would burn your own supplies.') || (recipe.id === 'campfire' && !this.atHoard(p) && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.") || (recipe.id === 'campfire' && this.isStorming() && !this.inCave(this.ahead()) && 'No fire will burn in this rain. Only the cave is dry.');
     if (no) return this.log(no);
     this.startAction(`Making: ${recipe.label.toLowerCase()}`, this.craftSeconds(p, recipe), () => {
       if (this.craftBlock(recipe)) return;

@@ -71,11 +71,12 @@ const CampMixin = {
   // Hiders build early and live there; loners only want a roof for the night. A band's leader builds for all of them.
   wantsShelter(t) {
     const pack = this.packOf(t);
-    if (this.homeOf(t) || this.isFinale() || (pack && this.squad(t)[0] !== t)) return false;
+    if (this.homeOf(t) || this.isHolder(t) || this.isFinale() || (pack && this.squad(t)[0] !== t)) return false;
     return t.info.type === 'hider' ? this.elapsed > CFG.DAY_SECONDS * CFG.SHELTER_FROM : this.isCampTime(t);
   },
   // Go home and lie down, once there's a home. The rest of a band waits for whoever is building it.
   thinkCamp(t) {
+    if (this.isHolder(t)) return this.sleepByPile(t, this.holders());
     let camp = this.homeOf(t);
     const pack = this.packOf(t), leader = pack ? this.squad(t)[0] : t;
     if (!camp && leader !== t) {

@@ -5,7 +5,7 @@ const NightMixin = {
   // share of the night still to come
   nightLeft() { return clamp(1 - (this.elapsed - CFG.DAY_SECONDS) / CFG.NIGHT_SECONDS, 0, 1); },
   // out of the wind, or beside a fire
-  isWarm(t) { return t.sheltered || this.inCave(t) || this.nearFire(t, CFG.FIRE_WARMTH); },
+  isWarm(t) { return t.sheltered || this.inCave(t) || this.isInHorn(t) || this.nearFire(t, CFG.FIRE_WARMTH); },
 
   // What a whole night of it costs someone, unless they keep warm.
   nightCold(t) { return (t.cloak ? CFG.CLOAK_COLD_DAMAGE : t.isPlayer ? CFG.NIGHT_COLD_DAMAGE : CFG.AI_COLD_DAMAGE) * (this.isSnowy() ? CFG.SNOW_NIGHT : 1); },
@@ -35,7 +35,7 @@ const NightMixin = {
     if (frost && !p.cloak) return { sheltered: false, fatal: true, cause: 'froze in the frost', text: 'You are out in the frost, without a shelter or a cloak.' };
     const warm = !frost && this.isWarm(p), bleeding = this.isBleeding(p);
     const cold = warm ? 0 : (frost ? CFG.NIGHT_COLD_DAMAGE : this.nightCold(p)) * left, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE * left : 0);
-    const where = this.inCave(p) ? 'The cave is out of the wind' : warm ? 'The fire keeps you warm' : `You are out in the ${frost ? 'frost' : 'open'}${p.cloak ? ', wrapped in your cloak' : ''}`;
+    const where = this.inCave(p) ? 'The cave is out of the wind' : this.isInHorn(p) ? 'The horn keeps the wind off' : warm ? 'The fire keeps you warm' : `You are out in the ${frost ? 'frost' : 'open'}${p.cloak ? ', wrapped in your cloak' : ''}`;
     if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: `${where}, too weak to last the cold.` };
     if (p.hp <= cost) return { sheltered: false, fatal: true, cause: 'bled to death in the night', text: `${where}, with a wound you never bound.` };
     const causes = [cold && 'the cold', bleeding && 'your open wound'].filter(Boolean).join(' and ');
@@ -86,11 +86,9 @@ const NightMixin = {
   careersSleep(t) {
     const pack = this.packOf(t);
     if (!this.isNight() || !pack || !pack.careers || this.isFinale()) return false;
-    const members = this.membersOf(t.pack), home = members.slice(Math.ceil(members.length / 2)), i = home.indexOf(t);
-    if (i < 0) return false;
-    this.setMode(t, 'camp', null, { x: PACK_CAMP.x + [-44, 44, 0][i % 3], y: PACK_CAMP.y + [10, 14, 46][i % 3] });
-    const watch = home.length > 1 && Math.floor(this.elapsed / CFG.WATCH_SECONDS) % home.length === i;
-    t.asleep = dist(t, t.dest) < 22 && !watch && this.time.now > t.wokenUntil;
+    const members = this.membersOf(t.pack), home = members.slice(Math.ceil(members.length / 2));
+    if (!home.includes(t)) return false;
+    this.sleepByPile(t, home);
     return true;
   },
 

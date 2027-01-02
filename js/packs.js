@@ -49,7 +49,7 @@ const PackMixin = {
       const members = this.membersOf(pack.name);
       if (members.length > 1 && field > (pack.careers ? CFG.CAREERS_UNTIL : CFG.BANDS_UNTIL)) return;
       pack.broken = true;
-      if (pack.careers) { this.douseCampfire(); this.spillHoard(); }
+      if (pack.careers) this.giveUpHold();
       if (members.length > 1) this.fallOut(pack, members);
     });
   },
@@ -73,9 +73,9 @@ const PackMixin = {
   },
 
   // ----- the Careers' camp -----
-  // At dusk they light a fire at the Cornucopia, which gives it away.
+  // At dusk they light a fire at the Cornucopia, which gives it away. So do other rivals who hold it.
   lightCampfire() {
-    if (this.isStorming() || !Object.values(this.packs).some((p) => p.careers && !p.broken)) return;
+    if (this.isStorming() || !this.holders().some((t) => !t.isPlayer && !this.isAlly(t))) return;
     const { x, y } = PACK_CAMP;
     this.campfire = { x, y, smoking: true };
     this.log('Smoke rises from the Cornucopia.');

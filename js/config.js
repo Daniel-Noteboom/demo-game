@@ -677,6 +677,19 @@ const CFG = {
   RAID_GREED: 0.5,
   RAID_NERVE: 0.5, // how bold to spend a landmine on it
   RAID_TAKES: 2, // things a rival takes
+  RAID_TEMPTS: 0.03, // how much less greed it takes for each thing there, once the Careers are gone
+  // holding the Cornucopia after them (js/holding.js)
+  HOLD_SECONDS: 3, // to take it over
+  HOLD_NEAR: 420, // px: with no holder this close, anyone else can have it
+  HOLD_STRAYS: 320, // px: rivals who hold it drift back from here
+  HOLD_RANGE: 1100, // px from which rivals come to take it over,
+  HOLD_HEALTH: 60, // in better shape than this,
+  HOLD_NERVE: 0.5, // and this bold, if they're alone and no hunter
+  HOLD_DRAWS: 35, // seconds of daylight from one hunter drawn to it to the next,
+  HOLD_SEEN: 500, // px: from this far off, with nothing on the pile,
+  HOLD_SEEN_EACH: 70, // and this much farther for each thing on it
+  HOLD_WARM: 100, // px from the pile, out of the wind
+  HOLD_THIEF_PER: 6, // one more thief a night for this many things on it
   MINE_DIG_SECONDS: 5,
   MINE_BURY_SECONDS: 3,
   MINE_AHEAD: 40, // px in front of you

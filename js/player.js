@@ -59,6 +59,7 @@ const PlayerMixin = {
     offer(this.nearest(this.items.filter((i) => this.canTouch(p, i, CFG.REACH) && !this.itemAction(i).full), p), (item) => ({ item, hint: `E  ${this.pullHint(p, item) || this.itemAction(item).verb}`, act: () => this.reachFor(item) }));
     if (!p.weapon) search();
     offer(this.atHoard(p) && this.pickFromHoard(p), (item) => ({ hint: this.hoardHint(p, item), act: () => this.startTaking(item) }));
+    offer(!this.atHoard(p) && this.canTakeOver(p), () => ({ hint: 'Hold B  Take over the Cornucopia' }));
     offer(!this.cache.open && dist(p, this.cache) < 44, () => ({ hint: `E  Force open the supply cache (${CFG.CACHE_SECONDS} seconds, and loud)`, act: () => this.startCache() }));
     offer(this.nearest(this.bushes.filter((b) => b.berries > 0), p, 36), (bush) => (this.spotsNightlock(p, bush) ? { hint: 'Nightlock. One handful could kill you' } : { hint: 'E  Eat berries', act: () => this.eatBush(p, bush) }));
     offer(this.nearest(this.minedPlates(), p, 34), (plate) => ({ hint: `E  Dig up the mine under this plate (${CFG.MINE_DIG_SECONDS} seconds)`, act: () => this.startDigging(plate) }));
@@ -104,6 +105,7 @@ const PlayerMixin = {
   buildShelter() {
     const p = this.player;
     if (this.over || this.frozen || !p.alive || this.handsFull() || (p.action && p.action.site)) return;
+    if (this.canTakeOver(p)) return this.startTakingOver();
     const wood = p.pack.count('wood');
     if (wood < CFG.WOOD_FOR_SHELTER) { this.log(`A shelter needs ${CFG.WOOD_FOR_SHELTER} wood. You have ${wood}. Hold E at a tree.`); return; }
     const x = p.x + Math.cos(p.rotation) * 10, y = p.y + Math.sin(p.rotation) * 10;
