@@ -41,7 +41,7 @@ const CampMixin = {
     if (food) return this.startUse(t, food);
     if (t.thirst < CFG.PECKISH && bag.bottle && bag.bottle.full) return this.startUse(t, 'water');
     if (!near && !t.aggro && this.usePaint(t)) return;
-    if (near || t.aggro || !(this.isBleeding(t) || t.hp < 55)) return;
+    if (near || t.aggro || !(this.isBleeding(t) || (t.hp < 55 && !t.mending))) return; // a salve needs time to work
     const cure = has('salve', 'bandage') || (this.isBleeding(t) && has('herbs'));
     if (cure) this.startUse(t, cure);
   },

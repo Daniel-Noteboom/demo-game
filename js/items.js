@@ -23,12 +23,7 @@ const USES = {
   },
   salve: {
     label: 'Rubbing in salve', heals: CFG.SALVE_HEAL, said: 'The salve closes your wounds and begins to work.', whyNot: unhurt,
-    done(s, t) {
-      const health = this.heals * skillAt(s, t);
-      s.healWounds(t);
-      if (t.isPlayer) t.mending = health; // over CFG.SALVE_SECONDS; a rival's works at once
-      else t.hp = Math.min(100, t.hp + health);
-    },
+    done(s, t) { s.healWounds(t); t.mending = this.heals * skillAt(s, t); }, // see mend
   },
   paint: { label: 'Painting yourself', seconds: CFG.PAINT_SECONDS, kneels: true, whyNot: (s, t) => s.whyNotPaint(t), done: (s, t) => s.putOnPaint(t) },
   snare: { starts: (s) => s.startSnare() },
@@ -79,6 +74,13 @@ const ItemMixin = {
     };
     if (t.isPlayer) this.startAction(label, seconds, done, how);
     else t.action = { label, seconds, time: 0, done, ...how };
+  },
+
+  // A salve works over CFG.SALVE_SECONDS: t.mending is the health still to come. At night it finishes its work.
+  mend(t, dt = Infinity) {
+    const heal = Math.min(t.mending, (CFG.SALVE_HEAL / CFG.SALVE_SECONDS) * skillAt(this, t) * dt);
+    t.mending -= heal;
+    t.hp = Math.min(100, t.hp + heal);
   },
 
   // Someone has made what a recipe is for. Returns false if it didn't fit in your pack, and lies at your feet.
