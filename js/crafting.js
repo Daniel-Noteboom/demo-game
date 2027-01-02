@@ -51,52 +51,45 @@ const CraftingMixin = {
   // ----- picking things up -----
   // What E would do with an item on the ground: { verb, act }, or { full } if there's nowhere to put it.
   itemAction(item) {
-    const p = this.player, { pack } = p, { kind } = item;
-    if (kind === 'arrows') return { verb: `Pick up ${item.count ?? ARROWS_PER_BUNDLE} arrows`, act: () => { p.arrows += item.count ?? ARROWS_PER_BUNDLE; } };
+    const p = this.player, { pack } = p, { kind } = item, { n, arrows } = Pack.contents(item);
+    if (kind === 'arrows') return { verb: `Pick up ${arrows} arrows`, act: () => { p.arrows += arrows; } };
     if (WEAPONS[kind]) {
       const { label, blurb } = WEAPONS[kind], name = `${label.toLowerCase()} (${blurb})`;
-      const take = (hold) => () => { p.arrows += this.arrowsWith(item); hold(); };
+      const take = (hold) => () => { p.arrows += arrows; hold(); };
       if (!p.weapon) return { verb: `Pick up ${name}`, act: take(() => { p.weapon = kind; }) };
       if (pack.room(kind)) return { verb: `Pack ${name}`, act: take(() => pack.add(kind)) };
       return { verb: `Swap your ${labelOf(p.weapon).toLowerCase()} for the ${name}`, act: take(() => this.wield(p, kind)) };
     }
     if (kind === 'water') return this.bottleAction(item);
-    const n = item.count ?? ITEMS[kind].comes ?? 1;
     if (pack.room(kind) >= n) return { verb: `Take ${labelOf(kind).toLowerCase()}${n > 1 ? ` ×${n}` : ''}`, act: () => { pack.add(kind, n); this.explain(kind, `${labelOf(kind)}: ${ITEMS[kind].about}`); } };
     if (FOODS.includes(kind) && p.hunger < 95) return { verb: `Eat ${labelOf(kind).toLowerCase()} (your pack is full)`, act: () => this.eat(p, kind) };
     return { full: true };
   },
   // One bottle is all you need: spare ones top it up, or are drunk on the spot.
   bottleAction(item) {
-    const p = this.player, { bottle } = p.pack, full = item.count !== 0;
+    const p = this.player, { bottle } = p.pack, { full } = Pack.contents(item);
     if (!bottle && p.pack.room('water')) return { verb: full ? 'Take water bottle' : 'Take empty bottle', act: () => { p.pack.add('water'); p.pack.bottle.full = full; this.explain('water', `Bottle: ${ITEMS.water.about}`); } };
     if (!full) return { full: true };
     if (bottle && !bottle.full) return { verb: 'Refill your bottle from this one', act: () => { bottle.full = true; } };
     if (p.thirst < 95) return { verb: 'Drink water bottle', act: () => this.drinkBottle(p) };
     return { full: true };
   },
-  arrowsWith(item) { return item.kind === 'bow' ? item.count ?? ARROWS_WITH_BOW : 0; },
 
   // Puts something you made or found in your pack; what doesn't fit lands at your feet.
   give(kind, n = 1) {
     const left = this.player.pack.add(kind, n);
-    if (left) { this.dropItem(kind, left); this.log(`Your pack is full, so the ${labelOf(kind).toLowerCase()} is at your feet.`); }
+    if (left) { this.dropItem({ kind, n: left, full: true }); this.log(`Your pack is full, so the ${labelOf(kind).toLowerCase()} is at your feet.`); }
     return left === 0;
   },
-  // Weapons, and bottles, keep what matters about them in `count`: arrows with a bow, 0 for an empty bottle.
-  dropItem(kind, n = 1) {
+  dropItem(slot) {
     const p = this.player, back = p.rotation + Math.PI;
-    const item = this.addItem(kind, p.x + Math.cos(back) * 18, p.y + Math.sin(back) * 18);
-    item.count = kind === 'bow' ? 0 : n;
-    item.from = p;
-    return item;
+    return Object.assign(this.layDown(slot, p.x + Math.cos(back) * 18, p.y + Math.sin(back) * 18), { from: p });
   },
   dropping() { return this.keys.G.isDown; },
   dropSlot(i) {
     const p = this.player, { pack } = p, slot = pack.slots[i];
     if (!slot || !p.alive) return;
-    const count = slot.kind === 'water' && !slot.full ? 0 : slot.n;
-    if (!this.putBy(slot.kind, count)) this.dropItem(slot.kind, count);
+    if (!this.putBy(slot)) this.dropItem(slot);
     pack.slots[i] = null;
     if (p.action && p.action.uses === slot.kind && !pack.count(slot.kind)) p.action = null; // it was in your hands
     SFX.click();

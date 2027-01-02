@@ -11,7 +11,7 @@ const BodyMixin = {
   },
   emptyBody(body) {
     body.bag.slots.forEach((slot, i) => {
-      if (slot) this.addItem(slot.kind, body.x - 10 + i * 9, body.y + 10 + (i % 2) * 9).count = slot.kind === 'water' && !slot.full ? 0 : slot.n;
+      if (slot) this.layDown(slot, body.x - 10 + i * 9, body.y + 10 + (i % 2) * 9);
     });
     body.bag = new Pack();
   },

@@ -52,7 +52,7 @@ const CampMixin = {
     if (this.isBleeding(t) && has('herbs')) this.startUse(t, 'herbs', CFG.USE_SECONDS, () => this.bindWound(t));
   },
   // Something close by worth having, whether they need it yet or not.
-  spareSupply(t, items, range) { return this.nearest(items.filter((i) => this.hasRoomFor(t, i.kind) && i.count !== 0), t, range); },
+  spareSupply(t, items, range) { return this.nearest(items.filter((i) => this.hasRoomFor(t, i.kind) && Pack.contents(i).full), t, range); },
 
   // ----- making camp -----
   campOf(t) { return this.camps.find((c) => c.by.includes(t)); },
@@ -179,7 +179,7 @@ const CampMixin = {
       if (WEAPONS[kind] && !p.weapon) p.weapon = kind;
       else if (kind !== 'water' || !p.pack.bottle) {
         const left = p.pack.add(kind, n);
-        if (left) { this.dropItem(kind, kind === 'water' && !full ? 0 : left); dropped = true; }
+        if (left) { this.dropItem({ kind, n: left, full }); dropped = true; }
       }
       if (kind === 'water' && full && p.pack.bottle) p.pack.bottle.full = true;
     });

@@ -280,11 +280,11 @@ class GameScene extends Phaser.Scene {
     const k = item.kind;
     if (WEAPONS[k]) {
       this.wield(t, k);
-      t.arrows += this.arrowsWith(item);
-    } else if (k === 'arrows') t.arrows += item.count ?? ARROWS_PER_BUNDLE;
+      t.arrows += Pack.contents(item).arrows;
+    } else if (k === 'arrows') t.arrows += Pack.contents(item).arrows;
     else if (FOODS.includes(k)) this.stow(t, k) || this.eat(t, k);
     else if (k === 'water') this.stow(t, k) || this.drinkBottle(t);
-    else this.stow(t, k, true, item.count ?? ITEMS[k].comes ?? 1);
+    else this.stow(t, k, true, Pack.contents(item).n);
     this.removeItem(item);
   }
 

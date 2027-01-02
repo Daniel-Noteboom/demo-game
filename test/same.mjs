@@ -50,7 +50,9 @@ async function playOn(root, [botName, seed, { stocked = false, start = 'field' }
 function parting(before, after) {
   for (let i = 0; i < Math.max(before.length, after.length); i++) {
     const [when, was] = before[i] || ['', {}], [then, is] = after[i] || ['', {}], who = Object.keys({ ...was, ...is }).find((key) => was[key] !== is[key]);
-    if (who) return `${when || then}, ${who}\n    before ${was[who]}\n    after  ${is[who]}`;
+    if (!who) continue;
+    const [old = '', now = ''] = [was[who], is[who]], at = [...old].findIndex((letter, n) => letter !== now[n]), near = (text) => text.slice(Math.max(0, at - 80), at + 80);
+    return `${when || then}, ${who}\n    before ${near(old)}\n    after  ${near(now)}`;
   }
   return null;
 }
