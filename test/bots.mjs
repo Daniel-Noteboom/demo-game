@@ -91,7 +91,7 @@ export function play({ botName, days }) {
     if (gift) { move(gift); if (dist(p, gift) < 34) { s.pickUp(p, gift); p.sent = null; } return true; }
     if (p.hunger < 50 && use('cooked', 'food', 'meat')) return false;
     if (p.thirst < 45 && p.pack.bottle && p.pack.bottle.full) use('water');
-    if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
+    if (p.thirst < 45 || (p.drinking && p.thirst < (s.drinkAt(p) === 'snow' ? CFG.SNOW_THIRST - 2 : 95))) {
       p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.atWater(p); if (k.E.isDown) move(null); return true;
     }
     p.drinking = false;
