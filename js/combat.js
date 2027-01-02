@@ -311,7 +311,7 @@ const CombatMixin = {
 
   // Yours: Space rolls the way you're moving, or back from where you aim; keep holding it to run on.
   updateStance(p) {
-    const k = this.keys, dash = this.wantsRoll(p), heavy = k.Q.isDown && !this.moveHeld;
+    const k = this.keys, dash = this.wantsRoll(p), heavy = k.Q.isDown && !this.moveHeld && !this.dropping();
     this.moveHeld = k.Q.isDown;
     if (p.charging ? !this.holdsBlow() || this.time.now > p.windupUntil + CFG.CHARGE_KEEPS_MS : p.windupUntil && this.time.now >= p.windupUntil && !this.startCharging(p)) this.landBlow(p);
     if (heavy) this.startMove(p);
