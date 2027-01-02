@@ -392,8 +392,8 @@ class GameScene extends Phaser.Scene {
       if (t.hunger <= 0 || t.thirst <= 0) {
         if (t.thirst <= 0) this.harm(t, CFG.STARVE_DPS * dt, 'thirst', 'died of thirst');
         else this.harm(t, CFG.STARVE_DPS * dt, 'hunger', 'starved');
-      } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100 && !this.isFreezing(t) && !(this.isSnowy() && t.chill > 1)) {
-        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * dt);
+      } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100 && !this.isFreezing(t)) {
+        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * (this.isSnowy() && t.chill > 1 ? CFG.SNOW_HEAL : 1) * dt);
       }
       if (t.alive) this.updateChill(t, dt);
       if (t.alive) this.updateHazard(t, dt);

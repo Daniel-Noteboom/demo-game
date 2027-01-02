@@ -460,7 +460,7 @@ const GUIDE = {
         lead('In surprise Games the Gamemakers have a plan. Nobody tells you which one. It shows a little on day 1, and grows from there.'),
         rulesOf([
           ['The drought', 'Ponds sink, and then are gone. By day 3 the only water is in the middle, for everyone.'],
-          ['First snow', 'It takes every footprint, until more falls. Berries die and water freezes. Eat snow (hold E), or melt it at a fire, which doesn\'t chill you. Make a hide cloak: without one you slow down and don\'t heal.'],
+          ['First snow', 'It takes every footprint, until more falls. Berries die and water freezes. Eat snow (hold E), or melt it at a fire, which doesn\'t chill you. Make a hide cloak: without one you move and heal more slowly.'],
           ['Lightning', 'It goes for metal, carried or lying about, a heap most of all. If your hair stands on end, drop yours (hold G, then Q) and run. Lay some by a camp and it may strike there. Only the cave and the Cornucopia are safe. Wood and stone draw none.'],
           ['The storm', 'Nobody hears or sees far, arrows drift, and no fire burns in the open. Most rivals sit it out.'],
           ['High water', 'A new river cuts the arena in two and rises every night. Swim, or be on the side you want.'],

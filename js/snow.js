@@ -1,6 +1,6 @@
 // First snow, one of the plots (js/plots.js). Breath shows from the evening of day 1. On day 2 snow lies everywhere: it takes every step and kills the berries, and now and then
 // more falls and covers the tracks. By SNOW.ice the ponds, the river and the lake are frozen: you walk over them, and can't drink from them.
-// Without a hide cloak the cold slows you and keeps you from healing, away from a fire or shelter. Snow can be eaten, which chills you, or melted at a fire, which doesn't.
+// Without a hide cloak the cold slows you and your healing, away from a fire or shelter. Snow can be eaten, which chills you, or melted at a fire, which doesn't.
 // It all follows from the seed and the day. Mixed into GameScene.
 const SnowMixin = {
   hasSnow() { return plotOf(this.seed) === 'snow' && !this.lesson; },
@@ -34,7 +34,7 @@ const SnowMixin = {
   updateSnow() {
     if (!this.hasSnow()) return;
     if (this.feelsCold()) this.explain('breath', 'You can see your breath. It is getting colder by the hour.');
-    if (this.isSnowy() && !this.player.cloak && this.player.chill > 1) this.explain('snow', 'The cold slows you, and you don\'t heal in it. A hide cloak keeps it out, and a fire or a shelter warms you.');
+    if (this.isSnowy() && !this.player.cloak && this.player.chill > 1) this.explain('snow', 'The cold slows you, and you heal more slowly in it. A hide cloak keeps it out, and a fire or a shelter warms you.');
     if (this.weather('snow') > 0.5) { this.washAway(CFG.SNOW_COVERS_MS); this.explain('snowfall', 'Snow is falling. It covers tracks, yours too.'); }
   },
   feelsCold() { return this.hasSnow() && (this.day > 1 || this.elapsed > SNOW.breath * CFG.DAY_SECONDS); },

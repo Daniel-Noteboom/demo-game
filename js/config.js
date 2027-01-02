@@ -64,6 +64,7 @@ const CFG = {
   SPRING_ROOM: 150, // px it keeps from the Careers' things, if it can
   SNOW_CHILL: 0.35, // how cold it gets you without a cloak, as a share of CHILL_MAX
   SNOW_BITE: 0.15, // and how fast, where cold water is 1
+  SNOW_HEAL: 0.5, // times how fast you heal, cold
   SNOW_NIGHT: 1.5, // times what a night in the open usually costs
   SNOW_COVERS_MS: 15000, // blood and footprints while it snows
   SNOW_TRUST: 2.5, // times as long hunters trust a footprint in it
