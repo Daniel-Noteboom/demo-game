@@ -1,4 +1,4 @@
-// First snow, one of the plots (js/plots.js). Breath shows from the evening of day 1. On day 2 snow lies everywhere: it takes every step and kills the berries, but brings out the rabbits, and now and then
+// First snow, one of the plots (js/plots.js). Breath shows from the evening of day 1. On day 2 snow lies everywhere: it takes every step, and the berries freeze, so there are only those that hang there already. Now and then
 // more falls and covers the tracks. By SNOW.ice the ponds, the river and the lake are frozen: you walk over them, and can't drink from them.
 // Without a hide cloak the cold slows you and your healing, away from a fire or shelter. Snow can be eaten, which chills you, or melted at a fire, which doesn't.
 // It all follows from the seed and the day. Mixed into GameScene.
@@ -12,7 +12,7 @@ const SnowMixin = {
   setupSnow(day = 1) { if (this.hasSnow()) this.coverInSnow(day); },
   coverInSnow(day) {
     if (day < SNOW.first) return;
-    [...this.trees, ...this.bushes, ...this.grass, ...this.herbs, ...this.crags, this.cave, this.cache].forEach((o) => { o.frozen = true; if (o.berries) o.berries = 0; });
+    [...this.trees, ...this.bushes, ...this.grass, ...this.herbs, ...this.crags, this.cave, this.cache].forEach((o) => { o.frozen = true; });
     if (day < SNOW.ice || this.beds) return;
     this.beds = { ponds: this.ponds, river: this.river };
     Object.assign(this, { ponds: [], river: null });
@@ -22,7 +22,7 @@ const SnowMixin = {
   snowNight() {
     if (!this.hasSnow() || this.day > SNOW.ice) return;
     this.coverInSnow(this.day);
-    this.log(this.day === SNOW.first ? 'You wake to silence. Snow has fallen on everything, and the berries are dead. Rabbits are out everywhere, digging for food.' : 'The water has frozen over in the night. The ice will bear you.');
+    this.log(this.day === SNOW.first ? 'You wake to silence. Snow has fallen on everything, and the berries hang frozen. No more will grow.' : 'The water has frozen over in the night. The ice will bear you.');
     this.relayLand();
   },
 

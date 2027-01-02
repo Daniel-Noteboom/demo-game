@@ -1231,18 +1231,14 @@ const RULES = {
     for (let i = 0; i < 120 && t.thirst < 90; i++) { t.hp = 100; run(0.25); } ok(t.thirst >= 90 && dist(t, { x: CENTER, y: CENTER }) < 340, `thirst ${Math.round(t.thirst)}, ${Math.round(dist(t, { x: CENTER, y: CENTER }))} px from the middle`);
   },
   // ----- "I like first snow as well" -----
-  'snow: it lies from day 2, takes every footprint, and kills the berries'() {
-    begin({ seed: 'white-1~snow' }); ok(s.bushes.some((b) => b.berries) && !s.isSnowy(), 'an ordinary first day'); s.elapsed = CFG.DAY_SECONDS * 0.9; ok(s.breathShows(p), 'but for your breath'); dawn(); ok(!s.bushes.some((b) => b.berries), 'no berries');
+  'snow: it lies from day 2, takes every footprint, and no more berries grow'() {
+    begin({ seed: 'white-1~snow' }); ok(s.bushes.some((b) => b.berries) && !s.isSnowy(), 'an ordinary first day'); s.elapsed = CFG.DAY_SECONDS * 0.9; ok(s.breathShows(p), 'but for your breath'); s.bushes[0].berries = 0; dawn(); s.bushes[0].regen = CFG.BERRY_REGROW_SECONDS; run(1); equal(s.bushes[0].berries, 0, 'an eaten bush'); ok(s.bushes[1].berries, 'but what hangs there can be eaten');
     away(); s.quiet = -1e6; s.elapsed = 70; s.trees = []; keys.W.isDown = true; run(3); keys.W.isDown = false; const mine = () => s.tracks.filter((d) => d.who === p).length; ok(mine() >= 3, `${mine()} footprints`); s.forecast.spells = [{ kind: 'snow', from: 0, to: 1e4 }]; run(CFG.SNOW_COVERS_MS / 1000 + 1); equal(mine(), 0, 'left once more has fallen');
   },
   'snow: by day 3 you walk over the water, and drink by eating snow, or melt it at a fire'() {
     begin({ seed: 'white-1~snow' }); const pond = { x: s.ponds[0].x, y: s.ponds[0].y }; dawn(); ok(s.inPond(pond.x, pond.y), 'still water on day 2'); dawn(); away(); s.quiet = -1e6; s.elapsed = 70; s.think = () => {};
     put(p, pond.x, pond.y); run(0.5); ok(!s.isWading(p) && !p.swims, 'on the ice'); Object.assign(p, { thirst: 20, chill: 0 }); give({ water: 1 }); p.pack.bottle.full = false; keys.E.isDown = true; run(2); const cold = p.chill; ok(p.thirst > 35 && cold > 1, `thirst ${Math.round(p.thirst)}, chill ${cold.toFixed(1)}`); ok(!p.pack.bottle.full, 'no water in it');
     s.lightFire({ x: p.x + 20, y: p.y }); Object.assign(p, { thirst: 20, chill: 0 }); run(2); keys.E.isDown = false; ok(p.thirst > 60 && p.chill < 0.5 && p.pack.bottle.full, `melted: thirst ${Math.round(p.thirst)}, chill ${p.chill.toFixed(1)}`);
-  },
-  'snow: the berries are gone, so more rabbits come out'() {
-    const rabbits = (seed) => { begin({ seed }); dawn(); return s.aliveAnimals().filter((a) => a.kind === 'rabbit').length; }, usual = rabbits('white-1');
-    equal(rabbits('white-1~snow'), usual + CFG.SNOW_RABBITS, 'rabbits on day 2');
   },
   'snow: a cloak keeps the cold out, and without one you move and heal more slowly'() {
     begin({ seed: 'white-1~snow' }); dawn(); const after = (cloak) => { away(); s.quiet = -1e6; s.elapsed = 70; Object.assign(p, { cloak, chill: 0, hp: 50, hunger: 100, thirst: 100 }); run(25); return { hp: p.hp, pace: s.moveScale(p) }; }, bare = after(false), wrapped = after(true);
