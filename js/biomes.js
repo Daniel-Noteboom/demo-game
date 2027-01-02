@@ -5,6 +5,7 @@ const BiomeMixin = {
   setupBiomes() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-biomes`]);
     this.biomes = rnd.shuffle(Object.keys(BIOMES)); // by wedge
+    this.dryPonds();
     const middle = (kind) => this.biomes.indexOf(kind) * WEDGE_ANGLE;
     const spot = (kind, r) => { const a = middle(kind) + rnd.realInRange(-0.35, 0.35); return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
 
@@ -17,6 +18,12 @@ const BiomeMixin = {
       const crowded = this.mud.some((o) => dist(o, m) < 130) || this.ponds.some((p) => this.pondValue(p, m.x, m.y) < 2.6);
       if (!crowded) this.mud.push(m);
     }
+  },
+  // Harder Games leave some areas without a pond. The forest keeps the one its river runs into.
+  dryPonds() {
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ponds`]), others = this.ponds.filter((p) => !this.isIn(p, 'forest'));
+    const dry = rnd.shuffle(others).slice(0, this.ponds.length - CFG.PONDS);
+    this.ponds = this.ponds.filter((p) => !dry.includes(p));
   },
   clearOfPonds(pick) {
     let spot;
@@ -77,7 +84,7 @@ const BiomeMixin = {
   // Calls plant(spot, biome) for every tree, rock and so on. It returns false if the spot won't do.
   grow(what, plant, rnd = this.rnd) {
     for (const [biome, growth] of [...Object.entries(BIOMES), [null, CENTRE_GROWTH]]) {
-      const total = growth[what], far = Math.round(total * (growth.far.includes(what) ? 0.65 : 0.5));
+      const total = what === 'bushes' ? plenty(growth.bushes) : growth[what], far = Math.round(total * (growth.far.includes(what) ? 0.65 : 0.5));
       for (let done = 0, tries = 0; done < total && tries < 3000; tries++) {
         if (plant(this.somewhereIn(biome, done < far, rnd), biome) !== false) done += 1;
       }

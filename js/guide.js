@@ -58,6 +58,24 @@ const OVERVIEW_PAGE = {
   ],
 };
 
+// The modes side by side, and what each of their numbers is about.
+const DIFFICULTY_PAGE = {
+  title: 'Difficulty',
+  blocks: () => [
+    lead('Chosen before the Games, and kept until they end. The rules and the fighting are the same in all four.'),
+    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food'], ...Object.values(DIFFICULTIES).map((mode) => {
+      const { hunters, closedBy, ponds, food } = factsOf(mode);
+      return [mode.label, `${hunters} of 23`, `day ${closedBy}`, String(ponds), capital(food)];
+    })].flatMap((cells, y) => cells.map((words, x) => s.add.text((x * width) / 5, y * 29, words, textStyle(16, false, y && x ? UI.cream : UI.gold))))),
+    rulesOf([
+      ['Hunters', 'The six Careers, and loners who fight best of all. They go looking for people. The rest would rather hide.'],
+      ['Closing in', 'How fast the arena shrinks. From that day on only the centre is left, and one area with water.'],
+      ['Ponds', 'Five areas surround the centre. Where there are fewer ponds than that, some areas are dry, so keep a full bottle.'],
+      ['Food', 'How many berry bushes and rabbits there are, and bottles lying about.'],
+    ]),
+  ],
+};
+
 const SPONSORS_PAGE = {
   title: 'Sponsors',
   blocks() {
@@ -232,6 +250,7 @@ const GUIDE = {
         note('Mind the ground near shelters and berry bushes: rivals set snares.'),
       ],
     },
+    DIFFICULTY_PAGE,
     {
       title: 'Winning',
       blocks: () => steps([
@@ -469,7 +488,7 @@ const GUIDE = {
           beside(330,
             [rulesOf([['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.']], {}), faces(from((r) => r.pack), 6)],
             [rulesOf([['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.']], {}), faces(from(home), 6)]),
-          rulesOf([['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.']], {}),
+          rulesOf([['Everyone else', 'Some are lone hunters, the best fighters here: more of them the harder the Games. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.']], {}),
           faces(from((r) => !r.pack && !home(r)), 12),
         ];
       },

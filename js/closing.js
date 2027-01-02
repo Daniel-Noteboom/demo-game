@@ -50,8 +50,9 @@ const ClosingMixin = {
     if (behind && (behind.at === null || !HAZARDS[behind.kind].deadly)) Object.assign(behind, { kind: z.kind, at: start });
     z.at = behind ? Math.max(start, behind.at + CFG.CLOSE_SWEEP) : start;
   },
-  // Still open, and not the last near zone, which never closes.
-  canClose(z) { return !!z && z.at === null && (z.outer || this.zones.filter((o) => !o.outer && o.at === null).length > 1); },
+  hasPond(z) { return this.ponds.some((pond) => this.zoneAt(pond) === z); },
+  // Still open, and not the last near zone with a pond, which never closes.
+  canClose(z) { return !!z && z.at === null && (z.outer || this.zones.some((o) => o !== z && !o.outer && o.at === null && this.hasPond(o))); },
   // On its way: signs still to come, signs, or the sweep.
   isBeingClosed(z) { return !!z && z.at !== null && this.zoneAge(z) < CFG.CLOSE_SWEEP; },
   // The nearest ground to someone that can close: far zones before the near ones behind them, and never the last near one.

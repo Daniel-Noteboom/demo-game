@@ -4,7 +4,7 @@ const Run = {
   read(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } },
   write(key, value) { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch (e) { /* private window or full disk: play on without saving */ } },
 
-  // { seed, snapshot, retries, day, underway, trained: { stats, talent, score, character }, daySeconds } or null
+  // { seed, snapshot, retries, day, underway, difficulty, trained: { stats, talent, score, character }, daySeconds } or null
   load() {
     const run = this.inTodaysWords(this.read(this.KEYS.run, null)), whole = run && run.seed && run.day > 0 && run.trained && run.trained.stats && (!run.snapshot || run.snapshot.tributes);
     return whole ? this.inTodaysDays(run) : null;
@@ -24,12 +24,13 @@ const Run = {
   save({ seed, snapshot, retries, day }) {
     if (params.has('autoplay')) return;
     const { stats, talent, score, character } = PLAYER_INFO;
-    this.write(this.KEYS.run, { seed, snapshot, retries, day, underway: false, trained: { stats, talent, score, character }, daySeconds: CFG.DAY_SECONDS });
+    this.write(this.KEYS.run, { seed, snapshot, retries, day, underway: false, difficulty: CFG.DIFFICULTY, trained: { stats, talent, score, character }, daySeconds: CFG.DAY_SECONDS });
   },
   // Once the day is under way, coming back to its dawn is a second chance at it.
   markUnderway() { const run = this.load(); if (run && !params.has('autoplay')) this.write(this.KEYS.run, { ...run, underway: true }); },
   // What the game scene needs to go on with a saved run.
-  resume({ seed, snapshot, retries, underway, trained }) {
+  resume({ seed, snapshot, retries, underway, difficulty, trained }) {
+    setDifficulty(Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : 'medium'); // as all Games were before there was a choice
     playAs(Object.hasOwn(CHARACTERS, trained.character) ? trained.character : 'boy'); // older saves don't say, and everyone was
     Object.assign(PLAYER_INFO, trained, { stats: { ...PLAYER_INFO.stats, ...trained.stats } }); // older saves know nothing of hearing
     return { seed, snapshot, retries: retries + (underway ? 1 : 0) };

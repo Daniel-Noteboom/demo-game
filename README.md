@@ -2,7 +2,7 @@
 
 A survival game inspired by the Hunger Games, built as a browser game with plain JavaScript and [Phaser 3](https://phaser.io). Play it from above in 2D, or with [three.js](https://threejs.org) in 3D or full 3D, which puts the camera over your shoulder: the title screen switches between them, and the picture behind it shows the one you chose. It is the same game either way, down to the saved run.
 
-Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
+Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others, on medium), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
 Win and you're interviewed about it: who you killed, who you trusted, how close it came. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
 
@@ -52,6 +52,11 @@ The words used here and in the code are in [GLOSSARY.md](GLOSSARY.md); the reaso
 
 In full 3D the mouse turns the camera instead (up and down only slightly, unless you hold Y), W walks where it looks, and you face the way you walk. A blow, an arrow or a guard goes where the dot in the middle of the screen is, whichever way you were facing. Leave the mouse alone while you walk and the camera swings round behind you, so A and D steer. Esc gives the pointer back and pauses. Tab locks on to the nearest person or animal after you (the game reminds you when one you've seen, heard or been hit by is behind you), or else to whoever is in front of you. The camera stays on them and you keep facing them, walking or running, so you can circle, back off, guard and strike. Running sideways you lose 15% of your speed, and backwards 25%, so to get away you still have to turn your back: Tab again or a flick of the mouse lets go. If you turn back on a chaser with S instead, your blows go at them. How fast the mouse turns is set on the pause screen and under Settings on the title screen.
 
+## Difficulty
+
+Chosen on the screen before the Games, and kept until they end, retries included. Each mode only changes what the arena holds and how fast it shrinks; the rules and how well rivals fight stay the same. The numbers are `DIFFICULTIES` in `js/config.js`.
+
+TABLE
 ## Training
 
 New Games open on one screen with every choice, showing what is picked and how long a weapon takes you to pull. You can enter the arena straight from it, hear everyone's scores, or learn more in the guide. You share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy, here or on the title screen. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
@@ -321,7 +326,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Bands:** four of the other district pairs stay together, and two of those take in a third. They run, hunt and camp as one until six are left.
 - **Making a living:** rivals have your six slots, materials, recipes and costs. In quiet moments they gather, make bandages, snares and arrows, carve and cook at a fire, refill their bottle, and force open the ruins' cache. They guard their homes and the berry bushes with snares, so look before you eat.
 - **Camps:** hiders build a shelter from about a third of the way into the day, rest there, and keep it for as long as they live; loners build one for the night. Some light a fire whose smoke you can follow. After dusk they sleep, taking turns if there's company, and the stealthiest rob other sleepers. A sleeper may hear footsteps but not sneaking: rob them, strike, or walk on. An empty shelter is yours to take.
-- **Lone hunters:** four of the others, new ones every Games: the best fighters, and slightly faster than the rest. They patrol water and supplies.
+- **Lone hunters:** four of the others on medium, one on easy and up to eight on extra hard, new ones every Games: the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
 ### How they think
@@ -359,6 +364,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?autoplay`: skip the title screen and countdown
 - `?view=2d`, `?view=3d` or `?view=full`: choose the view for this visit
 - `?start=lake` or `?start=field`: put the Cornucopia on an island in a lake, or on open ground
+- `?difficulty=easy`, `medium`, `hard` or `extra`: how hard the Games are for this visit
 - `?character=girl` or `?character=boy`: who you play as for this visit
 - `?look=classic` or `?look=smooth`: choose how 3D is drawn for this visit (smooth, unless you chose otherwise)
 - `?seed=abc`: use a fixed arena layout
@@ -374,6 +380,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 
 - `index.html`: page shell
 - `js/config.js`: tuning values and the tribute roster
+- `js/difficulty.js`: the modes from easy to extra hard, and what each means in words
 - `js/screen.js`: how finely the picture is drawn, to suit the window and display
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
 - `js/lake.js`: the lake some Games start on: its beams, balance, and how rivals cross

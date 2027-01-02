@@ -16,6 +16,7 @@ class GameScene extends Phaser.Scene {
     this.saved = structuredClone(this.snapshot); // our own copy, so this attempt can't change that dawn
     this.retries = (data && data.retries) || 0;
     this.lesson = (data && data.tutorial) || null; // { id, lesson } if this is a tutorial and not the Games (js/tutorial.js)
+    if (this.lesson) setDifficulty('medium');
     this.tutorial = null;
     this.wasPaused = false;
     this.keepTime();

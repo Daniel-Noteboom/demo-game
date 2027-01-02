@@ -325,8 +325,7 @@ const CFG = {
   MERCY: 0.35, // that someone outside the Careers walks away
 
   // the cast (js/cast.js)
-  LONE_HUNTERS: 4,
-  BOLD_HIDERS: 9,
+  RUSHERS: 13, // who run for the Cornucopia besides the Careers: every lone hunter, and hiders bold enough to make up the number
   HOLDS_BACK: 0.2, // that a score says less than it should
   STARE_FROM: 0.4, // someone half sure they've seen you stops for a better look
   STARE_MS: 600,
@@ -423,7 +422,6 @@ const CFG = {
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
   CLOSE_BY: 0.62, // something closes each day, quiet or not, while there is ground to close
-  CLOSE_PER_DAY: [1, 2], // at most, on day 1, day 2 and after
   WOLVES_CHANCE: 0.35, // they release wolves instead
   WOLVES_MAX: 9,
   WOLVES_FROM: 520,
@@ -670,6 +668,15 @@ const CFG = {
   CAVE_RADIUS: 44, // inside, you're out of sight and out of the wind
   CAVE_WALL: { r: 62, stone: 17, from: Math.PI * 0.72, to: Math.PI * 2.28, stones: 13 }, // boulders in a ring, solid all round but for a mouth to the south
   HILLS_VIEW: 1.26, // you see this much farther there
+};
+
+// How hard the Games are (js/difficulty.js). Each mode sets these in CFG, and nothing else differs between them.
+// LONE_HUNTERS: hunters besides the six Careers. CLOSED_AFTER: how many of the ten zones are taken by the end of day 1, day 2 and so on. One near zone stays open, so 9 is all. PONDS: of the five areas, how many have one. PLENTY: food that grows, lives or lies around, as a share of the usual.
+const DIFFICULTIES = {
+  easy: { label: 'Easy', sets: { LONE_HUNTERS: 1, CLOSED_AFTER: [1, 2, 4, 6, 9], PONDS: 5, PLENTY: 1.5 } },
+  medium: { label: 'Medium', sets: { LONE_HUNTERS: 4, CLOSED_AFTER: [1, 3, 6, 9], PONDS: 5, PLENTY: 1 } },
+  hard: { label: 'Hard', sets: { LONE_HUNTERS: 6, CLOSED_AFTER: [2, 5, 9], PONDS: 4, PLENTY: 0.75 } },
+  extra: { label: 'Extra hard', sets: { LONE_HUNTERS: 8, CLOSED_AFTER: [4, 9], PONDS: 3, PLENTY: 0.5 } },
 };
 
 const CENTER = CFG.WORLD / 2;
