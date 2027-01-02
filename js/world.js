@@ -157,6 +157,8 @@ const WorldMixin = {
     this.items.push(item);
     return item;
   },
+  // Puts down what was in a slot, as it was.
+  layDown(slot, x, y) { return Object.assign(this.addItem(slot.kind, x, y), { count: Pack.countOf(slot) }); },
   removeItem(item) {
     this.items = this.items.filter((i) => i !== item);
     this.losePull(item);

@@ -48,11 +48,7 @@ const ChoreMixin = {
   finishChore(t, chore) {
     if (!t.bag.has(chore.cost)) return;
     t.bag.pay(chore.cost);
-    if (chore.id === 'branch') this.lightBranch(t);
-    else if (chore.id === 'arrows') t.arrows += chore.count;
-    else if (chore.id === 'cloak') t.cloak = true;
-    else if (WEAPONS[chore.id]) this.wield(t, chore.id);
-    else if (ITEMS[chore.id]) t.bag.add(chore.id);
+    this.receive(t, chore);
   },
 
   // ----- work -----
@@ -97,8 +93,7 @@ const ChoreMixin = {
   dropMaterial(t, cost = {}) {
     const i = t.bag.slots.findIndex((slot) => slot && !SUPPLIES.includes(slot.kind) && !cost[slot.kind]);
     if (i < 0) return;
-    const { kind, n } = t.bag.slots[i];
-    this.addItem(kind, t.x, t.y).count = n;
+    this.layDown(t.bag.slots[i], t.x, t.y);
     t.bag.slots[i] = null;
   },
 

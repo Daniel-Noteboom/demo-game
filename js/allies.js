@@ -235,7 +235,7 @@ const AllyMixin = {
     const close = this.nearest(onUs, t, 300);
     if (close) return close;
     const foe = p.foe;
-    return foe && foe.alive && foe.kind !== 'rabbit' && now < p.foeUntil && dist(t, foe) < 300 ? foe : null;
+    return foe && foe.alive && !this.isHarmless(foe) && now < p.foeUntil && dist(t, foe) < 300 ? foe : null;
   },
 
   thinkAlly(t) {

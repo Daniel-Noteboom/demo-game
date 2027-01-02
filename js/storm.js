@@ -86,7 +86,7 @@ const StormMixin = {
   feelCharge(t, on) {
     if (t.mode === 'fight' || t.up || t.down || this.rnd.frac() > CFG.LIGHTNING_SENSE) return;
     if (t.weapon && METAL.includes(t.weapon)) this.dropWeapon(t);
-    METAL.forEach((kind) => { const n = t.bag.count(kind); if (n) { t.bag.remove(kind, n); this.addItem(kind, t.x - 8, t.y + 8).count = n; } });
+    METAL.forEach((kind) => { const n = t.bag.count(kind); if (n) { t.bag.remove(kind, n); this.layDown({ kind, n }, t.x - 8, t.y + 8); } });
     const way = on === t ? this.rnd.realInRange(0, Math.PI * 2) : Phaser.Math.Angle.Between(on.x, on.y, t.x, t.y), to = CFG.BOLT_REACH * 1.6;
     this.setMode(t, 'evacuate', null, this.ashore(t.x + Math.cos(way) * to, t.y + Math.sin(way) * to));
     t.thinkAt = this.time.now + CFG.CRACKLE_MS + 300;
@@ -107,9 +107,7 @@ const StormMixin = {
   jolt(t, at, by) {
     const d = dist(t, at), direct = d < CFG.BOLT_KILLS, [most, least] = CFG.BOLT_DAMAGE;
     if (t.isPlayer) this.noteCause('lightning', 6, this.metalIn(t) && direct ? 'The metal you carried drew the lightning.' : 'You stood too close to where the lightning struck.');
-    this.loseGrip(t);
-    Object.assign(t, { action: null, glassing: false });
-    if (t.asleep) this.wake(t);
+    this.interrupt(t, { binding: true, hold: true });
     this.dropWindup(t);
     this.stagger(t);
     this.view.struck(t, null);

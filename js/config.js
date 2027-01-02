@@ -884,33 +884,34 @@ const ARROWS_PER_BUNDLE = 5;
 
 // Everything else you can carry. `about` is shown when you first pick one up, or use something that has no use by itself.
 // sort = which of SORTS it is. does = what its box in the pack says it does (`short` is its name there), unless that is a number: see effectOf in js/pack-hud.js.
+// keeps = rivals pick it up and keep it. prized = they always make room for it: one of each, or a belt of knives. What using one does is in USES (js/items.js).
 const ITEMS = {
   wood: { label: 'Wood', stack: 6, sort: 'material', does: 'B  Build', about: 'For a shelter (B, 6 wood), campfires, snares and arrows.' },
   stone: { label: 'Stone', stack: 4, sort: 'material', does: 'C  Craft', about: 'For blades, spears and arrowheads.' },
   fibre: { label: 'Fibre', stack: 4, sort: 'material', does: 'C  Craft', about: 'For bandages, snares and bindings.' },
-  hide: { label: 'Hide', stack: 4, sort: 'material', does: 'C  Craft', about: 'Two make a cloak, at a fire. It keeps out the cold.' },
+  hide: { label: 'Hide', stack: 4, sort: 'material', does: 'C  Craft', keeps: true, about: 'Two make a cloak, at a fire. It keeps out the cold.' },
   herbs: { label: 'Herbs', stack: 4, sort: 'medicine', does: 'Stop bleeding', about: 'Bind a cut at once, or make a salve at a fire.' },
-  food: { label: 'Ration', stack: 1, sort: 'food', about: 'A good meal. It keeps.' },
-  cooked: { label: 'Cooked meat', stack: 1, sort: 'food', about: 'A decent meal. It keeps.' },
-  meat: { label: 'Raw meat', stack: 1, sort: 'food', about: 'Poor eating, and it spoils overnight. Cook it at a campfire.' },
-  water: { label: 'Bottle', stack: 1, sort: 'water', about: 'Hold E by water to refill it.' },
-  bandage: { label: 'Bandage', stack: 2, sort: 'medicine', about: 'Closes your wounds. Takes a moment, standing still.' },
-  salve: { label: 'Salve', stack: 2, sort: 'medicine', about: 'Closes your wounds and heals you over a few seconds.' },
+  food: { label: 'Ration', stack: 1, sort: 'food', keeps: true, about: 'A good meal. It keeps.' },
+  cooked: { label: 'Cooked meat', stack: 1, sort: 'food', keeps: true, about: 'A decent meal. It keeps.' },
+  meat: { label: 'Raw meat', stack: 1, sort: 'food', keeps: true, about: 'Poor eating, and it spoils overnight. Cook it at a campfire.' },
+  water: { label: 'Bottle', stack: 1, sort: 'water', keeps: true, about: 'Hold E by water to refill it.' },
+  bandage: { label: 'Bandage', stack: 2, sort: 'medicine', keeps: true, about: 'Closes your wounds. Takes a moment, standing still.' },
+  salve: { label: 'Salve', stack: 2, sort: 'medicine', keeps: true, about: 'Closes your wounds and heals you over a few seconds.' },
   binoculars: { label: 'Binoculars', stack: 1, sort: 'gear', does: 'Spot people', about: 'Press their number to look through them. You make out even those hiding in trees and grass.' },
-  armor: { label: 'Body armor', stack: 4, comes: 4, sort: 'gear', does: 'Stops blows', about: 'Worn as soon as you carry it. Four plates, and each takes one blow to the body. It leaves your legs open and slows your running.' },
-  nightglasses: { label: 'Night glasses', stack: 1, sort: 'gear', does: 'See at night', about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
-  paint: { label: 'Camouflage paint', short: 'Camo paint', stack: 1, sort: 'gear', does: 'Hide', about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
-  mine: { label: 'Landmine', stack: 1, sort: 'trap', does: 'Bury', about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
-  net: { label: 'Net', stack: 1, sort: 'trap', does: 'Hold them', about: 'Press its number to throw it where you point. It holds them for two seconds, unable to defend. A knife or axe cuts it sooner. So does a blow.' },
-  throwknife: { label: 'Throwing knives', short: 'Knives', stack: 3, comes: 3, sort: 'weapon', does: 'Throw', about: 'Press their number to throw one where you point, even at a run. No guard stops them. Fetch them back.' },
-  snare: { label: 'Snare', stack: 2, sort: 'trap', does: 'Set trap', about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
+  armor: { label: 'Body armor', stack: 4, comes: 4, sort: 'gear', does: 'Stops blows', keeps: true, prized: true, about: 'Worn as soon as you carry it. Four plates, and each takes one blow to the body. It leaves your legs open and slows your running.' },
+  nightglasses: { label: 'Night glasses', stack: 1, sort: 'gear', does: 'See at night', keeps: true, prized: true, about: 'At night, press their number to put them on. You see far in the dark, but any flame close by blinds you.' },
+  paint: { label: 'Camouflage paint', short: 'Camo paint', stack: 1, sort: 'gear', does: 'Hide', keeps: true, prized: true, about: 'Press its number to paint yourself. Then lie still anywhere and you all but vanish. Water, rain and running take it off.' },
+  mine: { label: 'Landmine', stack: 1, sort: 'trap', does: 'Bury', keeps: true, prized: true, about: 'Press its number to bury it in front of you. It kills whoever steps on it, you included.' },
+  net: { label: 'Net', stack: 1, sort: 'trap', does: 'Hold them', keeps: true, prized: true, about: 'Press its number to throw it where you point. It holds them for two seconds, unable to defend. A knife or axe cuts it sooner. So does a blow.' },
+  throwknife: { label: 'Throwing knives', short: 'Knives', stack: 3, comes: 3, sort: 'weapon', does: 'Throw', keeps: true, prized: true, about: 'Press their number to throw one where you point, even at a run. No guard stops them. Fetch them back.' },
+  snare: { label: 'Snare', stack: 2, sort: 'trap', does: 'Set trap', keeps: true, about: 'Catches rabbits, and trips up anyone who didn\'t see you set it.' },
 };
 // What kinds of things there are, and the colour of their boxes.
 const SORTS = { food: 0xe8943a, water: 0x3ea0e8, medicine: 0xe5646a, weapon: 0xc3ced6, trap: 0xb98ae0, gear: 0x6fc98a, material: 0xb08a5a };
 const FOODS = ['food', 'cooked', 'meat'];
-const SUPPLIES = [...FOODS, 'water', 'bandage', 'salve', 'snare', 'hide', 'armor', 'nightglasses', 'paint', 'mine', 'net', 'throwknife']; // what rivals pick up and keep
+const SUPPLIES = Object.keys(ITEMS).filter((kind) => ITEMS[kind].keeps);
 const RARE_GIFTS = ['binoculars', 'armor', 'nightglasses', 'paint', 'trident']; // one of these is sent to somebody every day
-const PRIZED = ['armor', 'nightglasses', 'paint', 'mine', 'net', 'throwknife']; // what rivals always make room for: one of each, or a belt of knives
+const PRIZED = Object.keys(ITEMS).filter((kind) => ITEMS[kind].prized);
 // What wins favor, as the HUD says it. How much each is worth is CFG.FAVOR.
 const DEEDS = { hit: 'a blow landed', kill: 'a kill', robbed: 'robbing them', ruined: "the Careers' supplies destroyed", spared: 'mercy', saved: 'a rescue', fed: 'kindness', repaid: 'a debt paid', ungrateful: 'a debt betrayed', escaped: 'losing a hunter', beast: 'a beast brought down' };
 const labelOf = (kind) => (kind === 'arrows' ? 'Arrows' : (WEAPONS[kind] || ITEMS[kind]).label); // arrows are only counted, so they are neither
@@ -974,13 +975,13 @@ const STORM = { first: 2, last: 3, wind: 0.5, eye: [0.35, 0.55], still: 34 };
 // What draws lightning. What you make yourself, of wood and stone, doesn't.
 const METAL = ['knife', 'spear', 'axe', 'sword', 'trident', 'throwknife', 'armor', 'mine'];
 
-// Wild animals
+// Wild animals. radius = half their width, harmless = it is no threat to anyone and too light for a mine, browses = it goes from bush to bush, roams = how far it wanders at a time
 const ANIMALS = {
-  rabbit: { label: 'Rabbit', hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
-  boar: { label: 'Boar', hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
+  rabbit: { label: 'Rabbit', radius: 6, harmless: true, browses: true, hp: 12, speed: 70, flee: 170, sight: 170, meat: 1, hide: 0, count: 6 },
+  boar: { label: 'Boar', radius: 11, hp: 110, speed: 55, charge: 190, damage: 12, cooldown: 1500, warns: 150, warning: 700, sight: 90, meat: 2, hide: 1, count: 3, pounce: { from: 150, crouch: 450, speed: 320, ms: 800, reach: 28, knock: 320, recoil: true }, running: BLEED, stagger: true },
   // no hide, and what little meat there is the others go for
-  brindle: { label: 'Brindle', hp: 65, speed: 80, chase: 210, damage: 12, vsRivals: 1, cooldown: 1200, sight: 205, duskSight: 290, meat: 1, hide: 0, pounce: { from: 95, crouch: 300, speed: 470, ms: 260, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
-  wolf: { label: 'Wolf', jumps: true, hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
+  brindle: { label: 'Brindle', radius: 10, hp: 65, speed: 80, chase: 210, damage: 12, vsRivals: 1, cooldown: 1200, sight: 205, duskSight: 290, meat: 1, hide: 0, pounce: { from: 95, crouch: 300, speed: 470, ms: 260, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
+  wolf: { label: 'Wolf', radius: 9, roams: 400, jumps: true, hp: 70, speed: 85, chase: 180, damage: 7, cooldown: 1100, sight: 170, duskSight: 320, meat: 1, hide: 1, packs: 2, packSize: 3, pounce: { from: 52, crouch: 300, speed: 420, ms: 180, reach: 24, knock: 150 }, solid: BLEED, running: BLEED },
 };
 
 // The music in sound/music: how long each loop is, how loud, and how many seconds it takes to fade in. Kept below the sound effects:

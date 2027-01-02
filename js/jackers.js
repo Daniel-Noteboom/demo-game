@@ -72,13 +72,11 @@ const JackerMixin = {
   sting(t, by) {
     const now = this.time.now, w = t.wounds;
     if (t.up) this.climb(t, null); // nobody holds on through that
-    this.loseGrip(t);
-    if (t.asleep) this.wake(t);
+    this.interrupt(t, { glasses: true, hold: true });
     if (t.isPlayer) this.noteCause('venom', 4, 'Tracker jacker venom had slowed you.');
     if (t.isPlayer && !this.isEnvenomed(t)) this.log('Stung! The venom slows you, and the ground will not keep still.');
     w.venomUntil = Math.min(Math.max(now, w.venomUntil) + CFG.VENOM_MS, now + CFG.VENOM_MAX_MS);
-    w.binding = 0;
-    Object.assign(t, { action: null, lull: 0 });
+    t.lull = 0;
     this.view.stung(t);
     this.soundAt(t, SFX.graze);
     this.harm(t, CFG.STING_DAMAGE, 'jackers', 'stung to death by tracker jackers', by === t ? null : by);

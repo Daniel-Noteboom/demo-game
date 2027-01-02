@@ -9,7 +9,7 @@ function fitIcon(image, texture, size = 30) {
 // What one of these does for you, in a word or a number with the sign of what it changes: { sort, icon, text }.
 function effectOf(kind, healing = 1) {
   if (WEAPONS[kind]) return { sort: 'weapon', icon: 'ic_hit', text: String(WEAPONS[kind].damage) };
-  const { sort, does = '' } = ITEMS[kind], heals = { bandage: CFG.BANDAGE_HEAL, salve: CFG.SALVE_HEAL }[kind];
+  const { sort, does = '' } = ITEMS[kind], { heals } = USES[kind] || {};
   if (sort === 'food') return { sort, icon: 'ic_food', text: `+${CFG.FOOD_VALUE[kind]}` };
   if (sort === 'water') return { sort, icon: 'ic_water', text: `+${CFG.BOTTLE_VALUE}` };
   if (heals) return { sort, icon: 'ic_heart', text: `+${heals * healing}` };

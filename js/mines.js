@@ -46,7 +46,7 @@ const MineMixin = {
   updateMines() {
     for (const mine of this.mines) {
       if (this.hazardAt(mine)) { this.setOff(mine); continue; }
-      const step = (t) => t.kind !== 'rabbit' && !t.up && !t.leap && dist(t, mine) < CFG.MINE_TRIGGER && !this.knowsMine(t, mine); // a rabbit is too light
+      const step = (t) => !this.isHarmless(t) && !t.up && !t.leap && dist(t, mine) < CFG.MINE_TRIGGER && !this.knowsMine(t, mine); // a rabbit is too light
       if (this.isArmed(mine) && [...this.aliveTributes(), ...this.aliveAnimals()].some(step)) this.setOff(mine);
     }
     this.tick();
@@ -68,18 +68,11 @@ const MineMixin = {
     const d = dist(t, { x, y }), own = t === owner, away = Phaser.Math.Angle.Between(x, y, t.x, t.y);
     const amount = touched || d < CFG.MINE_KILLS ? CFG.MINE_DAMAGE[0] : CFG.MINE_DAMAGE[1] * (1 - (d - CFG.MINE_KILLS) / (CFG.MINE_BLAST - CFG.MINE_KILLS));
     if (t.isPlayer) this.noteCause('mine', 6, own ? 'You were too close to your own mine.' : `${owner.info.name} had buried a mine there.`, own ? null : owner);
-    this.loseGrip(t);
-    Object.assign(t, { action: null, glassing: false, revealedUntil: this.time.now + CFG.REVEAL_MS, lull: 0 });
-    if (t.asleep) this.wake(t);
-    this.freeFromSnare(t);
+    this.interrupt(t, { binding: true });
+    Object.assign(t, { revealedUntil: this.time.now + CFG.REVEAL_MS, lull: 0 });
     this.dropWindup(t);
     this.stagger(t);
-    if (!this.isBraced(t)) {
-      t.body.velocity.x += Math.cos(away) * CFG.MINE_KNOCK;
-      t.body.velocity.y += Math.sin(away) * CFG.MINE_KNOCK;
-      t.knockUntil = this.time.now + 120;
-      this.rock(t, CFG.MINE_KNOCK);
-    }
+    this.throwBack(t, away, CFG.MINE_KNOCK);
     this.view.struck(t, null);
     this.wound(t, LEG, own ? null : owner);
     this.harm(t, amount, 'mine', own ? 'killed by their own mine' : 'blown up by a mine', own ? null : owner);

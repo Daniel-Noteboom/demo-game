@@ -26,7 +26,7 @@ const BranchMixin = {
 
   // ----- what beasts make of it -----
   // Whoever is holding fire too close to this beast.
-  flameBy(a) { return a.kind === 'rabbit' ? null : this.nearest(this.branches(), a, CFG.BRANCH_WARD); },
+  flameBy(a) { return this.isHarmless(a) ? null : this.nearest(this.branches(), a, CFG.BRANCH_WARD); },
   // They back off, facing it, and go round at a distance.
   keepBack(a, t) {
     const away = Phaser.Math.Angle.Between(t.x, t.y, a.x, a.y), close = dist(a, t) < CFG.BRANCH_WARD * 0.8, turn = away + (close ? 0 : 0.5);

@@ -38,21 +38,15 @@ const CampMixin = {
     if (this.usingNow(t)) return;
     const { bag } = t, has = (...kinds) => (bag.find(...kinds) < 0 ? null : bag.slots[bag.find(...kinds)].kind);
     const food = t.hunger < CFG.PECKISH && has(...FOODS);
-    if (food) return this.startUse(t, food, CFG.USE_SECONDS, () => this.eat(t, food));
-    if (t.thirst < CFG.PECKISH && bag.bottle && bag.bottle.full) return this.startUse(t, 'water', CFG.USE_SECONDS, () => { if (bag.bottle) bag.bottle.full = false; this.drinkBottle(t); });
+    if (food) return this.startUse(t, food);
+    if (t.thirst < CFG.PECKISH && bag.bottle && bag.bottle.full) return this.startUse(t, 'water');
     if (!near && !t.aggro && this.usePaint(t)) return;
     if (near || t.aggro || !(this.isBleeding(t) || t.hp < 55)) return;
-    const cure = has('salve', 'bandage'), skill = this.knows(t, 'healing') ? 2 : 1;
-    if (cure) {
-      return this.startUse(t, cure, cure === 'salve' ? CFG.USE_SECONDS : CFG.BANDAGE_SECONDS, () => {
-        this.healWounds(t);
-        t.hp = Math.min(100, t.hp + (cure === 'salve' ? CFG.SALVE_HEAL : CFG.BANDAGE_HEAL) * skill);
-      });
-    }
-    if (this.isBleeding(t) && has('herbs')) this.startUse(t, 'herbs', CFG.USE_SECONDS, () => this.bindWound(t));
+    const cure = has('salve', 'bandage') || (this.isBleeding(t) && has('herbs'));
+    if (cure) this.startUse(t, cure);
   },
   // Something close by worth having, whether they need it yet or not.
-  spareSupply(t, items, range) { return this.nearest(items.filter((i) => this.hasRoomFor(t, i.kind) && i.count !== 0), t, range); },
+  spareSupply(t, items, range) { return this.nearest(items.filter((i) => this.hasRoomFor(t, i.kind) && Pack.contents(i).full), t, range); },
 
   // ----- making camp -----
   campOf(t) { return this.camps.find((c) => c.by.includes(t)); },
@@ -179,7 +173,7 @@ const CampMixin = {
       if (WEAPONS[kind] && !p.weapon) p.weapon = kind;
       else if (kind !== 'water' || !p.pack.bottle) {
         const left = p.pack.add(kind, n);
-        if (left) { this.dropItem(kind, kind === 'water' && !full ? 0 : left); dropped = true; }
+        if (left) { this.dropItem({ kind, n: left, full }); dropped = true; }
       }
       if (kind === 'water' && full && p.pack.bottle) p.pack.bottle.full = true;
     });

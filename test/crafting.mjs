@@ -55,6 +55,10 @@ const CHECKS = {
     give({ wood: 36 }); s.pickUp(p, s.addItem('knife', p.x, p.y)); // full pack, so the bow is dropped
     equal(p.weapon, 'knife', 'weapon'); s.pickUp(p, s.items.find((i) => i.kind === 'bow' && dist(i, p) < 60)); equal(p.arrows, 6, 'arrows after retaking it');
   },
+  'nor does putting a bow on a pile of your own'() {
+    s.isHolder = () => true; put(p, s.hoard.x + 30, s.hoard.y); s.hoard.ruined = false; give({ bow: 1 }); s.dropSlot(0); delete s.isHolder;
+    const { kind, count } = s.hoard.goods.at(-1); equal(kind, 'bow', 'on the pile'); equal(count, 0, 'arrows with it');
+  },
   'anything can be dropped at any time, with nothing else near'() {
     const q = () => { s.input.keyboard.emit('keydown', { code: 'KeyQ' }); keys.Q.isDown = true; run(0.1); keys.Q.isDown = false; }, lies = (kind) => s.items.some((i) => i.kind === kind && dist(i, p) < 40);
     s.items = []; give({ food: 1 }); p.weapon = 'knife'; keys.G.isDown = true; run(0.1); ok(/1-6.*Q  Drop your knife/.test(s.hintText), s.hintText);
@@ -121,7 +125,7 @@ const CHECKS = {
   },
   'Retry Day restores the dawn exactly'() {
     away(); give({ wood: 4, herbs: 2, meat: 1 }); s.pickUp(p, s.addItem('water', p.x, p.y)); s.pickUp(p, s.addItem('bow', p.x, p.y)); p.cloak = true;
-    s.dropItem('bow'); s.placeSnare(p.x + 60, p.y, [3]); s.grass[0].left = 0; s.herbs[0].left = 0; s.trees.find((t) => t.gives === 'stone').left = 1; s.openCache(); s.explain('wood', 'x');
+    s.dropItem({ kind: 'bow' }); s.placeSnare(p.x + 60, p.y, [3]); s.grass[0].left = 0; s.herbs[0].left = 0; s.trees.find((t) => t.gives === 'stone').left = 1; s.openCache(); s.explain('wood', 'x');
     s.elapsed = CFG.DAY_SECONDS; run(1); game.scene.stop('dayEnd'); s.nextDay();
     equal(p.pack.count('meat'), 0, 'raw meat at dawn');
     const before = JSON.stringify(s.snapshot); game.scene.start('game', { seed: s.seed, snapshot: s.snapshot }); run(0.1);
