@@ -13,10 +13,10 @@ from scipy.signal import butter, sosfilt
 RATE = 44100
 
 
-def mp3(x, path, kbps):
+def mp3(x, path, kbps, rate=RATE):
     path.parent.mkdir(parents=True, exist_ok=True)
     channels = str(x.shape[1] if x.ndim == 2 else 1)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', channels, '-i', '-', '-b:a', f'{kbps}k', str(path)], input=x.astype('<f4').tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', channels, '-i', '-', '-ar', str(rate), '-b:a', f'{kbps}k', str(path)], input=x.astype('<f4').tobytes(), check=True)
 
 
 def find(pattern):

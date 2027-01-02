@@ -4,7 +4,7 @@ A survival game inspired by the Hunger Games, built as a browser game with plain
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
-Win and you're interviewed about it: who you killed, who you trusted, how close it came. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
+Win and you're interviewed about it, live, before a full house in the Capitol: who you killed, who you trusted, how close it came. You choose what to say. Play to the Capitol, be honest or defy them, and between the two crowds that decides how you are remembered, in one of four ways. Pictures of your own Games play on the screen behind you. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
 
 ## Play
 
@@ -412,7 +412,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/plans.js`: goals that take several steps, such as an ambush
 - `js/tactics.js`: flanking, bait, new alliances and betrayals
 - `js/chores.js`: what rivals gather, make, trap and steal
-- `js/story.js`, `js/interview.js`: what you did, remembered, and the interview at the end
+- `js/story.js`, `js/stills.js`: what you did, remembered, and pictures of it
+- `js/interview.js`, `js/interview-script.js`: the victor's interview: how it goes, and every word of it. After changing a word, record it with `tools/sound/voice.py interview`
+- `js/studio3d.js`, `js/studio2d.js`, `js/studio-screen.js`: the studio it happens in, for the view you play in, and its big screen
 - `js/run.js`: the saved run and past victories, in the browser's storage
 - `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
 - `js/hideouts.js`: who has stayed in one place too long, and what comes of it

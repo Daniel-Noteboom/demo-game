@@ -27,10 +27,11 @@ function swept(points, r, { tapers = false } = {}) {
   return g;
 }
 function smoothPerson({ key, look }) {
-  const { shirt, pants, skin, hair, hairStyle } = look, part = (name, build) => model(`${key}-${name}`, build);
+  const { shirt, pants, skin, hair, hairStyle, formal } = look, part = (name, build) => model(`${key}-${name}`, build);
+  // formal also has a kinder face: they know they're on television
   const S = { smooth: true }, C = { smooth: true, woven: true }, sides = [-1, 1], mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
-  const warm = shade(skin, 0.9), rosy = mix(skin, '#e0705a', 0.32), trousers = mix(pants, '#8a7350', 0.5), dark = shade(shirt, 0.72);
-  const boots = '#6b4529', leather = '#5a3b22', brass = '#d9b25c', slab = (w, h, d, r) => new FINISH.RoundedBoxGeometry(w, h, d, 2, r);
+  const warm = shade(skin, 0.9), rosy = mix(skin, '#e0705a', 0.32), trousers = mix(pants, '#8a7350', formal ? 0 : 0.5), dark = shade(shirt, 0.72);
+  const boots = formal ? '#1b1820' : '#6b4529', leather = '#5a3b22', brass = '#d9b25c', slab = (w, h, d, r) => new FINISH.RoundedBoxGeometry(w, h, d, 2, r);
   const pill = (r, length) => new THREE.CapsuleGeometry(r, length, 3, 8);
   return {
     body: part('body', (add) => {
@@ -42,8 +43,10 @@ function smoothPerson({ key, look }) {
       add(turned([[0.08, 0.5], [0.068, 0.56], [0.066, 0.66], [0.07, 0.72]], 14, 4), warm, [0, 0, 0], S);
       sides.forEach((s) => {
         add(swept([[s * 0.02, 0.5, 0.142], [s * 0.09, 0.535, 0.12], [s * 0.13, 0.575, 0.02], [s * 0.06, 0.6, -0.1], [0, 0.605, -0.115]], 0.03), dark, [0, 0, 0], C); // collar
-        add(swept([[s * 0.135, 0.08, 0.17], [s * 0.145, 0.3, 0.188], [s * 0.145, 0.45, 0.16], [s * 0.14, 0.545, 0.05], [s * 0.13, 0.52, -0.1]], 0.019), '#6b4a2a', [0, 0, 0], S);
+        if (formal) add(swept([[s * 0.02, 0.2, 0.19], [s * 0.07, 0.34, 0.19], [s * 0.105, 0.46, 0.155], [s * 0.1, 0.55, 0.06]], 0.016), brass, [0, 0, 0], S); // lapel
+        else add(swept([[s * 0.135, 0.08, 0.17], [s * 0.145, 0.3, 0.188], [s * 0.145, 0.45, 0.16], [s * 0.14, 0.545, 0.05], [s * 0.13, 0.52, -0.1]], 0.019), '#6b4a2a', [0, 0, 0], S);
       });
+      if (formal) { sides.forEach((s) => add(orb(0.034, 2), brass, [s * 0.036, 0.535, 0.165], { size: [1.15, 0.8, 0.5], ...S })); return; } // a bow
       // the pack, with a blanket rolled on top
       const canvas = '#8a6b42', flap = '#755a37', strap = '#4f3420';
       add(slab(0.36, 0.38, 0.19, 0.075), canvas, [0, 0.32, -0.265], C);
@@ -60,7 +63,7 @@ function smoothPerson({ key, look }) {
       add(skull(), skin, [0, 0, 0], S);
       add(orb(0.03, 3), rosy, [0, -0.05, 0.207], { size: [0.95, 0.85, 0.9], ...S });
       add(orb(0.02, 2), skin, [0, -0.012, 0.193], { size: [0.8, 2.1, 0.7], ...S });
-      add(swept([[-0.045, -0.117, 0.183], [0, -0.127, 0.193], [0.045, -0.115, 0.183]], 0.0065, { tapers: true }), mix(skin, '#8a3a30', 0.6), [0, 0, 0], S);
+      add(swept(formal ? [[-0.062, -0.103, 0.178], [0, -0.129, 0.194], [0.062, -0.103, 0.178]] : [[-0.045, -0.117, 0.183], [0, -0.127, 0.193], [0.045, -0.115, 0.183]], 0.0065, { tapers: true }), mix(skin, '#8a3a30', 0.6), [0, 0, 0], S);
       sides.forEach((s) => {
         const x = s * 0.076, y = 0.018, z = 0.163, gaze = x - s * 0.005;
         add(orb(0.05, 3), warm, [s * 0.202, -0.025, -0.005], { size: [0.45, 1, 0.72], turn: [0, s * 0.35, 0], ...S }); // ear
@@ -68,8 +71,8 @@ function smoothPerson({ key, look }) {
         add(orb(0.025, 3), '#5b8a4e', [gaze, y - 0.002, z + 0.0225], { size: [1, 1.08, 0.45], ...S });
         add(orb(0.014, 3), '#120d0a', [gaze, y - 0.002, z + 0.0305], { size: [1, 1.08, 0.4], ...S });
         add(orb(0.0055, 2), '#ffffff', [gaze + s * 0.005 + 0.006, y + 0.011, z + 0.0355], S);
-        add(new THREE.SphereGeometry(0.0475, 14, 6, 0, Math.PI * 2, 0, 0.98), skin, [x, y + 0.001, z], { size: [1, 1.1, 0.78], turn: [0.12, 0, s * 0.1], ...S }); // eyelid
-        add(swept([[s * 0.03, 0.082, 0.193], [s * 0.075, 0.1, 0.187], [s * 0.128, 0.08, 0.158]], 0.0115, { tapers: true }), hair, [0, 0, 0], S);
+        add(new THREE.SphereGeometry(0.0475, 14, 6, 0, Math.PI * 2, 0, formal ? 0.72 : 0.98), skin, [x, y + 0.001, z], { size: [1, 1.1, 0.78], turn: [0.12, 0, s * 0.1], ...S }); // eyelid
+        add(swept([[s * 0.03, 0.082, 0.193], [s * 0.075, 0.1, 0.187], [s * 0.128, 0.08, 0.158]].map(([bx, by, bz]) => [bx, by + (formal ? 0.014 : 0), bz]), 0.0115, { tapers: true }), hair, [0, 0, 0], S);
         add(orb(0.034, 2), rosy, [s * 0.113, -0.068, 0.142], { size: [1, 0.75, 0.42], turn: [0, s * 0.65, 0], ...S }); // cheek
       });
       combed(add, { hair, hairStyle, rnd: chance(key.length * 13 + 7) });

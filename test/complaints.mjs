@@ -1190,7 +1190,18 @@ const RULES = {
     away(); params.delete('autoplay'); localStorage.clear(); s.story.allies.push({ name: 'Mira', end: 'betrayed' }); const t = rival('Rowan'); place(t, 35, 0); t.hp = 1; s.damage(p, 80, t); s.damage(t, 50, p); run(0.1); const low = Math.round(s.story.low.hp); ok(low < 40, 'a close call');
     s.aliveTributes().forEach((o) => { if (o !== p) s.kill(o, 'x', null, true); }); run(0.1); equal(s.result, 'victory', 'the end'); equal(Run.record().trueWins, 1, 'true'); equal(Run.load(), null, 'nothing left to continue');
     Run.finish({ retries: 2 }); equal(Run.record().wins, 2, 'both count'); equal(Run.record().trueWins, 1, 'only one is true');
-    const said = interview(s.story, { day: 3, retries: 0, score: 7, district: 9 }).flat().join(' '); ['Rowan', 'Mira', 'day 1'].forEach((word) => ok(said.includes(word), `mentions ${word}`)); ok(interview(s.story, { day: 3, retries: 2, score: 7, district: 9 }).flat().join(' ').includes('2 times'), 'and the retries');
+    const told = (more = {}) => new Interview({ story: s.story, day: 3, retries: 0, score: 7, fallen: s.fallen, ...more }), ids = (show) => show.topics.map(({ id }) => id);
+    const show = told(), asked = ids(show); ['killsFew', 'allyBetrayed', 'low', 'closing'].forEach((id) => ok(asked.includes(id), `asks about ${id}`)); ok(show.topics.some(({ names }) => names.includes('Rowan')), 'names who you killed'); ok(!asked.includes('retries') && ids(told({ retries: 2 })).includes('retries'), 'and the retries, if there were any');
+    ok(asked.length <= MOST_ASKED && show.topics.every(({ answers }) => answers.length === 3), 'three answers to each'); equal(show.topics.find(({ id }) => id === 'low').answers.filter(({ says }) => !says).length, 0, 'whatever hurt you');
+  },
+  'what you say at the interview decides how you are remembered'() {
+    const mine = (o) => ({ ...s.story, ...o }), ally = { name: 'Mira', end: 'died' }, fallen = [{ info: AI_ROSTER[0], cause: 'x' }];
+    Object.entries({ quiet: mine({}), fighter: mine({ kills: ['Rowan', 'Kit'], armed: true, gifts: 1, low: { hp: 20, day: 1, by: 'wolf' } }), loyal: mine({ kills: ['Kit'], allies: [ally], low: { hp: 9, day: 2, by: 'cold' } }) }).forEach(([name, story]) => {
+      const show = new Interview({ story, day: 2, retries: 0, score: 7, fallen }), { topics } = show, endings = new Set();
+      for (let way = 0; way < 3 ** topics.length; way++) { show.said = []; topics.forEach((topic, i) => show.give(topic, Math.floor(way / 3 ** i) % 3)); endings.add(show.ending); }
+      equal([...endings].sort().join(), 'darling,pride,riddle,voice', `every ending can be had: ${name}`);
+      ['darling', 'pride', 'voice'].forEach((ending, i) => { show.said = []; topics.forEach((topic) => show.give(topic, i)); equal(show.ending, ending, `${name}, always answer ${i + 1}`); });
+    });
   },
 };
 

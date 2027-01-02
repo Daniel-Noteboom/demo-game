@@ -68,6 +68,7 @@ const NightMixin = {
     if (this.nightLeft() > 0) return;
     p.tired = true;
     this.story.nights += 1;
+    this.keepStill('night', 0);
     this.dawn();
     this.log('You saw the whole night through. You will tire sooner today.');
   },
