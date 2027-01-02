@@ -90,13 +90,13 @@ const ClosingMixin = {
     const z = this.zoneAt(point);
     return z && this.zoneAge(z) >= 0 && Math.hypot(point.x - CENTER, point.y - CENTER) >= this.zoneFront(z) ? z : null;
   },
-  // Where fire or poison has come to stay, and ruined what stood there.
-  isRuined(point) { const z = this.closedAt(point); return !!z && !!HAZARDS[z.kind].deadly; },
-  // The same, but only if it kills whoever stays: fire or poison.
+  // The one that has, but only if it kills whoever stays: fire or poison.
   hazardAt(point) {
     const z = this.takenAt(point);
     return z && HAZARDS[z.kind].deadly ? z : null;
   },
+  // Where fire or poison has come to stay, and ruined what stood there.
+  isRuined(point) { const z = this.closedAt(point); return !!z && !!HAZARDS[z.kind].deadly; },
   // The zone at this point if it's closed, closing or about to: no place to be heading.
   doomedAt(point) { return this.lostAt(point) || (this.isInHour(point) ? this.hour : null); },
   // The same, but only if it is for good: no place to live.

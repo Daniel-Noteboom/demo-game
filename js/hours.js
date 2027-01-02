@@ -1,4 +1,4 @@
-// The Clock's hours (`hours` in js/arenas.js). On the hour a bell tolls, and the next wedge clockwise is struck, from the centre's edge to the rim: with fire, fog, beasts or cold, or with
+// The Clock's hours (`hours` in js/arenas.js). On the hour a bell tolls, and the next wedge clockwise is struck, from the centre's edge to the rim: with fire, poison, Brindles or frost, or with
 // nothing, always the same in the same wedge. It passes after some seconds, and the pool there fills. The hand stands still at night and carries on in the morning.
 // An hour is a zone like those that close for good (js/closing.js), but one that is there and gone, in `this.hour`. What stands on its ground survives it.
 // It all follows from the seed and the clock, so there is nothing to save but what the player has noticed. Mixed into GameScene.
@@ -40,12 +40,12 @@ const HourMixin = {
   },
   // What the player makes of it. Having seen a wedge struck, they know what comes there, and the map says so.
   noticeHour(n) {
-    const { hour, player: p } = this, wedge = this.hourWedge(n);
-    if (hour) {
-      if (this.zoneAge(hour) < 0 || !this.zoneNear(hour, p, CFG.EXPLORE_RANGE)) return;
+    const { hour, player: p } = this, wedge = this.hourWedge(n), since = n < 0 ? -1 : this.clock() - this.hourTime(n);
+    if (since < 0 || since > CFG.HOUR_LASTS || !this.isTicking()) return;
+    if (hour && this.zoneNear(hour, p, CFG.EXPLORE_RANGE)) {
       this.known.add(`hour-${wedge}`);
       this.explain('hour', 'It came with the bell, over this whole side of the arena. It will pass.');
-    } else if (n >= 0 && this.isTicking() && !this.dial.kinds[wedge] && wedgeOf(p) === wedge && this.zoneAt(p) && this.clock() - this.hourTime(n) > 0 && this.clock() - this.hourTime(n) < CFG.HOUR_LASTS) this.explain(`hour-${wedge}`, 'The bell tolled for this side of the arena, and nothing came.');
+    } else if (!this.dial.kinds[wedge] && this.zoneAt(p) && wedgeOf(p) === wedge) this.explain(`hour-${wedge}`, 'The bell tolled for this side of the arena, and nothing came.');
   },
   hoursKnown() { return !this.dial ? [] : WEDGES.map((_, wedge) => ({ wedge, kind: this.dial.kinds[wedge] })).filter(({ wedge }) => this.known.has(`hour-${wedge}`)); },
 
