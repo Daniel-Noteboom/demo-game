@@ -932,7 +932,7 @@ const RULES = {
     let into = null; training.cameras.main.fadeOut = () => {}; training.cameras.main.once = (_, done) => done(); training.scene.start = (key, data) => { into = [key, data.seed]; }; training.enter(); equal(into && into.join(), `game,${seed}`, 'one press and you are in'); delete training.scene.start;
   },
   // ----- "have an easy mode, medium, hard, and extra hard and explain each setting" -----
-  'each difficulty has more hunters, faster closing, and less water and food than the one before, and blows never hurt less'() {
+  'each difficulty has more hunters, faster closing, and less water and food than the one before, and blows hurt more'() {
     const modes = Object.entries(DIFFICULTIES), keys = (sets) => Object.keys(sets).join(), worlds = modes.map(([id, { sets }]) => {
       equal(keys(sets), keys(DIFFICULTIES.medium.sets), `${id} sets the same things`); setDifficulty(id); params.delete('cast'); s.scene.restart({ seed: 'modes' }); run(0.1);
       equal(s.ponds.length, sets.PONDS, `ponds on ${id}`); ok(s.isIn(s.river.pond, 'forest') && s.ponds.includes(s.river.pond), 'the river keeps its pond'); ok(s.ponds.includes(s.agreedPond), 'your partner waits at a pond that exists');
@@ -942,8 +942,7 @@ const RULES = {
       const t = s.tributes.find((o) => o.info.pack), { player } = s; Object.assign(player, { hp: 100, guarding: false }); s.damage(player, 20, t, 0, { def: WEAPONS.fists, reach: 20, angle: 0 }); const lost = 100 - player.hp;
       return { hunters, lost, closedBy: factsOf(DIFFICULTIES[id]).closedBy, ponds: s.ponds.length, bushes: s.bushes.length, rabbits: s.aliveAnimals().filter((a) => a.kind === 'rabbit').length };
     });
-    worlds.slice(1).forEach((w, i) => { const before = worlds[i], name = modes[i + 1][0]; ok(w.hunters > before.hunters && w.lost >= before.lost && w.closedBy <= before.closedBy && w.ponds <= before.ponds && w.bushes < before.bushes && w.rabbits < before.rabbits, `${name}: ${JSON.stringify(w)} after ${JSON.stringify(before)}`); });
-    ok(worlds[0].lost < worlds[1].lost && worlds[1].lost < worlds[3].lost, `a blow costs you ${worlds.map((w) => w.lost)}`);
+    worlds.slice(1).forEach((w, i) => { const before = worlds[i], name = modes[i + 1][0]; ok(w.hunters > before.hunters && w.lost > before.lost && w.closedBy <= before.closedBy && w.ponds <= before.ponds && w.bushes < before.bushes && w.rabbits < before.rabbits, `${name}: ${JSON.stringify(w)} after ${JSON.stringify(before)}`); });
   },
   'the difficulty you choose is explained on the start screen, and kept to the end of those Games'() {
     const { scene } = game; scene.start('training'); run(0.1); const training = scene.getScene('training'), words = () => training.made.map((o) => o.text || '').join('|');

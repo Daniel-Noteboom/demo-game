@@ -4,7 +4,7 @@ There are four modes: easy, medium, hard and extra hard. Each sets the same five
 
 Daniel asked for modes that explain what they set, not for sliders, so what you read about a mode is worked out from its numbers (`factsOf` in `js/difficulty.js`) and can't drift from them.
 
-The first four were meant to be enough, and weren't: with fewer hunters, more food and slower closing, the skilled scripted player won no more often than on medium, because more rivals lived to meet them. So a mode also sets how much a blow hurts you. It is the strongest of the five, and it is told beside the others.
+The first four were meant to be enough, and weren't: the skilled scripted player won about as often on easy and on extra hard as on medium. More hunters also kill each other, and fewer leave more rivals alive to meet. So a mode also sets how much a blow hurts you. It is the strongest of the five, and it is told beside the others.
 
 Nothing else about rivals changes. If they saw farther or reacted faster on the harder modes, what you learn about fighting and hiding would stop being true from one to the next, and nothing on the screen would say so.
 

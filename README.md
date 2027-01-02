@@ -62,7 +62,7 @@ Chosen on the screen before the Games, and kept until they end, retries included
 | Only the centre and one pond left by | Day 6 | Day 5 | Day 4 | Day 3 |
 | Areas with a pond, of five | 5 | 5 | 4 | 3 |
 | Berry bushes, rabbits and bottles lying about | 50% more | Usual | 25% fewer | Half |
-| A blow, arrow or bite does you | Half the harm | Full harm | Full harm | 10% more |
+| A blow, arrow or bite does you | Half the harm | Full harm | 25% more | 50% more |
 
 ## Training
 
