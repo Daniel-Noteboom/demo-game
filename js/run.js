@@ -36,6 +36,8 @@ const Run = {
     return { seed, snapshot, prelude, retries: retries + (underway ? 1 : 0) };
   },
 
+  // Nobody has played here before, as far as this browser knows.
+  isNew() { return !this.read(this.KEYS.run, null) && !this.record().wins; },
   // A true victory is one without a single retry.
   record() { return { wins: 0, trueWins: 0, ...this.read(this.KEYS.record, {}) }; },
   recordText() {

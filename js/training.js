@@ -59,16 +59,28 @@ class TrainingScene extends Phaser.Scene {
   // ----- every choice -----
   pointsLeft() { return CFG.TRAINING_POINTS - Object.values(PLAYER_INFO.stats).reduce((a, b) => a + b); }
   showChoices() {
-    const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { trained, other } = CFG.PULL_SECONDS;
-    this.text(x + width, 34, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
+    const { x, width, told, difficulty, buttons } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { trained, other } = CFG.PULL_SECONDS;
+    const left = points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.';
+    const [at, line] = this.prelude ? [x + 418, buttons + 6] : [x + width, difficulty + 2]; // in the place of the button to the Training Centre, once you have been there
+    this.text(at, line, left, { ...textStyle(15, false, points ? UI.gold : '#d3d6c8'), lineSpacing: 1, wordWrap: { width: this.prelude ? 284 : width } }).setOrigin(1, 0);
+    this.showLooks();
     if (this.prelude) this.showPrelude(); else { this.showGames(); this.showDifficulty(); }
     this.showBody(x, 410);
     this.showSkills(x + 440, width - 440);
     this.showJudges();
-    const lake = startsOnLake(this.seed) ? ' The pile is on an island: run over a beam and press against the lean, or walk.' : '';
-    this.text(x, told, `Pulling a weapon free at the Cornucopia takes you ${secondsText(yours)}, hunters and quick hands ${secondsText(trained)}, and everyone else ${secondsText(other)}.${lake}`, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width } }).setOrigin(0, 0.5);
+    const lake = startsOnLake(this.seed) ? ' The pile is on an island: run over a beam and press against the lean, or walk.' : '', warning = ChosenArena.chosen.told ? ` ${ChosenArena.chosen.told}` : '';
+    this.text(x, told, `Pulling a weapon free at the Cornucopia takes you ${secondsText(yours)}, hunters and quick hands ${secondsText(trained)}, and everyone else ${secondsText(other)}.${lake}${warning}`, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width } }).setOrigin(0, 0.5);
   }
-  // Who goes in, where the Cornucopia stands, and how you see it.
+  // How you see it, beside the heading.
+  showLooks() {
+    let at = CHOICES.x + 440;
+    [['View', ChosenView], ...(is3D() ? [['Look', ChosenLook]] : [])].forEach(([name, choice]) => {
+      const title = this.label(at, 20, name), options = segments(this, at + title.width + 10, 14, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); this.backdrop.show(); }), { height: 32, size: 14, pad: 9 }), last = options.at(-1);
+      this.put(...options);
+      at = last.x + last.width + 20;
+    });
+  }
+  // Who goes in, where the Games are held, and what the Gamemakers have planned.
   showGames() {
     const { top, x } = CHOICES;
     let at = x;
@@ -78,10 +90,9 @@ class TrainingScene extends Phaser.Scene {
       at = Math.max(last.x + last.width, title.x + title.width) + 15;
     };
     column('Play as', ChosenCharacter, (id) => { playAs(id); this.backdrop.show(); });
+    column('Arena', ChosenArena, () => this.drawLots());
     column('Cornucopia', ChosenStart, () => this.drawLots());
     column('Plot', ChosenPlot, () => this.drawLots());
-    column('View', ChosenView, () => this.backdrop.show());
-    if (is3D()) column('Look', ChosenLook, () => this.backdrop.show());
   }
   // What you come away from the Training Centre with. It belongs to these Games, so what would change them is settled.
   showPrelude() {
@@ -99,13 +110,14 @@ class TrainingScene extends Phaser.Scene {
     this.put(flatButton(this, x + width - 166, top + 8, 'Other Games instead', () => this.change(() => this.drawLots()), { width: 156, height: 30, size: 13 }));
   }
   showDifficulty() {
+    const springs = (ARENAS[ChosenArena.id] || {}).ponds;
     const { x, width, difficulty: y } = CHOICES, wide = (width - 36) / 4;
     this.label(x, y, 'Difficulty');
     Object.entries(DIFFICULTIES).forEach(([id, mode], i) => {
       const at = x + i * (wide + 12), { hunters, closedBy, ponds, food, blows } = factsOf(mode);
       this.option(at, y + 23, wide, 72, ChosenDifficulty.id === id, () => { ChosenDifficulty.choose(id); setDifficulty(id); this.drawLots(); });
       this.text(at + 12, y + 26, mode.label, textStyle(15));
-      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${ponds} ponds, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
+      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${springs ? `${springs.length} springs` : `${ponds} ponds`}, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
     });
   }
   showBody(x, width) {

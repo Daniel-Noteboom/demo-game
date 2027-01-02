@@ -134,14 +134,24 @@ Three trees, different ones every Games, hold a tracker jacker nest. You hear a 
 ## Weather, footprints and mockingjays
 
 - **Rain** falls on about half the days, never during the bloodbath. Sounds carry half as far, and blood and footprints wash away in seconds. **Mist** hangs over some mornings and cuts sight almost in half, yours too.
-- **Footprints:** the marsh, the banks of ponds, and everywhere for a while after rain. Hunters who lose you follow fresh ones, as they do blood. Sneaking and wading leave none. They stay for over a minute, and grass never hides them from you. Hunters trust only those of the last few seconds.
+- **Footprints:** the marsh, sand, the banks of ponds, and everywhere for a while after rain. Hunters who lose you follow fresh ones, as they do blood. Sneaking and wading leave none. They stay for over a minute, and grass never hides them from you. Hunters trust only those of the last few seconds.
 - **Mockingjays:** six of them repeat running, work and fighting a few seconds later, from their own tree. Rivals take the echo for the real thing, so you can use it to lead them off. Yours comes with a whistle. Running beneath one startles it to another tree.
 
 When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
 
+## Arenas
+
+Before the Games you choose the arena, or leave it to chance, which doesn't say which it picked. Your first Games are in the Wilds. Retries and saved runs keep the arena, because the seed ends in it (`1767312000000~badlands`). To try one, open the game with `?arena=wilds` or `badlands`.
+
+- **The Wilds:** five lands in a new order every Games, described under "The land".
+- **The Badlands:** sand, red rock and only three springs, whatever the difficulty. On the open flats you are spotted from 20% farther and every step shows. The tableland is bare rock, which keeps no footprints, with most of the crags and the cave. The wash, a dry creek, has most of the trees, berries and herbs. There is no river, marsh or hill.
+- **The heat:** in the Badlands everyone gets thirsty twice as fast around noon, from 42% to 66% of the day, except in the shade: under a tree, in the cave or a shelter, or close by a crag or rock. Most rivals sit it out. The Careers don't.
+
+What each arena is made of is in `js/arenas.js`, the heat is in `js/heat.js`, and its tuning is under `the midday heat` in `js/config.js`.
+
 ## Surprise plots
 
-Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`.
+Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`. In the Badlands it is the storm or the drought.
 
 - **High water:** water trickles out of a pond on the evening of day 1, and by the morning of day 2 it is a second river that cuts the arena in two, passing the Cornucopia. It rises until day 4, and each afternoon the edges show where it will stand tomorrow. Bushes and herbs under it drown, and every night it takes the camps, snares and mines that lie too low. Nothing goes round it: rivals who swim badly stay on their side.
 - **The storm:** the wind gets up on day 1, and the storm blows through days 2 and 3 and the night between, except for one still moment. Nobody hears or sees far, arrows drift, no fire burns outside the cave, rain fills bottles, and most rivals sit it out. **Lightning** goes for metal, carried or lying about, and a heap draws it far more than single pieces do. The air crackles for two and a half seconds first, so you can drop yours and run, or lay metal by someone's camp. Only the cave and the Cornucopia are safe. What is metal is `METAL` in `js/config.js`.
@@ -494,6 +504,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/drought.js`: the drought, which leaves water only in the middle
 - `js/snow.js`: first snow, ice, and eating snow
 - `js/storm.js`: the two-day storm, and lightning
+- `js/heat.js`: the midday heat of some arenas, and shade
 - `js/weather.js`: rain, mist, wind and the storm, and when they come
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries

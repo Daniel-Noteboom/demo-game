@@ -58,8 +58,9 @@ const SoundscapeMixin = {
   },
   hearBreath() {
     const p = this.player, now = this.time.now, own = this.ownSounds;
-    if (now < own.breathAt || (!p.winded && p.stamina > 35)) return;
-    own.breathAt = now + (p.winded ? 480 : 850);
+    const baking = this.isBaking(p);
+    if (now < own.breathAt || (!p.winded && p.stamina > 35 && !baking)) return;
+    own.breathAt = now + (p.winded ? 480 : baking ? 1300 : 850);
     SFX.breath(p.winded ? 1 : 0.4);
   },
   // Now and then, never on a beat. They fall silent around a fight or a flock going up, in the rain, and when the wind gets up.

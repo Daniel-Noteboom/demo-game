@@ -7,9 +7,9 @@ const WeatherMixin = {
   // Today's spells: { kind, from, to, fade }, in seconds of the day. `fade` is how long it takes to set in, if not as long as usual.
   spells() {
     if (this.forecast.day !== this.day) {
-      const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-weather-${this.day}`]), spells = [];
+      const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-weather-${this.day}`]), spells = [], { weather: usual = {} } = this.site;
       Object.entries(WEATHER).forEach(([kind, { chance, start, lasts }]) => {
-        const comes = rnd.frac() < chance, earliest = this.day === 1 ? CFG.BLOODBATH_SECONDS : 0; // the Gamemakers want a clear view of the bloodbath
+        const comes = rnd.frac() < chance * (usual[kind] ?? 1), earliest = this.day === 1 ? CFG.BLOODBATH_SECONDS : 0; // the Gamemakers want a clear view of the bloodbath
         const from = Math.max(earliest, rnd.realInRange(...start) * CFG.DAY_SECONDS), to = from + rnd.realInRange(...lasts) * CFG.DAY_SECONDS;
         if (comes) spells.push({ kind, from, to });
       });
@@ -23,6 +23,8 @@ const WeatherMixin = {
   },
   // How much of the view is gone, in mist or in a storm.
   haze() { return Math.max(this.weather('mist'), CFG.STORM_HAZE * this.weather('storm')); },
+  // Does this rival stay in cover until the storm or the midday heat is over? Most do, but not the Careers.
+  sitsOut(t) { const { bold } = t.nature; return (this.isStorming() && bold < CFG.STORM_NERVE) || (this.isHot() && bold < CFG.HEAT_NERVE); },
   // The ground stays soft for a while after rain, and for a day after a storm.
   isWet() { return (this.hasStorm() && this.day === STORM.last + 1) || this.spells().some((w) => w.kind === 'rain' && this.elapsed > w.from && this.elapsed < w.to + CFG.WET_SECONDS); },
 
@@ -38,6 +40,7 @@ const WeatherMixin = {
     if (rain && this.time.now > this.rainAt) { this.rainAt = this.time.now + 900; SFX.rain(rain); }
     if (rain && !this.hasStorm()) this.explain('rain', 'Rain. It drowns out footsteps and washes away blood. The ground will be soft after.');
     if (this.weather('mist')) this.explain('mist', 'Mist. Nobody sees far in this, you included.');
+    this.updateHeat();
     this.updateStorm();
     this.updateSnow();
   },
