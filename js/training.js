@@ -8,7 +8,7 @@ const TRAINED_STATS = [
 ];
 
 // The choices: across the page, from the left edge to the right one.
-const CHOICES = { x: 40, width: 880, top: 84, middle: 172, judges: 444, told: 542 };
+const CHOICES = { x: 40, width: 880, top: 56, difficulty: 115, middle: 217, judges: 482, told: 556, buttons: 586 };
 
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
@@ -16,7 +16,8 @@ class TrainingScene extends Phaser.Scene {
   create() {
     layOut(this);
     PLAYER_INFO.talent = PLAYER_INFO.talent || 'climbing';
-    playAs(ChosenCharacter.id); // a saved run may have been as the other
+    playAs(ChosenCharacter.id); // a saved run may have been as the other,
+    setDifficulty(ChosenDifficulty.id); // and harder or easier
     this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
@@ -29,15 +30,15 @@ class TrainingScene extends Phaser.Scene {
   drawLots() { this.seed = newSeed(); castGames(this.seed); }
 
   show(showing) {
-    const { x, width } = CHOICES, right = x + width, choosing = showing === 'choices';
+    const { x, width, buttons } = CHOICES, right = x + width, choosing = showing === 'choices';
     this.made.forEach((o) => o.destroy());
     this.showing = showing;
     this.made = [
-      this.add.text(x, 20, choosing ? 'Before the Games' : 'The scores', { fontFamily: UI.title, fontSize: '38px', color: '#fff8e6' }),
-      flatButton(this, x, 578, 'Back', () => this.back(), { width: 110 }), flatButton(this, right - 316, 578, 'Learn more', () => this.learnMore(), { width: 130 }),
-      flatButton(this, right - 180, 578, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
+      this.add.text(x, choosing ? 8 : 20, choosing ? 'Before the Games' : 'The scores', { fontFamily: UI.title, fontSize: '38px', color: '#fff8e6' }),
+      flatButton(this, x, buttons, 'Back', () => this.back(), { width: 110 }), flatButton(this, right - 316, buttons, 'Learn more', () => this.learnMore(), { width: 130 }),
+      flatButton(this, right - 180, buttons, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
     ];
-    if (choosing) { this.put(flatButton(this, right - 452, 578, 'The scores', () => this.show('scores'), { width: 130 })); this.showChoices(); } else this.showScores();
+    if (choosing) { this.put(flatButton(this, right - 452, buttons, 'The scores', () => this.show('scores'), { width: 130 })); this.showChoices(); } else this.showScores();
   }
   back() { if (this.showing === 'choices') this.scene.start('title'); else this.show('choices'); }
   learnMore() { this.scene.launch('howto', { from: 'training', chapter: 'At a glance' }); this.scene.bringToTop('howto'); this.scene.pause(); }
@@ -55,8 +56,9 @@ class TrainingScene extends Phaser.Scene {
   pointsLeft() { return CFG.TRAINING_POINTS - Object.values(PLAYER_INFO.stats).reduce((a, b) => a + b); }
   showChoices() {
     const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { trained, other } = CFG.PULL_SECONDS;
-    this.text(x + width, 46, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
+    this.text(x + width, 34, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
     this.showGames();
+    this.showDifficulty();
     this.showBody(x, 410);
     this.showSkills(x + 440, width - 440);
     this.showJudges();
@@ -68,7 +70,7 @@ class TrainingScene extends Phaser.Scene {
     const { top, x } = CHOICES;
     let at = x;
     const column = (name, choice, pick) => {
-      const title = this.label(at, top, name), options = segments(this, at, top + 28, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); pick(id); }), { height: 38, size: 14, pad: 9 }), last = options.at(-1);
+      const title = this.label(at, top, name), options = segments(this, at, top + 23, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); pick(id); }), { height: 32, size: 14, pad: 9 }), last = options.at(-1);
       this.put(...options);
       at = Math.max(last.x + last.width, title.x + title.width) + 15;
     };
@@ -78,11 +80,21 @@ class TrainingScene extends Phaser.Scene {
     column('View', ChosenView, () => this.backdrop.show());
     if (is3D()) column('Look', ChosenLook, () => this.backdrop.show());
   }
+  showDifficulty() {
+    const { x, width, difficulty: y } = CHOICES, wide = (width - 36) / 4;
+    this.label(x, y, 'Difficulty');
+    Object.entries(DIFFICULTIES).forEach(([id, mode], i) => {
+      const at = x + i * (wide + 12), { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+      this.option(at, y + 23, wide, 72, ChosenDifficulty.id === id, () => { ChosenDifficulty.choose(id); setDifficulty(id); this.drawLots(); });
+      this.text(at + 12, y + 26, mode.label, textStyle(15));
+      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${ponds} ponds, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
+    });
+  }
   showBody(x, width) {
     const y = CHOICES.middle, me = PLAYER_INFO, points = this.pointsLeft();
     this.label(x, y, `Training${points ? `: ${points} left` : ''}`);
     TRAINED_STATS.forEach(([stat, name, about], i) => {
-      const at = y + 56 + i * 57, has = me.stats[stat];
+      const at = y + 50 + i * 55, has = me.stats[stat];
       const spend = (by) => { if (has + by >= 1 && has + by <= 5 && (by < 0 || points)) this.change(() => { me.stats[stat] += by; }); };
       this.text(x, at - 19, name, textStyle(17)).setOrigin(0, 0.5);
       this.text(x, at - 7, about, { ...textStyle(13, false, UI.muted), lineSpacing: 0, wordWrap: { width: 210 } });
@@ -93,9 +105,9 @@ class TrainingScene extends Phaser.Scene {
   showSkills(x, width) {
     const y = CHOICES.middle;
     this.label(x, y, 'Your skill');
-    let at = y + 28;
+    let at = y + 23;
     Object.entries(TALENTS).forEach(([id, { label, icon: picture, about }]) => {
-      const words = this.text(x + 138, 0, about, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0, wordWrap: { width: width - 144 } }).setOrigin(0, 0.5).setDepth(1), tall = Math.max(42, words.height + 12), middle = at + tall / 2;
+      const words = this.text(x + 138, 0, about, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0, wordWrap: { width: width - 142 } }).setOrigin(0, 0.5).setDepth(1), tall = Math.max(42, words.height + 9), middle = at + tall / 2;
       words.setY(middle);
       this.option(x, at, width, tall, PLAYER_INFO.talent === id, () => { PLAYER_INFO.talent = id; });
       this.put(fitIcon(this.add.image(x + 22, middle, picture), picture, 26));
@@ -104,13 +116,13 @@ class TrainingScene extends Phaser.Scene {
     });
   }
   showJudges() {
-    const { x, width, judges: y } = CHOICES, third = (width - 24) / 3;
-    this.label(x, y, 'Show the judges');
+    const { x, width, judges: y } = CHOICES, from = x + 92, wide = (width - 92 - 24) / 3;
+    this.text(x, y + 25, 'Show the\njudges', { ...textStyle(16, false, UI.gold), lineSpacing: 0 }).setOrigin(0, 0.5);
     SESSIONS.forEach(({ label, score, about }, i) => {
-      const at = x + i * (third + 12);
-      this.option(at, y + 27, third, 50, PLAYER_INFO.score === score, () => { PLAYER_INFO.score = score; });
-      this.text(at + 12, y + 32, `${label} (score ${score})`, textStyle(15));
-      this.text(at + 12, y + 53, about, textStyle(13, false, '#d3d6c8'));
+      const at = from + i * (wide + 12);
+      this.option(at, y, wide, 50, PLAYER_INFO.score === score, () => { PLAYER_INFO.score = score; });
+      this.text(at + 12, y + 5, `${label} (score ${score})`, textStyle(15));
+      this.text(at + 12, y + 26, about, textStyle(13, false, '#d3d6c8'));
     });
   }
 

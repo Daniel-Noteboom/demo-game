@@ -7,6 +7,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | Term | Meaning |
 | --- | --- |
 | **The Games** | One playthrough, from the gong to the last tribute standing. |
+| **Difficulty** | How hard the Games are: easy, medium, hard or extra hard. Each is a **mode** in code, with what it **sets**. |
 | **Tribute** | Anyone competing, you included. A **rival** is any tribute but you. |
 | **District** | Where a tribute is from. There are twelve, with two tributes each. |
 | **Partner** | The rival from your own district: Linnet if you play as a boy, Tobin if you play as a girl. Never strikes first until few are left. |
@@ -24,6 +25,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Ally, pact** | The one rival who has agreed to stay with you, and that agreement. Its strength is **loyalty**. |
 | **Debt** | What a tribute owes whoever spared, fed or saved them. It is paid back once. In code, `t.debt`, and whoever is loyal enough **honours** it. |
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
+| **Staged fight** | Two sides of rivals the Gamemakers **drive** into each other near you, when you've had a calm spell. |
 | **Zone** | One of ten pieces of ground, far or near, that the Gamemakers can close for good, with fire, poison, frost or Brindles. Ground is **taken** once they have reached it, and **deadly** if it is fire or poison. |
 | **Brindles** | Striped beasts that keep a far zone for themselves. A collar turns them back at its edge. |
 | **Frost** | Cold that takes a far zone. It builds up in whoever is there, and a hide cloak keeps most of it out. |

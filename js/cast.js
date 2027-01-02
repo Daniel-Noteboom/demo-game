@@ -9,7 +9,7 @@ function playAs(id) {
 playAs(ChosenCharacter.id);
 
 // The cast: every Games deals the same faces new bodies, skills and tempers, so nobody can be known from last time.
-// The Careers are always the Careers, and your partner always comes from home. Which four of the others hunt, and how good
+// The Careers are always the Careers, and your partner always comes from home. Which of the others hunt, and how good
 // anyone is, follows from the seed. Their scores hint at it, but some hold back in front of the judges, as you can.
 function castGames(seed) {
   if (params.get('cast') === 'roster') return; // as written in js/config.js, for scripted tests
@@ -17,7 +17,7 @@ function castGames(seed) {
   const others = AI_ROSTER.filter((r) => !r.pack && r.district !== PLAYER_INFO.district);
   const districts = rnd.shuffle([...new Set(others.map((r) => r.district))]).slice(0, CFG.LONE_HUNTERS);
   const hunters = districts.map((district) => rnd.pick(others.filter((r) => r.district === district))); // never two from one district
-  const bold = rnd.shuffle(others.filter((r) => !hunters.includes(r))).slice(0, CFG.BOLD_HIDERS);
+  const bold = rnd.shuffle(others.filter((r) => !hunters.includes(r))).slice(0, CFG.RUSHERS - hunters.length);
   const talents = rnd.shuffle(AI_ROSTER.map((_, i) => Object.keys(TALENTS)[i % Object.keys(TALENTS).length]));
 
   AI_ROSTER.forEach((info, i) => {

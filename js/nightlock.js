@@ -3,7 +3,7 @@
 const NightlockMixin = {
   setupNightlock() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-nightlock`]);
-    rnd.shuffle(this.bushes.slice()).slice(0, CFG.NIGHTLOCK).forEach((b) => { b.nightlock = true; });
+    rnd.shuffle(this.bushes.slice()).slice(0, plenty(CFG.NIGHTLOCK)).forEach((b) => { b.nightlock = true; });
     this.tributes.forEach((t) => { t.knowsBerries = !t.isPlayer && rnd.frac() < CFG.NIGHTLOCK_KNOWN; });
   },
 

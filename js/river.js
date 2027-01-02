@@ -37,7 +37,7 @@ const RiverMixin = {
   // It leaves for the far side of its area, so there is plenty of it, and runs on into the forest round the arena.
   // Dug after everything has grown, so what grew elsewhere stays as it was. What stood in its way moves to the banks.
   digRiver() {
-    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-river`]), wedge = this.biomes.indexOf('forest'), pond = this.ponds[wedge], middle = wedge * WEDGE_ANGLE;
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-river`]), wedge = this.biomes.indexOf('forest'), pond = this.ponds.find((p) => this.isIn(p, 'forest')), middle = wedge * WEDGE_ANGLE;
     Object.assign(pond, { rx: Math.max(pond.rx, 120), ry: Math.max(pond.ry, 90) }); // wider than the river
     const slant = wrapAngle(Math.atan2(pond.y - CENTER, pond.x - CENTER) - middle), exit = middle - (Math.sign(slant) || 1) * CFG.RIVER_SLANT, far = (LAND.size / 2) / Math.max(Math.abs(Math.cos(exit)), Math.abs(Math.sin(exit)));
     const bends = rnd.realInRange(1.2, 1.8) * (rnd.frac() < 0.5 ? -1 : 1);

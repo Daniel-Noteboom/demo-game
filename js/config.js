@@ -361,8 +361,7 @@ const CFG = {
   MERCY: 0.35, // that someone outside the Careers walks away
 
   // the cast (js/cast.js)
-  LONE_HUNTERS: 4,
-  BOLD_HIDERS: 9,
+  RUSHERS: 13, // who run for the Cornucopia besides the Careers: every lone hunter, and hiders bold enough to make up the number
   HOLDS_BACK: 0.2, // that a score says less than it should
   STARE_FROM: 0.4, // someone half sure they've seen you stops for a better look
   STARE_MS: 600,
@@ -458,7 +457,6 @@ const CFG = {
   SHOW_QUIET: 30, // seconds without a death before the Gamemakers step in
   SHOW_FROM: 0.25, // share of the day; never before,
   SHOW_UNTIL: 0.7, // or after
-  CLOSED_AFTER: [1, 3, 6, 9], // zones taken by the end of day 1, day 2 and so on, quiet or not. Nine is all but the centre and the last pond's ground.
   CLOSE_BY: 0.6, // share of the day when the day's last one starts, so that even a near zone with beasts behind it has gone by night,
   CLOSE_GAP: 0.12, // and how far apart they start, when it's busy
   WOLVES_CHANCE: 0.35, // they release wolves instead
@@ -482,6 +480,19 @@ const CFG = {
   FEAST_LASTS: 50,
   FEAST_WAIT: 380,
   FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'net', 'throwknife', 'salve', 'food', 'food', 'water'], // besides one thing for each
+
+  // a fight near you, after a calm spell (js/staged-fights.js)
+  STAGED_CALM: 20, // seconds since you last struck, were struck or did anything worth watching
+  STAGED_FROM: 1500, // px: nobody is driven farther than this
+  STAGED_AT: 560, // px from you to where they're to meet: off your screen, and in earshot
+  STAGED_CLEAR: 420, // px: they pass you no closer on the way, and it's off if you come this close first
+  STAGED_CLASH: 330, // px: this close to each other, they fight
+  STAGED_GATHER: 22, // seconds they have to get there
+  STAGED_LASTS: 40,
+  STAGED_STANDS_MS: 14000, // how long nobody thinks of running, unless they're badly hurt
+  STAGED_CLASH_MS: 1800, // between one sound of it and the next
+  STAGED_HEALTH: 60, // only those in better shape than this,
+  STAGED_FED: 35, // and neither hungry nor thirsty
 
   // hiding in one place (js/hideouts.js)
   STAY_SHARE: 2 / 3, // of a day's light around one spot, and the Gamemakers close it
@@ -707,6 +718,16 @@ const CFG = {
   CAVE_RADIUS: 44, // inside, you're out of sight and out of the wind
   CAVE_WALL: { r: 62, stone: 17, from: Math.PI * 0.72, to: Math.PI * 2.28, stones: 13 }, // boulders in a ring, solid all round but for a mouth to the south
   HILLS_VIEW: 1.26, // you see this much farther there
+};
+
+// How hard the Games are (js/difficulty.js). Each mode sets these in CFG, and nothing else differs between them.
+// LONE_HUNTERS: hunters besides the six Careers. CLOSED_AFTER: zones taken by the end of day 1, day 2 and so on, quiet or not. Nine is all but the centre and the last pond's ground. PONDS: of the five areas, how many have one. PLENTY: food that grows, lives or lies around, as a share of the usual.
+// BLOWS: how much a blow, arrow or bite hurts you, as a share of the usual. What you do to others stays the same.
+const DIFFICULTIES = {
+  easy: { label: 'Easy', sets: { LONE_HUNTERS: 1, CLOSED_AFTER: [1, 2, 4, 6, 9], PONDS: 5, PLENTY: 1.5, BLOWS: 0.5 } },
+  medium: { label: 'Medium', sets: { LONE_HUNTERS: 4, CLOSED_AFTER: [1, 3, 6, 9], PONDS: 5, PLENTY: 1, BLOWS: 1 } },
+  hard: { label: 'Hard', sets: { LONE_HUNTERS: 6, CLOSED_AFTER: [2, 5, 9], PONDS: 4, PLENTY: 0.75, BLOWS: 1.25 } },
+  extra: { label: 'Extra hard', sets: { LONE_HUNTERS: 8, CLOSED_AFTER: [4, 9], PONDS: 3, PLENTY: 0.5, BLOWS: 1.5 } },
 };
 
 const CENTER = CFG.WORLD / 2;

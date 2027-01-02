@@ -56,7 +56,7 @@ const WorldMixin = {
     ring(6, 100, 240, 'water');
     ring(3, 150, 240, 'bandage');
     ring(1, 450 * K, 900 * K, 'food');
-    ring(3, 450 * K, 900 * K, 'water');
+    ring(plenty(3), 450 * K, 900 * K, 'water');
     // the rest was left behind in the ruins
     ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
   },

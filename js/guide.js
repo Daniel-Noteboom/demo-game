@@ -52,8 +52,27 @@ const OVERVIEW_PAGE = {
       ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
       ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
       ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
-      ['The arena', 'It closes in, and by day 5 only the centre and one pond are left. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
+      ['The arena', `It closes in, and by day ${factsOf(DIFFICULTIES[CFG.DIFFICULTY]).closedBy} only the centre and one pond are left. Stay around one spot for two thirds of a day and the Gamemakers flush you out.`],
       ['Your partner', 'They name a pond, and wait there for you by day.'],
+    ]),
+  ],
+};
+
+// The modes side by side, and what each of their numbers is about.
+const DIFFICULTY_PAGE = {
+  title: 'Difficulty',
+  blocks: () => [
+    lead('Chosen before the Games, and kept until they end. The rules are the same in all four.'),
+    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food', 'Blows do you'], ...Object.values(DIFFICULTIES).map((mode) => {
+      const { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+      return [mode.label, `${hunters} of 23`, `Day ${closedBy}`, String(ponds), capital(food), capital(blows)];
+    })].flatMap((cells, y) => cells.map((words, x) => s.add.text((x * width) / 6, y * 29, words, textStyle(15, false, y && x ? UI.cream : UI.gold))))),
+    rulesOf([
+      ['Hunters', 'The six Careers, and loners who fight best of all. They go looking for people. The rest would rather hide.'],
+      ['Closing in', 'How fast the arena shrinks. From that day on only the centre and one pond are left.'],
+      ['Ponds', 'Five areas surround the centre. Where there are fewer ponds than that, some areas are dry, so keep a full bottle.'],
+      ['Food', 'How many berry bushes and rabbits there are, and bottles lying about.'],
+      ['Blows', 'How much you lose to a blow, an arrow or a bite. Yours hurt others as much as ever.'],
     ]),
   ],
 };
@@ -232,6 +251,7 @@ const GUIDE = {
         note('Mind the ground near shelters and berry bushes: rivals set snares.'),
       ],
     },
+    DIFFICULTY_PAGE,
     {
       title: 'Winning',
       blocks: () => steps([
@@ -448,7 +468,7 @@ const GUIDE = {
     },
     {
       title: 'Closing in',
-      blocks: () => [beside(250, [drawn(250, drawZones), lead('Far zones close before the near ones behind them. By day 5 only the centre and one pond are left.')], [
+      blocks: () => [beside(250, [drawn(250, drawZones), lead(`Far zones close before the near ones behind them. By day ${factsOf(DIFFICULTIES[CFG.DIFFICULTY]).closedBy} only the centre and one pond are left.`)], [
         rulesOf([
           ['It closes faster every day', 'One zone on day 1, two on day 2, then three a day. Nobody tells you which ground is next, but it\'s often where someone has hidden too long. Animals bolt, birds scatter, the ground rumbles, a haze builds. About 10 seconds later it sweeps in from the edge.'],
           ['Fire and poison', 'Fire kills in seconds. Poison builds up: a short dash is survivable, and rivals won\'t follow you in. Both take shelters.'],
@@ -464,6 +484,7 @@ const GUIDE = {
         lead('All of it is watched. Be worth watching.'),
         named([
           [icon('ic_moon'), 'Quiet bores them', 'No deaths for a while, or someone hiding in one place for two thirds of a day, and the Gamemakers send fire, poison or beasts.'],
+          [icon('sword', { turn: -0.5 }), 'Fights find you', 'Have a calm spell, and they may drive two rivals into a fight near you. Follow the noise to rob the winner or save someone, or use it to slip away.'],
           [icon('parachute', { size: 48 }), 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
           [icon('fog'), 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
           [icon('axe', { turn: -0.3 }), 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],
@@ -481,7 +502,7 @@ const GUIDE = {
           beside(330,
             [rulesOf([['The Careers', 'Trained volunteers. Two parties by day, one smoky camp at the Cornucopia by dusk. They split when eight are left.']], {}), faces(from((r) => r.pack), 6)],
             [rulesOf([['Your partner', 'Waits by day at the pond you agreed on (it\'s on your map). Won\'t strike first, and joins you freely. Late on, beware.']], {}), faces(from(home), 6)]),
-          rulesOf([['Everyone else', 'Four are lone hunters, the best fighters here. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.']], {}),
+          rulesOf([['Everyone else', 'Some are lone hunters, the best fighters here: more of them the harder the Games. Lose them in cover. The rest avoid fights unless cornered, and some travel in twos and threes.\nWho is who, and what they are good at, changes every Games. Anyone in plain sight nearby shows a name, district and score. Scores are a hint, but some hold back.']], {}),
           faces(from((r) => !r.pack && !home(r)), 12),
         ];
       },
