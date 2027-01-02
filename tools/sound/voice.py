@@ -4,7 +4,7 @@ The voices are Kokoro's (Apache 2.0). Get kokoro-v1.0.onnx and voices-v1.0.bin f
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 
     pip install kokoro-onnx numpy scipy soundfile   # and ffmpeg and node on the PATH
-    python tools/sound/voice.py path/to/models [announcer | tribute ... | interview]
+    python tools/sound/voice.py path/to/models [announcer | tribute ... | staff | interview]
 
 For only the lines whose names start a certain way, add that: interview/score9
 """
@@ -41,6 +41,10 @@ SAID = {  # js/voices.js puts a name and a bearing together
     'careers': 'Careers!', **{name: f'{name.capitalize()}!' for name in NAMES},
     **{way: f'To the {way}!' for way in ('north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west')},
 }
+# What everyone may say in the Training Centre is in js/hall-talks.js, the Careers included, and its staff: the trainers and the Head Gamemaker.
+CAREERS = {'rowan': 'am_adam', 'brynn': 'af_jessica', 'cole': 'bm_daniel', 'vera': 'bf_alice', 'dax': 'am_puck', 'marlo': 'am_liam'}
+STAFF = {**dict.fromkeys(('well', 'fair', 'badly'), 'am_michael'), **dict.fromkeys(('up', 'ready'), 'af_river')}  # the rest is the Head Gamemaker
+TALKS = Path(__file__).resolve().parents[2] / 'js' / 'hall-talks.js'
 LOUD = -18  # dB, see loudness
 
 # The victor's interview: what is said is in js/interview-script.js. Nobody in the arena has these voices, each a mix of two.
@@ -93,6 +97,11 @@ def studio(x):
     return np.clip(x, -.95, .95)
 
 
+def hall_lines():
+    """{ kind of speaker: { clip: words } }"""
+    return json.loads(subprocess.run(['node', '-p', f'{TALKS.read_text()}; JSON.stringify(hallLines())'], capture_output=True, check=True, text=True).stdout)
+
+
 def interview_lines():
     """{ who: { clip: words } }"""
     lines = json.loads(subprocess.run(['node', '-p', f'{SCRIPT.read_text()}; JSON.stringify(recordedLines())'], capture_output=True, check=True, text=True).stdout)
@@ -101,7 +110,7 @@ def interview_lines():
 
 
 if __name__ == '__main__':
-    models, wanted = Path(sys.argv[1]), sys.argv[2:] or ['announcer', *TRIBUTES, 'interview']
+    models, wanted = Path(sys.argv[1]), sys.argv[2:] or ['announcer', *TRIBUTES, *CAREERS, 'staff', 'interview']
     kokoro = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
 
     def speak(words, voice, speed):
@@ -122,6 +131,16 @@ if __name__ == '__main__':
                     x, rate = kokoro.create(words, voice=(first + second) / 2, speed=.95 if speaker == 'host' else 1, lang='en-gb' if speaker == 'host' else 'en-us')
                     mp3(studio(resample_poly(x, RATE, rate)), OUT / who / speaker / f'{name}.mp3', 32, STUDIO_RATE)
             continue
+        hall = hall_lines()
+        if who == 'staff':
+            for name, words in hall['staff'].items():
+                mp3(studio(speak(words, STAFF.get(name, 'bm_george'), 1)), OUT / who / f'{name}.mp3', 32, STUDIO_RATE)
+            continue
+        for name, words in hall['partner' if who in PARTNERS else 'career' if who in CAREERS else 'other'].items():
+            if name.startswith(only):
+                mp3(nearby(speak(words, {**TRIBUTES, **CAREERS}[who], 1)), OUT / who / f'{name}.mp3', 32, STUDIO_RATE)
+        if who in CAREERS:
+            continue
         for name, words in SAID.items():
-            if name != who and (name != 'found' or who in PARTNERS) and not (name in PARTNERS and who in PARTNERS):
+            if name.startswith(only) and name != who and (name != 'found' or who in PARTNERS) and not (name in PARTNERS and who in PARTNERS):
                 mp3(nearby(speak(words, TRIBUTES[who], 1)), OUT / who / f'{name}.mp3', 48)

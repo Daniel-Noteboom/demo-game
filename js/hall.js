@@ -51,7 +51,10 @@ class TrainingHall {
     arena.addObstacle(bowl.x, bowl.y, 15);
     arena.campfire = { ...bowl, smoking: false };
   }
-  begin() { this.arena.view.cutTo(0); }
+  begin() {
+    this.arena.view.cutTo(0);
+    Music.play('hall');
+  }
 
   // ----- a frame of it -----
   play(dt) {
@@ -62,6 +65,7 @@ class TrainingHall {
     arena.updateStamina(you, dt);
     Object.assign(you, { hp: 100, hunger: 100, thirst: 100 });
     this.crowd.update(dt);
+    arena.hearFeet(dt);
     if (this.practice) { if (Phaser.Input.Keyboard.JustDown(arena.keys.T)) this.walkOut(); return; }
     if (this.session) { const { station } = this; if (station && this.session.offers(station) && Phaser.Input.Keyboard.JustDown(arena.keys.E)) this.train(station); return; }
     this.watch(dt);
@@ -122,8 +126,8 @@ class TrainingHall {
     if (this.session) { this.stopPractice(); return this.session.judged(practice); }
     const { label, teaches } = STATIONS[id], grade = share >= DRILL.WELL ? 'well' : share >= DRILL.FAIR ? 'fair' : 'badly';
     this.stopPractice();
-    const earned = this.earn(teaches, grade), seenBy = this.showed(grade), how = { well: 'Well done', fair: 'Not bad', badly: 'That went badly' }[grade];
-    this.tell(`${label}: ${how.toLowerCase()}. ${earned} ${seenBy}`);
+    const earned = this.earn(teaches, grade), seenBy = this.showed(grade);
+    this.tell(`"${this.announce(grade)}"\n${label}: ${earned || (teaches ? 'nothing learnt.' : grade === 'badly' ? 'nothing to look at.' : 'worth watching.')} ${seenBy}`);
     if (grade !== 'badly') SFX.chime();
   }
   // Each of the last few points of your training goes where you earn it, and a skill is yours once you can do it.
@@ -149,14 +153,19 @@ class TrainingHall {
   talkTo(t) {
     this.crowd.held = t;
     this.you.setRotation(Phaser.Math.Angle.Between(this.you.x, this.you.y, t.x, t.y));
-    this.stop({ who: t, ...talkWith(this, t) });
+    const talk = talkWith(this, t);
+    this.stop({ who: t, ...talk });
+    this.arena.speak(t, talk.clip);
   }
+  // The trainers, and whoever speaks from the balcony: no one you could point at.
+  announce(line) { TributeVoices.hush(); TributeVoices.say(`staff/${line}`); return STAFF[line]; }
   // Something to read and answer. offers: what you can pick, each with its `bar` if you can't.
   stop(open) { this.open = open; this.arena.frozen = true; this.arena.physics.pause(); }
   // Closes what's open. False if nothing was.
   close() {
     if (!this.open) return false;
     this.open = null;
+    TributeVoices.hush();
     this.crowd.held = null;
     this.arena.frozen = false;
     this.arena.physics.resume();
@@ -175,7 +184,10 @@ class TrainingHall {
     this.promises.push({ kind: offer.kind, who: who.index });
     if (offer.kind === 'ally') who.sworn = true; else if (offer.kind === 'enemy') who.feud = true;
     SFX.pickup();
-    this.open = { who, says: answerTo(offer.kind, sortOf(arena, who)), offers: [], made: offer };
+    const answer = answerTo(offer.kind, sortOf(arena, who));
+    this.open = { who, says: answer.says, offers: [], made: offer };
+    TributeVoices.hush();
+    arena.speak(who, answer.clip);
   }
 
   leave() {

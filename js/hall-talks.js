@@ -21,6 +21,13 @@ const ANSWERS = {
   bluff: { any: 'Look at you. We\'ll leave you for last.' },
   enemy: { any: 'Keep smiling. I\'ll find you out there.', shy: 'Everybody laughed. You\'ll be sorry for that.' },
 };
+const DONE = 'We\'ve said all there is to say.';
+// What the trainer says of how you did, and the Head Gamemaker at your private session (js/hall-session.js).
+const STAFF = {
+  well: 'Good. Do that out there.', fair: 'Better. Again, if you have the time.', badly: 'No. Watch how the others do it.',
+  up: 'Time is up. The Gamemakers will see you now.', ready: 'The Gamemakers will see you whenever you are ready.',
+  begin: 'Whenever you like. One station, if you please.', enough: 'Thank you. That will be all.', hit: 'Well! I was drinking that.', miss: 'We did notice that.', lowered: 'Very wise.',
+};
 // Why they won't hear of it, or '' if they would. `hall` is the visit under way.
 const BARS = {
   ally(hall, t) {
@@ -43,13 +50,22 @@ const dealBar = ({ promises }) => (promises.some(({ kind }) => kind === 'truce' 
 const OFFERS = { ally: 'Ask them to join you', owes: 'Give them your supper', truce: 'Ask for a head start', bluff: 'Laugh along with them', enemy: 'Laugh at them, for everyone to hear' };
 const offersTo = (sort) => (sort === 'career' ? ['truce', 'bluff', 'enemy'] : ['ally', 'owes', 'enemy']);
 function talkWith(hall, t) {
-  const { arena } = hall, { info } = t, home = t === arena.partner, had = hall.promises.find(({ who }) => who === t.index), sort = sortOf(arena, t), lines = GREETINGS[sort + capital(t.sawYou || '-')] || GREETINGS[sort];
-  if (had) return { says: 'We\'ve said all there is to say.', offers: [] };
+  const { arena } = hall, { info } = t, home = t === arena.partner, had = hall.promises.find(({ who }) => who === t.index), sort = sortOf(arena, t), met = sort + capital(t.sawYou || '-'), key = GREETINGS[met] ? met : sort, lines = GREETINGS[key], n = t.index % lines.length;
+  if (had) return { says: DONE, clip: 'hall-done', offers: [] };
   return {
-    says: lines[t.index % lines.length],
+    says: lines[n], clip: `hall-${key}-${n + 1}`,
     offers: offersTo(sort).map((kind) => { const says = OFFERS[kind], { tag, color, gives, costs } = PROMISES[kind]; return { kind, tag, color, says, gives: gives(info, home), costs: costs(kind === 'enemy' ? info : home), bar: BARS[kind](hall, t) }; }),
   };
 }
-const answerTo = (kind, sort) => ANSWERS[kind][sort] || ANSWERS[kind].any;
+const answerTo = (kind, sort) => { const key = ANSWERS[kind][sort] ? sort : 'any'; return { says: ANSWERS[kind][key], clip: `hall-${kind}-${key}` }; };
 // Under the name of whoever saw you train.
 const SAW_YOU = { well: '\nSaw you do well', badly: '\nSaw you fumble' };
+// Everything above as tools/sound/voice.py records it, by the name of the file: what each sort of tribute may say, and the staff.
+function hallLines() {
+  const lines = (sorts) => Object.fromEntries([
+    ...Object.entries(GREETINGS).filter(([key]) => sorts.some((sort) => key === sort || key === `${sort}Well` || key === `${sort}Badly`)).flatMap(([key, list]) => list.map((says, i) => [`hall-${key}-${i + 1}`, says])),
+    ...Object.entries(ANSWERS).flatMap(([kind, by]) => Object.entries(by).filter(([key]) => (key === 'any' ? sorts.some((sort) => !by[sort] && offersTo(sort).includes(kind)) && !sorts.includes('partner') : sorts.includes(key))).map(([key, says]) => [`hall-${kind}-${key}`, says])),
+    ['hall-done', DONE],
+  ]);
+  return { partner: lines(['partner']), career: lines(['career']), other: lines(['band', 'loner', 'bold', 'shy']), staff: STAFF };
+}
