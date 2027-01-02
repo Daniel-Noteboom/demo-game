@@ -3,6 +3,7 @@
 // Five wedges (one per pond), each split into an outer and an inner zone. In each, the outer zone closes first.
 // The centre and one inner zone, with the last pond, stay open. js/show.js decides when, and near whom.
 // A zone's state follows from when it started closing (`at`, null while it's open) and the clock.
+// In one arena a zone is also struck for a while on the hour (js/hours.js): `passing` marks those.
 // Mixed into GameScene.
 const WEDGES = ['east', 'south', 'south-west', 'north-west', 'north'];
 const WEDGE_ANGLE = (Math.PI * 2) / WEDGES.length;
@@ -65,13 +66,15 @@ const ClosingMixin = {
   },
   // Seconds since the zone started closing; negative means still to come.
   zoneAge(z) { return z.at === null ? -Infinity : this.clock() - z.at; },
-  // Fire and poison sweep in from the rim. Beyond this distance from the centre, the zone is deadly.
+  // Fire and poison sweep in from the rim, and what passes draws back there. Beyond this distance from the centre, the zone is deadly.
   zoneFront(z) {
-    const swept = clamp(this.zoneAge(z) / CFG.CLOSE_SWEEP, 0, 1);
+    const age = this.zoneAge(z), swept = clamp(z.passing ? Math.min(age, CFG.HOUR_LASTS - age) / CFG.HOUR_SWEEP : age / CFG.CLOSE_SWEEP, 0, 1);
     return z.rim - (z.rim - z.inner) * swept;
   },
+  // All of them, with the one struck this hour.
+  zonesNow() { return this.hour ? [...this.zones, this.hour] : this.zones; },
   // Those that something has reached.
-  takenZones() { return this.zones.filter((z) => z.stage === 'sweeping' || z.stage === 'closed'); },
+  takenZones() { return this.zonesNow().filter((z) => z.stage === 'sweeping' || z.stage === 'closed'); },
   // The zone this point belongs to, whatever state it's in. The centre belongs to none.
   zoneAt({ x, y }) {
     const r = Math.hypot(x - CENTER, y - CENTER);
@@ -79,18 +82,25 @@ const ClosingMixin = {
     const wedge = wedgeOf({ x, y });
     return this.zones.find((z) => z.wedge === wedge && z.outer === r >= CFG.CLOSE_MID) || null;
   },
+  isInZone(point, z) { return z.passing ? z === this.hour && this.isInHour(point) : this.zoneAt(point) === z; },
   // The zone that has taken this point, with whatever it is.
-  takenAt(point) {
+  takenAt(point) { return this.closedAt(point) || this.struckAt(point); },
+  // The same, but only if it is for good.
+  closedAt(point) {
     const z = this.zoneAt(point);
     return z && this.zoneAge(z) >= 0 && Math.hypot(point.x - CENTER, point.y - CENTER) >= this.zoneFront(z) ? z : null;
   },
-  // The same, but only if it kills whoever stays: fire or poison.
+  // The one that has, but only if it kills whoever stays: fire or poison.
   hazardAt(point) {
     const z = this.takenAt(point);
     return z && HAZARDS[z.kind].deadly ? z : null;
   },
+  // Where fire or poison has come to stay, and ruined what stood there.
+  isRuined(point) { const z = this.closedAt(point); return !!z && !!HAZARDS[z.kind].deadly; },
   // The zone at this point if it's closed, closing or about to: no place to be heading.
-  doomedAt(point) {
+  doomedAt(point) { return this.lostAt(point) || (this.isInHour(point) ? this.hour : null); },
+  // The same, but only if it is for good: no place to live.
+  lostAt(point) {
     const z = this.zoneAt(point);
     return z && this.zoneAge(z) >= -CFG.CLOSE_SIGNS ? z : null;
   },
@@ -111,7 +121,7 @@ const ClosingMixin = {
   // A point of this zone within r of someone (where they stand, if they're in it), or undefined.
   zoneNear(z, { x, y }, r) {
     const around = Array.from({ length: 8 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 4) * r, y: y + Math.sin((i * Math.PI) / 4) * r }));
-    return [{ x, y }, ...around].find((at) => this.zoneAt(at) === z);
+    return [{ x, y }, ...around].find((at) => this.isInZone(at, z));
   },
   // Outline in arena coordinates, from the given distance out past the rim, clipped to the edge of the land.
   zoneOutline(z, from = z.inner) {
@@ -128,7 +138,7 @@ const ClosingMixin = {
 
   // ----- each frame -----
   updateClosing() {
-    for (const z of this.zones) {
+    for (const z of this.zonesNow()) {
       const age = this.zoneAge(z);
       z.stage = age < -CFG.CLOSE_SIGNS ? 'open' : age < 0 ? 'signs' : age < CFG.CLOSE_SWEEP ? 'sweeping' : 'closed';
       if (z.stage === 'signs' || z.stage === 'sweeping') this.showSigns(z);
@@ -142,9 +152,9 @@ const ClosingMixin = {
         });
       }
     }
-    if (this.shelter && this.hazardAt(this.shelter)) {
+    if (this.shelter && this.isRuined(this.shelter)) {
       const inView = dist(this.shelter, this.player) < CFG.EXPLORE_RANGE; // from afar, only the arrow home goes out
-      if (inView) this.log(this.hazardAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
+      if (inView) this.log(this.closedAt(this.shelter).kind === 'fire' ? 'Your shelter burns down.' : 'Poison swallows your shelter.');
       this.removeShelter();
     }
   },
@@ -155,7 +165,7 @@ const ClosingMixin = {
     const near = now >= (z.signAt || 0) && this.zoneNear(z, p, CFG.CLOSE_SIGNS_RANGE);
     if (!near) return;
     z.signAt = now + 1700;
-    const here = this.zoneAt(p) === z;
+    const here = this.isInZone(p, z);
     if (z.kind === 'brindles') this.laughFrom(this.insideOf(z, near, 120)); else if (z.kind === 'frost') SFX.ice(here ? 0.3 : 0.15); else SFX.rumble(here ? 0.5 : 0.25);
     if (z.stage !== 'signs') return;
     this.view.birdsScattered(near);
@@ -184,6 +194,7 @@ const ClosingMixin = {
     if (!z || (!who.isAnimal && this.braves(who, z))) return null;
     const nerve = who.isAnimal ? 1 : 0.35 + ((who.index * 0.37) % 0.6);
     if (this.zoneAge(z) < -nerve * CFG.CLOSE_SIGNS) return null;
+    if (z.passing) return this.wayOut(who, z);
     const a = Math.atan2(who.y - CENTER, who.x - CENTER), r = z.inner - 70;
     return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r };
   },
@@ -191,8 +202,8 @@ const ClosingMixin = {
   // and some go in for what lies there (`dare` in js/choices.js). Nobody goes into the frost without a cloak.
   braves(t, z) {
     if (HAZARDS[z.kind].deadly || !this.canBear(t, z)) return false;
-    if (this.isAlly(t)) return this.zoneAt(this.player) === z;
-    return t.choice === 'dare' || [t.aggro, t.target].some((foe) => foe && !foe.isAnimal && this.zoneAt(foe) === z && this.followsIn(t, z));
+    if (this.isAlly(t)) return this.isInZone(this.player, z);
+    return t.choice === 'dare' || [t.aggro, t.target].some((foe) => foe && !foe.isAnimal && this.isInZone(foe, z) && this.followsIn(t, z));
   },
   canBear(t, z) { return !HAZARDS[z.kind].cold || t.cloak; },
   followsIn(t, z) { return this.canBear(t, z) && t.hp > CFG.DARE_HEALTH && (HAZARDS[z.kind].cold || t.nature.bold >= CFG.DARE_BOLD); },
