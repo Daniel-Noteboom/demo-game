@@ -76,18 +76,18 @@ const WorldMixin = {
   // Each plant and rock keeps how it looks (art, turn, scale), so it's the same every time this seed is played.
   plantRock({ x, y }) {
     const rnd = this.rnd;
-    this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), gives: 'stone', left: CFG.SOURCE_YIELD.stone, solid: Object.assign(this.addObstacle(x, y, 17), { low: true }) }); // low enough to jump
+    this.trees.push({ x, y, canopy: false, art: `rock${rnd.between(0, 2)}`, turn: rnd.realInRange(-0.5, 0.5), tint: this.site.look.tint.rock, gives: 'stone', left: CFG.SOURCE_YIELD.stone, solid: Object.assign(this.addObstacle(x, y, 17), { low: true }) }); // low enough to jump
   },
 
   plantTree({ x, y }, biome) {
     const rnd = this.rnd;
-    const art = rnd.frac() < (BIOMES[biome] || ANY_LAND).pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
+    const { pines, leafy } = BIOMES[biome] || this.site.centre, art = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `${leafy}${rnd.between(0, 2)}`;
     const scale = rnd.realInRange(0.85, 1.2), turn = rnd.realInRange(0, Math.PI * 2);
     const sway = { by: rnd.realInRange(1.5, 3), ms: rnd.between(1800, 3400), delay: rnd.between(0, 2000) };
     this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood, solid: this.addObstacle(x, y, 10) }); // only the trunk blocks movement; the canopy is overhead
   },
 
-  plantBush({ x, y }) { this.bushes.push({ x, y, turn: this.rnd.realInRange(0, 6), berries: CFG.BERRIES_PER_BUSH, regen: 0 }); },
+  plantBush({ x, y }) { this.bushes.push({ x, y, turn: this.rnd.realInRange(0, 6), tint: this.site.look.tint.bush, berries: CFG.BERRIES_PER_BUSH, regen: 0 }); },
 
   // Patches of tall grass: cover to hide in, for you and for them.
   buildGrass(free) {
@@ -95,7 +95,7 @@ const WorldMixin = {
     this.grow('grass', ({ x, y }) => {
       if (!free(x, y, 400, 46) || this.grass.some((g) => Math.hypot(g.x - x, g.y - y) < 120)) return false;
       const scale = rnd.realInRange(0.9, 1.25), art = `grass${rnd.between(0, 2)}`, flip = rnd.frac() < 0.5;
-      this.grass.push({ x, y, art, scale, flip, r: 48 * scale, gives: 'fibre', left: CFG.SOURCE_YIELD.fibre });
+      this.grass.push({ x, y, art, scale, flip, tint: this.site.look.tint.grass, r: 48 * scale, gives: 'fibre', left: CFG.SOURCE_YIELD.fibre });
     }, rnd);
   },
 

@@ -127,7 +127,7 @@ class View2D extends View {
     this.landmarks = tall.map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
     this.crags = this.arena.crags.map((crag, i) => {
       const key = `crag${i}`, w = crag.rx * 2 + 50, h = crag.ry * 2 + 50;
-      canvasTex(this.arena, key, w, h, (ctx) => drawCrag(ctx, w / 2, h / 2, crag, BIOMES[this.arena.biomeAt(crag)].ground, i));
+      canvasTex(this.arena, key, w, h, (ctx) => drawCrag(ctx, w / 2, h / 2, crag, this.arena.soilOn(crag), i));
       const sprite = this.add.image(crag.x, crag.y, key).setDepth(1.5 + crag.tier * 0.1);
       this.landmarks.push({ sprite, height: 34, shadow: this.shadowOf(sprite, 1.45 + crag.tier * 0.1) });
       return { sprite, crag };
@@ -193,9 +193,9 @@ class View2D extends View {
     sprite.setPosition(x + (x - worldView.centerX) * 0.05, y + (y - worldView.centerY) * 0.05);
   }
   // The colour things turn once fire, poison or frost has passed over them.
-  scorch(sprite, { ruinedBy, frozen }) {
+  scorch(sprite, { ruinedBy, frozen, tint }) {
     if (!ruinedBy && this.arena.isSnowy()) { if (!sprite.texture.key.endsWith('_white')) sprite.setTexture(this.snowed(sprite.texture.key)); return; }
-    if (ruinedBy || frozen) sprite.setTint(HAZARDS[ruinedBy || 'frost'].scenery);
+    if (ruinedBy || frozen) sprite.setTint(HAZARDS[ruinedBy || 'frost'].scenery); else if (tint) sprite.setTint(tint);
   }
   // The same picture with snow on top of it, lit from the same side. Made the first time it is asked for.
   snowed(key) {

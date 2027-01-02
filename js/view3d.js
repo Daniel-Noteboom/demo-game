@@ -235,7 +235,7 @@ class View3D extends View {
   // The picture has the forest round the arena painted in, as seen from above. Here real trees stand on dark earth instead.
   coverPaintedForest() {
     const rings = [[CENTER - 8, 0], [CENTER + 24, 1], [LAND.size / 2, 1]], corner = ([half, alpha], i) => [CENTER + half * [-1, 1, 1, -1][i % 4], CENTER + half * [-1, -1, 1, 1][i % 4], alpha];
-    const at = [], colors = [], earth = new THREE.Color('#465030');
+    const at = [], colors = [], earth = new THREE.Color(this.arena.site.look.earth);
     [0, 1].forEach((ring) => [0, 1, 2, 3].forEach((i) => {
       const [a, b, c, d] = [corner(rings[ring], i), corner(rings[ring], i + 1), corner(rings[ring + 1], i + 1), corner(rings[ring + 1], i)];
       [a, c, b, a, d, c].forEach(([x, y, alpha]) => { at.push(x / UNIT, 0.01, y / UNIT); colors.push(earth.r, earth.g, earth.b, alpha); });
@@ -299,16 +299,19 @@ class View3D extends View {
     };
     if (this.arena.indoors) this.drawHall(place(this.lens.level ? 'hallClosed' : 'hall', { x: CENTER, y: CENTER })); else place('cornucopia', { x: CENTER, y: CENTER }, -0.7);
     this.cave = [place('cave', cave), place('cave:top', cave)];
-    this.cave.forEach((mesh) => this.caveStone(mesh));
+    this.cave.forEach((mesh) => this.caveStone(mesh, cave.tint && { color: cave.tint }));
     this.crags = this.arena.crags.map((crag, i) => {
-      const mesh = this.stage.still(this.stage.mesh(cragModel(crag, BIOMES[this.arena.biomeAt(crag)].ground, i), this.stage.materials.opening));
+      const mesh = this.stage.still(this.stage.mesh(cragModel(crag, this.arena.soilOn(crag), i), this.stage.materials.opening));
       mesh.position.set(crag.x / UNIT, (crag.tier - 1) * CRAG_HEIGHT, crag.y / UNIT);
-      mesh.userData.own = [mesh.geometry];
+      const { opening, solid } = this.stage.materials, stone = crag.tint ? this.cragStone(crag.tint) : [opening, solid];
+      mesh.userData.own = [mesh.geometry, ...(crag.tint ? stone : [])];
       this.stage.scene.add(mesh);
-      return { mesh, crag };
+      return { mesh, crag, stone };
     });
   }
 
+  // What a crag of another colour is made of: first as it opens up to show someone behind it, then as it is under your own feet.
+  cragStone(color) { const { opening, solid } = this.stage.materials; return [opening, solid].map(({ defines }) => this.stage.material({ defines, color })); }
   // The Training Centre: its walls, and the Gamemakers looking down from their balcony.
   drawHall(walls) {
     walls.castShadow = false; // the sun would leave half the floor dark
@@ -336,7 +339,7 @@ class View3D extends View {
     if (arena.indoors) return;
     for (let gx = LAND.from; gx <= LAND.to; gx += step) {
       for (let gy = LAND.from; gy <= LAND.to; gy += step) {
-        const x = gx + rnd.between(-16, 16), y = gy + rnd.between(-16, 16), art = rnd.pick(['pine0', 'pine1', 'pine1', 'tree0', 'tree2']), scale = rnd.between(1, 1.35), turn = rnd.next() * 6;
+        const x = gx + rnd.between(-16, 16), y = gy + rnd.between(-16, 16), art = rnd.pick(arena.site.look.standing), scale = rnd.between(1, 1.35), turn = rnd.next() * 6;
         if (Math.max(off(x), off(y)) > edge && arena.riverGap({ x, y }) > 20) this.forest.push({ x, y, art, scale, turn, canopy: true });
       }
     }
@@ -406,10 +409,10 @@ class View3D extends View {
       this.copies[name].show(shown[name] || []);
     });
     // it opens where it would hide someone behind it, but not under your own feet
-    this.crags.forEach(({ mesh, crag }) => {
-      const { opening, solid } = this.stage.materials, yours = arena.isOver(crag, arena.player);
-      if (crag.ruinedBy && !mesh.userData.burnt) mesh.userData.burnt = [opening, solid].map(({ defines }) => this.stage.material({ defines, color: HAZARDS[crag.ruinedBy].scenery }));
-      mesh.material = (mesh.userData.burnt || [opening, solid])[yours ? 1 : 0];
+    this.crags.forEach((drawn) => {
+      const { mesh, crag } = drawn, yours = arena.isOver(crag, arena.player);
+      if (crag.ruinedBy && !drawn.burnt) Object.assign(drawn, { burnt: true, stone: this.cragStone(HAZARDS[crag.ruinedBy].scenery) });
+      mesh.material = drawn.stone[yours ? 1 : 0];
     });
     if (arena.cave.ruinedBy && !this.caveBurnt) {
       this.caveBurnt = true;

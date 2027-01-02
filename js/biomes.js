@@ -4,13 +4,13 @@
 const BiomeMixin = {
   setupBiomes() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-biomes`]);
-    this.biomes = this.site.lands(rnd); // { near, far }, by wedge
+    this.biomes = this.site.layOut(rnd); // { near, far }, by wedge
     this.dryPonds();
     const { cave, cache, mud } = this.site;
     const spot = (wedge, r) => { const a = wedge * WEDGE_ANGLE + rnd.realInRange(-0.35, 0.35); return { x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }; };
 
     this.cave = this.clearOfPonds(() => { const r = rnd.between(...cave.out); return { ...spot(this.wedgeWith(cave.land, rnd), r), r: CFG.CAVE_RADIUS }; });
-    this.cave.stones = [];
+    Object.assign(this.cave, { stones: [], tint: this.site.look.tint.rock });
     this.cache = { ...spot(this.wedgeWith(cache.land, rnd), cache.out), open: false };
     this.mud = [];
     for (let tries = 0; mud && this.mud.length < 9 && tries < 500; tries++) {
@@ -24,9 +24,11 @@ const BiomeMixin = {
     const wedges = WEDGES.map((_, i) => i).filter((i) => this.biomes.near[i] === biome || this.biomes.far[i] === biome);
     return wedges.length > 1 ? rnd.pick(wedges) : wedges[0];
   },
-  // Harder Games leave some areas without a pond. The river keeps the one it runs into.
+  // Some arenas have few ponds, and harder Games leave some areas without one. The river keeps the one it runs into.
   dryPonds() {
-    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ponds`]), others = this.ponds.filter((p) => !this.isIn(p, this.site.river));
+    const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ponds`]), { ponds } = this.site;
+    if (ponds) { this.ponds = ponds.map((land) => rnd.pick(this.ponds.filter((p) => this.isIn(p, land)))); return; }
+    const others = this.ponds.filter((p) => !this.isIn(p, this.site.river));
     const dry = rnd.shuffle(others).slice(0, this.ponds.length - CFG.PONDS);
     this.ponds = this.ponds.filter((p) => !dry.includes(p));
   },
@@ -39,12 +41,12 @@ const BiomeMixin = {
   // ----- where things are -----
   biomeAt(point) { const r = dist(point, { x: CENTER, y: CENTER }); return r < CFG.CLOSE_CORE ? null : this.biomes[r < CFG.CLOSE_MID ? 'near' : 'far'][wedgeOf(point)]; },
   // What the land is like there, as in BIOMES.
-  landAt(point) { return BIOMES[this.biomeAt(point)] || ANY_LAND; },
+  landAt(point) { return BIOMES[this.biomeAt(point)] || this.site.centre; },
   isIn(point, biome) { return this.biomeAt(point) === biome; },
   // Where the map writes each land's name: in the middle of it, once for every stretch of neighbouring wedges.
   landNames() {
     const { near, far } = this.biomes, n = WEDGES.length;
-    return this.lands().flatMap((biome) => {
+    return this.site.lands.flatMap((biome) => {
       const has = WEDGES.map((_, i) => near[i] === biome || far[i] === biome), r = !near.includes(biome) ? 1180 : !far.includes(biome) ? 830 : 900;
       const at = (wedge) => ({ biome, x: CENTER + Math.cos(wedge * WEDGE_ANGLE) * r, y: CENTER + Math.sin(wedge * WEDGE_ANGLE) * r });
       if (has.every(Boolean)) return [at(n - 1)]; // all the way round
@@ -99,11 +101,9 @@ const BiomeMixin = {
   },
 
   // ----- growing the arena -----
-  // The lands of this arena, each once.
-  lands() { const { near, far } = this.biomes; return Object.keys(BIOMES).filter((biome) => near.includes(biome) || far.includes(biome)); },
   // Calls plant(spot, biome) for every tree, rock and so on. It returns false if the spot won't do.
   grow(what, plant, rnd = this.rnd) {
-    for (const biome of [...this.lands(), null]) {
+    for (const biome of [...this.site.lands, null]) {
       const growth = biome ? BIOMES[biome] : this.site.centre;
       const total = what === 'bushes' ? plenty(growth.bushes) : growth[what], far = Math.round(total * (growth.far.includes(what) ? 0.65 : 0.5));
       for (let done = 0, tries = 0; done < total && tries < 3000; tries++) {
