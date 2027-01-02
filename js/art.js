@@ -370,7 +370,7 @@ function drawBust(ctx, look, { to = 50, open = 0, lids = 0 } = {}) {
   ctx.strokeStyle = css(look.skin, 0.9, -0.35); ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(0.5, -3); ctx.quadraticCurveTo(2.5, 2.5, -1, 3.2); ctx.stroke();
   ctx.strokeStyle = css(look.skin, 1, -0.45); ctx.lineWidth = 1.6;
-  if (open) { ellipse(ctx, 0, 8.4, 4.2 - open * 0.9, 0.8 + open * 2.6); ctx.fillStyle = '#4a1518'; ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(-4.5, 8); ctx.quadraticCurveTo(0, 9.8, 4.5, 8); ctx.stroke(); }
+  if (open) { ellipse(ctx, 0, 8.4, 4.2 - open * 0.9, 0.8 + open * 2.6); ctx.fillStyle = '#4a1518'; ctx.fill(); ctx.strokeStyle = css(look.skin, 1, -0.3); ctx.lineWidth = 1; ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(-4.5, 8); ctx.quadraticCurveTo(0, 9.8, 4.5, 8); ctx.stroke(); }
   // cheeks
   ctx.fillStyle = 'rgba(220,110,100,0.12)';
   circle(ctx, -9, 2.5, 3.5); ctx.fill(); circle(ctx, 9, 2.5, 3.5); ctx.fill();

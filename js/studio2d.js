@@ -58,7 +58,7 @@ class Studio2D {
     this.place(1 - Math.exp(-dt * 3.2));
     Object.entries(this.people).forEach(([who, person]) => this.sit(person, who, dt));
     this.moveHouse();
-    if (this.wreath) this.wreath.setPosition(SEATS2D.you, this.people.you.body.y - 237 - 120 * (1 - Phaser.Math.Easing.Sine.InOut(clamp((this.now - this.crowned - 0.7) / 2.4, 0, 1)))).setAngle(this.people.you.body.angle);
+    if (this.wreath) this.wreath.setPosition(SEATS2D.you, this.people.you.body.y - 262 - 120 * (1 - Phaser.Math.Easing.Sine.InOut(clamp((this.now - this.crowned - 0.7) / 2.4, 0, 1)))).setAngle(this.people.you.body.angle);
     (this.confetti || []).forEach((bit, i) => {
       bit.y += bit.getData('falls') * dt;
       bit.x += Math.sin(this.now * 2 + i) * 14 * dt;
