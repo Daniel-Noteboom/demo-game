@@ -85,7 +85,7 @@ const AnimalMixin = {
       if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
       if (a.aggro) return this.setMode(a, 'chase', a.aggro);
       if (pack && pack.target && pack.target.alive && !this.beyondReach(a, pack.target) && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
-      const prey = (!pack || now > pack.restUntil) && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
+      const prey = (!pack || now > pack.restUntil) && !this.isStorming() && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
       if (prey) {
         if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
         if (prey.isPlayer && now > (this.wolfWarnAt || 0)) { this.wolfWarnAt = now + 20000; this.log('A howl, close by.'); SFX.howl(); }
@@ -100,7 +100,11 @@ const AnimalMixin = {
         return;
       }
     }
-    // wander and graze, with pauses
+    // wander and graze, with pauses, and out of the wind once it gets up
+    if (this.weather('wind') > 0.6) {
+      if (a.mode !== 'shelter') Object.assign(a, { mode: 'shelter', dest: this.nearest(this.standingGrass(), a, 400) || { x: a.x, y: a.y } });
+      return;
+    }
     if (a.mode !== 'wander' || !a.dest || dist(a, a.dest) < 20) {
       a.mode = 'wander';
       a.idleUntil = now + this.rnd.between(800, 3500);

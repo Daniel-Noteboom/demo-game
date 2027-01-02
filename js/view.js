@@ -87,6 +87,8 @@ class View {
     if (striker && close) striker.meet(HIT_STOP * (0.4 + weight * 0.6), stopped);
     return { angle, stopped, weight, cuts: !stopped && !hit.graze && !!hit.wound, felt: src.isPlayer && close && !hit.graze, at: { x: t.x - Math.cos(angle) * 8, y: t.y - Math.sin(angle) * 8 } };
   }
+  // The way a bolt of lightning takes, from the clouds down: for each step how high it is, from 1 to 0, and how far to either side, from -1 to 1.
+  jagged(steps = 17) { return Array.from({ length: steps + 1 }, (_, i) => ({ up: 1 - i / steps, aside: i === steps ? 0 : Math.random() * 2 - 1 })); }
   // What the camera follows, seen from above: you, or ahead of you while you look through binoculars.
   lookingAt() {
     const p = this.arena.player, ahead = p.glassing ? CFG.BINOCULARS_AHEAD : 0;

@@ -438,15 +438,15 @@ function paintLake(ctx, { x, y, inner, outer }) {
   ring(inner, outer, radial(ctx, x, y, inner, outer, [[0, '#cfeadf'], [0.05, '#7cc6c8'], [0.14, '#3f9db4'], [0.32, '#1f7396'], [0.5, '#155577'], [0.68, '#1f7396'], [0.86, '#3f9db4'], [0.95, '#7cc6c8'], [1, '#cfeadf']]));
 }
 // The river: its banks before the pond it runs into, and its water after, so that the one opens into the other.
-function paintRiver(ctx, { pond, points, half }, water) {
+function paintRiver(ctx, { pond, arms, half }, water) {
   const layers = water ? [[0, '#cfeadf'], [4, '#7cc6c8'], [12, '#3f9db4'], [34, '#2b86a5'], [60, '#1f7396'], [90, '#1a6487']] : [[-44, 'rgba(110,92,58,0.3)'], [-30, 'rgba(110,92,58,0.6)'], [-14, '#a8946a']];
   ctx.save();
   ctx.lineJoin = 'round';
-  layers.forEach(([less, color]) => {
+  layers.forEach(([less, color]) => arms.forEach((points) => {
     ctx.beginPath();
     points.forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.strokeStyle = color; ctx.lineWidth = half * 2 - less; ctx.stroke();
-  });
+  }));
   if (water) { // the pond's own colours again, fading out towards its edge
     ctx.translate(pond.x, pond.y);
     ctx.scale(1, pond.ry / pond.rx);
@@ -456,7 +456,7 @@ function paintRiver(ctx, { pond, points, half }, water) {
   }
   ctx.restore();
 }
-// Its surface as rows of points from bank to bank, `half` px either side of the middle. The first row follows the edge of the pond.
+// The surface of one arm of it, { pond, points, half }, as rows of points from bank to bank, `half` px either side of the middle. The first row follows the edge of the pond.
 function riverRows({ pond, points, half: bank }, half = bank, columns = 9) {
   const value = ({ x, y }) => WorldMixin.pondValue(pond, x, y), rows = points.map((p, i) => {
     const from = points[Math.max(0, i - 1)], to = points[Math.min(points.length - 1, i + 1)], along = Math.atan2(to.y - from.y, to.x - from.x);
@@ -469,6 +469,13 @@ function riverRows({ pond, points, half: bank }, half = bank, columns = 9) {
     return { x: p.x + (q.x - p.x) * on, y: p.y + (q.y - p.y) * on };
   });
   return [mouth, ...rows.slice(start)];
+}
+// Those arms, each by itself.
+const armsOf = ({ pond, arms, half }) => arms.map((points) => ({ pond, points, half }));
+// The outline of one, `half` px either side of the middle.
+function riverBanks(arm, half = arm.half) {
+  const rows = riverRows(arm, half);
+  return [...rows[0], ...rows.slice(1).map((row) => row.at(-1)), ...rows.slice(1).map((row) => row[0]).reverse()];
 }
 // A beam from above, lying along x: planks on two long logs, wider where it meets each bank.
 function drawBeam(ctx, long, w) {

@@ -131,6 +131,7 @@ const CombatMixin = {
     const arrow = this.addBody(this.arrowGroup, x, y, w.girth || 3).setRotation(ang);
     arrow.body.setVelocity(Math.cos(ang) * w.speed, Math.sin(ang) * w.speed);
     Object.assign(arrow, { owner: a, born: this.time.now, life: (w.range / w.speed) * 1000, def: w, thrown: w.thrown ? w.item || a.weapon : null, looks: w.looks || (w.thrown ? a.weapon : 'arrow'), from: { x, y } });
+    this.blowOff(arrow);
     this.soundAt(a, w.thrown || w.looks ? SFX.swish : SFX.bow);
     if (a.isPlayer && !w.thrown && this.shotsLeft(a) === 0) this.log(`That was your last ${w.looks ? 'stone' : 'arrow'}.`);
     return true;

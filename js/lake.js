@@ -12,9 +12,10 @@ const startsOnLake = (seed) => {
 const ChosenStart = new Choice('Start', { param: 'start', key: 'arena-start', options: { chance: { label: 'Chance' }, field: { label: 'Open ground' }, lake: { label: 'Lake' } }, usual: 'chance' });
 // A seed for new Games that start there.
 const newSeed = () => {
+  const plot = drawPlot();
   let at = Date.now();
-  while (ChosenStart.id !== 'chance' && startsOnLake(String(at)) !== (ChosenStart.id === 'lake')) at += 1;
-  return String(at);
+  while (ChosenStart.id !== 'chance' && startsOnLake(`${at}${plot}`) !== (ChosenStart.id === 'lake')) at += 1;
+  return `${at}${plot}`;
 };
 const wrapAngle = (angle) => Phaser.Math.Angle.Wrap(angle);
 
@@ -51,7 +52,7 @@ const LakeMixin = {
   },
   onBeam(t) { return t.swims ? null : this.beamAt(t); },
   // Up to the waist or deeper, in a pond, the lake or the river.
-  isWading(t) { return this.inPond(t.x, t.y) && !this.onBeam(t); },
+  isWading(t) { return !this.isAbove(t) && this.inPond(t.x, t.y) && !this.onBeam(t); },
 
   // ----- balance -----
   // What someone's steps come to on a beam: { angle, speed } along it. Haste makes them sway, and once they lean they go on leaning.

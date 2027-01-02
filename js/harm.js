@@ -100,7 +100,7 @@ const HarmMixin = {
 
   // Their weapon ends up on the ground, for anyone to take. Arrows lie beside a bow, not with it, and a burning branch goes out.
   dropWeapon(t, { x, y } = { x: t.x + 10, y: t.y + 6 }) {
-    if (!this.hasFlame(t)) this.addItem(t.weapon, x, y).count = t.weapon === 'bow' ? 0 : 1;
+    if (!this.hasFlame(t)) Object.assign(this.addItem(t.weapon, x, y), { count: t.weapon === 'bow' ? 0 : 1, from: t });
     t.weapon = null;
   },
 

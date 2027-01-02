@@ -195,7 +195,7 @@ const RivalMixin = {
 
     if (!near && this.careersSleep(t)) return;
     this.useBag(t, near);
-    const resting = now < t.restUntil || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
+    const resting = now < t.restUntil || (this.isStorming() && !careers && t.nature.bold < CFG.STORM_NERVE) || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
     const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
     this.choose(t, {
       seen, near, nd, hunter, daring, pack, careers, leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale() && !this.isGuard(t), range: leads && !careers ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
@@ -214,11 +214,11 @@ const RivalMixin = {
     this.setMode(t, 'search', foe, this.searchSpot(t));
   },
 
-  // Hunters patrol the places people need: water, supplies, cover. At dusk the pack camps at the Cornucopia.
+  // Hunters patrol the places people need: water, supplies, cover. At dusk, and in a storm, the pack camps at the Cornucopia.
   prowl(t) {
     if (t.mode === 'wander' && t.dest && dist(t, t.dest) >= 40 && this.time.now < t.prowlUntil) return;
     t.prowlUntil = this.time.now + 25000;
-    const pack = this.packOf(t), camp = pack && pack.careers && this.isDusk() && !this.isNight();
+    const pack = this.packOf(t), camp = pack && pack.careers && ((this.isDusk() && !this.isNight()) || this.isStorming());
     const roll = this.rnd.frac();
     let spot;
     if (this.isFinale()) spot = { x: CENTER + this.rnd.between(-420, 420), y: CENTER + this.rnd.between(-420, 420) };

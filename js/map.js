@@ -2,7 +2,7 @@
 const MAP_SMALL = 148;
 const MAP_LARGE = 376; // fits between the survival and day panels
 
-// Terrain never changes during the Games, so it is painted once per arena.
+// Terrain changes only with high water, so it is painted once per arena, and again when the water has risen.
 function paintMap(scene, arena) {
   canvasTex(scene, 'map', MAP_LARGE, MAP_LARGE, (ctx) => {
     ctx.scale(MAP_LARGE / CFG.WORLD, MAP_LARGE / CFG.WORLD); // paint in world coordinates
@@ -26,10 +26,9 @@ class ArenaMap extends Phaser.GameObjects.Container {
     super(scene);
     scene.add.existing(this);
     this.arena = arena;
-    paintMap(scene, arena);
 
     this.frame = scene.add.graphics();
-    this.terrain = scene.add.image(0, 0, 'map').setOrigin(0);
+    this.terrain = scene.add.image(0, 0, this.paint()).setOrigin(0);
     if (!scene.textures.exists('mapFog')) scene.textures.createCanvas('mapFog', EXPLORE_COLS, EXPLORE_COLS);
     this.fog = scene.add.image(0, 0, 'mapFog').setOrigin(0);
     // Scaled to the map, so anything drawn here uses world coordinates. Cleared every frame.
@@ -46,6 +45,13 @@ class ArenaMap extends Phaser.GameObjects.Container {
       .setPosition((CENTER + Math.cos(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD), (CENTER + Math.sin(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD)));
     this.add([this.frame, this.terrain, this.fog, this.areas, ...this.labels, this.shelter, this.you, this.caption]);
     this.setOpen(false);
+  }
+
+  // The terrain, as the river runs today.
+  paint() {
+    this.river = this.arena.river;
+    paintMap(this.scene, this.arena);
+    return 'map';
   }
 
   toggle() { this.setOpen(!this.open); }
@@ -111,6 +117,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
   refresh() {
     const { player, shelter, known, exploreCount } = this.arena;
     this.areas.clear();
+    if (this.river !== this.arena.river) { this.terrain.setTexture(this.paint()); this.setOpen(this.open); }
     if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
     this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
     this.drawSpots();

@@ -43,6 +43,19 @@ const CFG = {
   HEAD: 5, // px from the middle of a swimmer that an arrow still hits
   SWIMS_AFTER: 4, // hunters this fast swim after you. The others go round.
   SWIM_DREAD: 200, // px farther a rival walks to stay dry
+  // high water, one of the plots (js/flood.js)
+  FLOOD_DAYS: 4, // it rises until the dawn of this day
+  FLOOD_RIVER: 11, // px to each side, every dawn
+  FLOOD_PONDS: 10,
+  FLOOD_PASSES: [480, 900], // px from the Cornucopia that the new arm passes it,
+  FLOOD_BENDS: [[0.5, 1.2], [1.6, 2.4]], // at these bearings from the pond, in radians,
+  FLOOD_EXIT: [2.5, 3.6], // and where it leaves the arena
+  FLOOD_SHARE: 0.25, // of the arena at least, on the far side
+  FLOOD_ROOM: 115, // px it keeps from rock and hills, half its own width included
+  FLOOD_TRIES: 3000,
+  FLOOD_POINTS: 48,
+  FLOOD_SHOWS: 0.45, // share of the day after which the water creeps towards where it will be tomorrow
+  FLOOD_TRICKLE: 16, // half the width of the trickle that shows where the new arm will run
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
   QUIET_SPEED: 80, // slower than this counts as sneaking or resting
@@ -294,6 +307,24 @@ const CFG = {
   WET_SECONDS: 30, // the ground stays soft after it
   MIST_SIGHT: 0.55, // share of the usual distance
   MIST_SEE: 185, // how far you see, in px
+  // the storm, one of the plots (js/storm.js); when it comes is in STORM
+  STORM_MUFFLE: 0.5, // on top of the rain
+  STORM_HAZE: 0.75, // as much as this share of a thick mist
+  STORM_PUSH: 110, // px per second per second, on an arrow
+  RAINWATER_MS: 12000, // how long an empty bottle takes to fill
+  LIGHTNING_MS: [5000, 9000], // between strikes
+  CHARGE_MS: 2600, // the air crackles this long before one
+  METAL_HEAP: 60, // px: pieces this close together pull for each other
+  HORN_PULL: 9, // how much it's drawn to the Cornucopia, where one piece of metal by itself is 1,
+  TREE_PULL: 9, // and to some tree
+  HORN_SHIELDS: 170, // px from the middle of it: nobody is struck there
+  BOLT_KILLS: 34, // px: whoever is this close takes all of it
+  BOLT_REACH: 100, // and out to here some
+  BOLT_DAMAGE: [60, 30],
+  LIGHTNING_SENSE: 0.6, // how often a rival gets away from their metal in time
+  CRACKLE_HEARD: 420, // px
+  THUNDER_HEARD: 1800,
+  STORM_NERVE: 0.8, // only hunters bolder than this go hunting in it
 
   // footprints (js/tracks.js)
   TRACK_GAP: 44,
@@ -881,6 +912,11 @@ const WEATHER = {
   mist: { chance: 0.4, start: [0, 0.1], lasts: [0.3, 0.5] },
   rain: { chance: 0.5, start: [0.35, 0.8], lasts: [0.15, 0.3] },
 };
+
+// The days it blows. wind = the share of day 1 when it gets up, eye = when on its first day it stops, and still = for how many seconds.
+const STORM = { first: 2, last: 3, wind: 0.5, eye: [0.35, 0.55], still: 34 };
+// What draws lightning. What you make yourself, of wood and stone, doesn't.
+const METAL = ['knife', 'spear', 'axe', 'sword', 'trident', 'throwknife', 'armor', 'mine'];
 
 // Wild animals
 const ANIMALS = {

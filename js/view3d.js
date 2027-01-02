@@ -128,19 +128,22 @@ class View3D extends View {
     const { arena, stage } = this, { uniforms, sky, sun } = stage, { light } = stage.style, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
     const i = light.findIndex(([until]) => hour <= until), [until, to] = light[i], [since, from] = light[Math.max(0, i - 1)], k = i ? (hour - since) / (until - since) : 0;
     const mix = (key) => from[key] + (to[key] - from[key]) * k, tint = (color, key) => color.set(from[key]).lerp(new THREE.Color(to[key]), k);
-    const rain = arena.weather('rain');
+    const rain = arena.weather('rain'), wind = arena.weather('wind'), mist = arena.haze(), grey = Math.max(rain, mist, wind);
     tint(sky.color, 'sky'); tint(sky.groundColor, 'ground'); tint(sun.color, 'sun');
-    sky.intensity = mix('skyPower') * (1 - 0.15 * rain);
+    sky.intensity = mix('skyPower') * (1 - 0.15 * Math.max(rain, wind) - 0.35 * arena.weather('storm'));
     uniforms.hazeColor.value.copy(sky.color).multiplyScalar(0.8).convertLinearToSRGB();
-    sun.intensity = mix('sunPower') * (1 - 0.6 * Math.max(rain, arena.weather('mist')));
+    if (this.flashed) sky.intensity *= 1 + 2 * this.flashed.by * Math.max(0, 1 - (this.now - this.flashed.at) / 0.34);
+    sun.intensity = mix('sunPower') * (1 - 0.6 * grey);
     const [x, y, z] = from.from.map((v, axis) => v + (to.from[axis] - v) * k);
     if (this.lens.haze) uniforms.haze.value.set(...this.lens.haze).multiplyScalar(this.wider);
     this.stage.widenShadows(this.wider);
+    this.shallows.opacity = 0.5 * arena.swell();
     stage.moveSun(this.sunWay.set(x, y, z), this.sunMiddle.set(this.focus.x, 0, this.focus.z - 1.5), this.wider);
 
     const night = arena.isNight(), flicker = 1 + 0.03 * Math.sin(this.now * 11);
     uniforms.dark.value = night ? 0.93 * Math.min(1, (arena.elapsed - CFG.DAY_SECONDS) / 2 + 0.5) : 0;
-    uniforms.mist.value = arena.weather('mist');
+    uniforms.mist.value = mist;
+    uniforms.wind.value = wind;
     uniforms.you.value.set(p.x / UNIT, p.y / UNIT);
     const lamps = night ? arena.lightSources().sort((a, b) => dist(a, p) - dist(b, p)).slice(0, MAX_LAMPS) : [];
     stage.setLamps(lamps.map((lamp) => ({ x: lamp.x / UNIT, z: lamp.y / UNIT, r: (lamp.r / UNIT) * flicker })), this.focus);
@@ -148,7 +151,6 @@ class View3D extends View {
     stage.fires = fires.slice(0, MAX_FIRES).map((f, n) => ({
       at: new THREE.Vector3(f.x / UNIT, 1.5 + this.groundAt(f), f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
-    const mist = arena.weather('mist'), grey = Math.max(rain, mist);
     uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
     uniforms.inPond.value = arena.isWading(p) ? 1 : 0;
     this.seeds.show((1 - grey) * (1 - clamp((hour - 0.75) / 0.15, 0, 1)) * 0.6, this.focus);
@@ -209,6 +211,7 @@ class View3D extends View {
 
   // ----- the land -----
   drawGround() {
+    this.land = []; // all it takes to draw the ground and the water
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
@@ -218,12 +221,12 @@ class View3D extends View {
     ground.renderOrder = 1; // after what stands on it, so that nothing is painted beneath a tree
     ground.position.set(middle, 0, middle);
     ground.userData.own = [geometry, material, map];
-    this.stage.scene.add(ground);
+    this.lay(ground);
     this.arena.hills.forEach((hill) => {
       const mesh = this.stage.mesh(hillModel(hill, (point) => this.hillAt(point)), paint({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); // over the level ground beneath it
       mesh.castShadow = false;
       mesh.userData.own = [mesh.geometry, mesh.material];
-      this.stage.scene.add(mesh);
+      this.lay(mesh);
     });
     this.coverPaintedForest();
   }
@@ -240,19 +243,27 @@ class View3D extends View {
     const cover = this.stage.mesh(geometry, this.stage.material({ transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     cover.castShadow = false;
     cover.userData.own = [geometry, cover.material];
-    this.stage.scene.add(cover);
+    this.lay(cover);
+  }
+  lay(mesh) { this.land.push(mesh); this.stage.scene.add(mesh); }
+  // The water has risen overnight.
+  landChanged() {
+    this.land.forEach((mesh) => this.remove(mesh));
+    this.drawGround();
+    this.drawPonds();
+    this.plantBackdrop();
   }
   drawPonds() {
-    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake, river } = this.arena;
+    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake, river, shallows } = this.arena;
     geometry.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(Array.from({ length: geometry.attributes.position.count }, (_, i) => [geometry.attributes.position.getX(i), geometry.attributes.position.getZ(i)]).flat()), 2));
     const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#888888', transparent: true, depthWrite: false }), { RIPPLES: 1 });
-    const lay = (shape, x, y, rx, ry) => {
-      const water = this.stage.mesh(shape, material);
+    const lay = (shape, x, y, rx, ry, over = material, up = 0.12) => {
+      const water = this.stage.mesh(shape, over);
       water.castShadow = false;
-      water.position.set(x / UNIT, 0.12, y / UNIT);
+      water.position.set(x / UNIT, up, y / UNIT);
       water.scale.set(rx / UNIT, 1, ry / UNIT);
-      water.userData.own = [shape, material];
-      this.stage.scene.add(water);
+      water.userData.own = [shape, over];
+      this.lay(water);
     };
     // The river's pond has no shore, and so no foam, across the river's mouth.
     const open = geometry.clone(), { position, shore } = open.attributes, { pond } = river;
@@ -261,7 +272,12 @@ class View3D extends View {
       shore.setXY(i, shore.getX(i) * k, shore.getY(i) * k);
     }
     this.arena.ponds.forEach((p) => lay(p === pond ? open : geometry, p.x, p.y, p.rx, p.ry));
-    lay(riverModel(river), 0, 0, UNIT, UNIT);
+    armsOf(river).forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT));
+    this.shallows = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#6fb6bd', transparent: true, opacity: 0, depthWrite: false }));
+    if (shallows) {
+      shallows.ponds.forEach((p) => lay(geometry, p.x, p.y, p.rx, p.ry, this.shallows, 0.05));
+      shallows.rivers.forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT, this.shallows, 0.05));
+    }
     if (!lake) return;
     lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
     lake.beams.forEach((b) => {
@@ -300,6 +316,7 @@ class View3D extends View {
 
   // What only 3D needs to look planted: the forest round the arena, which 2D has in its picture, and tufts and flowers in the colours of the ground.
   plantBackdrop() {
+    Object.assign(this, { beds: null, plantedAt: null });
     const rnd = chance(4177), { arena } = this, step = 58, edge = CENTER + step, off = (v) => Math.abs(v - CENTER);
     this.forest = [];
     for (let gx = LAND.from; gx <= LAND.to; gx += step) {
@@ -723,6 +740,10 @@ class View3D extends View {
       mesh.userData = { picture, own: [geometry, mesh.material, map] };
       return { mesh };
     }, ({ mesh }) => { if (mesh.userData.picture.update()) mesh.material.map.needsUpdate = true; });
+    if (arena.charge) { // the air sparks where lightning is about to strike, and a ring closes in on it
+      const at = arena.aimOf(arena.charge), left = clamp((arena.charge.at - arena.time.now) / CFG.CHARGE_MS, 0, 1);
+      if (this.isNear(at)) { this.signs.arc(at, CFG.BOLT_KILLS + (CFG.BOLT_REACH - CFG.BOLT_KILLS) * left, 3, 0, Math.PI * 2, 0xcfe0ff, 0.8); if (Math.random() < 0.6) this.motes.burst('charge', at, 2, 0.7, 0.7); }
+    }
     // flames, fog and the first smoke, only where the camera is looking
     for (let i = 0; i < dt * 600; i++) {
       const spot = { x: (this.focus.x + (Math.random() - 0.5) * 30) * UNIT, y: (this.focus.z - 2 + (Math.random() - 0.5) * 24) * UNIT }, z = arena.doomedAt(spot);
@@ -790,6 +811,22 @@ class View3D extends View {
     this.motes.burst('smoke', at, 10, 1, 0.6);
     this.mark(320, (k) => this.signs.arc(at, 10 + CFG.MINE_BLAST * k, 14 * (1 - k) + 1, 0, Math.PI * 2, 0xffd9a0, 0.8 * (1 - k)));
     if (dist(at, this.arena.player) < CFG.MINE_HEARD) this.shake(320, 0.2);
+  }
+  lightningStruck(at) {
+    this.flashed = { at: this.now, by: this.isNear(at, this.sight) ? 1 : 0.35 };
+    if (!this.isNear(at, this.sight)) return;
+    const path = this.jagged(), tall = 16, wide = 0.09, corners = [], faces = [];
+    path.forEach(({ up, aside }, i) => {
+      [[wide, 0], [-wide, 0], [0, wide], [0, -wide]].forEach(([dx, dz]) => corners.push(up * 3 + aside * 0.7 + dx, up * tall, dz));
+      if (i) [[0, 1], [2, 3]].forEach(([a, b]) => { const was = i * 4 - 4, is = i * 4; faces.push(was + a, was + b, is + a, is + a, was + b, is + b); });
+    });
+    const shape = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)).setIndex(faces), light = new THREE.MeshBasicMaterial({ color: '#e6eeff', transparent: true, side: THREE.DoubleSide, toneMapped: false });
+    const bolt = this.add(new THREE.Mesh(shape, light), at);
+    bolt.userData.own = [shape, light];
+    this.arena.tweens.add({ targets: light, opacity: 0, duration: 380, ease: 'Quad.in', onComplete: () => this.remove(bolt) });
+    this.motes.burst('hit', at, 26, 0.4, 0.3);
+    this.motes.burst('puff', at, 14, 0.2, 0.4);
+    this.shake(220, 0.14);
   }
   nestFell(at) { this.motes.burst('puff', at, 6, 0.8); }
   shelterBuilt(at) { this.motes.burst('puff', at, 10, 0.4, 0.8); }

@@ -27,6 +27,7 @@ const HintMixin = {
     if (p.up) return 'Up a tree. Only the strong, climbers and arrows reach you. R or any step takes you down';
     if (p.down) return 'You are down. Crawl for cover, or hold still and F to bind your wound';
     if (!this.isOnFeet(p)) return p.liesDown ? 'Lying low, and harder to spot. H or any step gets you up' : 'Getting up…';
+    if (this.isCharged(p)) return this.metalIn(p) ? 'Your hair stands on end! Drop your metal and run: hold G, then Q or its number' : 'The air crackles! Get away from there';
     if (this.isHeld(p)) return { snare: 'Caught in a snare! Hold on…', arrow: 'The arrow pins you down! Guard yourself', net: 'You are under a net! Pull free…', trident: 'Their trident has you caught!' }[p.heldBy];
     if (p.swims) return p.chill > CFG.CHILL_GRACE * 0.6 ? 'The water is freezing. Get to a bank!' : 'Swimming. Make for a bank. Space swims harder';
     if (this.onBeam(p) && Math.abs(p.lean) > 0.45) return 'You are losing your balance! Press the other way, or slow down';

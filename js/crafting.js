@@ -88,6 +88,7 @@ const CraftingMixin = {
     const p = this.player, back = p.rotation + Math.PI;
     const item = this.addItem(kind, p.x + Math.cos(back) * 18, p.y + Math.sin(back) * 18);
     item.count = kind === 'bow' ? 0 : n;
+    item.from = p;
     return item;
   },
   dropping() { return this.keys.G.isDown; },
@@ -213,7 +214,7 @@ const CraftingMixin = {
   craft(recipe) {
     const p = this.player;
     if (!p.alive) return;
-    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.atHoard(p) && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.");
+    const no = this.craftBlock(recipe) || (recipe.id === 'campfire' && !this.atHoard(p) && !this.canPlace(this.ahead(), CFG.CORNUCOPIA_CLEAR) && "You can't light a fire here.") || (recipe.id === 'campfire' && this.isStorming() && !this.inCave(this.ahead()) && 'No fire will burn in this rain. Only the cave is dry.');
     if (no) return this.log(no);
     this.startAction(`Making: ${recipe.label.toLowerCase()}`, this.craftSeconds(p, recipe), () => {
       if (this.craftBlock(recipe)) return;

@@ -108,7 +108,7 @@ const WorldMixin = {
   // The nearest dry ground: where things that fall in a pond wash up, and as close as a rival will go.
   ashore(x, y) {
     if (this.lakeGap({ x, y }) < 14) return this.nearestBank({ x, y }, 14);
-    if (this.riverGap({ x, y }) < 14 && this.pondValue(this.river.pond, x, y) >= 1.3) return this.riverBank({ x, y }, 1, 14);
+    if (this.riverGap({ x, y }) < 14 && this.pastPond({ x, y }, 1.3)) return this.riverBank({ x, y }, 1, 14);
     const pond = this.ponds.find((p) => this.pondValue(p, x, y) < 1.3);
     if (!pond) return { x, y };
     const a = Math.atan2((y - pond.y) / pond.ry, (x - pond.x) / pond.rx), out = Math.sqrt(1.3);
@@ -173,6 +173,7 @@ const WorldMixin = {
     });
     if (this.lake) banks.push(this.nearestBank(from, 8));
     banks.push(this.riverBank(from, 1, 8));
+    if (this.isCut()) return this.nearest(banks.filter((b) => !this.doomedAt(b) && this.riverGap(b) > 0 && !this.riverBetween(from, b)), from) || this.nearest(banks, from); // on their own side
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   },
 

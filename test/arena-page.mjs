@@ -22,8 +22,9 @@ const browsers = [];
 // character: 'boy' or 'girl', whom you play as
 // width and height: of the window
 // start: 'field', or 'lake' for the Cornucopia on an island
-export function openArena(seed, { cast = '', view = '2d', look = '', character = '', start = 'field', ...window } = {}) {
-  return openPage(`autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}`, window);
+// plot: 'flood' or 'storm', from js/plots.js
+export function openArena(seed, { cast = '', view = '2d', look = '', character = '', start = 'field', plot = '', ...window } = {}) {
+  return openPage(`autoplay&seed=${seed}&cast=${cast}&view=${view}&look=${look}&character=${character}&start=${start}&plot=${plot}`, window);
 }
 // The same for a tutorial, with a run already saved as 'mine'.
 export function openTutorial(id, { view = '2d', look = '', ...window } = {}) {
