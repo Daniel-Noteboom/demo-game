@@ -1105,7 +1105,7 @@ const RULES = {
   'a day lasts two and a half minutes'() { equal(CFG.DAY_SECONDS, 150, 'seconds'); },
   // ----- "More crafting options, more variety of what you can carry, more variety on the map" -----
   'there is plenty to craft, carry and explore'() {
-    ok(RECIPES.length >= 9, 'recipes'); ok(Object.keys(ITEMS).length >= 12, 'items'); equal(new Set(s.biomes).size, 5, 'biomes');
+    ok(RECIPES.length >= 9, 'recipes'); ok(Object.keys(ITEMS).length >= 12, 'items'); equal(s.lands().length, 5, 'lands');
   },
   // ----- "More realistic damage depending on the kind of hit" -----
   'the weapon and the way it lands decide the wound'() {

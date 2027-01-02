@@ -1,8 +1,6 @@
 // Brindles: striped beasts the Gamemakers let into some of the far zones, in place of fire or poison. The ground is theirs from then on.
 // A collar turns them back at its edge, so it can be entered: quietly, for the bait (js/bait.js), or fast, with someone behind you who hasn't
 // noticed whose ground it is. Mixed into GameScene, on top of the animals.
-const BRINDLE_LAND = ['forest', 'hills', 'ruins']; // where they may be let in
-
 const BrindleMixin = {
   brindles() { return this.aliveAnimals().filter((a) => a.keeps); },
   brindlesOf(zone) { return this.brindles().filter((a) => a.keeps === zone); },

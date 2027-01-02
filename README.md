@@ -179,7 +179,7 @@ Six crags stand above the land: two in the hills, one in each other biome, each 
 - **Coming down:** R lets you down safely. V leaps off, which is faster, heard, and leaves you off balance unless you know climbing. A spear, an axe or a shove near the edge knocks you off, for 12 damage.
 - **V on the ground** jumps the way you're going, over rocks and snares, and farther at a run. It costs 12 stamina. You can neither climb up nor jump on a hurt leg.
 
-Rivals do all of this by the same rules, and hunters outside the Career pack climb a crag or hill now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings and `CRAGS` in `js/config.js`.
+Rivals do all of this by the same rules, and hunters outside the Career pack climb a crag or hill now and then to keep watch, lying flat. The code is in `js/crags.js`; tuning is the `CRAG_` and `JUMP_` settings in `js/config.js`, and how many stand where is in `js/arenas.js`.
 
 ### Hills, and things to jump over
 
@@ -188,7 +188,7 @@ Rivals do all of this by the same rules, and hunters outside the Career pack cli
 - **Walls and fallen trees to jump:** two broken walls in the ruins, about 350 to 470 px long, and a great fallen tree in the forest and another in the meadow. Going round one takes a second or more, often two or three, and V takes you straight over. Rivals jump them even at a walk. So do wolves, which then need a third of a second to find their feet. Boars and Brindles have to go round, and so do those with a hurt leg or no breath left.
 - **Smaller ones:** two low walls and three fallen columns in the ruins, and a log in the forest and the marsh. Rivals on the run jump these. None of them stops sight or arrows.
 
-The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` and the `HILL_` settings in `js/config.js`.
+The code is in `js/hills.js` and `js/hurdles.js`; tuning is the `HILL_` settings in `js/config.js`, and how many there are is in `js/arenas.js`.
 
 ## The show
 
@@ -429,6 +429,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 
 - `index.html`: page shell
 - `js/config.js`: tuning values and the tribute roster
+- `js/arenas.js`: what each kind of land is like, and the recipe an arena is laid out from
 - `js/difficulty.js`: the modes from easy to extra hard, and what each means in words
 - `js/screen.js`: how finely the picture is drawn, to suit the window and display
 - `js/art.js`: procedural art (characters, portraits, trees, rocks, water, ground, icons)
@@ -506,7 +507,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/pack.js`: the slots everyone carries things in
 - `js/items.js`: what each item does when you or a rival use it
 - `js/crafting.js`: making things, snares, campfires, and the hunters they attract
-- `js/biomes.js`: the five biomes, landmarks and gathering
+- `js/biomes.js`: laying out the lands and landmarks of the arena, and gathering
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel
 - `js/command-list.js`: the popup that lists every command, over the pause screen

@@ -52,8 +52,8 @@ const SoundscapeMixin = {
   groundAt(t) {
     if (this.isWading(t)) return 'water';
     if (this.inMud(t.x, t.y)) return 'mud';
-    if (this.onBeam(t) || this.tierAt(t) || this.inCave(t) || this.isIn(t, 'hills') || this.isIn(t, 'ruins')) return 'rock';
-    return this.isIn(t, 'forest') ? 'forest' : 'grass';
+    if (this.onBeam(t) || this.tierAt(t) || this.inCave(t)) return 'rock';
+    return this.landAt(t).footstep;
   },
   hearBreath() {
     const p = this.player, now = this.time.now, own = this.ownSounds;

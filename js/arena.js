@@ -58,6 +58,7 @@ class GameScene extends Phaser.Scene {
     const W = CFG.WORLD, saved = this.saved || {};
     this.physics.world.setBounds(0, 0, W, W);
 
+    this.site = arenaOf(this.lesson ? '' : this.seed); // which of ARENAS this is
     this.layoutPonds();
     this.layoutLake();
     this.setupBiomes();

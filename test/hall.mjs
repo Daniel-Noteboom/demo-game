@@ -69,7 +69,7 @@ const CHECKS = {
   'a stranger who promised waits at your pond, and joins you': () => {
     const { index } = stranger(); promise(s.tributes[index], 'ally'); begin(); const o = s.tributes[index]; ok(!s.pact, 'not yet'); ok(o.sworn && !o.rushes, 'they skip the horn');
     rivals().forEach((one) => { if (one !== o && one !== s.partner) s.kill(one, '', null, true); }); CFG.PARTNER_UNTIL = 0; CFG.PACT_MIN_FIELD = 0; s.elapsed = CFG.BLOODBATH_SECONDS + 1; p.concealed = false; put(p, 60, 60); s.stirThingsUp = () => {}; s.sendGifts = () => {};
-    let waited = false; run(75, () => { Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); waited = waited || (o.choice === 'await' && s.isBeside(o, s.meetingPond())); }); ok(waited, `they are at the pond, not ${Math.round(dist(o, s.meetingPond()))} px from it, ${o.choice} ${o.mode}`);
+    let waited = false; for (let i = 0; i < 75 && !waited; i++) { run(1); Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); waited = o.choice === 'await' && s.isBeside(o, s.meetingPond()); } ok(waited, `they are at the pond, not ${Math.round(dist(o, s.meetingPond()))} px from it, ${o.choice} ${o.mode}`);
     put(p, o.x + 40, o.y); hold('T'); run(CFG.TALK_SECONDS + 0.3); ok(s.isAlly(o), 'allies');
   },
   'someone you fed leaves you be, and you start hungrier': () => {

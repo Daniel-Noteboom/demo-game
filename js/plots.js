@@ -3,6 +3,6 @@
 const PLOTS = { flood: 'High water', storm: 'The storm', drought: 'The drought', snow: 'First snow' };
 const ChosenPlot = new Choice('Plot', { param: 'plot', key: 'arena-plot', options: { standard: { label: 'Standard' }, surprise: { label: 'Surprise' } }, usual: 'standard' });
 // A seed ends in its plot, if it has one, so retries and saved runs keep it. ?plot=flood, storm, drought or snow decides it for this visit.
-const plotOf = (seed) => [params.get('plot'), String(seed).split('~')[1]].find((plot) => Object.hasOwn(PLOTS, plot)) || null;
+const plotOf = (seed) => (Object.hasOwn(PLOTS, params.get('plot')) ? params.get('plot') : markOf(seed, PLOTS)) || null;
 // What to end the seed of new Games in.
 const drawPlot = () => (ChosenPlot.id === 'surprise' ? `~${Phaser.Math.RND.pick(Object.keys(PLOTS))}` : '');

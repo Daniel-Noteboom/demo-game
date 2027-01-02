@@ -51,12 +51,12 @@ const AnimalMixin = {
 
   animalSnapshot() { return this.aliveAnimals().map((a) => ({ kind: a.kind, x: a.x, y: a.y, hp: a.hp, pack: a.pack, keeps: a.keeps ? this.zones.indexOf(a.keeps) : undefined })); },
 
-  // somewhere away from the Cornucopia, not in water or a tree
-  wildSpot(minCenter = 520, biome = null) {
+  // somewhere away from the Cornucopia, not in water or a tree. trait = one of a land's, in BIOMES, that it should have
+  wildSpot(minCenter = 520, trait = null) {
     for (let i = 0; i < 300; i++) {
-      if (i === 200) biome = null; // it may be all closed
+      if (i === 200) trait = null; // it may be all closed
       const x = this.rnd.between(80, CFG.WORLD - 80), y = this.rnd.between(80, CFG.WORLD - 80);
-      if (Math.hypot(x - CENTER, y - CENTER) < minCenter || (biome && !this.isIn({ x, y }, biome))) continue;
+      if (Math.hypot(x - CENTER, y - CENTER) < minCenter || (trait && !this.landAt({ x, y })[trait])) continue;
       if (this.inPond(x, y, 1.6) || this.onRock({ x, y }) || this.takenAt({ x, y })) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 40)) continue;
       return { x, y };
@@ -116,7 +116,7 @@ const AnimalMixin = {
       a.dest = { x: clamp(a.x + this.rnd.between(-r, r), 60, CFG.WORLD - 60), y: clamp(a.y + this.rnd.between(-r, r), 60, CFG.WORLD - 60) };
       const bush = a.def.browses && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !b.nightlock && !this.doomedAt(b)), a, 400);
       if (bush) a.dest = { x: bush.x + this.rnd.between(-20, 20), y: bush.y + this.rnd.between(-20, 20) };
-      if (a.kind === 'wolf' && this.isDusk() && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
+      if (a.kind === 'wolf' && this.isDusk() && !this.landAt(a).grazing) a.dest = this.wildSpot(520, 'grazing');
       if (this.inPond(a.dest.x, a.dest.y, 1.2) || this.onRock(a.dest)) a.dest = { x: a.x, y: a.y };
     }
   },
@@ -234,7 +234,7 @@ const AnimalMixin = {
   // a few rabbits come back each dawn
   replenishAnimals() {
     const rabbits = this.aliveAnimals().filter((a) => a.kind === 'rabbit').length;
-    for (let i = rabbits; i < plenty(ANIMALS.rabbit.count); i++) { const p = this.wildSpot(520, i % 2 ? 'meadow' : null); // half live in the meadow
+    for (let i = rabbits; i < plenty(ANIMALS.rabbit.count); i++) { const p = this.wildSpot(520, i % 2 ? 'grazing' : null); // half live where there is grazing
       this.spawnAnimal('rabbit', p.x, p.y); }
   },
 };
