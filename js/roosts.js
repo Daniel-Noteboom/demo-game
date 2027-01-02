@@ -16,7 +16,7 @@ const RoostMixin = {
     if (this.roostedOn !== this.day) this.settleRoosts();
     if (now < this.roostsAt || this.isBloodbath()) return;
     this.roostsAt = now + CFG.ROOST_EVERY_MS;
-    this.roosts = this.roosts.filter((roost) => !this.hazardAt(roost));
+    this.roosts = this.roosts.filter((roost) => !this.isRuined(roost));
     const loud = this.aliveTributes().filter((t) => !t.up && !this.climbOf(t) && this.loudness(t) >= CFG.NOISE.run);
     this.roosting().forEach((roost) => {
       const who = this.nearest(loud, roost, CFG.ROOST_STARTLE);

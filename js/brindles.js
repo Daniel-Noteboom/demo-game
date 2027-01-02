@@ -7,13 +7,13 @@ const BrindleMixin = {
 
   // ----- coming and going -----
   updateBrindles() {
-    for (const z of this.zones) {
+    for (const z of this.zonesNow()) {
       if (z.kind !== 'brindles' || this.zoneAge(z) < 0 || z.postedOn === this.day) continue;
       z.postedOn = this.day; // and again each dawn, for those killed
       this.postBrindles(z);
     }
-    // once fire or poison is sent for their ground, they are called off
-    this.brindles().filter((a) => a.keeps.kind !== 'brindles').forEach((a) => { a.alive = false; a.body.enable = false; this.view.died(a); });
+    // once fire or poison is sent for their ground, or their hour is over, they are called off
+    this.brindles().filter((a) => a.keeps.kind !== 'brindles' || (a.keeps.passing && a.keeps !== this.hour)).forEach((a) => { a.alive = false; a.body.enable = false; this.view.died(a); });
     this.hearBrindles();
   },
   // From the rim, as far from you as it goes.

@@ -521,6 +521,22 @@ function drawJuniper(ctx, cx, cy, r, base, rnd) {
   }));
   [...boughs, { x: cx - 3, y: cy - 4 }].forEach(({ x, y }) => drawCanopy(ctx, x, y, r * rnd.realInRange(0.28, 0.36), base, rnd));
 }
+// A palm from above: long fronds arching out from the crown, every leaflet showing.
+function drawPalm(ctx, cx, cy, r, base, rnd) {
+  const fronds = 9, turn = rnd.frac() * 6;
+  ctx.lineCap = 'round';
+  [-0.6, 0].forEach((dark) => {
+    for (let i = 0; i < fronds; i++) {
+      const a = turn + (i / fronds) * Math.PI * 2 + rnd.realInRange(-0.12, 0.12), long = r * rnd.realInRange(0.82, 1), bend = rnd.realInRange(-0.3, 0.3), low = dark ? 2 : 0;
+      for (let k = 0.12; k < 1; k += 0.045) {
+        const way = a + bend * k, x = cx + Math.cos(way) * long * k + low, y = cy + Math.sin(way) * long * k + low, leaf = r * 0.19 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.15));
+        ctx.strokeStyle = css(base, 1, dark || rnd.realInRange(-0.25, 0.2) - 0.18 * (Math.cos(way) + Math.sin(way))); ctx.lineWidth = dark ? 3.4 : 2;
+        ctx.beginPath(); [-1, 1].forEach((side) => { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(way + side * 0.95) * leaf, y + Math.sin(way + side * 0.95) * leaf); }); ctx.stroke();
+      }
+    }
+  });
+  for (let i = 0; i < 4; i++) { const a = rnd.frac() * 6.3; circle(ctx, cx + Math.cos(a) * 4, cy + Math.sin(a) * 4, 3.2); ctx.fillStyle = rnd.pick(['#6b4a24', '#7f5a2e']); ctx.fill(); }
+}
 // A pillar of red rock from above: shelf on shelf, each a little smaller and brighter.
 function drawButte(ctx, cx, cy, r, rnd) {
   const sides = 11, corners = Array.from({ length: sides }, () => rnd.realInRange(0.8, 1.06)), turn = rnd.frac() * 6;
@@ -663,9 +679,10 @@ function generateGround(arena) {
     paintBiomeDetails(ctx, arena, rnd);
     paintMud(ctx, arena.mud, rnd);
     if (arena.hasDrought()) paintDrought(ctx, arena, rnd);
+    if (arena.dial) paintBeds(ctx, arena.beds, rnd); // the water in them comes and goes, so each view draws it (js/hours.js)
     if (arena.river) paintRiver(ctx, arena.river, false);
     // ponds: muddy bank, sand, depth gradient
-    ponds.forEach((p) => {
+    if (!arena.dial) ponds.forEach((p) => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(1, p.ry / p.rx);
@@ -702,7 +719,7 @@ function generateGround(arena) {
       circle(ctx, x, y, rnd.realInRange(1, 1.8)); ctx.fill();
     }
     // reeds along pond edges
-    ponds.forEach((p) => {
+    (arena.dial ? arena.beds.ponds : ponds).forEach((p) => {
       for (let i = 0; i < 26; i++) {
         const a = rnd.frac() * Math.PI * 2;
         const k = rnd.realInRange(0.95, 1.08);
@@ -750,6 +767,8 @@ function generateArt(scene) {
 
   const leafColors = [0x4a8a35, 0x6b9a38, 0x35803f];
   leafColors.forEach((c, i) => canvasTex(scene, `tree${i}`, 104, 104, (ctx) => drawCanopy(ctx, 52, 52, 44, c, rnd)));
+  [0x1f6b35, 0x2b7a34, 0x17592f].forEach((c, i) => canvasTex(scene, `jungle${i}`, 104, 104, (ctx) => drawCanopy(ctx, 52, 52, 49, c, new Phaser.Math.RandomDataGenerator([`jungle${i}`]))));
+  [0x5f9a3c, 0x74a844].forEach((c, i) => canvasTex(scene, `palm${i}`, 104, 104, (ctx) => drawPalm(ctx, 52, 52, 48, c, new Phaser.Math.RandomDataGenerator([`palm${i}`]))));
   [0x8a9a58, 0x7c8f5a, 0x98a064].forEach((c, i) => canvasTex(scene, `juniper${i}`, 104, 104, (ctx) => drawJuniper(ctx, 52, 52, 43, c, new Phaser.Math.RandomDataGenerator([`juniper${i}`]))));
   for (let i = 0; i < 3; i++) canvasTex(scene, `butte${i}`, 120, 120, (ctx) => drawButte(ctx, 60, 60, 50, new Phaser.Math.RandomDataGenerator([`butte${i}`])));
   canvasTex(scene, 'pine0', 104, 104, (ctx) => drawPine(ctx, 52, 52, 48, 0x2c6a48, rnd));

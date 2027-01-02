@@ -5,7 +5,7 @@ const WorldMixin = {
     const rnd = this.rnd;
     for (let i = 0; i < 5; i++) {
       const a = ((Math.PI * 2) / 5) * i + rnd.realInRange(-0.35, 0.35);
-      const d = rnd.between(560, 820) * K;
+      const [near, far] = this.site.pondsOut || [560, 820], d = rnd.between(near, far) * K;
       this.ponds.push({ x: CENTER + Math.cos(a) * d, y: CENTER + Math.sin(a) * d, rx: rnd.between(95, 150), ry: rnd.between(62, 100) });
     }
   },
@@ -81,7 +81,7 @@ const WorldMixin = {
 
   plantTree({ x, y }, biome) {
     const rnd = this.rnd;
-    const { pines, leafy } = BIOMES[biome] || this.site.centre, art = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `${leafy}${rnd.between(0, 2)}`;
+    const { pines, tall, leafy } = BIOMES[biome] || this.site.centre, art = rnd.frac() < pines ? `${tall}${rnd.between(0, 1)}` : `${leafy}${rnd.between(0, 2)}`;
     const scale = rnd.realInRange(0.85, 1.2), turn = rnd.realInRange(0, Math.PI * 2);
     const sway = { by: rnd.realInRange(1.5, 3), ms: rnd.between(1800, 3400), delay: rnd.between(0, 2000) };
     this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood, solid: this.addObstacle(x, y, 10) }); // only the trunk blocks movement; the canopy is overhead
@@ -174,13 +174,13 @@ const WorldMixin = {
   placeShelter(x, y) { this.shelter = { x, y }; },
 
   nearestPondPoint(from) {
-    const banks = this.ponds.flatMap((p) => {
+    const full = this.dial ? this.ponds.filter((p) => !this.isDrained(p)) : this.ponds, banks = (full.some((p) => !this.doomedAt(p)) ? full : this.ponds).flatMap((p) => {
       const facing = Math.atan2((from.y - p.y) / p.ry, (from.x - p.x) / p.rx);
       // the near bank, or another side if fire or poison has reached it
       return [0, 1, -1, 2, -2, 3].map((turn) => ({ x: p.x + Math.cos(facing + turn) * p.rx * 1.08, y: p.y + Math.sin(facing + turn) * p.ry * 1.08 }));
     });
     if (this.isIced()) return { x: from.x, y: from.y }; // snow, wherever they stand
-    if (this.lake) banks.push(this.nearestBank(from, 8));
+    if (this.lake && !this.site.salt) banks.push(this.nearestBank(from, 8));
     if (this.river) banks.push(this.riverBank(from, 1, 8));
     if (this.isCut()) return this.nearest(banks.filter((b) => !this.doomedAt(b) && this.riverGap(b) > 0 && !this.riverBetween(from, b)), from) || this.nearest(banks, from); // on their own side
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);

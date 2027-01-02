@@ -43,7 +43,7 @@ const JackerMixin = {
     const now = this.time.now, p = this.player;
     for (const nest of this.nests) {
       if (!nest.hanging) continue;
-      if (this.hazardAt(nest)) { this.dropNest(nest); continue; }
+      if (this.isRuined(nest)) { this.dropNest(nest); continue; }
       const runner = this.aliveTributes().find((t) => t.running && dist(t, nest.tree) < nest.tree.r);
       if (runner) this.stirNest(nest, runner, CFG.NEST_RUN_CHANCE * dt);
     }

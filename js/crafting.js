@@ -190,7 +190,7 @@ const CraftingMixin = {
   updateSnares() {
     const now = this.time.now;
     for (const snare of this.snares) {
-      if (this.hazardAt(snare)) { this.removeSnare(snare); continue; }
+      if (this.isRuined(snare)) { this.removeSnare(snare); continue; }
       const { owner } = snare, prey = [...this.aliveTributes(), ...this.aliveAnimals()];
       const caught = prey.find((t) => t !== owner && !t.up && !t.leap && dist(t, snare) < CFG.SNARE_RADIUS && !this.packmates(t, owner) && !snare.seenBy.includes(t.index) && !(now < t.snareImmuneUntil));
       if (caught) this.springSnare(snare, caught);
@@ -243,7 +243,7 @@ const CraftingMixin = {
     const { fire } = this;
     if (!fire) return;
     const age = this.elapsed - fire.lit;
-    if (age > CFG.FIRE_SECONDS || this.hazardAt(fire)) { this.stampOutFire(); return; }
+    if (age > CFG.FIRE_SECONDS || this.isRuined(fire)) { this.stampOutFire(); return; }
     if (fire.smoking || fire.hidden || age < this.smokeAfter(this.player)) return;
     fire.smoking = true;
     this.disturb(fire, CFG.SMOKE_RANGE);

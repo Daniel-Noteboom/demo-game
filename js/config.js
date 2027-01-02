@@ -326,6 +326,14 @@ const CFG = {
   WET_SECONDS: 30, // the ground stays soft after it
   MIST_SIGHT: 0.55, // share of the usual distance
   MIST_SEE: 185, // how far you see, in px
+  // the hours of the Clock (js/hours.js); when they come is in ARENAS
+  HOUR_SWEEP: 6, // seconds to cross its wedge, and to draw back
+  HOUR_LASTS: 24, // from when it comes until it's gone
+  HOUR_CLEAR: 70, // px past the line is far enough
+  HOUR_AHEAD: 150, // px more that rivals walk so as not to end up on the wedge that's next, or among the Careers
+  HOURS_LEAVE: 2, // near zones still open when they stop
+  POOL_LASTS: 60, // seconds of daylight a pool stays full
+  POOL_FILLS: 5, // to fill, and to drain
   // the midday heat of some arenas (js/heat.js); when it comes is in ARENAS
   HEAT_THIRST: 2, // times as thirsty, out in the sun
   HEAT_FADE: 6, // seconds to come and go

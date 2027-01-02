@@ -62,6 +62,15 @@ function paintBiomeDetails(ctx, arena, rnd) {
     },
   };
   Object.assign(details, {
+    strand(x, y) { // shells and wrack
+      if (rnd.frac() < 0.55) { details.flats(x, y); return; }
+      ctx.fillStyle = rnd.pick(['#f6efe0', '#e9c9b4', '#8b8a5a', '#c9b08a']); ellipse(ctx, x, y, rnd.realInRange(1.4, 3.2), rnd.realInRange(1, 2), rnd.frac() * 3); ctx.fill();
+    },
+    jungle(x, y) { // ferns
+      if (rnd.frac() < 0.5) { details.forest(x, y); return; }
+      ctx.strokeStyle = rnd.pick(['#2f7a35', '#3f8f3c', '#1d5a2a']); ctx.lineWidth = 1.5;
+      ctx.beginPath(); for (let b = 0; b < 5; b++) { const a = (b / 5) * 6.3 + x; ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5 - 3, x + Math.cos(a) * 9, y + Math.sin(a) * 9); } ctx.stroke();
+    },
     flats(x, y) { // ripples the wind left, and a few pebbles
       if (rnd.frac() < 0.25) { details.pebble(x, y); return; }
       const w = rnd.between(14, 34);
@@ -487,10 +496,14 @@ function paintLake(ctx, { x, y, inner, outer }) {
   ring(inner, outer, radial(ctx, x, y, inner, outer, [[0, '#cfeadf'], [0.05, '#7cc6c8'], [0.14, '#3f9db4'], [0.32, '#1f7396'], [0.5, '#155577'], [0.68, '#1f7396'], [0.86, '#3f9db4'], [0.95, '#7cc6c8'], [1, '#cfeadf']]));
 }
 // The drought: grass turned to straw, a little more every day, and beds of cracked mud where the ponds and the river once reached.
-function paintDrought(ctx, { beds: { ponds, river }, day }, rnd) { // some arenas have no river
+function paintDrought(ctx, arena, rnd) {
   const { from, size } = LAND;
-  ctx.fillStyle = `rgba(196,164,84,${0.14 * Math.min(day, 3)})`;
+  ctx.fillStyle = `rgba(196,164,84,${0.14 * Math.min(arena.day, 3)})`;
   ctx.fillRect(from, from, size, size);
+  paintBeds(ctx, arena.beds, rnd);
+}
+// The cracked mud where water stood, in ponds and in the river if there is one.
+function paintBeds(ctx, { ponds, river }, rnd) {
   ctx.save();
   ctx.lineJoin = ctx.lineCap = 'round';
   [[16, 'rgba(146,122,80,0.6)'], [0, '#9c8560'], [-26, '#8d7552'], [-60, '#7f6949']].forEach(([more, color]) => {

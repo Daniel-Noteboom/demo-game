@@ -28,7 +28,7 @@ const ExploreMixin = {
       for (let col = first(from.x); col <= last(from.x); col++) {
         const at = { x: (col + 0.5) * size, y: (row + 0.5) * size };
         if (dist(at, from) > range) continue;
-        const i = row * EXPLORE_COLS + col, state = this.zones && this.takenAt(at) ? CLOSED : SEEN;
+        const i = row * EXPLORE_COLS + col, state = this.zones && this.closedAt(at) ? CLOSED : SEEN;
         if (this.explored[i] !== state) { this.explored[i] = state; this.exploreCount += 1; }
       }
     }

@@ -141,17 +141,19 @@ When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
 
 ## Arenas
 
-Before the Games you choose the arena, or leave it to chance, which doesn't say which it picked. Your first Games are in the Wilds. Retries and saved runs keep the arena, because the seed ends in it (`1767312000000~badlands`). To try one, open the game with `?arena=wilds` or `badlands`.
+Before the Games you choose the arena, or leave it to chance, which doesn't say which it picked. Your first Games are in the Wilds. Retries and saved runs keep the arena, because the seed ends in it (`1767312000000~badlands`). To try one, open the game with `?arena=wilds`, `badlands` or `clock`.
 
 - **The Wilds:** five lands in a new order every Games, described under "The land".
 - **The Badlands:** sand, red rock and only three springs, whatever the difficulty. On the open flats you are spotted from 20% farther and every step shows. The tableland is bare rock, which keeps no footprints, with most of the crags and the cave. The wash, a dry creek, has most of the trees, berries and herbs. There is no river, marsh or hill.
+- **The Clock:** a strand of sand round the centre with a pool in each wedge, and jungle beyond it with nearly all the wood and food. Every 37 seconds a bell tolls, and ten seconds later the next wedge clockwise is struck, from the strand to the rim: with fire, poison, Brindles or frost, or with nothing. Each wedge keeps its own for the whole Games, and the map shows what you have seen. It passes after 24 seconds and leaves shelters and trees standing. The hand stands still at night and carries on in the morning.
+- **The pools:** in the Clock each is full for a minute after its hour has passed, and dry until the next time round. All are full until the second hour is over, and again once only two near zones are left, when the hours stop. The lake round the Cornucopia is salt. The ground closes as fast as in the next harder mode.
 - **The heat:** in the Badlands everyone gets thirsty twice as fast around noon, from 42% to 66% of the day, except in the shade: under a tree, in the cave or a shelter, or close by a crag or rock. Most rivals sit it out. The Careers don't.
 
-What each arena is made of is in `js/arenas.js`, the heat is in `js/heat.js`, and its tuning is under `the midday heat` in `js/config.js`.
+What each arena is made of is in `js/arenas.js`, the heat is in `js/heat.js` and the hours are in `js/hours.js`. Their tuning is under `the midday heat` and `the hours of the Clock` in `js/config.js`.
 
 ## Surprise plots
 
-Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`. In the Badlands it is the storm or the drought.
+Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`. In the Badlands it is the storm or the drought, and the Clock has none.
 
 - **High water:** water trickles out of a pond on the evening of day 1, and by the morning of day 2 it is a second river that cuts the arena in two, passing the Cornucopia. It rises until day 4, and each afternoon the edges show where it will stand tomorrow. Bushes and herbs under it drown, and every night it takes the camps, snares and mines that lie too low. Nothing goes round it: rivals who swim badly stay on their side.
 - **The storm:** the wind gets up on day 1, and the storm blows through days 2 and 3 and the night between, except for one still moment. Nobody hears or sees far, arrows drift, no fire burns outside the cave, rain fills bottles, and most rivals sit it out. **Lightning** goes for metal, carried or lying about, and a heap draws it far more than single pieces do. The air crackles for two and a half seconds first, so you can drop yours and run, or lay metal by someone's camp. Only the cave and the Cornucopia are safe. What is metal is `METAL` in `js/config.js`.
@@ -505,6 +507,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/snow.js`: first snow, ice, and eating snow
 - `js/storm.js`: the two-day storm, and lightning
 - `js/heat.js`: the midday heat of some arenas, and shade
+- `js/hours.js`: the hours of the Clock, which strike one wedge after another, and its pools
 - `js/weather.js`: rain, mist, wind and the storm, and when they come
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries
