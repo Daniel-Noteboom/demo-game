@@ -9,8 +9,8 @@ const HideoutMixin = {
   // How much daylight around one spot is too much.
   longestStay() { return CFG.STAY_SHARE * CFG.DAY_SECONDS; },
   isAroundStay(t) { return dist(t, t.stay) < CFG.STAY_RANGE; },
-  // The Careers hold the Cornucopia for all to see, and your partner waits where you agreed to meet.
-  isHidingOut(t) { const pack = this.packOf(t); return !(pack && pack.careers) && !this.isWaiting(t); },
+  // Whoever holds the Cornucopia does it for all to see, and your partner waits where you agreed to meet.
+  isHidingOut(t) { return !this.isHolder(t) && !this.isWaiting(t); },
   updateHideouts(dt) {
     if (this.isNight()) return;
     for (const t of this.aliveTributes()) {
