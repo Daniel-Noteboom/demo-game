@@ -14,7 +14,7 @@ const PartnerMixin = {
   // Where they are really waiting: the agreed pond, or the first one clockwise from it that isn't closing.
   meetingPond() {
     const from = this.meetingPonds.indexOf(this.agreedPond);
-    return this.meetingPonds.map((_, i) => this.meetingPonds[(from + i) % this.meetingPonds.length]).find((pond) => !this.doomedAt(pond));
+    return this.meetingPonds.map((_, i) => this.meetingPonds[(from + i) % this.meetingPonds.length]).find((pond) => !this.lostAt(pond));
   },
 
   // You haven't found each other yet, and neither has given up on the other.

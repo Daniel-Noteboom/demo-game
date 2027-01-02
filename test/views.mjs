@@ -3,7 +3,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { openArena, close } from './arena-page.mjs';
 
-const SECONDS = 75, SEEDS = ['arena-1', 'views-2'], STARTS = { 'views-2': 'lake' };
+const SECONDS = 75, SEEDS = ['arena-1', 'views-2', 'views-3~clock'], STARTS = { 'views-2': 'lake' };
 let failed = 0;
 const report = (name, problem) => { console.log(`${problem ? 'FAIL' : 'ok  '} ${name}${problem ? `: ${problem}` : ''}`); if (problem) failed += 1; };
 

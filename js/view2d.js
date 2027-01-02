@@ -75,12 +75,13 @@ class View2D extends View {
   // ----- the land -----
   // Slowly drifting ripples, clipped to each pond, the lake and the river
   drawPonds() {
-    const { ponds, lake, river, shallows } = this.arena, put = (drawn) => { this.water.push(drawn); return drawn; };
+    const { ponds, lake, river, shallows, dial, beds } = this.arena, put = (drawn) => { this.water.push(drawn); return drawn; };
     const arm = (banks) => {
       const xs = banks.map((p) => p.x), ys = banks.map((p) => p.y), [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       return { x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2, banks };
     };
     this.water = []; // all it takes to draw it
+    this.pools = []; // those that fill and drain
     const waters = [...ponds, ...(lake && !lake.frozen ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), ...(river ? armsOf(river) : []).map((of) => arm(riverBanks(of, river.half - 3)))];
     const round = ({ x, y }, r) => Array.from({ length: 97 }, (_, i) => ({ x: x + Math.cos((i / 48) * Math.PI) * r, y: y + Math.sin((i / 48) * Math.PI) * r }));
     const lay = (g, p, color, alpha) => (p.banks ? g.fillStyle(color, alpha).fillPoints(p.banks, true, true) : p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
@@ -88,12 +89,18 @@ class View2D extends View {
     if (shallows) [...shallows.ponds, ...shallows.rivers.map((of) => arm(riverBanks(of)))].forEach((p) => lay(this.shallows, p, 0x6fb6bd, 1));
     this.waves = waters.flatMap((p) => {
       const shape = this.arena.make.graphics({ add: false });
-      lay(shape, p, 0xffffff, 1);
-      const mask = shape.createGeometryMask();
-      lay(put(this.add.graphics().setDepth(0.5)), p, 0x2a82a2, 0.4); // smooths the grain of the ground away
-      const glint = put(this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask));
+      const mask = shape.createGeometryMask(), water = put(this.add.graphics().setDepth(0.5)), pool = dial && ponds.includes(p), { rx, ry } = pool ? beds.ponds[ponds.indexOf(p)] : p;
+      const fill = () => {
+        [shape, water].forEach((g) => g.clear());
+        lay(shape, p, 0xffffff, 1);
+        if (!pool) { lay(water, p, 0x2a82a2, 0.4); return; } // smooths the grain of the ground away
+        [[1, 0xa9d3c4], [0.95, 0x52a9b5], [0.82, 0x3390aa], [0.6, 0x26799a], [0.35, 0x1d6788]].forEach(([k, color]) => water.fillStyle(color, 1).fillEllipse(p.x, p.y, p.rx * 2 * k, p.ry * 2 * k)); // the ground has only its bed
+      };
+      fill();
+      if (pool) this.pools.push({ pond: p, level: p.level, fill });
+      const glint = put(this.add.ellipse(p.x - rx * 0.3, p.y - ry * 0.35, rx * 0.7, ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask));
       this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      const ripples = (alpha, scale) => put(this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale));
+      const ripples = (alpha, scale) => put(this.add.tileSprite(p.x, p.y, rx * 2, ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale));
       return [{ sprite: ripples(0.32, 1), vx: 7, vy: -2 }, { sprite: ripples(0.2, 1.4), vx: -5, vy: 3 }];
     });
   }
@@ -113,6 +120,7 @@ class View2D extends View {
     });
   }
   driftWater(dt) {
+    this.pools.filter((pool) => pool.level !== pool.pond.level).forEach((pool) => { pool.level = pool.pond.level; pool.fill(); });
     this.shallows.setAlpha(0.55 * this.arena.swell());
     this.waves.forEach(({ sprite, vx, vy }) => { sprite.tilePositionX += dt * vx; sprite.tilePositionY += dt * vy; });
   }
@@ -524,7 +532,7 @@ class View2D extends View {
   drawHazards() {
     const { arena } = this;
     this.draw('hazards', arena.takenZones(), (z) => {
-      const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, key = `hazard-${arena.zones.indexOf(z)}`;
+      const picture = new HazardPicture(arena, z), { x, y, width, height } = picture, key = `hazard-${z.passing ? 'hour' : arena.zones.indexOf(z)}`;
       if (arena.textures.exists(key)) arena.textures.remove(key);
       const texture = arena.textures.createCanvas(key, width, height), image = arena.add.image(x, y, key).setOrigin(0).setScale(HAZARD_DOT);
       image.setDepth(z.kind === 'poison' ? 23 : 2.5).setData({ picture, texture }); // scorched earth lies under everyone's feet, and poison hangs over the treetops

@@ -92,7 +92,8 @@ class TrainingScene extends Phaser.Scene {
     column('Play as', ChosenCharacter, (id) => { playAs(id); this.backdrop.show(); });
     column('Arena', ChosenArena, () => this.drawLots());
     column('Cornucopia', ChosenStart, () => this.drawLots());
-    column('Plot', ChosenPlot, () => this.drawLots());
+    const { plots } = ARENAS[ChosenArena.id] || ARENAS.wilds;
+    if (plots.length) column('Plot', ChosenPlot, () => this.drawLots());
   }
   // What you come away from the Training Centre with. It belongs to these Games, so what would change them is settled.
   showPrelude() {
@@ -110,14 +111,14 @@ class TrainingScene extends Phaser.Scene {
     this.put(flatButton(this, x + width - 166, top + 8, 'Other Games instead', () => this.change(() => this.drawLots()), { width: 156, height: 30, size: 13 }));
   }
   showDifficulty() {
-    const springs = (ARENAS[ChosenArena.id] || {}).ponds;
+    const arena = ARENAS[ChosenArena.id];
     const { x, width, difficulty: y } = CHOICES, wide = (width - 36) / 4;
     this.label(x, y, 'Difficulty');
     Object.entries(DIFFICULTIES).forEach(([id, mode], i) => {
-      const at = x + i * (wide + 12), { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+      const at = x + i * (wide + 12), { hunters, closedBy, ponds, food, blows } = factsOf(id, arena);
       this.option(at, y + 23, wide, 72, ChosenDifficulty.id === id, () => { ChosenDifficulty.choose(id); setDifficulty(id); this.drawLots(); });
       this.text(at + 12, y + 26, mode.label, textStyle(15));
-      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${springs ? `${springs.length} springs` : `${ponds} ponds`}, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
+      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${ponds} ${(arena && arena.water) || 'ponds'}, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
     });
   }
   showBody(x, width) {

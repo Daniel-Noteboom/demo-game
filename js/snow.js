@@ -44,7 +44,7 @@ const SnowMixin = {
   // ----- water -----
   // What there is to drink where someone stands: 'water', or in the ice 'melt' by a fire and 'snow' anywhere else. Or null.
   drinkAt(t) {
-    if (this.inPond(t.x, t.y, 1.35)) return 'water';
+    if (this.ponds.some((p) => this.pondValue(p, t.x, t.y) < 1.35) || (!this.site.salt && this.inPond(t.x, t.y, 1.35))) return 'water'; // the sea is no use
     return !this.isIced() || t.up || this.inCave(t) ? null : this.nearFire(t, CFG.FIRE_WARMTH) ? 'melt' : 'snow';
   },
   // What someone swallows in this much time.

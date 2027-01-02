@@ -49,7 +49,7 @@ const ShowMixin = {
     this.quiet = 0;
   },
   // How many more zones have to go today to keep to the schedule. Ground closed on someone hiding counts too.
-  leftToClose() { return CFG.CLOSED_AFTER[Math.min(this.day, CFG.CLOSED_AFTER.length) - 1] - this.zones.filter((z) => z.at !== null).length; },
+  leftToClose() { const schedule = closingIn(this.site); return schedule[Math.min(this.day, schedule.length) - 1] - this.zones.filter((z) => z.at !== null).length; },
   // Whoever has gone longest without a fight, or anything else worth watching.
   dullest() { return this.aliveTributes().reduce((a, b) => (b.lull > a.lull ? b : a)); },
   hasRoomForWolves() { return this.aliveAnimals().filter((a) => a.kind === 'wolf').length <= CFG.WOLVES_MAX - ANIMALS.wolf.packSize; },

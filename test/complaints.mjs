@@ -964,17 +964,17 @@ const RULES = {
     const modes = Object.entries(DIFFICULTIES), keys = (sets) => Object.keys(sets).join(), worlds = modes.map(([id, { sets }]) => {
       equal(keys(sets), keys(DIFFICULTIES.medium.sets), `${id} sets the same things`); setDifficulty(id); params.delete('cast'); s.scene.restart({ seed: 'modes' }); run(0.1);
       equal(s.ponds.length, sets.PONDS, `ponds on ${id}`); ok(s.isIn(s.river.pond, 'forest') && s.ponds.includes(s.river.pond), 'the river keeps its pond'); ok(s.ponds.includes(s.agreedPond), 'your partner waits at a pond that exists');
-      equal(s.tributes.length, 24, 'tributes'); const hunters = s.tributes.filter((o) => o.info.type === 'hunter').length; equal(hunters, factsOf(DIFFICULTIES[id]).hunters, `hunters on ${id}`);
+      equal(s.tributes.length, 24, 'tributes'); const hunters = s.tributes.filter((o) => o.info.type === 'hunter').length; equal(hunters, factsOf(id).hunters, `hunters on ${id}`);
       // one area stays open to the last, and it has water
       s.zones.filter((z) => z.outer).forEach((z) => { z.at = -1e4; }); for (let z; (z = s.zones.find((o) => s.canClose(o)));) z.at = -1e4; const open = s.zones.filter((z) => z.at === null); equal(open.length, 1, 'areas left at the end'); ok(s.ponds.some((pond) => s.zoneAt(pond) === open[0]), `water in it on ${id}`);
       const t = s.tributes.find((o) => o.info.pack), { player } = s; Object.assign(player, { hp: 100, guarding: false }); s.damage(player, 20, t, 0, { def: WEAPONS.fists, reach: 20, angle: 0 }); const lost = 100 - player.hp;
-      return { hunters, lost, closedBy: factsOf(DIFFICULTIES[id]).closedBy, ponds: s.ponds.length, bushes: s.bushes.length, rabbits: s.aliveAnimals().filter((a) => a.kind === 'rabbit').length };
+      return { hunters, lost, closedBy: factsOf(id).closedBy, ponds: s.ponds.length, bushes: s.bushes.length, rabbits: s.aliveAnimals().filter((a) => a.kind === 'rabbit').length };
     });
     worlds.slice(1).forEach((w, i) => { const before = worlds[i], name = modes[i + 1][0]; ok(w.hunters > before.hunters && w.lost > before.lost && w.closedBy <= before.closedBy && w.ponds <= before.ponds && w.bushes < before.bushes && w.rabbits < before.rabbits, `${name}: ${JSON.stringify(w)} after ${JSON.stringify(before)}`); });
   },
   'the difficulty you choose is explained on the start screen, and kept to the end of those Games'() {
     const { scene } = game; scene.start('training'); run(0.1); const training = scene.getScene('training'), words = () => training.made.map((o) => o.text || '').join('|');
-    Object.values(DIFFICULTIES).forEach((mode) => { const { hunters, closedBy, ponds, food, blows } = factsOf(mode); [mode.label, `Blows do you ${blows}`, `${hunters} hunters, closed in by day ${closedBy}`, `${ponds} ponds, ${food}`].forEach((fact) => ok(words().includes(fact), `no "${fact}"`)); });
+    Object.entries(DIFFICULTIES).forEach(([id, mode]) => { const { hunters, closedBy, ponds, food, blows } = factsOf(id); [mode.label, `Blows do you ${blows}`, `${hunters} hunters, closed in by day ${closedBy}`, `${ponds} ponds, ${food}`].forEach((fact) => ok(words().includes(fact), `no "${fact}"`)); });
     params.delete('autoplay'); ChosenDifficulty.choose('hard'); training.create(); equal(CFG.DIFFICULTY, 'hard', 'the one chosen'); s.scene.restart({ seed: 'kept' }); run(0.1); equal(Run.load().difficulty, 'hard', 'saved');
     ChosenDifficulty.choose('easy'); setDifficulty('easy'); s.scene.restart({ tutorial: { id: 'attack', lesson: 0 } }); run(0.1); equal(CFG.DIFFICULTY, 'medium', 'lessons are all alike');
     const run1 = Run.load(); Run.resume(run1); equal(CFG.DIFFICULTY, 'hard', 'taken up again as it was'); Run.resume({ ...run1, difficulty: undefined }); equal(CFG.DIFFICULTY, 'medium', 'runs saved before there was a choice');
@@ -1239,7 +1239,7 @@ const RULES = {
     const hold = (id) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); return new Set(Array.from({ length: 60 }, () => arenaOf(newSeed()))); }, all = Object.values(ARENAS);
     localStorage.clear(); equal([...hold('chance')].join(), [ARENAS.wilds].join(), 'the first Games'); Run.write(Run.KEYS.record, { wins: 1, trueWins: 0 }); equal(hold('chance').size, all.length, 'by chance, all of them');
     Object.entries(ARENAS).forEach(([id, arena]) => { const drawn = hold(id); ok(drawn.size === 1 && drawn.has(arena), `${id} when chosen`); });
-    Object.defineProperty(ChosenPlot, 'id', { value: 'surprise', configurable: true }); Object.entries(ARENAS).forEach(([id, { plots }]) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); for (let i = 0; i < 40; i++) { const plot = plotOf(newSeed()); ok(plots.includes(plot), `${plot} in the ${id}`); } });
+    Object.defineProperty(ChosenPlot, 'id', { value: 'surprise', configurable: true }); Object.entries(ARENAS).forEach(([id, { plots }]) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); for (let i = 0; i < 40; i++) { const plot = plotOf(newSeed()); ok(plots.length ? plots.includes(plot) : !plot, `${plot} in the ${id}`); } });
     delete ChosenPlot.id; delete ChosenArena.id; begin({ seed: '7~storm~badlands' }); equal(s.site, ARENAS.badlands, 'kept by the seed'); ok(s.hasStorm(), 'and so is the plot'); begin({ seed: '7' }); equal(s.site, ARENAS.wilds, 'the Wilds without a mark');
   },
   'badlands: three springs in three lands, one of them under a double crag, and everything else has its place'() {
@@ -1254,6 +1254,28 @@ const RULES = {
     const thirst = (at, when) => { s.elapsed = when; put(p, at.x, at.y); Object.assign(p, { thirst: 100, stamina: 100 }); run(3); return 100 - p.thirst; }, usual = thirst(open, CFG.DAY_SECONDS * 0.2), sun = thirst(open, noon);
     near(Math.round((sun / usual) * 10) / 10, 2, 'in the sun'); near(Math.round((thirst({ x: tree.x + 12, y: tree.y }, noon) / usual) * 10) / 10, 1, 'under a tree'); near(Math.round((thirst({ x: crag.x + crag.rx + 30, y: crag.y }, noon) / usual) * 10) / 10, 1, 'by a crag');
     s.forecast = { day: s.day, spells: [{ kind: 'rain', from: 0, to: 1e4 }] }; near(Math.round((thirst(open, noon) / usual) * 10) / 10, 1, 'in the rain'); s.forecast.spells = []; s.elapsed = noon; const out = s.aliveTributes().filter((t) => !t.isPlayer && !t.info.pack), resting = out.filter((t) => s.sitsOut(t)).length; ok(resting > out.length / 2, `${resting} of ${out.length} sit it out`);
+  },
+  'clock: every 37 seconds the next wedge clockwise is struck, and the hand carries on where it stopped the evening before'() {
+    begin({ seed: 'tick~clock' }); away(); s.quiet = -1e6; const struck = [], tolls = []; SFX.toll = () => tolls.push(s.day);
+    const at = (day, share) => { s.day = day; s.elapsed = share * CFG.DAY_SECONDS; s.updateHours(0.1); s.updateClosing(); };
+    at(1, 0.33); equal(s.hour, null, 'none in the bloodbath'); for (let day = 1; day <= 3; day++) ARENAS.clock.hours.at.forEach((share) => { at(day, share + 0.06); struck.push(s.hoursGone()); });
+    equal(struck.join(), '-1,-1,0,1,2,3,4,5,6,7,8,9', 'hours in three days'); equal(tolls.join(), '1,1,2,2,2,2,3,3,3,3', 'a bell for each');
+    for (let n = 0; n < 9; n++) equal(s.hourWedge(n + 1), (s.hourWedge(n) + 1) % 5, 'clockwise'); const kinds = (from) => [0, 1, 2, 3, 4].map((i) => s.dial.kinds[s.hourWedge(from + i)]).join(); equal(kinds(0), kinds(5), 'the same again in each'); equal(s.dial.kinds.map((kind) => kind || 'none').sort().join(), 'brindles,fire,frost,none,poison', 'one of each, and one with nothing');
+  },
+  'clock: an hour hurts whoever stays, leaves everything standing, and is gone again, and rivals step aside from it'() {
+    begin({ seed: 'tick~clock' }); away(); s.quiet = -1e6; s.think = () => {}; s.updateShow = () => {}; const share = ARENAS.clock.hours.at[2], n = 0, wedge = s.hourWedge(n), middle = wedge * WEDGE_ANGLE, place = (turn, r) => ({ x: CENTER + Math.cos(middle + turn) * r, y: CENTER + Math.sin(middle + turn) * r }), deep = place(0.1, 1000);
+    s.dial.kinds[wedge] = 'fire'; s.elapsed = share * CFG.DAY_SECONDS - 5; const hut = place(-0.2, 1010); s.placeShelter(hut.x, hut.y); const trees = s.trees.length, rival = s.tributes.find((t) => !t.isPlayer && !t.info.pack); put(rival, deep.x, deep.y); put(p, CENTER, CENTER + 300); run(0.1);
+    ok(s.doomedAt(deep) === s.hour && !s.hazardAt(deep) && !s.doomedAt(place(WEDGE_ANGLE, 1000)), 'signs there, and only there'); ok(!s.lostAt(deep), 'but not for good');
+    [place(-0.5, 900), place(0.5, 900), place(0, 600), deep, place(0.55, 1200)].forEach((from) => { const to = s.wayOut(from, s.hour); ok(!s.doomedAt(to), 'a way out of it'); }); ok(wedgeOf(s.wayOut(place(-0.2, 1200), s.hour)) === (wedge + 4) % 5, 'back onto what was struck before, from deep in it');
+    put(p, place(0, 1050).x, place(0, 1050).y); p.hp = 100; run(14); ok(p.hp < 90 || p.hp <= 0, 'it burns'); p.hp = 100; put(p, CENTER, CENTER + 300); ok(s.hazardAt(deep), 'all of it'); run(20); equal(s.hour, null, 'gone'); ok(!s.takenAt(deep) && !!s.shelter && s.trees.length === trees && !s.trees.some((t) => t.ruinedBy), 'and nothing ruined');
+    ok(s.hoursKnown().some((h) => h.wedge === wedge && h.kind === 'fire'), 'you know what comes there');
+  },
+  'clock: a pool fills once its hour has passed, and is a dry bed a minute later'() {
+    begin({ seed: 'tick~clock' }); away(); s.quiet = -1e6; equal(s.ponds.length, 5, 'pools'); equal(new Set(s.ponds.map(wedgeOf)).size, 5, 'one in each wedge'); const set = (day, seconds) => { s.day = day; s.elapsed = seconds; s.updateHours(99); return s.ponds.filter((pond) => pond.level === 1).map(wedgeOf); };
+    equal(set(1, 100).length, 5, 'all of them are full at first'); const passed = s.hourTime(3) + CFG.HOUR_LASTS - CFG.DAY_SECONDS, full = set(2, passed + 5), pool = s.ponds.find((pond) => wedgeOf(pond) === s.hourWedge(3)), dry = s.ponds.find((pond) => pond.level === 0); ok(full.includes(wedgeOf(pool)) && full.length <= 2, `${full.length} full after the fourth hour`);
+    equal(s.drinkAt({ x: pool.x, y: pool.y }), 'water', 'drink there'); equal(s.drinkAt({ x: dry.x + 40, y: dry.y }), null, 'not there'); const to = s.nearestPondPoint({ x: dry.x, y: dry.y }); ok(full.includes(wedgeOf(to)), 'whoever is thirsty goes to a full one'); ok(!set(2, passed + CFG.POOL_LASTS + 1).includes(wedgeOf(pool)), 'and then it is dry');
+    begin({ seed: 'tick~lake~clock', start: 'lake' }); if (s.lake) equal(s.drinkAt({ x: CENTER + (s.lake.inner + s.lake.outer) / 2, y: CENTER }), null, 'the sea is salt');
+    equal(closingIn(ARENAS.clock, 'medium').join(), DIFFICULTIES.hard.sets.CLOSED_AFTER.join(), 'it closes a day sooner'); equal(closingIn(ARENAS.wilds, 'medium').join(), DIFFICULTIES.medium.sets.CLOSED_AFTER.join(), 'the others do not');
   },
   'badlands: sand keeps your footprints, and bare rock does not'() {
     begin({ seed: 'bad-1~badlands' }); away(); s.quiet = -1e6; const prints = (land) => { const from = s.trees.find((t) => t.canopy && s.isIn(t, land) && !s.inPond(t.x, t.y, 4) && !s.crags.some((c) => s.edgeOf(c, t).gap < 250)); s.tracks = []; put(p, from.x + 40, from.y); p.sneaking = false; keys.D.isDown = true; run(1.5); keys.D.isDown = false; return s.tracks.filter((d) => d.who === p).length; };

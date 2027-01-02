@@ -27,7 +27,11 @@ const BiomeMixin = {
   // Some arenas have few ponds, and harder Games leave some areas without one. The river keeps the one it runs into.
   dryPonds() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-ponds`]), { ponds } = this.site;
-    if (ponds) { this.ponds = ponds.map((land) => rnd.pick(this.ponds.filter((p) => this.isIn(p, land)))); return; }
+    if (ponds) {
+      const kept = ponds.reduce((some, land) => [...some, rnd.pick(this.ponds.filter((p) => this.isIn(p, land) && !some.includes(p)))], []);
+      this.ponds = this.ponds.filter((p) => kept.includes(p));
+      return;
+    }
     const others = this.ponds.filter((p) => !this.isIn(p, this.site.river));
     const dry = rnd.shuffle(others).slice(0, this.ponds.length - CFG.PONDS);
     this.ponds = this.ponds.filter((p) => !dry.includes(p));
@@ -78,7 +82,7 @@ const BiomeMixin = {
   },
   inMud(x, y) { return this.mud.some((m) => this.pondValue(m, x, y) < 1); },
   // Speed on this ground, for people and animals alike.
-  groundScale(t) { return this.isWading(t) ? (this.isDeep(t) ? this.swimPace(t) : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : 1; },
+  groundScale(t) { return this.isWading(t) ? (this.isDeep(t) ? this.swimPace(t) : 0.5) : this.inMud(t.x, t.y) ? CFG.MUD_SLOW : this.landAt(t).pace; },
   // How much farther or nearer someone standing in the open here is spotted.
   exposure(t) { return this.landAt(t).sight * this.byHeight(CFG.CRAG_EXPOSED, t); },
   // A random point in a biome's far or near zone (or the centre, for null), or in the other one if it only lies there.
@@ -197,6 +201,7 @@ const BiomeMixin = {
     const biome = this.biomeAt(this.player);
     if (biome) this.explain(`biome-${biome}`, `${BIOMES[biome].label}: ${BIOMES[biome].rule}`);
     this.feelDrought(this.player);
+    this.feelPool(this.player);
   },
 
   biomeSnapshot() { return { sources: this.sources().map((s) => s.left ?? null), cacheOpen: this.cache.open }; },
