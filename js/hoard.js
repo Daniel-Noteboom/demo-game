@@ -163,7 +163,9 @@ const HoardMixin = {
     this.log(by && by.isPlayer ? "The Careers' supplies are burning. They will all come running." : `Thick smoke, to the ${this.bearing(hoard)}. The Careers' supplies are burning.`);
     if (!by || !by.alive) return;
     this.pleaseCrowd(by, 'ruined');
-    if (by.isPlayer) this.story.ruined = true;
+    if (!by.isPlayer) return;
+    this.story.ruined = true;
+    this.keepStill('hoard', 900); // well alight
   },
   burnDown() {
     const { hoard } = this, age = this.elapsed - hoard.fire.lit;
@@ -202,7 +204,8 @@ const HoardMixin = {
     this.startAction(`Taking ${labelOf(item.kind).toLowerCase()}`, CFG.HOARD_TAKE_SECONDS * (this.knows(p, 'hands') ? 0.5 : 1), () => {
       if (!this.takeFromHoard(p, item)) return;
       this.noteRaid(p);
-      this.story.raided = (this.story.raided || 0) + 1; // a run saved earlier may lack it
+      this.story.raided += 1;
+      if (!this.story.ruined) this.keepStill('hoard', 0);
       const next = this.keys.E.isDown && this.atHoard(p) && this.pickFromHoard(p);
       if (next) this.startTaking(next);
     }, { kneels: true });

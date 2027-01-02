@@ -68,7 +68,7 @@ class View {
   hopOf({ leap, x, y }) { return leap ? Math.max(0, this.leapHeight(leap) - this.groundAt({ x, y })) : 0; }
   leapHeight({ kind, from, to, at, ms }) {
     const k = clamp((this.arena.time.now - at) / ms, 0, 1), start = this.groundAt(from), end = this.groundAt(to);
-    if (kind === 'mantle') return end - 0.35 * (1 - k);
+    if (kind === 'mantle') return end - (from.swims ? BEAM_HEIGHT + SWIM_DEPTH : 0.35) * (1 - k);
     if (kind === 'lower') return start + (end - start) * clamp((k - 0.45) / 0.55, 0, 1); // over the edge first, then down
     return start + (end - start) * k * k + Math.sin(k * Math.PI) * (kind === 'jump' ? 0.9 : 0.3);
   }
@@ -141,6 +141,14 @@ class View {
   }
   // The texture with someone's face, for the screens. Each view shows them as it draws them.
   portrait(info) { return `${info.key}_portrait`; }
+  // What is on screen now, names and all, as a small JPEG. Only good while a frame is being drawn.
+  picture({ width, height, quality }) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height }), ctx = canvas.getContext('2d'), { renderer } = this.arena.game;
+    if (renderer.flush) renderer.flush();
+    this.layers.forEach((layer) => ctx.drawImage(layer, 0, 0, width, height));
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+  get layers() { return [this.arena.game.canvas]; } // the canvases it draws on, from the bottom
   // You're somewhere else all at once, looking this way.
   cutTo(facing) { this.controls.face(facing); }
   // Gets ready to turn to the sky, for the fallen. Returns what turns it that share of the way, from 0 to 1. Null where there is no sky to see.

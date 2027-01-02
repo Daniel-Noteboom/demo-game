@@ -120,9 +120,10 @@ const ShowMixin = {
     const { x, y } = this.landingSpot(to);
     this.gifts.push({ to, kind, rare, x, y, lands: this.elapsed + CFG.GIFT_FALL, chimeAt: 0 });
     if (rare) SFX.bells();
-    if (to.isPlayer && rare) { this.story.gifts += 1; this.log('Bells above you. The crowd has sent you a rare gift. Everyone heard it.'); }
+    if (to.isPlayer) { this.story.gifts += 1; this.keepStill('gift', 1200); }
+    if (to.isPlayer && rare) this.log('Bells above you. The crowd has sent you a rare gift. Everyone heard it.');
     else if (rare) this.log(`Bells ring out. A rare gift is falling to the ${this.bearing({ x, y })}, for somebody the crowd likes.`);
-    else if (to.isPlayer) { this.story.gifts += 1; this.log('A chime above you. Something silver is drifting down.'); }
+    else if (to.isPlayer) this.log('A chime above you. Something silver is drifting down.');
     else if (dist({ x, y }, this.player) < CFG.GIFT_CHIME) this.log('A chime, not far off. A sponsor has sent somebody a gift.');
   },
   // It chimes all the way down, so whoever is near comes to look. First there gets it.

@@ -28,6 +28,9 @@ const CFG = {
   BEAM_BUMP: 1.6, // per second, against someone
   BEAM_ROCK: 0.0025, // per point of a blow's knock
   BEAM_TOPPLE: 34, // px to the side you land
+  BEAM_CLIMB_REACH: 52, // px from the middle of a beam that a swimmer can climb back onto it from
+  BEAM_CLIMB_SECONDS: 1, // and how long that takes, half for those who climb
+  BEAM_CLIMB_WORTH: 80, // px: rivals swim on when the bank is closer than this
   BEAM_CARELESS: 0.25, // how often a rival doesn't notice they're swaying
   BEAM_NOTICED: 0.3, // a smaller lean than this doesn't worry them
   BEAM_CALM: 0.65, // share of their speed they cross at when nothing is pressing
@@ -77,7 +80,7 @@ const CFG = {
   BLOODBATH_RUN: 1.75, // times a rival's normal speed: in the sprint off the plates, they're as fast as you
   SPRINT: 2, // the same for the sprinters, who are faster than you until they reach the pile
   SPRINTERS: 4, // the fastest of those who run for it, the Careers aside
-  PULL_SECONDS: { fighter: 0.5, trained: 0.75, other: 1.25 }, // to pull a weapon free of the pile; trained = has quick hands
+  PULL_SECONDS: { trained: 0.5, other: 1.25 }, // to pull a weapon free of the pile; trained = a hunter, or anyone with quick hands
   BACK_TURNED: 0.3, // someone pulling at a weapon looks this much closer to whoever wants them dead
   PILE: 240, // the pile reaches this far from the centre
   BLOODBATH_SIGHT: 520, // an armed fighter goes for anyone this close
@@ -271,6 +274,8 @@ const CFG = {
 
   // mockingjays (js/mockingjays.js)
   CAUSES_MS: 20000, // how far back the death screen looks
+  WON_OVER: 0.53, // how far you have to win the Capitol or the districts over, at the interview, to be remembered for it
+  CLOSE_CALL: 40, // health below which the interview asks how close it came
   ALREADY_HURT: 50, // health below which a fight was half lost before it began
   ROOSTS: 20, // trees with a flock in them, others each day
   ROOSTS_APART: 260,
@@ -736,11 +741,11 @@ const CHARACTERS = {
 
 // The one skill each tribute brings to the arena.
 const TALENTS = {
-  climbing: { label: 'Climbing', icon: 'tree0', about: 'R takes you up trees, where you can strike others. Climb crags twice as fast, land on your feet, sway half as much on beams.' },
+  climbing: { label: 'Climbing', icon: 'tree0', about: 'R takes you up trees, where you can strike others. Climb crags and beams twice as fast, land on your feet, sway half as much.' },
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
-  hands: { label: 'Quick hands', icon: 'spear', about: 'Pull weapons from the Cornucopia almost as fast as a hunter. Gather twice as fast.' },
+  hands: { label: 'Quick hands', icon: 'spear', about: 'Pull weapons from the Cornucopia as fast as a hunter. Gather twice as fast.' },
 };
 // How much you let the judges see.
 const SESSIONS = [
@@ -903,6 +908,7 @@ const MUSIC = {
   battle: { seconds: 32, level: 0.35, fade: 0.4, tune: 'fight' },
   fierce: { seconds: 32, level: 0.4, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
   cornucopia: { seconds: 40, level: 0.36, fade: 1.5 },
+  showtime: { seconds: 240 / 7, level: 0.26, fade: 1 }, // the victor's interview
 };
 
 // The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes
@@ -928,4 +934,10 @@ const EFFECTS = {
   flock: { takes: 3, seconds: 4.2, level: 0.40 },
   flutter: { takes: 2, seconds: 1.2, level: 0.30 },
   cannon: { takes: 3, seconds: 5.5, level: 0.99 },
+  // the audience at the interview, by tools/sound/crowd.py
+  'crowd-laugh': { takes: 1, seconds: 3.4, level: 0.49 },
+  'crowd-cheer': { takes: 1, seconds: 4.8, level: 0.46 },
+  'crowd-weep': { takes: 1, seconds: 2.4, level: 0.27 },
+  'crowd-gasp': { takes: 1, seconds: 3, level: 0.32 },
+  'crowd-applause': { takes: 1, seconds: 6.6, level: 0.27 },
 };

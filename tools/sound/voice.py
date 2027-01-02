@@ -1,17 +1,19 @@
-"""Records the announcer's lines, and what tributes say to you, and writes them to sound/voice as MP3.
+"""Records the announcer's lines, what tributes say to you and the victor's interview, and writes them to sound/voice as MP3.
 
 The voices are Kokoro's (Apache 2.0). Get kokoro-v1.0.onnx and voices-v1.0.bin from
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 
-    pip install kokoro-onnx numpy scipy soundfile   # and ffmpeg on the PATH
-    python tools/sound/voice.py path/to/models [announcer | tribute ...]
+    pip install kokoro-onnx numpy scipy soundfile   # and ffmpeg and node on the PATH
+    python tools/sound/voice.py path/to/models [announcer | tribute ... | interview]
 """
+import json
+import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
 from kokoro_onnx import Kokoro
-from scipy.signal import resample_poly
+from scipy.signal import fftconvolve, resample_poly
 
 from recordings import RATE, highpass, loudness, lowpass, mp3
 
@@ -38,6 +40,11 @@ SAID = {  # js/voices.js puts a name and a bearing together
     **{way: f'To the {way}!' for way in ('north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west')},
 }
 LOUD = -18  # dB, see loudness
+
+# The victor's interview: what is said is in js/interview-script.js. Nobody in the arena has these voices, each a mix of two.
+STUDIO = {'host': ('bm_fable', 'bm_daniel'), 'boy': ('am_fenrir', 'am_puck'), 'girl': ('af_sarah', 'af_bella')}
+SCRIPT = Path(__file__).resolve().parents[2] / 'js' / 'interview-script.js'
+STUDIO_RATE = 24000  # all that the voices have in them, and half the size
 
 TAIL = 1.5  # seconds of echo after the last word. js/recordings.js starts the next line over it
 
@@ -73,8 +80,26 @@ def nearby(x):
     return np.clip(x * 10 ** ((LOUD - loudness(x)) / 20), -.95, .95)
 
 
+def studio(x):
+    """On a stage, in front of a full house: close to the microphone, with a little of the hall."""
+    hall = np.random.default_rng(3).normal(size=int(.7 * RATE)) * np.exp(-np.arange(int(.7 * RATE)) / RATE * 9)
+    hall = lowpass(hall / np.sqrt((hall ** 2).sum()), 3000)
+    x = np.concatenate([nearby(x), np.zeros(int(.25 * RATE))])
+    x = x + .22 * fftconvolve(x, hall)[:len(x)]
+    fade = int(.2 * RATE)
+    x[-fade:] *= np.linspace(1, 0, fade)
+    return np.clip(x, -.95, .95)
+
+
+def interview_lines():
+    """{ who: { clip: words } }"""
+    lines = json.loads(subprocess.run(['node', '-p', f'{SCRIPT.read_text()}; JSON.stringify(recordedLines())'], capture_output=True, check=True, text=True).stdout)
+    names = {f'name-{name}': f'{name.capitalize()}.' for name in NAMES}
+    return {'host': {**lines['host'], **names}, 'boy': lines['you'], 'girl': lines['you']}
+
+
 if __name__ == '__main__':
-    models, wanted = Path(sys.argv[1]), sys.argv[2:] or ['announcer', *TRIBUTES]
+    models, wanted = Path(sys.argv[1]), sys.argv[2:] or ['announcer', *TRIBUTES, 'interview']
     kokoro = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
 
     def speak(words, voice, speed):
@@ -85,6 +110,13 @@ if __name__ == '__main__':
         if who == 'announcer':
             for name, words in LINES.items():
                 mp3(loudspeaker(spoken(speak(words, 'bm_george', .86))), OUT / f'{name}.mp3', 64)
+            continue
+        if who == 'interview':
+            for speaker, lines in interview_lines().items():
+                first, second = (kokoro.get_voice_style(voice) for voice in STUDIO[speaker])
+                for name, words in lines.items():
+                    x, rate = kokoro.create(words, voice=(first + second) / 2, speed=.95 if speaker == 'host' else 1, lang='en-gb' if speaker == 'host' else 'en-us')
+                    mp3(studio(resample_poly(x, RATE, rate)), OUT / who / speaker / f'{name}.mp3', 32, STUDIO_RATE)
             continue
         for name, words in SAID.items():
             if name != who and (name != 'found' or who in PARTNERS) and not (name in PARTNERS and who in PARTNERS):

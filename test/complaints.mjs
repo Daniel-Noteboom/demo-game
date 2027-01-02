@@ -1059,10 +1059,10 @@ const RULES = {
     const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1, 'fighters are quicker'); s.elapsed = CFG.BLOODBATH_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
   },
   // ----- "can you get the skill to pick up a spear faster?" -----
-  'quick hands pull a weapon free sooner, but never as fast as a hunter, and gather in half the time'() {
+  'quick hands pull a weapon free sooner, as fast as a hunter, and gather in half the time'() {
     s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), wood = { gives: 'wood' }, t = rival('Pia'), times = (who) => [s.pullSeconds(who, spear), s.gatherTime(who, wood)];
     [p, t].forEach((who) => { who.info.talent = 'fire'; const [pull, gather] = times(who); who.info.talent = 'hands'; const [quickPull, quickGather] = times(who); ok(quickPull < pull, `${quickPull} seconds, not ${pull}`); equal(quickGather, gather / 2, 'gathering'); });
-    equal(s.pullSeconds(p, spear), 0.75, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); p.info.talent = 'hands'; p.info.stats.strength = 5; ok(s.pullSeconds(p, spear) > CFG.PULL_SECONDS.fighter, 'a hunter is still faster');
+    equal(s.pullSeconds(p, spear), 0.5, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); const hunter = s.tributes.find((o) => o.info.type === 'hunter'); hunter.info.stats.strength = 3; p.info.talent = 'hands'; equal(s.pullSeconds(p, spear), s.pullSeconds(hunter, spear), 'as fast as a hunter');
   },
   // ----- "other opponents should dash towards the cornucopia (some with top speed)" -----
   'most rivals dash for the Cornucopia, and a few get there before you could'() {
@@ -1091,9 +1091,21 @@ const RULES = {
     const careless = tries(40, false, 'SPACE'), careful = tries(40, true, 'SPACE'), sneaking = tries(3, false, 'SHIFT');
     ok(falls(careless) >= 20, `careless: ${falls(careless)} of 40 fell`); ok(falls(careful) <= 8, `careful: ${falls(careful)} of 40 fell`); equal(falls(sneaking), 0, `sneaking (${sneaking.map((r) => `${r.secs.toFixed(1)} s, lean ${r.most.toFixed(1)}, ${p.hp | 0} hp`)})`); const dry = careful.filter((r) => !r.fell); ok(dry.every((r) => r.secs < 2.2), `quick: ${dry.map((r) => r.secs.toFixed(1))}`);
   },
-  'lake: in the water you are slow, cannot fight, and get out only at a bank'() {
+  'lake: in the water you are slow, cannot fight, and get out at a bank'() {
     away(); s.elapsed = 70; s.quiet = -1e6; const [b] = s.lake.beams, at = s.bankAt('shore', b, -100), side = { x: at.x, y: at.y + 60 }; put(p, side.x, side.y); run(0.1); ok(p.swims, 'in the lake'); ok(!s.attack(p), 'no blow'); keys.W.isDown = true; run(1); keys.W.isDown = false; ok(p.swims && !s.onBeam(p), 'under the beam, not onto it');
     const moved = dist(p, side); ok(moved < CFG.PLAYER_SPEED * 0.5, `slow: ${Math.round(moved)} px in a second`); const bank = s.bankAt('shore', b, 10); put(p, bank.x, bank.y); run(0.1); ok(!p.swims, 'out');
+  },
+  // ----- "I also want to be able to climb back on the wooden entry into the middle of the cornucopia if you fall in" -----
+  'lake: fallen in, you climb back onto the beam with R, and a step or a blow stops you'() {
+    away(); s.elapsed = 70; s.quiet = -1e6; p.info.talent = 'healing'; const [b] = s.lake.beams, at = s.bankAt('shore', b, -125), hint = () => s.hintFor(p, s.surroundings(p), null);
+    const fall = (lean = 1) => { put(p, at.x, at.y); Object.assign(p, { swims: false, lean, leap: null, action: null, hp: 100 }); s.topple(p, s.onBeam(p)); run(0.5); ok(p.swims, 'in the lake'); }, climb = () => { keys.R._justDown = true; run(0.1); };
+    [1, -1].forEach((lean) => { fall(lean); ok(hint().includes('R climbs'), hint()); climb(); ok(p.action, 'climbing'); run(CFG.BEAM_CLIMB_SECONDS * 0.7); ok(p.swims, 'not yet'); run(0.7); ok(!p.swims && s.onBeam(p) && !p.leap, 'back on it'); ok(Math.abs(s.onBeam(p).off) < 3 && Math.abs(p.lean) < 0.2, 'steady, in the middle'); });
+    fall(); climb(); keys.D.isDown = true; run(0.1); keys.D.isDown = false; run(1.5); ok(p.swims, 'a step stops it'); fall(); climb(); s.damage(p, 1, rival('Sable')); run(1.5); ok(p.swims, 'so does a blow');
+    put(p, at.x, at.y + 70); run(0.1); climb(); ok(p.swims && !p.action, 'out of reach'); p.info.talent = 'climbing'; fall(); climb(); run(CFG.BEAM_CLIMB_SECONDS / 2 + 0.4); ok(!p.swims && s.onBeam(p), 'sooner if you climb');
+  },
+  'lake: rivals climb back on too, unless the bank is close'() {
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = rival('Sable'), [b] = s.lake.beams; s.think = () => {}; const back = (px) => { const at = s.bankAt('shore', b, -px); put(t, at.x, at.y + CFG.BEAM_TOPPLE); Object.assign(t, { swims: true, climbing: null, leap: null, mode: 'wander', dest: s.bankAt('island', b, 60) }); let climbed = false; for (let i = 0; i < 60 && t.swims; i++) { run(0.1); climbed = climbed || !!t.climbing; } run(0.4); ok(!t.swims, 'out of the water'); return climbed && !!s.onBeam(t); };
+    ok(back(125), 'from the middle'); ok(!back(30), 'not from beside the bank');
   },
   'lake: a blow across a beam throws you in, and one along it rocks you'() {
     away(); s.elapsed = 70; const t = rival('Sable'), [b] = s.lake.beams, at = s.bankAt('shore', b, -120), hit = (dx, dy) => { put(p, at.x, at.y); Object.assign(p, { swims: false, lean: 0, hp: 100 }); put(t, at.x + dx, at.y + dy); t.thinkAt = Infinity; s.damage(p, 1, t, 200); run(0.4); };
@@ -1198,7 +1210,18 @@ const RULES = {
     away(); params.delete('autoplay'); localStorage.clear(); s.story.allies.push({ name: 'Mira', end: 'betrayed' }); const t = rival('Rowan'); place(t, 35, 0); t.hp = 1; s.damage(p, 80, t); s.damage(t, 50, p); run(0.1); const low = Math.round(s.story.low.hp); ok(low < 40, 'a close call');
     s.aliveTributes().forEach((o) => { if (o !== p) s.kill(o, 'x', null, true); }); run(0.1); equal(s.result, 'victory', 'the end'); equal(Run.record().trueWins, 1, 'true'); equal(Run.load(), null, 'nothing left to continue');
     Run.finish({ retries: 2 }); equal(Run.record().wins, 2, 'both count'); equal(Run.record().trueWins, 1, 'only one is true');
-    const said = interview(s.story, { day: 3, retries: 0, score: 7, district: 9 }).flat().join(' '); ['Rowan', 'Mira', 'day 1'].forEach((word) => ok(said.includes(word), `mentions ${word}`)); ok(interview(s.story, { day: 3, retries: 2, score: 7, district: 9 }).flat().join(' ').includes('2 times'), 'and the retries');
+    const told = (more = {}) => new Interview({ story: s.story, day: 3, retries: 0, score: 7, fallen: s.fallen, ...more }), ids = (show) => show.topics.map(({ id }) => id);
+    const show = told(), asked = ids(show); ['killsFew', 'allyBetrayed', 'low', 'closing'].forEach((id) => ok(asked.includes(id), `asks about ${id}`)); ok(show.topics.some(({ names }) => names.includes('Rowan')), 'names who you killed'); ok(!asked.includes('retries') && ids(told({ retries: 2 })).includes('retries'), 'and the retries, if there were any');
+    ok(asked.length <= MOST_ASKED && show.topics.every(({ answers }) => answers.length === 3), 'three answers to each'); equal(show.topics.find(({ id }) => id === 'low').answers.filter(({ says }) => !says).length, 0, 'whatever hurt you');
+  },
+  'what you say at the interview decides how you are remembered'() {
+    const mine = (o) => ({ ...s.story, ...o }), ally = { name: 'Mira', end: 'died' }, fallen = [{ info: AI_ROSTER[0], cause: 'x' }];
+    Object.entries({ quiet: mine({}), fighter: mine({ kills: ['Rowan', 'Kit'], armed: true, gifts: 1, low: { hp: 20, day: 1, by: 'wolf' } }), loyal: mine({ kills: ['Kit'], allies: [ally], low: { hp: 9, day: 2, by: 'cold' } }) }).forEach(([name, story]) => {
+      const show = new Interview({ story, day: 2, retries: 0, score: 7, fallen }), { topics } = show, endings = new Set();
+      for (let way = 0; way < 3 ** topics.length; way++) { show.said = []; topics.forEach((topic, i) => show.give(topic, Math.floor(way / 3 ** i) % 3)); endings.add(show.ending); }
+      equal([...endings].sort().join(), 'darling,pride,riddle,voice', `every ending can be had: ${name}`);
+      ['darling', 'pride', 'voice'].forEach((ending, i) => { show.said = []; topics.forEach((topic) => show.give(topic, i)); equal(show.ending, ending, `${name}, always answer ${i + 1}`); });
+    });
   },
 };
 

@@ -97,14 +97,16 @@ class Voice {
   constructor({ echo = 0, lateMs }) { Object.assign(this, { echo, lateMs, output: null, freeAt: 0, speaking: [], turn: 0 }); }
   open(output, lines = []) {
     this.output = output;
-    lines.forEach((line) => Recordings.load(`voice/${line}`));
+    this.ready(...lines);
   }
+  // Loads lines that are likely to be said soon.
+  ready(...lines) { if (this.output) lines.forEach((line) => Recordings.load(`voice/${line}`)); }
   say(...lines) { return this.sayFrom({}, ...lines); }
-  // loud is from 0 to 1, and pan from -1 (left) to 1.
+  // loud is from 0 to 1, and pan from -1 (left) to 1. Gives how many seconds it will take: none if it goes unheard.
   async sayFrom({ loud = 1, pan = 0 }, ...lines) {
-    if (!this.output) return;
+    if (!this.output) return 0;
     const { turn } = this, asked = performance.now(), clips = await Promise.all(lines.map((line) => Recordings.load(`voice/${line}`)));
-    if (turn !== this.turn || performance.now() - asked > this.lateMs) return; // hushed before it could begin, or too late
+    if (turn !== this.turn || performance.now() - asked > this.lateMs) return 0; // hushed before it could begin, or too late
     const gain = audioCtx.createGain(), side = audioCtx.createStereoPanner();
     gain.gain.value = loud;
     side.pan.value = clamp(pan, -1, 1);
@@ -116,7 +118,9 @@ class Voice {
       this.speaking.push(source);
       this.freeAt = at + clip.duration - this.echo;
     });
-    Music.duck(this.freeAt - audioCtx.currentTime);
+    const seconds = Math.max(0, this.freeAt - audioCtx.currentTime);
+    Music.duck(seconds);
+    return seconds;
   }
   hush() {
     this.turn += 1;
