@@ -215,6 +215,19 @@ export function play({ botName, days }) {
       const t = s.nearest(rivals(), p); if (!t) return move({ x: CENTER, y: CENTER });
       move(t, s.stats(p).ranged ? 200 : s.stats(p).range - 12); strike(t);
     },
+    // the tactician, but lives at the Cornucopia once it's open to all: takes it over, feeds off it and never strays far
+    holder() {
+      const { hoard } = s, threat = s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 260), lost = s.careers().length || hoard.ruined || s.isBloodbath() || s.doomedAt(hoard);
+      k.B.isDown = false;
+      if (lost || threat || s.doomedAt(p) || p.hp < 50 || !(s.isHolder(p) || s.isOpenToAll())) return BOTS.tactician();
+      k.E.isDown = k.SHIFT.isDown = k.Q.isDown = false; pointer.buttons = 0;
+      const wants = p.hunger < 60 || p.thirst < 60 || p.hp < 60 || !p.weapon, home = dist(p, hoard) < CFG.HOARD_REACH - 6;
+      if (s.canTakeOver(p) && home) { k.B.isDown = true; move(null); if (!p.action) s.startTakingOver(); return; }
+      if (p.action) { k.E.isDown = true; return move(null); }
+      if (s.isHolder(p) && home && wants && s.pickFromHoard(p)) { k.E.isDown = true; move(null); return s.startTaking(s.pickFromHoard(p)); }
+      if (needs()) return;
+      move(hoard, 16);
+    },
     // plays the way the guide teaches: ambush loners, step out of wind-ups, stay clear of groups, sleep in a shelter
     tactician() {
       if (evacuate()) return;
