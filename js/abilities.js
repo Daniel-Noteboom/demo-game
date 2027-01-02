@@ -6,10 +6,10 @@ const AbilityMixin = {
   ability(t, stat, step) { return t.isAnimal ? 1 : 1 + (t.info.stats[stat] - 3) * step; },
   knows(t, talent) { return !t.isAnimal && t.info.talent === talent; },
 
-  // To pull a weapon free of the pile. Those who came to fight know how, quick hands nearly do, and strength helps.
+  // To pull a weapon free of the pile. Hunters and quick hands know how, and strength helps.
   gripSeconds(t) {
-    const grip = t.info.type === 'hunter' ? 'fighter' : this.knows(t, 'hands') ? 'trained' : 'other';
-    return CFG.PULL_SECONDS[grip] / this.ability(t, 'strength', CFG.STRENGTH_PULL);
+    const { trained, other } = CFG.PULL_SECONDS;
+    return (t.info.type === 'hunter' || this.knows(t, 'hands') ? trained : other) / this.ability(t, 'strength', CFG.STRENGTH_PULL);
   },
   bindSeconds(t) { return CFG.BIND_SECONDS * (this.knows(t, 'healing') ? 0.5 : 1); },
   snareSeconds(t) { return CFG.SNARE_SECONDS * (this.knows(t, 'snares') ? 0.5 : 1); },

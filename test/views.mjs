@@ -346,6 +346,50 @@ function theFallen({ view, look }) {
   return wrong;
 }
 
+// Runs in the page: wins, goes to the interview and answers everything, or leaves half way, then starts over. Says what is wrong with it.
+async function theInterview({ view, leaves }) {
+  const { game } = window, a = window.__arena, step = 1000 / 30, wrong = [], check = (ok, what) => { if (!ok) wrong.push(what); };
+  let t = 1e6;
+  game.loop.stop();
+  const since = Date.now() - t;
+  Date.now = () => since + t; // tweens go by it
+  // what is said waits for its recording, so the page gets a moment in between
+  let how = 'step'; // drawn, while pictures are kept
+  const run = async (seconds, until = () => false) => { for (let i = 0; i < seconds * 30 && !until(); i++) { t += step; game[how](t, step); await new Promise((r) => { setTimeout(r); }); } return until(); };
+  Object.assign(a, { frozen: false });
+  a.keepStill('gong', 0); await run(0.2);
+  const [partner, foe] = [a.partner, a.tributes.find((o) => o !== a.player && o !== a.partner)];
+  if (partner) a.kill(partner, `killed by ${foe.info.name}`, foe, true);
+  a.kill(foe, 'killed by you', a.player); await run(0.5);
+  a.aliveTributes().forEach((o) => { if (o !== a.player) a.kill(o, 'starved', null, true); });
+  await run(1);
+  const { stills } = a.story;
+  how = 'headlessStep'; await run(3);
+  check(['gong', 'kill', 'end'].every((kind) => stills[kind] && stills[kind].picture.startsWith('data:image/jpeg') && stills[kind].picture.length > 3000), `pictures kept: ${Object.keys(stills)}`);
+  const end = game.scene.getScene('dayEnd'), words = end.children.list.find((o) => o.text === 'The interview');
+  end.children.list.find((o) => o.type === 'Zone' && Phaser.Geom.Rectangle.Overlaps(o.getBounds(), words.getBounds())).emit('pointerdown');
+  const show = game.scene.getScene('interview');
+  await run(2, () => show.studio);
+  if (show.studio.stage.draw) { const { stage } = show.studio, draw = stage.draw.bind(stage); let n = 0; stage.draw = (...how) => { n += 1; if (n % 40 === 1) draw(...how); }; } // slow without a graphics card
+  check((show.studio instanceof Studio3D) === (view !== '2d'), 'the studio is from another view');
+  for (let i = 0; i < 20 && !show.done; i++) {
+    await run(40, () => { show.press(); return show.options || show.done; });
+    if (leaves && i === 2) { show.showCard(); break; }
+    if (show.options) show.options.pick(i % 3);
+  }
+  const { said, topics } = show.interview;
+  check(show.done, 'it does not end'); check(leaves || said.length === topics.length, `${said.length} of ${topics.length} questions were asked`);
+  await run(3);
+  const title = leaves ? 'The Victor of District Nine' : ENDINGS[show.interview.ending].label;
+  check(show.children.list.some((o) => o.text === title), 'the last card is missing'); check(show.children.list.filter((o) => o.type === 'Image' && o.texture.key.startsWith('still-')).length === 3, 'or its pictures');
+  show.children.list.find((o) => o.type === 'Container' && o.list.some((part) => part.text === 'New Games')).emit('pointerdown');
+  await run(1);
+  check(game.scene.isActive('training') && !game.scene.isActive('interview'), 'the next Games do not begin');
+  game.scene.getScene('training').scene.start('game', { seed: 'after' }); await run(1);
+  check(game.scene.isActive('game') && !a.over, 'nor does the arena');
+  return wrong;
+}
+
 const told = {}; // how each seed went in 2D
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
@@ -428,6 +472,18 @@ await Promise.all([['2d', ''], ['3d', 'classic'], ['full', 'smooth']].map(async 
   const { page, errors } = await openArena('arena-1', { view, look }), wrong = await page.evaluate(theFallen, { view, look });
   await page.close();
   report(`the fallen are shown as ${view} draws them, and play goes on after`, errors[0] || wrong.join(', '));
+}));
+await Promise.all([['2d', 'smooth', false], ['3d', 'classic', true], ['full', 'smooth', false]].map(async ([view, look, leaves]) => {
+  const { page, errors } = await openArena('arena-1', { view, look, width: 480, height: 320 }), wrong = await page.evaluate(theInterview, { view, leaves });
+  if (view === '2d') {
+    const lines = await page.evaluate(() => recordedLines()), there = { host: 'host', boy: 'you', girl: 'you' };
+    for (const [who, whose] of Object.entries(there)) {
+      const kept = new Set(await readdir(new URL(`../sound/voice/interview/${who}/`, import.meta.url))), silent = Object.keys(lines[whose]).filter((line) => !kept.has(`${line}.mp3`));
+      if (silent.length) wrong.push(`no recording for ${who} of ${silent.join(', ')}`);
+    }
+  }
+  await page.close();
+  report(`the victor's interview plays in ${view}${leaves ? ', and can be left' : ''}`, errors[0] || wrong.join(', '));
 }));
 for (const view of ['2d', 'full']) {
   const { page, errors } = await openArena('arena-1', { view }), collisions = await page.evaluate(wordsCollide);

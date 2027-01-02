@@ -219,7 +219,7 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = `Every weapon is at the Cornucopia${this.lake ? ', on the island. Cross by a beam, or swim' : '. Rush it, or run'}.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.fighter)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
+    this.centerSub = `Every weapon is at the Cornucopia${this.lake ? ', on the island. Cross by a beam, or swim' : '. Rush it, or run'}.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.trained)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
     this.countdown = { left: n * 1000, at: null, said: null };
   }
   // Called each frame until the gong. It keeps real time, because the game's own clock lags while a new arena's first frames are slow to draw.
@@ -242,6 +242,7 @@ class GameScene extends Phaser.Scene {
     Object.assign(this, { centerText: 'GO', centerSub: '', frozen: false });
     this.time.delayedCall(1000, () => { if (this.centerText === 'GO') this.centerText = ''; });
     SFX.gong();
+    this.keepStill('gong', 900);
     this.log('The gong sounds. The Games begin.');
   }
 
@@ -430,4 +431,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StoryMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);

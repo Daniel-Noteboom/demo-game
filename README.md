@@ -4,7 +4,7 @@ A survival game inspired by the Hunger Games, built as a browser game with plain
 
 Twenty-four tributes, two from each of twelve districts (you and your partner, a six-strong Career pack, four lone hunters and twelve others), fight it out over as many days as it takes. Survive by finding food and water, gathering wood to build a shelter, and avoiding or hunting wild animals. Each day ends at nightfall, when the fallen appear in the sky and you sleep or stay up in the dark. Retry Day restarts from that day's dawn.
 
-Win and you're interviewed about it: who you killed, who you trusted, how close it came. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
+Win and you're interviewed about it, live, before a full house in the Capitol: who you killed, who you trusted, how close it came. You choose what to say. Play to the Capitol, be honest or defy them, and between the two crowds that decides how you are remembered, in one of four ways. Pictures of your own Games play on the screen behind you. Retries are unlimited, but only a win without any is a **true victory**. Your run is saved in the browser at each dawn, so you can close the page and continue. Leaving in the middle of a day starts that day over and counts as a retry.
 
 ## Play
 
@@ -66,7 +66,7 @@ New Games open on one screen with every choice, showing what is picked and how l
 | Snares | Set in half the time, keep six, and they hold twice as long. Rivals with this skill keep two set, others one |
 | Healing | Heal faster, bind in half the time, medicine heals double, and you can tell nightlock |
 | Fire | Smoke after 15 seconds instead of 5, fire work in half the time, half the burns |
-| Quick hands | Pull a weapon from the pile in 0.75 seconds instead of 1.25 (hunters take 0.5), and gather in half the time |
+| Quick hands | Pull a weapon from the pile in 0.5 seconds instead of 1.25, as fast as a hunter, and gather in half the time |
 
 Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
 
@@ -314,7 +314,7 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 
 ## Rivals
 
-- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, 0.75 with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
+- **The bloodbath:** for the first minute the Career pack, the loners and the bold fight for what lies at the Cornucopia, and about a third of the field dies. Nobody is off limits, you included. Every weapon is wedged in the pile, and pulling one free takes 1.25 seconds of standing still with your back turned, half a second with quick hands, and less if you're strong. A ring marks the one E would take, and another fills as it comes loose; a step or a blow and you start over. Those who came to fight do it in half a second, then go for whoever is still pulling. Most of the field runs for it, sprinting off the plates as fast as you, and the four fastest outside the Career pack beat you there. Run straight for the trees and you'll likely live; dash in for a weapon and you'll often come away without one, or hurt. The cannons sound once it's over.
 - **Your partner:** from your district. Before the gong you agree on a pond to meet at, and they wait in cover beside it until dusk each day, or until you come, moving on to the next pond clockwise if fire or poison takes it. Come near and you'll hear their whistle, with a golden ripple that shows where it came from. They never strike you first and join you for nothing, but an alliance with them can still sour late on.
 - **The Career pack:** rushes the Cornucopia, hunts in two parties by day and regroups at a campfire there at dusk. Smoke from that fire is all that gives them away. Kill one and the rest fall back for a while. With eight tributes left, they turn on each other.
 - **The Careers' supplies:** once the bloodbath is over they pile up whatever is left at the Cornucopia, live off it and add to it every morning. They eat twice what other rivals do, so without it they have to go looking for food. By day the nearest of them stays on guard: they come for anyone they see near it, chase nobody far, and go to look at smoke or noise close by. Hold E to take one thing after another, the most useful first. If three things are gone when a Career next looks, they shout, stop falling for smoke that day and post a second guard. A campfire (3 wood) or a landmine beside the pile destroys all of it for good, and they turn on whoever was guarding it. Greedy and starving rivals rob it too, and a bold one with a mine will leave it there. When the pack falls apart, it's anybody's. The code is in `js/hoard.js`.
@@ -412,7 +412,9 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/plans.js`: goals that take several steps, such as an ambush
 - `js/tactics.js`: flanking, bait, new alliances and betrayals
 - `js/chores.js`: what rivals gather, make, trap and steal
-- `js/story.js`, `js/interview.js`: what you did, remembered, and the interview at the end
+- `js/story.js`, `js/stills.js`: what you did, remembered, and pictures of it
+- `js/interview.js`, `js/interview-script.js`: the victor's interview: how it goes, and every word of it. After changing a word, record it with `tools/sound/voice.py interview`
+- `js/studio3d.js`, `js/studio2d.js`, `js/studio-screen.js`: the studio it happens in, for the view you play in, and its big screen
 - `js/run.js`: the saved run and past victories, in the browser's storage
 - `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
 - `js/hideouts.js`: who has stayed in one place too long, and what comes of it

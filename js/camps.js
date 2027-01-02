@@ -166,6 +166,7 @@ const CampMixin = {
       this.log(`You take ${this.takeAll(t)} ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.`);
       this.pleaseCrowd(this.player, 'robbed');
       this.story.robbed += 1;
+      this.keepStill('camp', 0);
     });
     if (this.player.action) this.player.action.kneels = true;
   },

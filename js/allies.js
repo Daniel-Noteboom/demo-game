@@ -76,6 +76,7 @@ const AllyMixin = {
     this.pact = { ally: t, loyalty: (partner ? CFG.PARTNER_LOYALTY : CFG.LOYALTY_START[t.info.type]) + (this.owes(t, this.player) ? CFG.LOYALTY_RESCUE : 0), warned: false };
     Object.assign(t, { debt: null, grudge: false, truceUntil: 0, notice: {}, thinkAt: 0 });
     this.story.allies.push({ name: t.info.name, end: null });
+    this.keepStill('ally');
   },
 
   // T near a stranger: hold to offer a pact. T near your ally: tap to share supplies, hold to part ways.
