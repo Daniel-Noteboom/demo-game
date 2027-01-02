@@ -7,6 +7,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | Term | Meaning |
 | --- | --- |
 | **The Games** | One playthrough, from the gong to the last tribute standing. |
+| **Difficulty** | How hard the Games are: easy, medium, hard or extra hard. Each is a **mode** in code, with what it **sets**. |
 | **Tribute** | Anyone competing, you included. A **rival** is any tribute but you. |
 | **District** | Where a tribute is from. There are twelve, with two tributes each. |
 | **Partner** | The rival from your own district: Linnet if you play as a boy, Tobin if you play as a girl. Never strikes first until few are left. |

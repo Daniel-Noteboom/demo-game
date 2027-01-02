@@ -1,6 +1,6 @@
 // Headless pacing check: scripted players play whole days, much faster than real time.
 //   node test/playtest.mjs --drill [--seeds 30]   chases only: how often each way of escaping works
-//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,crafter,diplomat,brawler,tactician,ghost] [--json]
+//   node test/playtest.mjs [--seeds 6] [--days 1] [--bots idle,camper,bank,hider,crafter,diplomat,brawler,tactician,ghost] [--difficulty medium]
 // Needs Playwright with Chromium.
 import { close } from './arena-page.mjs';
 import { play, chase, CHASES, inArena } from './bots.mjs';
@@ -28,7 +28,7 @@ if (process.argv.includes('--drill')) {
   BOT_NAMES.length = 0;
 }
 for (const botName of BOT_NAMES) {
-  const runs = await Promise.all(Array.from({ length: SEEDS }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days: DAYS }))));
+  const runs = await Promise.all(Array.from({ length: SEEDS }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days: DAYS }), { difficulty: arg('difficulty', 'medium') })));
   const wins = runs.filter(({ days }) => days.at(-1).result === 'victory').length;
   const survived = runs.reduce((n, { days }) => n + days.length - 1 + (days.at(-1).result === 'dead' ? days.at(-1).share : 1), 0) / SEEDS;
   console.log(`\n${botName}: ${wins} of ${SEEDS} won, ${survived.toFixed(1)} days survived on average`);

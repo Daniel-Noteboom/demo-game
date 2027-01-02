@@ -32,7 +32,7 @@ class TitleScene extends Phaser.Scene {
     if (run) {
       const you = Object.hasOwn(CHARACTERS, run.trained.character) ? CHARACTERS[run.trained.character].label.toLowerCase() : 'boy';
       const when = run.underway ? 'You left during the day, so it starts over and counts as a retry.' : 'From dawn.';
-      const about = this.put(this.add.text(x, y + 48, `As the ${you}. ${when}`, { ...textStyle(14, false, '#d3d6c8'), wordWrap: { width } }));
+      const about = this.put(this.add.text(x, y + 48, `As the ${you}, on ${DIFFICULTIES[run.difficulty || 'medium'].label.toLowerCase()}. ${when}`, { ...textStyle(14, false, '#d3d6c8'), wordWrap: { width } }));
       next = about.y + about.height + 34;
       this.word(next, 'New Games', () => this.leaveFor('training'));
       next += 46;

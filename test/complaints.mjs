@@ -847,7 +847,10 @@ const RULES = {
     away(); ok(['fire', 'poison'].every((kind) => s.zones.some((z) => !z.outer && z.kind === kind)), 'both kinds'); s.updateHideouts = () => {};
     const taken = () => s.zones.filter((z) => z.at !== null).length, day = (n) => { s.day = n; for (let share = CFG.SHOW_FROM; share < CFG.SHOW_UNTIL; share += 0.01) { s.quiet = 0; Object.assign(p, { hp: 100, hunger: 100, thirst: 100 }); s.elapsed = CFG.DAY_SECONDS * share; run(0.6); } };
     s.feast = { at: Infinity, laid: false, over: false }; // not even a feast holds it up
-    CFG.CLOSED_AFTER.forEach((n, i) => { day(i + 1); equal(taken(), n, `taken after day ${i + 1}, however busy it was`); });
+    Object.keys(DIFFICULTIES).forEach((id) => {
+      setDifficulty(id); s.zones.forEach((z) => { z.at = null; });
+      CFG.CLOSED_AFTER.forEach((n, i) => { day(i + 1); equal(taken(), n, `taken after day ${i + 1} on ${id}, however busy it was`); });
+    });
   },
   // ----- "by day 5 the whole surrounding area should be closed other than inner circle and maybe one other spot" -----
   'by the morning of day 5 only the centre and one pond are open, and it stays that way'() {
@@ -927,6 +930,26 @@ const RULES = {
     const said = words(training.children.list); ['Girl', 'Chance', VIEWS.full.label, 'Strength', TALENTS.fire.label, SESSIONS[0].label, 'Everything is chosen'].forEach((choice) => ok(said.includes(choice), `no ${choice}`)); times.forEach((time) => ok(said.includes(time), `the pull times, of which ${time}`)); const { seed } = training;
     training.learnMore(); run(0.1); const guide = scene.getScene('howto'); ok(guide.scene.isActive() && training.scene.isPaused(), 'the guide opens over it'); guide.close(); run(0.1); ok(training.scene.isActive() && training.seed === seed, 'and brings you back to the same Games');
     let into = null; training.cameras.main.fadeOut = () => {}; training.cameras.main.once = (_, done) => done(); training.scene.start = (key, data) => { into = [key, data.seed]; }; training.enter(); equal(into && into.join(), `game,${seed}`, 'one press and you are in'); delete training.scene.start;
+  },
+  // ----- "have an easy mode, medium, hard, and extra hard and explain each setting" -----
+  'each difficulty has more hunters, faster closing, and less water and food than the one before, and blows hurt more'() {
+    const modes = Object.entries(DIFFICULTIES), keys = (sets) => Object.keys(sets).join(), worlds = modes.map(([id, { sets }]) => {
+      equal(keys(sets), keys(DIFFICULTIES.medium.sets), `${id} sets the same things`); setDifficulty(id); params.delete('cast'); s.scene.restart({ seed: 'modes' }); run(0.1);
+      equal(s.ponds.length, sets.PONDS, `ponds on ${id}`); ok(s.isIn(s.river.pond, 'forest') && s.ponds.includes(s.river.pond), 'the river keeps its pond'); ok(s.ponds.includes(s.agreedPond), 'your partner waits at a pond that exists');
+      equal(s.tributes.length, 24, 'tributes'); const hunters = s.tributes.filter((o) => o.info.type === 'hunter').length; equal(hunters, factsOf(DIFFICULTIES[id]).hunters, `hunters on ${id}`);
+      // one area stays open to the last, and it has water
+      s.zones.filter((z) => z.outer).forEach((z) => { z.at = -1e4; }); for (let z; (z = s.zones.find((o) => s.canClose(o)));) z.at = -1e4; const open = s.zones.filter((z) => z.at === null); equal(open.length, 1, 'areas left at the end'); ok(s.ponds.some((pond) => s.zoneAt(pond) === open[0]), `water in it on ${id}`);
+      const t = s.tributes.find((o) => o.info.pack), { player } = s; Object.assign(player, { hp: 100, guarding: false }); s.damage(player, 20, t, 0, { def: WEAPONS.fists, reach: 20, angle: 0 }); const lost = 100 - player.hp;
+      return { hunters, lost, closedBy: factsOf(DIFFICULTIES[id]).closedBy, ponds: s.ponds.length, bushes: s.bushes.length, rabbits: s.aliveAnimals().filter((a) => a.kind === 'rabbit').length };
+    });
+    worlds.slice(1).forEach((w, i) => { const before = worlds[i], name = modes[i + 1][0]; ok(w.hunters > before.hunters && w.lost > before.lost && w.closedBy <= before.closedBy && w.ponds <= before.ponds && w.bushes < before.bushes && w.rabbits < before.rabbits, `${name}: ${JSON.stringify(w)} after ${JSON.stringify(before)}`); });
+  },
+  'the difficulty you choose is explained on the start screen, and kept to the end of those Games'() {
+    const { scene } = game; scene.start('training'); run(0.1); const training = scene.getScene('training'), words = () => training.made.map((o) => o.text || '').join('|');
+    Object.values(DIFFICULTIES).forEach((mode) => { const { hunters, closedBy, ponds, food, blows } = factsOf(mode); [mode.label, `Blows do you ${blows}`, `${hunters} hunters, closed in by day ${closedBy}`, `${ponds} ponds, ${food}`].forEach((fact) => ok(words().includes(fact), `no "${fact}"`)); });
+    params.delete('autoplay'); ChosenDifficulty.choose('hard'); training.create(); equal(CFG.DIFFICULTY, 'hard', 'the one chosen'); s.scene.restart({ seed: 'kept' }); run(0.1); equal(Run.load().difficulty, 'hard', 'saved');
+    ChosenDifficulty.choose('easy'); setDifficulty('easy'); s.scene.restart({ tutorial: { id: 'attack', lesson: 0 } }); run(0.1); equal(CFG.DIFFICULTY, 'medium', 'lessons are all alike');
+    const run1 = Run.load(); Run.resume(run1); equal(CFG.DIFFICULTY, 'hard', 'taken up again as it was'); Run.resume({ ...run1, difficulty: undefined }); equal(CFG.DIFFICULTY, 'medium', 'runs saved before there was a choice');
   },
   // ----- "Lets start with the first four": body armor, night glasses, camouflage paint and landmines -----
   'armor takes blows to the body until its plates are gone, but not to the legs, and it slows you'() {
@@ -1226,7 +1249,7 @@ const RULES = {
 };
 
 // Full games with scripted players: a rate within a range, over enough games to trust.
-const games = (botName, seeds, days, start) => Promise.all(Array.from({ length: seeds }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days }), start)));
+const games = (botName, seeds, days, where) => Promise.all(Array.from({ length: seeds }, (_, i) => inArena(`play-${i + 1}`, (page) => page.evaluate(play, { botName, days }), where)));
 const reachedNight = (runs) => runs.filter(({ days }) => days.length > 1 || days[0].result !== 'dead').length / runs.length;
 const wins = (runs) => runs.filter(({ days }) => days.at(-1).result === 'victory').length / runs.length;
 const escapes = async (policy, setup, n) => {
@@ -1247,7 +1270,7 @@ async function playGames() {
     games('hider', 20, 1), games('camper', 12, 1), games('ghost', 12, 2), games('tactician', 40, 6), games('idle', 8, 2), games('percher', 12, 6), games('cragger', 12, 6), games('lier', 12, 6),
     escapes('hide', { foes: ['Rowan'], gap: 120, stamina: 100 }, 40),
     Promise.all(Array.from({ length: 40 }, (_, i) => inArena(`raid-${i}`, (page) => page.evaluate(raid, { grabs: 1 })))),
-    games('ghost', 8, 1, 'lake'),
+    games('ghost', 8, 1, { start: 'lake' }),
   ]);
   const average = (list) => list.reduce((a, b) => a + b) / list.length, harm = {};
   skilled.forEach(({ hurtBy }) => Object.entries(hurtBy).forEach(([who, n]) => { harm[who] = (harm[who] || 0) + n; }));

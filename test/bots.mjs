@@ -408,9 +408,10 @@ export const CHASES = [
 // One arena per CPU core at a time: more only costs memory.
 const waiting = [];
 let free = os.availableParallelism();
-export async function inArena(seed, use, start = 'field') {
+// where: { start, difficulty }, as openArena takes them.
+export async function inArena(seed, use, where = {}) {
   if (free > 0) free -= 1; else await new Promise((go) => waiting.push(go));
-  const { page, errors: thrown } = await openArena(seed, { cast: seed === 'chase' ? 'roster' : '', start });
+  const { page, errors: thrown } = await openArena(seed, { cast: seed === 'chase' ? 'roster' : '', ...where });
   const result = await use(page);
   await page.close();
   if (thrown.length) process.exitCode = 1;
