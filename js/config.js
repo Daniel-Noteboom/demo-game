@@ -374,6 +374,18 @@ const CFG = {
   DEBT_WALK: 1800, // px they'd come by night to leave you something
   MERCY: 0.35, // that someone outside the Careers walks away
 
+  // rivals who see through your ruses (js/ruses.js)
+  RUSE_SEEN: 340, // px from which someone facing that way sees it happen
+  RUSE_BANK: 1.8, // how near water counts as being at it, as a share of the pond's size
+  RUSE_TOLD_AFTER: 6, // seconds before a witness tells anyone,
+  RUSE_TOLD: 260, // px: whoever is this close
+  RUSE_LOOK_MS: 1000, // how long they stop to look,
+  RUSE_REST_MS: 12000, // and how long before they stop again
+  RUSE_FINDS: 130, // px from which that look finds someone hiding there
+  RUSE_BERTH: 45, // px they keep from tall grass
+  RUSE_STIRS: 70, // px: a light sleeper may wake to someone creeping this close,
+  RUSE_STIR_CHANCE: 0.1, // each time they're tested, about three times a second
+
   // the cast (js/cast.js)
   RUSHERS: 13, // who run for the Cornucopia besides the Careers: every lone hunter, and hiders bold enough to make up the number
   HOLDS_BACK: 0.2, // that a score says less than it should

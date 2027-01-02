@@ -158,6 +158,7 @@ const CampMixin = {
       const { down } = t;
       if (!t.asleep && !down) return;
       if (down) down.robbed = true; // nobody is grateful for that
+      else this.pullOff('sleepers', t); // they'll know when they wake
       this.log(`You take ${this.takeAll(t)} ${t.info.name} ${down ? 'only watches' : 'doesn\'t stir'}.`);
       this.pleaseCrowd(this.player, 'robbed');
       this.story.robbed += 1;

@@ -19,6 +19,7 @@ const HarmMixin = {
     if (t.isAnimal) { this.damageAnimal(t, amount, src, knock); if (hit.holds) this.hold(t, hit.holds, this.holdMs(t, hit.holds)); return; }
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     this.noteHarm(t, src, amount);
+    if (blow && src.isPlayer) this.pullOff(this.ruseIn(t), t);
     if (t.down && blow && blow.def.damage) amount = t.hp; // one blow is enough
     this.hurt(t, amount);
     if (t.isPlayer && t.action) this.slipOff(t);

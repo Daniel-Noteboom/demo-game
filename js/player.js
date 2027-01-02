@@ -52,7 +52,7 @@ const PlayerMixin = {
   withinReach(p) {
     const reach = [];
     const offer = (thing, describe) => { if (thing) reach.push(describe(thing)); };
-    offer(this.helplessInReach(p), (t) => ({ hint: t.down ? `E  Take what ${t.info.name} has` : `E  Rob ${t.info.name} while they sleep`, act: () => this.startRobbing(t) }));
+    offer(this.helplessInReach(p), (t) => ({ hint: t.down ? `E  Take what ${t.info.name} has` : `E  Rob ${t.info.name} while they sleep${this.sleepsLightly(t) ? '. They sleep lightly now' : ''}`, act: () => this.startRobbing(t) }));
     offer(this.nearest(this.mines, p, 38), (mine) => ({ hint: mine.owner === p ? 'E  Dig up your mine, carefully' : 'A mine! E  Dig it up, carefully', act: () => this.startLifting(mine) }));
     const body = this.bodyInReach(p), search = () => offer(body, () => ({ hint: `E  Search ${body.who.info.name}'s body`, act: () => this.startSearchingBody(body) }));
     if (p.weapon) search(); // unarmed, the weapon beside them comes first
