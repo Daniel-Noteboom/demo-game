@@ -58,6 +58,20 @@ const CFG = {
   FLOOD_TRIES: 3000,
   FLOOD_POINTS: 48,
   FLOOD_SHOWS: 0.45, // share of the day after which the water creeps towards where it will be tomorrow
+  DROUGHT_LEFT: [0.85, 0.5], // share of the width of every pond and the river that is left on day 1, on day 2,
+  DROUGHT_DRY: 3, // and by this day nothing
+  SPRING: [205, 62, 46], // px: how far from the Cornucopia it wells up, and its size
+  SPRING_ROOM: 150, // px it keeps from the Careers' things, if it can
+  SNOW_CHILL: 0.25, // how cold it gets you without a cloak, as a share of CHILL_MAX
+  SNOW_BITE: 0.15, // and how fast, where cold water is 1
+  SNOW_HEAL: 0.5, // times how fast you heal, cold
+  SNOW_NIGHT: 1.5, // times what a night in the open usually costs
+  SNOW_COVERS_MS: 15000, // blood and footprints while it snows
+  SNOW_TRUST: 1.5, // times as long hunters trust a footprint in it
+  SIP: 30, // thirst quenched per second of drinking,
+  SNOW_SIP: 12, // and of eating snow,
+  SNOW_SIP_CHILL: 1, // which gets you this much colder a second
+  SNOW_THIRST: 80, // you eat it only when thirstier than this
   FLOOD_TRICKLE: 16, // half the width of the trickle that shows where the new arm will run
   PLAYER_SPEED: 140,
   AI_SPEED: 118,
@@ -955,6 +969,8 @@ const WEATHER = {
 };
 
 // The days it blows. wind = the share of day 1 when it gets up, eye = when on its first day it stops, and still = for how many seconds.
+// First snow: the share of day 1 after which breath shows, the days it lies and the water freezes, and when more falls, as shares of the day.
+const SNOW = { breath: 0.6, first: 2, ice: 3, falls: [[0, 0.1], [0.45, 0.75]], lasts: [0.12, 0.22] };
 const STORM = { first: 2, last: 3, wind: 0.5, eye: [0.35, 0.55], still: 34 };
 // What draws lightning. What you make yourself, of wood and stone, doesn't.
 const METAL = ['knife', 'spear', 'axe', 'sword', 'trident', 'throwknife', 'armor', 'mine'];

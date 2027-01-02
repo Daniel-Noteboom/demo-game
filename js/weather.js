@@ -13,7 +13,7 @@ const WeatherMixin = {
         const from = Math.max(earliest, rnd.realInRange(...start) * CFG.DAY_SECONDS), to = from + rnd.realInRange(...lasts) * CFG.DAY_SECONDS;
         if (comes) spells.push({ kind, from, to });
       });
-      this.forecast = { day: this.day, spells: this.stormSpells(rnd) || spells };
+      this.forecast = { day: this.day, spells: this.stormSpells(rnd) || this.snowSpells(rnd) || spells.filter(({ kind }) => kind !== 'rain' || !this.hasDrought()) };
     }
     return this.forecast.spells;
   },
@@ -39,10 +39,11 @@ const WeatherMixin = {
     if (rain && !this.hasStorm()) this.explain('rain', 'Rain. It drowns out footsteps and washes away blood. The ground will be soft after.');
     if (this.weather('mist')) this.explain('mist', 'Mist. Nobody sees far in this, you included.');
     this.updateStorm();
+    this.updateSnow();
   },
   // Blood and footprints out in the rain fade within seconds.
-  washAway() {
-    const gone = this.time.now + CFG.WASH_MS;
+  washAway(within = CFG.WASH_MS) {
+    const gone = this.time.now + within;
     [...this.blood, ...this.tracks].forEach((d) => { d.until = Math.min(d.until, gone); });
   },
 };

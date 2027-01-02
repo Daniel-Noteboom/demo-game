@@ -129,7 +129,7 @@ class View3D extends View {
     const { arena, stage } = this, { uniforms, sky, sun } = stage, { light } = stage.style, p = arena.player, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1);
     const i = light.findIndex(([until]) => hour <= until), [until, to] = light[i], [since, from] = light[Math.max(0, i - 1)], k = i ? (hour - since) / (until - since) : 0;
     const mix = (key) => from[key] + (to[key] - from[key]) * k, tint = (color, key) => color.set(from[key]).lerp(new THREE.Color(to[key]), k);
-    const rain = arena.weather('rain'), wind = arena.weather('wind'), mist = arena.haze(), grey = Math.max(rain, mist, wind);
+    const rain = arena.weather('rain'), wind = arena.weather('wind'), mist = arena.haze(), grey = Math.max(rain, mist, wind, 0.6 * arena.weather('snow'));
     tint(sky.color, 'sky'); tint(sky.groundColor, 'ground'); tint(sun.color, 'sun');
     sky.intensity = mix('skyPower') * (1 - 0.15 * Math.max(rain, wind) - 0.35 * arena.weather('storm'));
     uniforms.hazeColor.value.copy(sky.color).multiplyScalar(0.8).convertLinearToSRGB();
@@ -153,6 +153,7 @@ class View3D extends View {
       at: new THREE.Vector3(f.x / UNIT, 1.5 + this.groundAt(f), f.y / UNIT), power: (4 + 16 * hour) * (1 + 0.12 * Math.sin(this.now * 11 + n) + 0.08 * Math.sin(this.now * 17)),
     }));
     uniforms.clouds.value = night ? 0 : (1 - grey) * (1 - clamp((hour - 0.6) / 0.25, 0, 1));
+    uniforms.snow.value = arena.isSnowy() ? 1 : 0;
     uniforms.inPond.value = arena.isWading(p) ? 1 : 0;
     this.seeds.show((1 - grey) * (1 - clamp((hour - 0.75) / 0.15, 0, 1)) * 0.6, this.focus);
     this.fireflies.show((1 - rain) * clamp((hour - 0.78) / 0.14, 0, 1), this.focus);
@@ -247,7 +248,7 @@ class View3D extends View {
     this.lay(cover);
   }
   lay(mesh) { this.land.push(mesh); this.stage.scene.add(mesh); }
-  // The water has risen overnight.
+  // The water has risen or sunk overnight, or snow has fallen.
   landChanged() {
     this.land.forEach((mesh) => this.remove(mesh));
     this.drawGround();
@@ -267,20 +268,20 @@ class View3D extends View {
       this.lay(water);
     };
     // The river's pond has no shore, and so no foam, across the river's mouth.
-    const open = geometry.clone(), { position, shore } = open.attributes, { pond } = river;
-    for (let i = 0; i < position.count; i++) {
+    const open = geometry.clone(), { position, shore } = open.attributes, pond = river && river.pond;
+    for (let i = 0; river && i < position.count; i++) {
       const gap = this.arena.riverGap({ x: pond.x + position.getX(i) * pond.rx * 1.05, y: pond.y + position.getZ(i) * pond.ry * 1.05 }), k = gap < 0 ? Math.max(0.55, 1 + gap / 40) : 1;
       shore.setXY(i, shore.getX(i) * k, shore.getY(i) * k);
     }
     this.arena.ponds.forEach((p) => lay(p === pond ? open : geometry, p.x, p.y, p.rx, p.ry));
-    armsOf(river).forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT));
+    if (river) armsOf(river).forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT));
     this.shallows = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#6fb6bd', transparent: true, opacity: 0, depthWrite: false }));
     if (shallows) {
       shallows.ponds.forEach((p) => lay(geometry, p.x, p.y, p.rx, p.ry, this.shallows, 0.05));
       shallows.rivers.forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT, this.shallows, 0.05));
     }
     if (!lake) return;
-    lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
+    if (!lake.frozen) lay(ringModel(lake.inner / UNIT, lake.outer / UNIT), lake.x, lake.y, UNIT, UNIT);
     lake.beams.forEach((b) => {
       const beam = this.stage.still(this.stage.scenery('beam')), at = (lake.inner + lake.outer) / 2;
       beam.position.set((lake.x + Math.cos(b) * at) / UNIT, 0, (lake.y + Math.sin(b) * at) / UNIT);
@@ -357,7 +358,7 @@ class View3D extends View {
 
   // The colour of something that stands on the ground, which turns with it as fire or poison takes it.
   stained({ x, y, tint }) {
-    if (!tint && this.arena.inFrost({ x, y })) return this.frosted;
+    if (!tint && (this.arena.isSnowy() || this.arena.inFrost({ x, y }))) return this.frosted;
     return [...((this.drawings.hazards || new Map()).values())].reduce((color, { mesh: { userData: { picture } } }) => {
       const cover = picture.coverAt({ x, y });
       return cover && !HAZARDS[picture.zone.kind].trodden ? this.paint.set(color).lerp(this.paintTo.set(HAZARDS[picture.zone.kind].scenery), cover * 0.85).getHex() : color;

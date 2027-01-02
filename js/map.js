@@ -2,7 +2,7 @@
 const MAP_SMALL = 148;
 const MAP_LARGE = 376; // fits between the survival and day panels
 
-// Terrain changes only with high water, so it is painted once per arena, and again when the water has risen.
+// The terrain is painted once per arena, and again when a plot has changed it overnight.
 function paintMap(scene, arena) {
   canvasTex(scene, 'map', MAP_LARGE, MAP_LARGE, (ctx) => {
     ctx.scale(MAP_LARGE / CFG.WORLD, MAP_LARGE / CFG.WORLD); // paint in world coordinates
@@ -47,9 +47,9 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.setOpen(false);
   }
 
-  // The terrain, as the river runs today.
+  // The terrain, as it is today.
   paint() {
-    this.river = this.arena.river;
+    this.relaid = this.arena.relaid;
     paintMap(this.scene, this.arena);
     return 'map';
   }
@@ -117,7 +117,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
   refresh() {
     const { player, shelter, known, exploreCount } = this.arena;
     this.areas.clear();
-    if (this.river !== this.arena.river) { this.terrain.setTexture(this.paint()); this.setOpen(this.open); }
+    if (this.relaid !== this.arena.relaid) { this.terrain.setTexture(this.paint()); this.setOpen(this.open); }
     if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
     this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
     this.drawSpots();

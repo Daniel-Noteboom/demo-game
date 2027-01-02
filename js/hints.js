@@ -51,7 +51,9 @@ const HintMixin = {
   // ----- hints -----
   adviceFor(p, around, talk) { return this.battleHint(p, around) || this.stalkHint(p) || this.hintAround(p, around, talk); },
   // What the place you're in is good for, and what you carry.
-  hintAround(p, { packFull, water, drinkable, fire, source, climbable, crag }, talk) {
+  hintAround(p, { packFull, drink, water, drinkable, fire, source, climbable, crag }, talk) {
+    if (drinkable && drink === 'snow') return 'Hold E  Eat snow. It chills you';
+    if (drinkable && drink === 'melt') return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Melt snow, drink and fill your bottle' : 'Hold E  Melt snow and drink';
     if (drinkable) return p.pack.bottle && !p.pack.bottle.full ? 'Hold E  Drink and fill your bottle' : 'Hold E  Drink (you can reach from the bank)';
     if (crag) return this.cragAt(p) === crag ? 'V  Leap off   ·   R  Climb down   ·   H  Lie flat' : crag.base ? 'R  Climb higher' : 'R  Climb the crag';
     const hurdle = this.nearest(this.trees.filter((o) => o.hurdle), p, 56);

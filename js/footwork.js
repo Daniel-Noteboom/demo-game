@@ -138,7 +138,7 @@ const FootworkMixin = {
     this.propel(t, ang, speed * this.moveScale(t), dt);
     if (t.mode !== 'fight' && now >= t.listenUntil) this.turnTo(t, ang, dt);
   },
-  atWater(t) { return this.inPond(t.x, t.y, 1.35); },
+  atWater(t) { return !!this.drinkAt(t); },
   // too busy to listen out or creep
   isHardPressed(t) { return !!MODES[t.mode].pressed; },
 
@@ -156,8 +156,7 @@ const FootworkMixin = {
   },
   drinkUp(t, dt) {
     if (!this.atWater(t)) return;
-    t.thirst = Math.min(100, t.thirst + 30 * dt);
-    if (t.bag.bottle) t.bag.bottle.full = true;
+    if (this.swallow(t, dt) && t.bag.bottle) t.bag.bottle.full = true;
     if (t.thirst > 95) t.mode = 'wander';
   },
 

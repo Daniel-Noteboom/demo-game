@@ -175,6 +175,7 @@ const BiomeMixin = {
   updateBiomes() {
     const biome = this.biomeAt(this.player);
     if (biome) this.explain(`biome-${biome}`, `${BIOMES[biome].label}: ${BIOMES[biome].rule}`);
+    this.feelDrought(this.player);
   },
 
   biomeSnapshot() { return { sources: this.sources().map((s) => s.left ?? null), cacheOpen: this.cache.open }; },

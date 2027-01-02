@@ -48,20 +48,22 @@ const FloodMixin = {
   // At dawn. Whoever lay where the water came wakes on its bank, unless they are up a tree.
   floodNight() {
     if (!this.hasFlood() || this.day > CFG.FLOOD_DAYS) return;
-    const wet = (o) => !this.isAbove(o) && this.inPond(o.x, o.y, 1.1), dry = !wet(this.player);
     this.raiseWater(this.day);
-    const caught = dry && wet(this.player);
+    this.log(this.day === 2 ? 'You wake to the roar of water. Something has burst its banks.' : 'The water has risen again.');
+    this.clearWater();
+    this.relayLand();
+  },
+  // Moves everyone and everything out from where there is water now. What someone built or set there is lost.
+  clearWater() {
+    const wet = (o) => !this.isAbove(o) && this.inPond(o.x, o.y, 1.1), caught = wet(this.player);
     this.aliveTributes().filter(wet).forEach((t) => this.washUp(t));
     this.aliveAnimals().filter(wet).forEach((a) => this.washUp(a));
     this.items.filter(wet).forEach((item) => Object.assign(item, this.ashore(item.x, item.y)));
     this.snares = this.snares.filter((o) => !wet(o));
     this.mines = this.mines.filter((o) => !wet(o));
     this.camps.filter(wet).forEach((camp) => this.removeCamp(camp));
-    this.log(this.day === 2 ? 'You wake to the roar of water. Something has burst its banks.' : 'The water has risen again.');
     if (caught) this.log('The water came in the night, and left you on its bank.');
     if (this.shelter && wet(this.shelter)) { this.removeShelter(); this.log('The water has taken your shelter.'); }
-    generateGround(this);
-    this.view.landChanged();
   },
   washUp(who) { const { x, y } = this.ashore(who.x, who.y); who.body.reset(x, y); },
 

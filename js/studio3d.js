@@ -19,7 +19,7 @@ class Studio3D {
     Object.assign(this, { scene, screen, now: 0, mood: 'idle', moodAt: -10, speaker: null, crowned: -1 });
     const stage = this.stage = Stage.open(ChosenLook.chosen), { uniforms } = stage;
     stage.begin(scene.game, { fov: 28, near: 0.2, far: 60 });
-    ['dark', 'mist', 'clouds', 'cutCount', 'inPond'].forEach((name) => { uniforms[name].value = 0; }); // as the arena left them
+    ['dark', 'mist', 'clouds', 'wind', 'snow', 'cutCount', 'inPond'].forEach((name) => { uniforms[name].value = 0; }); // as the arena left them
     stage.fires = [];
     stage.scene.background.set('#07040d');
     this.light();

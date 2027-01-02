@@ -55,7 +55,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
 | **Hovercraft** | What takes the dead away, 40 seconds after they fall, or once the bloodbath's cannons sound. |
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |
-| **Plot** | What the Gamemakers have planned for surprise Games, such as high water or the storm. Standard Games have none. |
+| **Plot** | What the Gamemakers have planned for surprise Games, such as high water, the storm, the drought or first snow. Standard Games have none. |
 | **Metal** | Weapons and things that draw lightning: blades, heads and iron tools, not wood, stone or bone. |
 | **Footprints** | What walking on soft ground leaves. In code, `tracks`. |
 | **Gift** | What a sponsor sends by parachute. |

@@ -68,13 +68,13 @@ const PlayerMixin = {
     return reach;
   },
   surroundings(p) {
-    const { bottle } = p.pack, water = this.inPond(p.x, p.y, 1.35);
+    const { bottle } = p.pack, drink = this.drinkAt(p), source = this.nearSource(p), snow = drink === 'snow', water = !!drink && !snow && (drink === 'water' || p.thirst < 99 || (!!bottle && !bottle.full));
     return {
       reach: this.withinReach(p),
       packFull: this.items.some((i) => this.canTouch(p, i, CFG.REACH) && this.itemAction(i).full),
-      water, drinkable: water && (p.thirst < 99 || (!!bottle && !bottle.full)),
+      drink, water, drinkable: snow ? p.thirst < (source ? CFG.PECKISH : CFG.SNOW_THIRST) : water && (p.thirst < 99 || (!!bottle && !bottle.full)),
       fire: this.nearOwnFire(p, 34),
-      source: this.nearSource(p),
+      source,
       climbable: this.knows(p, 'climbing') && !!this.treeInReach(p),
       crag: this.cragInReach(p),
     };
@@ -94,8 +94,7 @@ const PlayerMixin = {
   },
   drinkHere(p, dt) {
     const { bottle } = p.pack, now = this.time.now;
-    p.thirst = Math.min(100, p.thirst + 30 * dt);
-    p.filling += dt;
+    p.filling = this.swallow(p, dt) ? p.filling + dt : 0;
     if (bottle && !bottle.full && p.filling >= CFG.BOTTLE_FILL_SECONDS) { bottle.full = true; this.log('You fill your bottle.'); }
     if (now <= (p.gulpAt || 0)) return;
     p.gulpAt = now + 450;

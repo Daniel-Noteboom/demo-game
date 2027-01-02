@@ -60,7 +60,7 @@ class View2D extends View {
   // ----- sun and shadows -----
   // Shadows are the thing's own outline, thrown away from the sun: longer and fainter towards evening. `height` is in px.
   moveSun() {
-    const { arena } = this, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1), low = clamp((hour - 0.5) / 0.4, 0, 1), dull = Math.max(arena.weather('rain'), arena.haze(), arena.weather('wind'));
+    const { arena } = this, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1), low = clamp((hour - 0.5) / 0.4, 0, 1), dull = Math.max(arena.weather('rain'), arena.haze(), arena.weather('wind'), 0.6 * arena.weather('snow'));
     this.sun = { x: 0.62 + low * 0.75, y: 0.72 + low * 0.2, alpha: (0.36 - low * 0.12) * (1 - 0.6 * dull) };
     this.clouds.setAlpha(0.28 * (1 - low) * (1 - dull));
     this.clouds.tilePositionX = -arena.time.now * 0.004;
@@ -81,7 +81,7 @@ class View2D extends View {
       return { x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2, banks };
     };
     this.water = []; // all it takes to draw it
-    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), ...armsOf(river).map((of) => arm(riverBanks(of, river.half - 3)))];
+    const waters = [...ponds, ...(lake && !lake.frozen ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), ...(river ? armsOf(river) : []).map((of) => arm(riverBanks(of, river.half - 3)))];
     const round = ({ x, y }, r) => Array.from({ length: 97 }, (_, i) => ({ x: x + Math.cos((i / 48) * Math.PI) * r, y: y + Math.sin((i / 48) * Math.PI) * r }));
     const lay = (g, p, color, alpha) => (p.banks ? g.fillStyle(color, alpha).fillPoints(p.banks, true, true) : p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
     this.shallows = put(this.add.graphics().setDepth(0.4).setAlpha(0));
@@ -97,7 +97,7 @@ class View2D extends View {
       return [{ sprite: ripples(0.32, 1), vx: 7, vy: -2 }, { sprite: ripples(0.2, 1.4), vx: -5, vy: 3 }];
     });
   }
-  // The water has risen overnight.
+  // The water has risen or sunk overnight, or snow has fallen.
   landChanged() {
     this.ground.setTexture('ground');
     this.water.forEach((drawn) => this.remove(drawn));
@@ -191,7 +191,23 @@ class View2D extends View {
     sprite.setPosition(x + (x - worldView.centerX) * 0.05, y + (y - worldView.centerY) * 0.05);
   }
   // The colour things turn once fire, poison or frost has passed over them.
-  scorch(sprite, { ruinedBy, frozen }) { if (ruinedBy || frozen) sprite.setTint(HAZARDS[ruinedBy || 'frost'].scenery); }
+  scorch(sprite, { ruinedBy, frozen }) {
+    if (!ruinedBy && this.arena.isSnowy()) { if (!sprite.texture.key.endsWith('_white')) sprite.setTexture(this.snowed(sprite.texture.key)); return; }
+    if (ruinedBy || frozen) sprite.setTint(HAZARDS[ruinedBy || 'frost'].scenery);
+  }
+  // The same picture with snow on top of it, lit from the same side. Made the first time it is asked for.
+  snowed(key) {
+    const white = `${key}_white`, from = this.arena.textures.get(key).source[0];
+    if (this.arena.textures.exists(white)) return white;
+    canvasTex(this.arena, white, from.width, from.height, (ctx) => {
+      const { width: w, height: h } = from, rnd = new Phaser.Math.RandomDataGenerator([white]);
+      ctx.drawImage(from.image, 0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-atop'; // only where there is something for it to lie on
+      ctx.fillStyle = 'rgba(232,240,248,0.45)'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) { const x = rnd.frac() * w * 0.9, y = rnd.frac() * h * 0.9, r = Math.max(w, h) * rnd.realInRange(0.05, 0.14); ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, 'rgba(250,253,255,0.85)'], [0.7, 'rgba(244,249,253,0.6)'], [1, 'rgba(240,246,252,0)']]); ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    });
+    return white;
+  }
 
   // ----- what people and animals leave, lose and build -----
   drawThings() {
