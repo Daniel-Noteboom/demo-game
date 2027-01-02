@@ -10,7 +10,7 @@ class View2D extends View {
     this.tweens = arena.tweens;
     this.motions = new WeakMap(); // see motionOf
     this.ground = this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
-    this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'grain').setOrigin(0).setDepth(0).setTileScale(0.5).setAlpha(0.8);
+    if (!arena.indoors) this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'grain').setOrigin(0).setDepth(0).setTileScale(0.5).setAlpha(0.8);
     this.clouds = this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'clouds').setOrigin(0).setDepth(25).setTileScale(2.6);
     this.drawPonds();
     if (arena.lake) this.drawBeams(arena.lake);
@@ -121,8 +121,10 @@ class View2D extends View {
     const { cave, cache, plates } = this.arena;
     this.cave = this.add.image(cave.x, cave.y, 'cave').setDepth(21);
     this.cache = this.add.image(cache.x, cache.y, 'cache').setDepth(4);
-    const horn = this.add.image(CENTER, CENTER, 'cornucopia').setDepth(6);
-    this.landmarks = [[horn, 34], [this.cave, 22], [this.cache, 9]].map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
+    const tall = [[this.cave, 22], [this.cache, 9]];
+    if (this.arena.indoors) GAMEMAKERS.forEach(({ x, y, look }) => [[11, look.shirt, 0], [6.5, look.skin, 2], [6.5, look.hair, -1.5]].forEach(([r, color, off]) => this.add.circle(CENTER + x, CENTER + y + off, r, color).setDepth(7.1)));
+    else tall.push([this.add.image(CENTER, CENTER, 'cornucopia').setDepth(6), 34]);
+    this.landmarks = tall.map(([sprite, height]) => ({ sprite, height, shadow: this.shadowOf(sprite, 2) }));
     this.crags = this.arena.crags.map((crag, i) => {
       const key = `crag${i}`, w = crag.rx * 2 + 50, h = crag.ry * 2 + 50;
       canvasTex(this.arena, key, w, h, (ctx) => drawCrag(ctx, w / 2, h / 2, crag, BIOMES[this.arena.biomeAt(crag)].ground, i));
@@ -362,7 +364,7 @@ class View2D extends View {
       this.drawEyeing(t, parts.signs);
       return;
     }
-    if (t.windupUntil) this.drawWindup(t, signs, blowColor(t));
+    if (isThreat(arena, t)) this.drawWindup(t, signs, blowColor(t));
     if (this.isPickedOut(t)) signs.lineStyle(2.5, 0xffffff, 0.9).strokeCircle(perch.x, perch.y, 20);
     recolor(parts.label.setPosition(t.x, t.y - 22), this.labelColor(t));
     this.fade(parts.label, arena.knowsName(t) ? 1 : 0);

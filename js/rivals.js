@@ -196,7 +196,7 @@ const RivalMixin = {
     if (!near && this.careersSleep(t)) return;
     this.useBag(t, near);
     const resting = now < t.restUntil || (this.isStorming() && !careers && t.nature.bold < CFG.STORM_NERVE) || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
-    const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
+    const daring = hunter || !!t.feud || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
     this.choose(t, {
       seen, near, nd, hunter, daring, pack, careers, holds: this.isHolder(t), leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale() && !this.isGuard(t), range: leads && !careers ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
       items: this.items.filter((i) => !this.doomedAt(i)), bushes: this.ripeFor(t), // supplies in a closing zone aren't worth dying for

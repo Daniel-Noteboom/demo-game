@@ -123,11 +123,17 @@ class View {
   figureAt(who) { return this.figures.get(who) || { x: who.x, y: who.y, lift: this.groundAt(who) }; }
 
   // What everyone in the arena knows of a rival from the scores before the Games. It shows over those you can recognise.
-  makeLabel({ info }, size) {
-    return this.arena.add.text(0, 0, `${info.name}\nDistrict ${info.district} · Score ${info.score}`, { fontFamily: UI.sans, fontSize: `${size}px`, color: '#ffffff', stroke: '#000', strokeThickness: size / 4, align: 'center' }).setOrigin(0.5, 1);
+  makeLabel(t, size) {
+    return this.arena.add.text(0, 0, this.labelOf(t), { fontFamily: UI.sans, fontSize: `${size}px`, color: '#ffffff', stroke: '#000', strokeThickness: size / 4, align: 'center' }).setOrigin(0.5, 1);
   }
-  // Green for your ally, gold for whoever owes you, and blue for whoever you owe.
-  labelColor(t) { const { arena } = this, p = arena.player; return arena.isAlly(t) ? '#9fd68a' : arena.owes(t, p) ? UI.gold : arena.owes(p, t) ? '#8fd0ff' : '#ffffff'; }
+  // In the crowd of the Training Centre a name is enough, and nobody has a score yet. Whoever you watched there shows what they're good at from then on.
+  labelOf({ info, index }) {
+    const { arena } = this, { indoors, prelude } = arena;
+    return `${info.name}${indoors ? '' : `\nDistrict ${info.district} · Score ${info.score}`}${prelude.watched.includes(index) ? `\n${TALENTS[info.talent].label}` : ''}`;
+  }
+  relabel(t) { this.drawingOf('people', t).label.setText(this.labelOf(t)); } // you know more of them than before
+  // Green for your ally and whoever promised to be, red for an enemy you made, gold for whoever owes you, and blue for whoever you owe.
+  labelColor(t) { const { arena } = this, p = arena.player; return arena.isAlly(t) || (t.sworn && !t.grudge) ? '#9fd68a' : t.feud ? '#ff8a6b' : arena.owes(t, p) ? UI.gold : arena.owes(p, t) ? '#8fd0ff' : '#ffffff'; }
   // Hands someone's drawing over to their body, which draws from here on (see drawBodies). False if there is nothing to hand over.
   layToRest(who) {
     const drawn = this.drawings.people, parts = drawn && drawn.get(who), body = this.arena.bodies.find((b) => b.who === who);
@@ -158,6 +164,8 @@ class View {
   layerOf(who) { return who.isAnimal ? 'animals' : 'people'; }
 }
 
+// Whether a rival's wind-up is drawn as a warning. Those who train in the hall are no threat to you.
+const isThreat = (arena, t) => !!t.windupUntil && (!arena.indoors || t.aggro === arena.player);
 // A rival's wind-up is drawn in the colour of the answer it needs: guard against red, parry or sidestep blue, dodge out of orange.
 const blowColor = (t) => (!t.move ? 0xff5a4f : t.move.pierces || t.move.hooks ? 0x6fc8ff : 0xffa02e);
 // A stab or a throw, not a swing.

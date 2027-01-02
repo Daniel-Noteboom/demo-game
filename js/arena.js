@@ -15,9 +15,12 @@ class GameScene extends Phaser.Scene {
     this.snapshot = (data && data.snapshot) || null; // the dawn a retry goes back to; null means the very start
     this.saved = structuredClone(this.snapshot); // our own copy, so this attempt can't change that dawn
     this.retries = (data && data.retries) || 0;
-    this.lesson = (data && data.tutorial) || null; // { id, lesson } if this is a tutorial and not the Games (js/tutorial.js)
-    if (this.lesson) setDifficulty('medium');
+    // Set if this isn't the Games: { id, lesson } for a tutorial (js/tutorial.js), or { visit } for the Training Centre (js/hall.js). Whichever runs it is `tutorial`.
+    this.lesson = (data && data.tutorial) || null;
+    if (this.lesson && !this.lesson.visit) setDifficulty('medium');
     this.tutorial = null;
+    this.indoors = false; // in the hall of the Training Centre, with none of the land
+    this.prelude = structuredClone((data && data.prelude) || noPrelude()); // what you promised whom there (js/promises.js)
     this.wasPaused = false;
     this.keepTime();
     this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
@@ -98,11 +101,12 @@ class GameScene extends Phaser.Scene {
     this.setupStagedFights();
     this.player.tired = !!saved.tired;
     this.setupStory(saved.story);
+    this.setupPromises();
     if (!this.lesson) Run.save(this);
     this.underway = false; // far enough into the day that going back to dawn is a retry
 
-    if (this.lesson) this.tutorial = new Tutorial(this, this.lesson.id);
-    generateGround(this);
+    if (this.lesson) this.tutorial = this.lesson.visit ? new TrainingHall(this) : new Tutorial(this, this.lesson.id);
+    if (this.indoors) paintHall(this); else generateGround(this);
     this.view = createView(this);
     if (this.tutorial) this.tutorial.begin(this.lesson.lesson);
 
@@ -114,7 +118,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
-      if (p.button === 0 && !this.over && !this.frozen) this.startSwing(this.player);
+      if (p.button === 0 && !this.over && !this.frozen && !this.indoors) this.startSwing(this.player);
     });
     this.input.mouse.disableContextMenu(); // the right button guards
     this.onBlur = () => this.pauseGame();
@@ -125,9 +129,10 @@ class GameScene extends Phaser.Scene {
     this.hintText = '';
     this.centerText = '';
     this.centerSub = '';
-    this.scene.launch('hud');
-    this.events.once('shutdown', () => this.scene.stop('hud'));
-    if (this.tutorial) { this.scene.launch('coach'); this.events.once('shutdown', () => this.scene.stop('coach')); } else if (this.frozen) this.runCountdown();
+    const over = (...scenes) => scenes.forEach((name) => { this.scene.launch(name); this.events.once('shutdown', () => this.scene.stop(name)); });
+    over(...(this.indoors ? ['hall'] : this.tutorial ? ['hud', 'coach'] : ['hud']));
+    if (!this.lesson && !this.saved) this.remindOfPromises();
+    if (this.tutorial) { /* it says what there is to do */ } else if (this.frozen) this.runCountdown();
     else if (this.saved) this.announceDawn();
     else this.log('The Games begin. Rush the Cornucopia, or run.');
 
@@ -135,7 +140,7 @@ class GameScene extends Phaser.Scene {
   }
 
   pauseGame() {
-    if (this.over || !this.scene.isActive()) return;
+    if (this.over || !this.scene.isActive() || (this.indoors && this.tutorial.close())) return; // what you have open there closes first
     this.scene.pause();
     Music.play('calm');
     this.scene.launch('pause', { seed: this.seed });
@@ -227,7 +232,8 @@ class GameScene extends Phaser.Scene {
   runCountdown() {
     let n = CFG.COUNTDOWN;
     this.centerText = String(n);
-    this.centerSub = `Every weapon is at the Cornucopia${this.lake ? ', on the island. Cross by a beam, or swim' : '. Rush it, or run'}.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.trained)}.\n${this.partner.info.name}, from your own district, will wait for you by day at the pond to the ${this.meetingPlace()}.\nListen for a whistle.`;
+    const { name } = this.partner.info, pond = `by day at the pond to the ${this.meetingPlace()}`, [sworn] = this.promisesMade('ally');
+    this.centerSub = `Every weapon is at the Cornucopia${this.lake ? ', on the island. Cross by a beam, or swim' : '. Rush it, or run'}.\nPulling one free takes you ${secondsText(this.gripSeconds(this.player))}, a hunter ${secondsText(CFG.PULL_SECONDS.trained)}.\n${this.pact ? `${name}, from your own district, runs with you from the gong.` : `${sworn ? `${sworn.info.name}, who promised to join you, and ${name}` : name}, from your own district, will wait for you ${pond}.\nListen for a whistle.`}`;
     this.countdown = { left: n * 1000, at: null, said: null };
   }
   // Called each frame until the gong. It keeps real time, because the game's own clock lags while a new arena's first frames are slow to draw.
@@ -440,4 +446,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, DroughtMixin, SnowMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, RuseMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, PromiseMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, DroughtMixin, SnowMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, RuseMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
