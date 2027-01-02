@@ -43,6 +43,12 @@ const CHECKS = {
     [0, 1, 2].forEach((i) => { s.useItem(i); run(CFG.USE_SECONDS + 0.1); }); run(1);
     equal(p.pack.count('food') + p.pack.count('bandage') + p.pack.count('herbs'), 3, 'items kept');
   },
+  'a salve heals a rival as gradually as it heals you, and they wait for it'() {
+    const t = loneHider(); s.updateAI = (o, dt) => s.updateUse(o, dt); Object.assign(t, { hp: 30, hunger: 49, thirst: 49, bag: new Pack() }); t.info.talent = p.info.talent = 'fire'; t.bag.add('salve', 2); p.hp = 30; p.hunger = p.thirst = 49; give({ salve: 1 });
+    s.startUse(t, 'salve'); s.useItem(p.pack.find('salve')); run(CFG.USE_SECONDS + CFG.SALVE_SECONDS / 2); delete s.updateAI;
+    ok(t.hp > 38 && t.hp < 50, `half way they have ${t.hp}`); ok(Math.abs(t.hp - p.hp) < 0.1, 'the same as you');
+    s.useBag(t, null); ok(!t.action, 'no second one meanwhile'); run(CFG.SALVE_SECONDS); equal(t.mending, 0, 'all of it');
+  },
   'one bottle: drink, refill at the bank, never two'() {
     s.pickUp(p, s.addItem('water', p.x, p.y)); p.thirst = 30; s.useItem(0); run(CFG.USE_SECONDS + 0.1);
     ok(p.thirst > 75, 'drank'); ok(!p.pack.bottle.full, 'emptied');

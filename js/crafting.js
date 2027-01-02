@@ -3,7 +3,7 @@
 const CraftingMixin = {
   setupCrafting(saved) {
     const p = this.player;
-    Object.assign(p, { pack: new Pack(), cloak: false, mending: 0, action: null, gather: 0, filling: 0 });
+    Object.assign(p, { pack: new Pack(), cloak: false, action: null, gather: 0, filling: 0 });
     this.known = new Set(); // materials and biomes already explained
     this.craftOpen = false;
     this.snares = [];
@@ -279,11 +279,7 @@ const CraftingMixin = {
     this.updateSnares();
     this.updateFire();
     this.updateDisturbances();
-    if (p.mending > 0) {
-      const heal = Math.min(p.mending, (CFG.SALVE_HEAL / CFG.SALVE_SECONDS) * (this.knows(p, 'healing') ? 2 : 1) * dt);
-      p.mending -= heal;
-      p.hp = Math.min(100, p.hp + heal);
-    }
+    this.aliveTributes().filter((t) => t.mending > 0).forEach((t) => this.mend(t, dt));
   },
 
   // ----- the night -----
@@ -293,8 +289,7 @@ const CraftingMixin = {
     this.stampOutFire();
     this.disturbances = [];
     Object.assign(p, { action: null, glassing: false });
-    p.hp = Math.min(100, p.hp + p.mending);
-    p.mending = 0;
+    this.aliveTributes().forEach((t) => this.mend(t));
     if (p.pack.count('meat')) this.log('The raw meat in your pack has spoiled.');
     p.pack.remove('meat', Infinity);
     this.items.filter((i) => i.kind === 'meat').forEach((i) => this.removeItem(i));
