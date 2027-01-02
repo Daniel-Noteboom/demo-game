@@ -911,12 +911,12 @@ const RULES = {
   // ----- "the thorough instructions are good, would love to see a redesign of all those as well" -----
   'every page of the guide fits its screen, whatever is added to it'() {
     const hud = game.scene.getScene('hud'); HOWTO_PAGES.forEach(({ title, blocks }) => { const made = layBlocks(hud, blocks(), PAGE.tabbed); equal(made.over, 0, `${title} runs off the page by`); made.forEach((o) => o.destroy()); });
-    [true, false].forEach((lake) => { const made = layBlocks(hud, overview(lake), PAGE.top); equal(made.over, 0, `the overview runs off the page by`); made.forEach((o) => o.destroy()); });
   },
+  // ----- "I want all the decisions on one screen like before, just have the other instructions as optional" -----
   // ----- "I want to be able to skip all instructions for new game (Just have overview and option to learn more in different menu)" -----
-  'new Games start from one overview, and the guide is there for whoever wants more'() {
+  'every choice for new Games is on one screen you can start from, and the guide is there for whoever wants more'() {
     const { scene } = game, times = Object.values(CFG.PULL_SECONDS).map(secondsText); scene.start('training'); run(0.1); const training = scene.getScene('training'), words = (list) => list.flatMap((o) => (o.list ? words(o.list) : o.text || [])).join('|');
-    const said = words(training.children.list); times.forEach((time) => ok(said.includes(time), `the overview says ${time}`)); const { seed } = training;
+    const said = words(training.children.list); ['Girl', 'Chance', VIEWS.full.label, 'Strength', TALENTS.fire.label, SESSIONS[0].label, 'Everything is chosen'].forEach((choice) => ok(said.includes(choice), `no ${choice}`)); times.forEach((time) => ok(said.includes(time), `the pull times, of which ${time}`)); const { seed } = training;
     training.learnMore(); run(0.1); const guide = scene.getScene('howto'); ok(guide.scene.isActive() && training.scene.isPaused(), 'the guide opens over it'); guide.close(); run(0.1); ok(training.scene.isActive() && training.seed === seed, 'and brings you back to the same Games');
     let into = null; training.cameras.main.fadeOut = () => {}; training.cameras.main.once = (_, done) => done(); training.scene.start = (key, data) => { into = [key, data.seed]; }; training.enter(); equal(into && into.join(), `game,${seed}`, 'one press and you are in'); delete training.scene.start;
   },

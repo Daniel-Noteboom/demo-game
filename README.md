@@ -54,7 +54,7 @@ In full 3D the mouse turns the camera instead (up and down only slightly, unless
 
 ## Training
 
-New Games open on one overview: how long each weapon takes to pull, and what nobody should start without. You can enter the arena straight from it, or learn more in the guide. At the left are your training and everyone's scores. You share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy, here or on the title screen. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
+New Games open on one screen with every choice, showing what is picked and how long a weapon takes you to pull. You can enter the arena straight from it, hear everyone's scores, or learn more in the guide. You share twelve points between strength, speed, stealth and hearing (1 to 5 each, 3 is ordinary), pick one skill, and decide what to show the judges. You also choose to play as a girl or a boy, here or on the title screen. Your partner from home is the other, and nothing else about playing changes. Every rival has their own mix, dealt anew each Games (`js/cast.js`), but you only hear their scores, and some hold back.
 
 | Ability | Effect |
 | --- | --- |
@@ -463,7 +463,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/hud.js`: on-screen HUD, in its own scene so the camera can zoom
 - `js/title.js`: the title screen. Its pictures in `art/` are taken from the game by `tools/title-pictures.mjs`: run that again when people, plants or the Cornucopia look different
 - `js/pages.js`: what the title, the guide and the pages before the Games are made of: the picture behind them, flat buttons, and blocks that lay themselves out
-- `js/guide.js`: How to Play, in chapters. A page lists what it says. It also holds the overview before the Games
+- `js/guide.js`: How to Play, in chapters. A page lists what it says.
 - `js/lessons.js`: the attack tutorial, as a list of lessons and their steps. The top of the file says what a step can hold
 - `js/lessons-moving.js`, `js/lessons-survival.js`, `js/lessons-crafting.js`, `js/lessons-items.js`, `js/lessons-animals.js`, `js/lessons-allies.js`, `js/lessons-dangers.js`: the other tutorials
 - `js/practice-ground.js`: finds room in the arena for a step, puts out what it needs, and clears everything away again
