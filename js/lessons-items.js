@@ -19,7 +19,7 @@ TUTORIALS.items = {
           cues: [{ when: (lesson) => !!lesson.arena.items.length && !lesson.goal, press: 'use', say: 'Press E to take the ration' }], until: ({ you }) => you.pack.count('food') > 0, todo: 'Walk to the ration and press E',
         },
         {
-          name: 'Drop', say: 'Full? Hold G and press a number to drop what is in that box, and make room for something better.', times: 1, pack: { food: 1 }, again: never,
+          name: 'Drop', say: 'Full? Hold G and press a number to drop what is in that box, and make room for something better. G and Q drops the weapon in your hands.', times: 1, pack: { food: 1 }, again: never,
           cues: [{ when: handsFree, press: 'drop', say: 'Hold G and press 1 to drop the ration' }], until: ({ you }) => !you.pack.count('food'), todo: 'Hold G and press 1',
         },
         {

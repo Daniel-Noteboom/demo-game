@@ -55,6 +55,19 @@ const CHECKS = {
     give({ wood: 36 }); s.pickUp(p, s.addItem('knife', p.x, p.y)); // full pack, so the bow is dropped
     equal(p.weapon, 'knife', 'weapon'); s.pickUp(p, s.items.find((i) => i.kind === 'bow' && dist(i, p) < 60)); equal(p.arrows, 6, 'arrows after retaking it');
   },
+  'anything can be dropped at any time, with nothing else near'() {
+    const q = () => { s.input.keyboard.emit('keydown', { code: 'KeyQ' }); keys.Q.isDown = true; run(0.1); keys.Q.isDown = false; }, lies = (kind) => s.items.some((i) => i.kind === kind && dist(i, p) < 40);
+    s.items = []; give({ food: 1 }); p.weapon = 'knife'; keys.G.isDown = true; run(0.1); ok(/1-6.*Q  Drop your knife/.test(s.hintText), s.hintText);
+    q(); ok(!p.weapon && lies('knife') && !p.windupUntil, 'the knife in your hands'); press(1); ok(!p.pack.count('food') && lies('food'), 'a ration');
+    [['while crafting', () => { s.craftOpen = true; }], ['up a tree', () => { p.up = farTree(); }], ['lying flat', () => { p.up = null; p.lying = 1; }], ['when down', () => { p.lying = 0; p.down = { at: 0 }; }]].forEach(([when, get]) => {
+      s.items = []; s.craftOpen = false; give({ stone: 1 }); get(); s.input.keyboard.emit('keydown', { code: 'Digit1' }); ok(!p.pack.count('stone') && lies('stone'), when);
+    });
+  },
+  'what you drop while using it is not used'() {
+    const hunger = p.hunger = 40; give({ food: 1, water: 1, snare: 1 }); p.pack.bottle.full = true; p.thirst = 40; const snares = s.snares.length;
+    [0, 1, 2].forEach((i) => { s.useItem(i); ok(p.action, `using slot ${i + 1}`); keys.G.isDown = true; press(i + 1); keys.G.isDown = false; run(4); });
+    ok(p.hunger <= hunger && p.thirst <= 40, 'not eaten or drunk'); equal(s.snares.length, snares, 'snares');
+  },
   'crafted weapons can be held, seen and swung'() {
     give({ stone: 2, fibre: 1, wood: 6 }); craft('stoneknife'); equal(p.weapon, 'stoneknife', 'weapon');
     s.attack(p); run(1); s.lightFire(s.ahead()); craft('woodspear'); equal(p.pack.count('woodspear'), 1, 'spear in the pack');

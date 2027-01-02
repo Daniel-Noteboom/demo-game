@@ -65,10 +65,10 @@ class PackBar {
   }
 
   refresh() {
-    const { player, craftOpen } = this.arena, healing = this.arena.knows(player, 'healing') ? 2 : 1;
+    const { player } = this.arena, crafts = this.arena.craftOpen && !this.arena.dropping(), healing = this.arena.knows(player, 'healing') ? 2 : 1;
     this.slots.forEach((box, i) => box.show(player.pack.slots[i], healing));
-    if (craftOpen !== this.faded) this.slots.forEach(({ key }) => key.setAlpha(craftOpen ? 0.3 : 1)); // the numbers now pick what to make
-    this.faded = craftOpen;
+    if (crafts !== this.faded) this.slots.forEach(({ key }) => key.setAlpha(crafts ? 0.3 : 1)); // the numbers now pick what to make
+    this.faded = crafts;
     this.cloak.setText(player.cloak ? 'Wearing\na cloak' : '');
   }
 }
