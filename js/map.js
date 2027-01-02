@@ -9,6 +9,7 @@ function paintMap(scene, arena) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(scene.textures.get('ground').getSourceImage(), LAND.from, LAND.from);
     if (arena.lake) arena.lake.beams.forEach((b) => { const [from, to] = ['island', 'shore'].map((bank) => arena.bankAt(bank, b, 0)); ctx.strokeStyle = '#a07d50'; ctx.lineWidth = 24; ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); });
+    if (arena.dial) arena.beds.ponds.forEach((p) => { ellipse(ctx, p.x, p.y, p.rx, p.ry); ctx.fillStyle = '#3c87a0'; ctx.fill(); }); // where the pools are, full or not
     const dots = (spots, color, radius) => spots.forEach((s) => { ctx.fillStyle = color; circle(ctx, s.x, s.y, radius(s)); ctx.fill(); });
     arena.hills.forEach((hill) => { ctx.save(); ctx.translate(hill.x - hill.rx, hill.y - hill.ry); drawHill(ctx, hill, (at) => arena.riseAt(at)); ctx.restore(); });
     arena.crags.forEach((c) => { ellipse(ctx, c.x, c.y, c.rx, c.ry); ctx.fillStyle = '#a5a091'; ctx.fill(); ctx.strokeStyle = '#4f4b40'; ctx.lineWidth = 12; ctx.stroke(); });
@@ -102,6 +103,15 @@ class ArenaMap extends Phaser.GameObjects.Container {
     if (fire) spot(fire, 0xff8a3c, 20);
   }
 
+  // What you have seen the bell bring to each side of the arena, along the jungle's edge (js/hours.js).
+  drawHours() {
+    if (!this.open) return;
+    this.arena.hoursKnown().forEach(({ wedge, kind }) => {
+      const middle = wedge * WEDGE_ANGLE, half = WEDGE_ANGLE / 2 - 0.06;
+      [[46, 0x10140f], [30, kind ? HAZARDS[kind].edge : 0x9fdc8a]].forEach(([wide, color]) => this.areas.lineStyle(wide, color, 1).beginPath().arc(CENTER, CENTER, CFG.CLOSE_MID, middle - half, middle + half).strokePath());
+    });
+  }
+
   // People and smoke you made out from a crag or through binoculars, where you last saw them, fading as that gets older.
   drawSightings() {
     const { sightings, time } = this.arena;
@@ -120,13 +130,15 @@ class ArenaMap extends Phaser.GameObjects.Container {
     if (this.relaid !== this.arena.relaid) { this.terrain.setTexture(this.paint()); this.setOpen(this.open); }
     if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
     this.labels.forEach((label) => label.setVisible(this.open && known.has(`biome-${label.getData('biome')}`)));
+    this.drawHours();
     this.drawSpots();
     this.drawSightings();
     this.place(this.you, player);
     this.you.setRotation(player.rotation);
     this.shelter.setVisible(!!shelter);
     if (shelter) this.place(this.shelter, shelter);
-    this.caption.setText([shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.hoard.known && this.arena.hoard.goods.length && `Brown: ${this.arena.hoardName()}`, this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people you made out', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
+    const hours = this.arena.hoursKnown().map(({ kind }) => (kind ? HAZARDS[kind].label.toLowerCase() : 'nothing'));
+    this.caption.setText([hours.length && `Arcs: the bell brings ${hours.join(', ')}`, shelter && 'Hut: shelter', this.arena.hasSeen(this.arena.cave) && 'Grey: cave', this.arena.hasSeen(this.arena.cache) && 'Yellow: supplies', this.arena.hoard.known && this.arena.hoard.goods.length && `Brown: ${this.arena.hoardName()}`, this.arena.crags.some((c) => this.arena.hasSeen(c)) && 'Ringed: crags', this.arena.sightings.size && 'Red: people you made out', 'Dark: unexplored', this.arena.stillToMeet() && `${this.arena.partner.info.name}: ${this.arena.meetingPlace()} pond`].filter(Boolean).reduce((lines, note, i, all) => lines + (i ? (i === Math.ceil(all.length / 2) && all.length > 4 ? '\n' : '   ·   ') : '') + note, ''));
     this.caption.setScale(Math.min(1, MAP_LARGE / this.caption.width));
   }
 }

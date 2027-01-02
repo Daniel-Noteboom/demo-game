@@ -52,6 +52,7 @@ class View3D extends View {
     [this.floor, this.prints, this.signs].forEach((marks) => marks.clear());
     this.moveCamera();
     this.drawLight();
+    this.pools.forEach(({ pond, water }) => { water.scale.set(pond.rx / UNIT, 1, pond.ry / UNIT); water.visible = pond.level > 0; });
     this.drawLand(dt);
     this.drawThings(dt);
     this.drawFigures(dt);
@@ -256,7 +257,7 @@ class View3D extends View {
     this.plantBackdrop();
   }
   drawPonds() {
-    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake, river, shallows } = this.arena;
+    const geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), { lake, river, shallows, dial } = this.arena;
     geometry.setAttribute('shore', new THREE.BufferAttribute(new Float32Array(Array.from({ length: geometry.attributes.position.count }, (_, i) => [geometry.attributes.position.getX(i), geometry.attributes.position.getZ(i)]).flat()), 2));
     const material = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#888888', transparent: true, depthWrite: false }), { RIPPLES: 1 });
     const lay = (shape, x, y, rx, ry, over = material, up = 0.12) => {
@@ -266,6 +267,7 @@ class View3D extends View {
       water.scale.set(rx / UNIT, 1, ry / UNIT);
       water.userData.own = [shape, over];
       this.lay(water);
+      return water;
     };
     // The river's pond has no shore, and so no foam, across the river's mouth.
     const open = geometry.clone(), { position, shore } = open.attributes, pond = river && river.pond;
@@ -273,7 +275,8 @@ class View3D extends View {
       const gap = this.arena.riverGap({ x: pond.x + position.getX(i) * pond.rx * 1.05, y: pond.y + position.getZ(i) * pond.ry * 1.05 }), k = gap < 0 ? Math.max(0.55, 1 + gap / 40) : 1;
       shore.setXY(i, shore.getX(i) * k, shore.getY(i) * k);
     }
-    this.arena.ponds.forEach((p) => lay(p === pond ? open : geometry, p.x, p.y, p.rx, p.ry));
+    const waters = this.arena.ponds.map((p) => lay(p === pond ? open : geometry, p.x, p.y, p.rx, p.ry));
+    this.pools = dial ? this.arena.ponds.map((p, i) => ({ pond: p, water: waters[i] })) : []; // those that fill and drain
     if (river) armsOf(river).forEach((arm) => lay(riverModel(arm), 0, 0, UNIT, UNIT));
     this.shallows = this.stage.veil(new THREE.MeshLambertMaterial({ color: '#6fb6bd', transparent: true, opacity: 0, depthWrite: false }));
     if (shallows) {
@@ -395,7 +398,7 @@ class View3D extends View {
     const near = (things) => things.filter((thing) => this.isNear(thing));
     near(arena.trees).forEach((tr) => show(tr.art, tr));
     // The small plants are many, so they are looked up by where they are, and only when you've moved or the ground is being taken.
-    const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5 || Math.abs(this.plantedWide - this.wider) > 0.04, taking = arena.zones.some((z) => z.stage === 'sweeping'), replant = moved || taking;
+    const moved = !this.plantedAt || this.plantedAt.distanceTo(this.focus) > 1.5 || Math.abs(this.plantedWide - this.wider) > 0.04, taking = arena.zonesNow().some((z) => z.stage === 'sweeping'), replant = moved || taking;
     if (replant) Object.assign(this, { plantedAt: this.focus.clone(), plantedWide: this.wider });
     [...near(this.forest), ...(replant ? this.plantsNear() : [])].forEach((plant) => show(plant.art, plant));
     near(arena.grass).forEach((g) => show(g.left > 0 ? 'grass0' : 'stubble', g, { turn: g.x }));

@@ -52,7 +52,7 @@ const OVERVIEW_PAGE = {
       ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
       ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
       ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
-      ['The arena', `It closes in, and by day ${factsOf(DIFFICULTIES[CFG.DIFFICULTY]).closedBy} only the centre and one pond are left. Stay around one spot for two thirds of a day and the Gamemakers flush you out.`],
+      ['The arena', `It closes in, and by day ${factsOf(CFG.DIFFICULTY).closedBy} only the centre and one pond are left. Stay around one spot for two thirds of a day and the Gamemakers flush you out.`],
       ['Your partner', 'They name a pond, and wait there for you by day.'],
     ]),
   ],
@@ -63,8 +63,8 @@ const DIFFICULTY_PAGE = {
   title: 'Difficulty',
   blocks: () => [
     lead('Chosen before the Games, and kept until they end. The rules are the same in all four.'),
-    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food', 'Blows do you'], ...Object.values(DIFFICULTIES).map((mode) => {
-      const { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food', 'Blows do you'], ...Object.entries(DIFFICULTIES).map(([id, mode]) => {
+      const { hunters, closedBy, ponds, food, blows } = factsOf(id);
       return [mode.label, `${hunters} of 23`, `Day ${closedBy}`, String(ponds), capital(food), capital(blows)];
     })].flatMap((cells, y) => cells.map((words, x) => s.add.text((x * width) / 6, y * 29, words, textStyle(15, false, y && x ? UI.cream : UI.gold))))),
     rulesOf([
@@ -418,11 +418,11 @@ const GUIDE = {
         [icon('fog'), 'Smoke', 'After 5 seconds hunters see it and come to look. Make one thing, stamp it out with E, and go.'],
         [icon('cave', { size: 52 }), 'The cave', 'In the hills or on the tableland. A fire inside shows no smoke, and the night is not cold.'],
         [icon('snare'), 'Snares', 'Set one by a berry bush for rabbits. They hold a rival for a moment. You can keep four.'],
-        [icon('cache', { size: 46 }), 'Supply cache', 'In the ruins or out on the flats. It opens once, it takes 4 seconds, and it is loud.'],
+        [icon('cache', { size: 46 }), 'Supply cache', 'In the ruins, on the flats or in the jungle. It opens once, it takes 4 seconds, and it is loud.'],
       ]),
     },
   ],
-  'Which arena': Object.values(ARENAS).map(({ label, about, lands }) => ({
+  'Which arena': Object.values(ARENAS).flatMap(({ label, about, lands, hours }) => [{
     title: `The ${label}`,
     blocks: () => [
       lead(about),
@@ -430,7 +430,17 @@ const GUIDE = {
       note('The richest ground is far out, and the far zones close first.'),
       lead('You choose the arena before the Games. Left to chance, nobody says which it is, and your first Games are in the Wilds.'),
     ],
-  })),
+  }, ...(hours ? [{
+    title: `The hours of the ${label}`,
+    blocks: () => [
+      rulesOf([
+        ['The bell', `It tolls every ${Math.round((hours.at[1] - hours.at[0]) * CFG.DAY_SECONDS)} seconds from the end of the bloodbath, never at night, and carries on in the morning where it stopped. You have ${CFG.CLOSE_SIGNS} seconds to step aside, and it passes after ${CFG.HOUR_LASTS}. Shelters and trees survive it.`],
+        ['What comes', 'Fire, poison, Brindles, frost, or nothing at all. Which comes where changes from Games to Games, and never during them. Your map shows what you have seen.'],
+        ['The pools', `One in each wedge, full for ${CFG.POOL_LASTS} seconds after its hour has passed. Then it is dry until the bell comes round again. All are full at first. The sea round the Cornucopia is salt.`],
+        ['The end', 'The ground closes a day sooner than in the other arenas. With two wedges left, the bell stops and the pools stay full.'],
+      ]),
+    ],
+  }] : [])]),
   'The arena': [
     {
       title: 'Climbing',
@@ -479,7 +489,7 @@ const GUIDE = {
     },
     {
       title: 'Closing in',
-      blocks: () => [beside(250, [drawn(250, drawZones), lead(`Far zones close before the near ones behind them. By day ${factsOf(DIFFICULTIES[CFG.DIFFICULTY]).closedBy} only the centre and one pond are left.`)], [
+      blocks: () => [beside(250, [drawn(250, drawZones), lead(`Far zones close before the near ones behind them. By day ${factsOf(CFG.DIFFICULTY).closedBy} only the centre and one pond are left.`)], [
         rulesOf([
           ['It closes faster every day', 'One zone on day 1, two on day 2, then three a day. Nobody tells you which ground is next, but it\'s often where someone has hidden too long. Animals bolt, birds scatter, the ground rumbles, a haze builds. About 10 seconds later it sweeps in from the edge.'],
           ['Fire and poison', 'Fire kills in seconds. Poison builds up: a short dash is survivable, and rivals won\'t follow you in. Both take shelters.'],

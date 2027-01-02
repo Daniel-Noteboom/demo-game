@@ -53,7 +53,7 @@ const CampMixin = {
   // Where they live, unless fire or poison is coming for it.
   homeOf(t) {
     const camp = this.campOf(t);
-    if (!camp || !this.doomedAt(camp)) return camp;
+    if (!camp || !this.lostAt(camp)) return camp;
     this.breakCamp([t]);
     return undefined;
   },
@@ -129,7 +129,7 @@ const CampMixin = {
   updateCamps() {
     const p = this.player;
     for (const camp of this.camps) {
-      if (this.hazardAt(camp)) { this.removeCamp(camp); continue; }
+      if (this.isRuined(camp)) { this.removeCamp(camp); continue; }
       const { fire } = camp;
       if (!fire) continue;
       if (!this.isDusk() && this.elapsed - fire.lit > CFG.FIRE_SECONDS) { this.douseCamp(camp); continue; } // after dusk they keep it fed

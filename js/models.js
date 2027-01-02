@@ -73,6 +73,21 @@ const SCENERY = {
     const leaf = ['#4f8a35', '#5f9a3a', '#437c36'][i];
     [[0, 2.75, 0, 1.08], [0.72, 2.3, 0.2, 0.74], [-0.66, 2.4, 0.4, 0.78], [0.1, 2.25, -0.76, 0.74], [-0.18, 3.35, -0.1, 0.7]].forEach(([x, y, z, r]) => { add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.85, 0.98)), [x, y, z]); leaves(add, rnd, [x, y, z], r, Math.round(260 * r), leaf, 0.24); });
   },
+  jungle(add) { add(rod(0.2, 0.32, 2.3), '#6a5a45', [0, 1.1, 0]); [0.3, 1.9, 3.4, 5].forEach((a) => add(cone(0.14, 0.9, 4), '#5d4f3c', [Math.cos(a) * 0.28, 0.25, Math.sin(a) * 0.28], { turn: [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6] })); },
+  'jungle:top'(add, i, rnd) {
+    const leaf = ['#2c6e34', '#367a35', '#246030'][i];
+    [[0, 3, 0, 1.2], [0.95, 2.6, 0.3, 0.86], [-0.9, 2.7, 0.45, 0.9], [0.15, 2.55, -1, 0.86], [-0.2, 3.65, -0.1, 0.8]].forEach(([x, y, z, r]) => { add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.82, 0.96)), [x, y, z]); leaves(add, rnd, [x, y, z], r, Math.round(200 * r), leaf, 0.32); });
+  },
+  palm(add, i, rnd) { for (let k = 0; k < 6; k++) add(rod(0.11, 0.16, 0.56, 6), k % 2 ? '#8a7350' : '#7c6646', [0.012 * k * k, 0.26 + k * 0.5, 0], { turn: [0, 0, -0.02 * k] }); },
+  'palm:top'(add, i, rnd) {
+    const leaf = ['#5b9140', '#6d9f46'][i];
+    for (let b = 0; b < 11; b++) { // each frond is three flat pieces, bending down
+      const a = (b / 11) * 6.283 + rnd.between(-0.15, 0.15), long = rnd.between(1.35, 1.7), cos = Math.cos(a), sin = Math.sin(a), half = 0.2, at = (out, up, aside) => new THREE.Vector3(0.3 + cos * out - sin * aside, 3.05 + up, sin * out + cos * aside);
+      const line = [[0, 0], [0.4, 0.28], [0.75, 0.16], [1, -0.3]].map(([out, up]) => [out * long, up * (0.8 + (b % 3) * 0.25)]), width = [0.06, half, half * 0.85, 0.02];
+      for (let n = 0; n < 3; n++) { const [p, q] = [line[n], line[n + 1]], [v, w] = [width[n], width[n + 1]], c = [at(...p, -v), at(...p, v), at(...q, w), at(...q, -w)], color = shade(leaf, 0.85 + n * 0.1 + rnd.between(-0.06, 0.06)); [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]].forEach((corners) => add(new THREE.BufferGeometry().setFromPoints(corners.map((m) => c[m])), color)); }
+    }
+    for (let k = 0; k < 3; k++) add(ball(0.11), '#6b4a24', [0.3 + Math.cos(k * 2.1) * 0.14, 2.95, Math.sin(k * 2.1) * 0.14]);
+  },
   juniper(add, i, rnd) {
     add(rod(0.13, 0.3, 1.6), '#7d6a55', [0, 0.75, 0], { turn: [0.08, 0, 0.1] });
     [0.4, 2.5, 4.4].forEach((a) => add(rod(0.06, 0.11, 1.2, 5), '#8a7761', [Math.cos(a) * 0.42, 1.65, Math.sin(a) * 0.42], { turn: [Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8] }));
