@@ -307,9 +307,15 @@ function drawPortrait(ctx, cx, cy, R, look) {
   ctx.fillStyle = radial(ctx, cx, cy, 4, R, [[0, css(look.shirt, 1, 0.45)], [1, css(look.shirt, 1, -0.5)]], 0, -R * 0.4);
   ctx.fill();
   ctx.clip();
-  const s = R / 46;
   ctx.translate(cx, cy);
-  ctx.scale(s, s);
+  ctx.scale(R / 46, R / 46);
+  drawBust(ctx, look);
+  ctx.restore();
+  circle(ctx, cx, cy, R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+}
+// Head and shoulders, with the nose at 0, 0 and the shoulders 88 across. They go down to `to`. `open` is how far the mouth is, from 0 to 1,
+// and lids how far the eyes are closed.
+function drawBust(ctx, look, { to = 50, open = 0, lids = 0 } = {}) {
   const hairC = (shade = 0) => css(look.hair, 1, shade);
   // long hair behind the shoulders
   if (look.hairStyle === 'long') {
@@ -318,7 +324,9 @@ function drawPortrait(ctx, cx, cy, R, look) {
   }
   // shoulders and shirt
   ctx.beginPath();
-  ctx.moveTo(-44, 50); ctx.quadraticCurveTo(-40, 22, -16, 18); ctx.lineTo(16, 18); ctx.quadraticCurveTo(40, 22, 44, 50); ctx.closePath();
+  ctx.moveTo(-44, 50); ctx.quadraticCurveTo(-40, 22, -16, 18); ctx.lineTo(16, 18); ctx.quadraticCurveTo(40, 22, 44, 50);
+  if (to > 50) { ctx.quadraticCurveTo(34, to - 22, 30, to); ctx.lineTo(-30, to); ctx.quadraticCurveTo(-34, to - 22, -44, 50); }
+  ctx.closePath();
   ctx.fillStyle = radial(ctx, 0, 30, 2, 46, [[0, css(look.shirt, 1, 0.2)], [1, css(look.shirt, 1, -0.35)]], -8, -10);
   ctx.fill();
   ctx.fillStyle = css(look.shirt, 1, -0.4);
@@ -356,17 +364,16 @@ function drawPortrait(ctx, cx, cy, R, look) {
     circle(ctx, ex + 0.9, -6.1, 0.6); ctx.fillStyle = '#ffffff'; ctx.fill();
     ctx.strokeStyle = 'rgba(40,25,15,0.6)'; ctx.lineWidth = 0.9;
     ctx.beginPath(); ctx.ellipse(ex, -5.5, 3.6, 2.3, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    if (lids) { ctx.fillStyle = css(look.skin, 1, -0.06); ctx.fillRect(ex - 4, -8.4, 8, 5.8 * lids); }
   });
   // nose and mouth
   ctx.strokeStyle = css(look.skin, 0.9, -0.35); ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(0.5, -3); ctx.quadraticCurveTo(2.5, 2.5, -1, 3.2); ctx.stroke();
   ctx.strokeStyle = css(look.skin, 1, -0.45); ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(-4.5, 8); ctx.quadraticCurveTo(0, 9.8, 4.5, 8); ctx.stroke();
+  if (open) { ellipse(ctx, 0, 8.4, 4.2 - open * 0.9, 0.8 + open * 2.6); ctx.fillStyle = '#4a1518'; ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(-4.5, 8); ctx.quadraticCurveTo(0, 9.8, 4.5, 8); ctx.stroke(); }
   // cheeks
   ctx.fillStyle = 'rgba(220,110,100,0.12)';
   circle(ctx, -9, 2.5, 3.5); ctx.fill(); circle(ctx, 9, 2.5, 3.5); ctx.fill();
-  ctx.restore();
-  circle(ctx, cx, cy, R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
 }
 
 // ---------- animals (top-down, facing +x) ----------
@@ -970,7 +977,6 @@ function generateArt(scene) {
   });
 
   // Title / menu backdrop: a meadow with trees
-  canvasTex(scene, 'host_portrait', 96, 96, (ctx) => drawPortrait(ctx, 48, 48, 46, HOST.look));
   canvasTex(scene, 'menuBg', CFG.WIDTH, CFG.HEIGHT, (ctx) => {
     const mr = new Phaser.Math.RandomDataGenerator(['menu']);
     ctx.fillStyle = '#3f5f2b'; ctx.fillRect(0, 0, CFG.WIDTH, CFG.HEIGHT);

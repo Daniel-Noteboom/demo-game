@@ -271,6 +271,8 @@ const CFG = {
 
   // mockingjays (js/mockingjays.js)
   CAUSES_MS: 20000, // how far back the death screen looks
+  WON_OVER: 0.53, // how far you have to win the Capitol or the districts over, at the interview, to be remembered for it
+  CLOSE_CALL: 40, // health below which the interview asks how close it came
   ALREADY_HURT: 50, // health below which a fight was half lost before it began
   ROOSTS: 20, // trees with a flock in them, others each day
   ROOSTS_APART: 260,
@@ -902,6 +904,7 @@ const MUSIC = {
   battle: { seconds: 32, level: 0.35, fade: 0.4, tune: 'fight' },
   fierce: { seconds: 32, level: 0.4, fade: 1, tune: 'fight' }, // a fight you're losing, or against more than one
   cornucopia: { seconds: 40, level: 0.36, fade: 1.5 },
+  showtime: { seconds: 240 / 7, level: 0.26, fade: 1 }, // the victor's interview
 };
 
 // The recorded sound effects, in sound/effects: how many takes each file holds, how long each is, and how loud. tools/sound/effects.py makes
@@ -927,4 +930,10 @@ const EFFECTS = {
   flock: { takes: 3, seconds: 4.2, level: 0.40 },
   flutter: { takes: 2, seconds: 1.2, level: 0.30 },
   cannon: { takes: 3, seconds: 5.5, level: 0.99 },
+  // the audience at the interview, by tools/sound/crowd.py
+  'crowd-laugh': { takes: 1, seconds: 3.4, level: 0.49 },
+  'crowd-cheer': { takes: 1, seconds: 4.8, level: 0.46 },
+  'crowd-weep': { takes: 1, seconds: 2.4, level: 0.27 },
+  'crowd-gasp': { takes: 1, seconds: 3, level: 0.32 },
+  'crowd-applause': { takes: 1, seconds: 6.6, level: 0.27 },
 };

@@ -61,7 +61,7 @@ const HarmMixin = {
 
   hurt(t, amount) { t.hp = this.tutorial ? Math.max(1, t.hp - amount) : t.hp - amount; }, // nobody dies in a tutorial
 
-  // Health lost to anything but a blow. `by` is what hurt them (see js/interview.js), `cause` how it reads if it kills them, and src whoever is to blame.
+  // Health lost to anything but a blow. `by` is what hurt them (see CLOSE_CALLS in js/interview-script.js), `cause` how it reads if it kills them, and src whoever is to blame.
   harm(t, amount, by, cause, src = null) {
     this.hurt(t, amount);
     t.hurtBy = by;
@@ -89,7 +89,7 @@ const HarmMixin = {
       const theirs = this.packOf(src);
       if (theirs) Object.assign(theirs, { restUntil: this.time.now + CFG.KILL_REST_MS * 0.6, target: null });
     }
-    if (src && src.isPlayer) { this.story.kills.push(t.info.name); this.log(`You killed ${t.info.name}.`); }
+    if (src && src.isPlayer) { this.story.kills.push(t.info.name); this.keepStill('kill'); this.log(`You killed ${t.info.name}.`); }
     else if (!t.isPlayer && !this.isBloodbath()) this.log('BOOM. A cannon sounds.');
     const pack = this.packOf(t);
     this.noteLoss(t, src);
