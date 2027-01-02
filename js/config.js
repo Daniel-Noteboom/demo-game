@@ -450,6 +450,19 @@ const CFG = {
   FEAST_WAIT: 380,
   FEAST_TABLE: ['axe', 'bow', 'arrows', 'spear', 'net', 'throwknife', 'salve', 'food', 'food', 'water'], // besides one thing for each
 
+  // a fight near you, after a calm spell (js/staged-fights.js)
+  STAGED_CALM: 20, // seconds since you last struck, were struck or did anything worth watching
+  STAGED_FROM: 1500, // px: nobody is driven farther than this
+  STAGED_AT: 560, // px from you to where they're to meet: off your screen, and in earshot
+  STAGED_CLEAR: 420, // px: they pass you no closer on the way, and it's off if you come this close first
+  STAGED_CLASH: 330, // px: this close to each other, they fight
+  STAGED_GATHER: 22, // seconds they have to get there
+  STAGED_LASTS: 40,
+  STAGED_STANDS_MS: 14000, // how long nobody thinks of running, unless they're badly hurt
+  STAGED_CLASH_MS: 1800, // between one sound of it and the next
+  STAGED_HEALTH: 60, // only those in better shape than this,
+  STAGED_FED: 35, // and neither hungry nor thirsty
+
   // hiding in one place (js/hideouts.js)
   STAY_SHARE: 2 / 3, // of a day's light around one spot, and the Gamemakers close it
   STAY_RANGE: 400, // px: how far around it still counts

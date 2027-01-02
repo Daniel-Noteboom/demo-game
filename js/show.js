@@ -7,6 +7,7 @@ const ShowMixin = {
     this.quiet = 0; // seconds since anything worth watching
     this.showCheckAt = 0;
     this.packsReleased = saved ? saved.packsReleased : 0; // wolf packs, so far
+    this.wolvesOn = 0; // the last day that had one
     this.feast = saved ? saved.feast : null; // { at: clock, laid, over }
     this.gifts = []; // on their way down
     this.rareSent = (saved && saved.rareSent) || (saved && saved.binocularsSent ? { binoculars: 1 } : {}); // how many of each, so far
@@ -25,6 +26,7 @@ const ShowMixin = {
     this.quiet += dt;
     this.aliveTributes().forEach((t) => { t.lull += dt; });
     this.updateFeast();
+    this.updateStagedFight();
     if (this.time.now < this.showCheckAt) return;
     this.showCheckAt = this.time.now + 500;
     this.sendGifts();
@@ -63,6 +65,7 @@ const ShowMixin = {
       wolf.dest = { x: target.x, y: target.y }; // set on their trail, no more: cover still works
     }
     this.packsReleased += 1;
+    this.wolvesOn = this.day;
     if (dist(from, this.player) > CFG.GIFT_CHIME) return true;
     SFX.howl();
     this.log('Howls, all at once. The Gamemakers have let something loose.');
