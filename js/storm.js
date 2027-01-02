@@ -66,7 +66,8 @@ const StormMixin = {
   updateLightning() {
     const now = this.time.now;
     if (this.charge) {
-      if (now > this.charge.crackleAt) { this.charge.crackleAt = now + 420; this.soundAt(this.aimOf(this.charge), SFX.crackle, CFG.CRACKLE_HEARD); }
+      this.followMetal(this.charge);
+      if (now > this.charge.crackleAt) { this.charge.crackleAt = now + 420; this.soundAt(this.charge.on, SFX.crackle, CFG.CRACKLE_HEARD); }
       if (now >= this.charge.at) this.strikeDown(this.charge);
       return;
     }
@@ -91,12 +92,12 @@ const StormMixin = {
     t.thinkAt = this.time.now + CFG.CRACKLE_MS + 300;
   },
   // It follows whoever carries the metal, and stays with the metal if they let go of it.
-  aimOf({ on }) {
-    if (!on.info || (on.alive && this.metalIn(on))) return on;
-    return this.nearest(this.items.filter((item) => this.metalIn(item)), on, CFG.METAL_HEAP * 2) || on;
+  followMetal(charge) {
+    const { on } = charge;
+    if (on.info && !(on.alive && this.metalIn(on))) charge.on = this.nearest(this.items.filter((item) => this.metalIn(item)), on, CFG.METAL_HEAP * 2) || { x: on.x, y: on.y };
   },
-  strikeDown(charge) {
-    const on = this.aimOf(charge), at = { x: on.x, y: on.y }, near = dist(at, this.player), by = on.from && on.from.isPlayer ? on.from : null; // whoever laid it there
+  strikeDown({ on }) {
+    const at = { x: on.x, y: on.y }, near = dist(at, this.player), by = on.from && on.from.isPlayer ? on.from : null; // whoever laid it there
     this.charge = null;
     this.view.lightningStruck(at);
     SFX.thunder(clamp(1.1 - near / CFG.THUNDER_HEARD, 0.15, 1), Math.min(1500, near));
@@ -115,5 +116,5 @@ const StormMixin = {
     this.harm(t, direct ? most : least * (1 - (d - CFG.BOLT_KILLS) / (CFG.BOLT_REACH - CFG.BOLT_KILLS)), 'lightning', 'was struck by lightning', by && by !== t ? by : null);
   },
   // You, or something within reach of you, is about to be struck.
-  isCharged(p) { return !!this.charge && !this.isOutOfLightning(p) && dist(this.aimOf(this.charge), p) < CFG.BOLT_REACH; },
+  isCharged(p) { return !!this.charge && !this.isOutOfLightning(p) && dist(this.charge.on, p) < CFG.BOLT_REACH; },
 };
