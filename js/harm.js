@@ -87,7 +87,7 @@ const HarmMixin = {
     this.view.died(t);
     if (t.weapon) this.dropWeapon(t);
     this.dropLoad(t);
-    if (t.arrows > 0) this.addItem('arrows', t.x - 8, t.y - 6).count = t.arrows;
+    if (t.arrows > 0) this.layDown({ kind: 'arrows', n: t.arrows }, t.x - 8, t.y - 6);
     if (t.isPlayer) this.how = this.howItHappened(src);
     this.fallen.push({ info: t.info, cause, day: this.day + (this.isNight() ? 1 : 0), time: this.elapsed, witnessed: this.isAlly(t) || (!!src && src.isPlayer) });
     this.quiet = 0;
@@ -110,7 +110,7 @@ const HarmMixin = {
 
   // Their weapon ends up on the ground, for anyone to take. Arrows lie beside a bow, not with it, and a burning branch goes out.
   dropWeapon(t, { x, y } = { x: t.x + 10, y: t.y + 6 }) {
-    if (!this.hasFlame(t)) Object.assign(this.addItem(t.weapon, x, y), { count: t.weapon === 'bow' ? 0 : 1, from: t });
+    if (!this.hasFlame(t)) this.layDown({ kind: t.weapon }, x, y).from = t;
     t.weapon = null;
   },
 

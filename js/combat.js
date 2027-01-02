@@ -17,7 +17,7 @@ const CombatMixin = {
   spendShot(t) { if (WEAPONS[t.weapon].ammo === 'arrows') t.arrows -= 1; else this.bagOf(t).remove(WEAPONS[t.weapon].ammo); },
   rank(t) { return this.stats(t).rank; },
   // What something on the ground, or in someone else's hand, would be worth in theirs: an empty bow is no use without arrows, and a branch goes out.
-  rankFor(t, item) { return !WEAPONS[item.kind] || item.kind === 'branch' || this.shotsLeft(t, item.kind) + this.arrowsWith(item) <= 0 ? 0 : WEAPONS[item.kind].rank; },
+  rankFor(t, item) { return !WEAPONS[item.kind] || item.kind === 'branch' || this.shotsLeft(t, item.kind) + Pack.contents(item).arrows <= 0 ? 0 : WEAPONS[item.kind].rank; },
 
   // mid-swing, getting up from a roll, or knocked open by a guard: no guarding, dodging or striking until it's over
   isCommitted(t) { return !!t.windupUntil || this.time.now < Math.max(t.attackingUntil, t.openUntil, t.risenAt); },
@@ -182,7 +182,7 @@ const CombatMixin = {
   dropThrown(missile) {
     if (!missile.thrown) return;
     const { x, y } = this.footing(missile, this.cragAt(missile.from));
-    this.addItem(missile.thrown, x, y).count = 1;
+    this.layDown({ kind: missile.thrown }, x, y);
   },
 
   // When a rival thinks a heavy move is worth it. They think it over now and then, not every frame.

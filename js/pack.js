@@ -1,5 +1,6 @@
 // What a tribute carries, you or a rival: a few slots, each holding a stack of one kind of thing.
 // A slot is { kind, n }; the bottle's slot also has `full`.
+// On the ground an item has one number, `count`, and 0 means an empty bottle or a bow without arrows. Only countOf and contents know that.
 class Pack {
   constructor(slots = Array(CFG.PACK_SLOTS).fill(null)) { this.slots = slots; }
 
@@ -9,6 +10,14 @@ class Pack {
     const pack = new Pack();
     saved.forEach((kind) => { pack.add(kind); if (kind === 'water') pack.bottle.full = true; });
     return pack;
+  }
+
+  // The `count` of an item on the ground that was this slot.
+  static countOf({ kind, n = 1, full }) { return kind === 'bow' || (kind === 'water' && !full) ? 0 : n; }
+  // What there is to an item on the ground: how many, whether a bottle is full, and the arrows that come with it. Without a count it is as the Gamemakers laid it out.
+  static contents({ kind, count }) {
+    const arrows = { bow: ARROWS_WITH_BOW, arrows: ARROWS_PER_BUNDLE }[kind];
+    return { n: count ?? ITEMS[kind]?.comes ?? 1, full: count !== 0, arrows: arrows ? count ?? arrows : 0 };
   }
 
   static stack(kind) { return WEAPONS[kind] ? 1 : ITEMS[kind].stack; }

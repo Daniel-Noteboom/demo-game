@@ -97,8 +97,7 @@ const ChoreMixin = {
   dropMaterial(t, cost = {}) {
     const i = t.bag.slots.findIndex((slot) => slot && !SUPPLIES.includes(slot.kind) && !cost[slot.kind]);
     if (i < 0) return;
-    const { kind, n } = t.bag.slots[i];
-    this.addItem(kind, t.x, t.y).count = n;
+    this.layDown(t.bag.slots[i], t.x, t.y);
     t.bag.slots[i] = null;
   },
 

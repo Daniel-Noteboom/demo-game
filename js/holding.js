@@ -54,10 +54,10 @@ const HoldingMixin = {
   canTakeOver(p) { return !this.isHolder(p) && !p.up && this.canTouch(p, this.hoard, CFG.HOARD_REACH) && this.isOpenToAll(); },
   startTakingOver() { this.startAction('Taking over the Cornucopia', CFG.HOLD_SECONDS, () => { if (this.canTakeOver(this.player)) this.takeOver(this.player); }, { held: 'B' }); },
   // What you drop beside your own pile goes on it. True if it did.
-  putBy(kind, count) {
+  putBy(slot) {
     const { hoard } = this, p = this.player;
     if (!this.isHolder(p) || hoard.ruined || !this.canTouch(p, hoard, CFG.HOARD_REACH)) return false;
-    hoard.goods.push({ kind, count });
+    hoard.goods.push({ kind: slot.kind, count: Pack.countOf(slot) });
     hoard.tally += 1;
     return true;
   },
