@@ -222,7 +222,7 @@ const FootworkMixin = {
   // `steerSide` remembers which way they went round, so they don't dither in front of something.
   steerClear(t, ang, reach = 50, over = null) {
     const ahead = Math.min(45, reach), px = t.x + Math.cos(ang) * ahead, py = t.y + Math.sin(ang) * ahead;
-    const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1);
+    const pond = this.ponds.find((p) => this.pondValue(p, px, py) < 1.1 && !(t.fords && this.isCut() && p === this.river.pond)); // swimmers are in deep water there
     if (pond) {
       if (this.pondValue(pond, t.x, t.y) < 1) return Math.atan2(t.y - pond.y, t.x - pond.x); // fell in: climb out
       return this.goRound(t, ang, pond);

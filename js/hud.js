@@ -271,9 +271,9 @@ class HudScene extends Phaser.Scene {
 
   // Mist closes in around you. Rain falls in front of everything.
   drawWeather(a) {
-    const mist = a.weather('mist'), rain = a.weather('rain'), you = a.view.toScreen(a.player);
-    this.mist.setVisible(mist > 0).setAlpha(0.9 * mist).setScale(4 * a.view.scale).setPosition(you.x, you.y);
-    this.rainShade.setFillStyle(0x1c2a3a, 0.2 * rain);
+    const mist = a.haze(), rain = a.weather('rain'), wind = a.weather('wind'), you = a.view.toScreen(a.player);
+    this.mist.setVisible(mist > 0).setAlpha(0.9 * mist).setScale(4 * a.view.scale).setPosition(you.x, you.y).setTint(Phaser.Display.Color.GetColor(...[255, 255, 255].map((v) => v * (1 - 0.45 * wind))));
+    this.rainShade.setFillStyle(0x1c2a3a, 0.2 * Math.max(rain, 0.8 * wind) + 0.16 * a.weather('storm'));
     this.rain.setVisible(rain > 0).setAlpha(rain * 0.8);
     this.rain.tilePositionY = -this.time.now * 0.7;
     this.rain.tilePositionX = this.time.now * 0.17 - a.view.toScreen({ x: 0, y: 0 }).x;

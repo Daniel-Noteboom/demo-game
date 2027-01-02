@@ -123,7 +123,7 @@ const CampMixin = {
 
   // ----- their fires -----
   // A fire cooks, warms, and gives them away, so only some risk one on any given day. Those who know fire nearly always do.
-  risksFire(t) { return new Phaser.Math.RandomDataGenerator([`${this.seed}-fire-${this.day}-${t.index}`]).frac() < (this.knows(t, 'fire') ? 0.9 : CFG.CAMP_FIRE_CHANCE); },
+  risksFire(t) { return !this.isStorming() && new Phaser.Math.RandomDataGenerator([`${this.seed}-fire-${this.day}-${t.index}`]).frac() < (this.knows(t, 'fire') ? 0.9 : CFG.CAMP_FIRE_CHANCE); },
   fireSpot(camp) { return { x: camp.x + 64, y: camp.y + 34 }; },
   lightCamp(camp, t) {
     if (camp.fire) return;

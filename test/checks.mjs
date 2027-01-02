@@ -22,6 +22,10 @@ function runCheck({ source, helpers }) {
     put(o, x, y) { o.body.reset(x, y); o.setPosition(x, y); },
     loneHider: () => s.tributes.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
     farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)),
+    // straight on to the next morning, with nobody the worse for it
+    dawn() { s.elapsed = CFG.DAY_SECONDS + 1; s.nextDay(); game.scene.stop('dayEnd'); s.over = false; run(0.05); },
+    // the storm at its height from here on, with no lightning of its own
+    stormy() { s.quiet = -1e6; s.elapsed = 70; s.forecast = { day: s.day, spells: ['storm', 'rain', 'wind'].map((kind) => ({ kind, from: 0, to: 1e4 })) }; s.strikeAt = Infinity; },
     // everyone else, and every animal, far from the player, with the bloodbath over
     // and a clear sky, with today's rare gift behind you
     away() { s.rareDay = s.day; s.forecast = { day: s.day, spells: [] }; s.elapsed = Math.max(s.elapsed, CFG.BLOODBATH_SECONDS); s.aliveTributes().forEach((o) => { if (o !== p) { o.body.reset(60, 60); Object.assign(o, { restUntil: Infinity, notice: {}, aggro: null, mode: 'wander', target: null, dest: null }); } }); s.aliveAnimals().forEach((a) => a.body.reset(CFG.WORLD - 60, 60)); p.body.reset(CENTER, CENTER + 480); p.setPosition(CENTER, CENTER + 480); },

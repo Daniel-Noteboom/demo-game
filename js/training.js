@@ -70,12 +70,13 @@ class TrainingScene extends Phaser.Scene {
     const { top, x } = CHOICES;
     let at = x;
     const column = (name, choice, pick) => {
-      const title = this.label(at, top, name), options = segments(this, at, top + 23, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); pick(id); }), { height: 32, size: 14 }), last = options.at(-1);
+      const title = this.label(at, top, name), options = segments(this, at, top + 23, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); pick(id); }), { height: 32, size: 14, pad: 9 }), last = options.at(-1);
       this.put(...options);
-      at = Math.max(last.x + last.width, title.x + title.width) + 26;
+      at = Math.max(last.x + last.width, title.x + title.width) + 15;
     };
     column('Play as', ChosenCharacter, (id) => { playAs(id); this.backdrop.show(); });
     column('Cornucopia', ChosenStart, () => this.drawLots());
+    column('Plot', ChosenPlot, () => this.drawLots());
     column('View', ChosenView, () => this.backdrop.show());
     if (is3D()) column('Look', ChosenLook, () => this.backdrop.show());
   }

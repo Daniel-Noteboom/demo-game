@@ -455,6 +455,18 @@ const GUIDE = {
       ]),
     },
     {
+      title: 'Surprise plots',
+      blocks: () => [
+        lead('In surprise Games the Gamemakers have a plan. Nobody tells you which one. It shows a little on day 1, and grows from there.'),
+        rulesOf([
+          ['Lightning', 'It goes for metal, carried or lying about, and a heap of it most of all. If your hair stands on end, drop your metal (hold G, then Q) and run. Lay some by a camp and it may strike there instead.'],
+          ['Safe from it', 'In the cave, or at the Cornucopia. Nowhere else. Bows, arrows, sticks, stone and bone draw none.'],
+          ['The storm', 'Nobody hears or sees far, arrows blow off course and no fire burns in the open. Most rivals sit it out. Rain fills your bottle.'],
+          ['High water', 'What grows under it drowns, and the night takes camps and snares too near it. Swim, or stay on the side you want to be on.'],
+        ]),
+      ],
+    },
+    {
       title: 'Closing in',
       blocks: () => [beside(250, [drawn(250, drawZones), lead(`Far zones close before the near ones behind them. By day ${factsOf(DIFFICULTIES[CFG.DIFFICULTY]).closedBy} only the centre and one pond are left.`)], [
         rulesOf([

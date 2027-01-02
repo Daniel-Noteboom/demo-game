@@ -25,6 +25,7 @@ const VEIL = {
     fireCount: { value: 0 },
     dark: { value: 0 },
     mist: { value: 0 },
+    wind: { value: 0 }, // from 0 on an ordinary day to 1 in a storm
     clouds: { value: 0 }, // how strongly their shadows cross the land: none at night or under a grey sky
     you: { value: new THREE.Vector2() },
     size: { value: new THREE.Vector2(1, 1) },
@@ -40,21 +41,22 @@ const VEIL = {
     shapeOnly: { value: 0 }, // 1 while the finish asks only how see-through things are
   }),
   vertex: `
-    uniform float time; uniform vec2 you; varying vec3 vPlace;
+    uniform float time, wind; uniform vec2 you; varying vec3 vPlace;
     vec3 swayed(vec3 at, float height) {
       #ifdef SWAY
-        at.xz += vec2(sin(time * 0.9 + at.x * 0.7 + at.z), cos(time * 0.7 + at.x)) * height * 0.012;
+        at.xz += vec2(sin(time * 0.9 + at.x * 0.7 + at.z), cos(time * 0.7 + at.x)) * height * 0.012 * (1.0 + 2.5 * wind);
+        at.x += sin(time * 3.1 + at.z) * height * 0.02 * wind;
       #endif
       #ifdef BLADES
         float bend = height * height;
-        at.x += bend * 0.14 * (sin(time * 1.7 + at.x * 0.8 + at.z * 0.5) + 0.4);
+        at.x += bend * 0.14 * (sin(time * 1.7 + at.x * 0.8 + at.z * 0.5) + 0.4 + wind * (1.6 + sin(time * 4.3 + at.x)));
         vec2 away = at.xz - you; float near = 1.0 - smoothstep(0.2, 1.1, length(away));
         at.xz += normalize(away + 0.001) * near * height * 0.6; at.y -= near * height * 0.35;
       #endif
       return at;
     }`,
   fragment: `${SHOWN}
-    uniform vec3 sunWay, sunGlow, eye; uniform float time, dark, mist, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+    uniform vec3 sunWay, sunGlow, eye; uniform float time, dark, mist, wind, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
     float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
     float cloudAt(vec2 at) {
       vec2 p = at * 0.085 + vec2(time * 0.035, time * 0.02); p += 0.7 * sin(p.yx * 1.9 + 1.3);
@@ -70,7 +72,7 @@ const VEIL = {
         #endif
         color = mix(color, air, smoothstep(haze.x, haze.y, far));
       }
-      color = mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
+      color = mix(color, vec3(0.776, 0.808, 0.816) * (1.0 - 0.5 * wind), 0.9 * mist * (d < 0.45 ? 0.12 * d / 0.45 : 0.12 + 0.88 * min(1.0, (d - 0.45) / 0.55)));
       return mix(color, vec3(0.016, 0.027, 0.1), dark * (1.0 - lampAt(vPlace.xz)));
     }
     void cutAway() {
@@ -223,14 +225,14 @@ class Stage {
       defines: this.defines(),
       vertexShader: 'varying vec3 vWay; void main() { vWay = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `${SHOWN}
-        uniform vec3 hazeColor, sunWay, sunGlow; uniform float mist, dark; varying vec3 vWay;
+        uniform vec3 hazeColor, sunWay, sunGlow; uniform float mist, dark, wind; varying vec3 vWay;
         void main() {
           vec3 color = hazeColor * mix(vec3(1.0), vec3(0.5, 0.68, 0.92), smoothstep(0.05, 0.6, vWay.y));
           #ifdef FINISHED
             float toSun = max(0.0, dot(normalize(vWay), sunWay));
             color = shownAs(lightOf(color) + sunGlow * (pow(toSun, 4.0) * 0.6 + pow(toSun, 40.0) * 0.9 + smoothstep(0.9985, 0.9992, toSun) * 14.0));
           #endif
-          gl_FragColor = vec4(lightOf(mix(mix(color, vec3(0.776, 0.808, 0.816), 0.9 * mist), vec3(0.016, 0.027, 0.1), dark)), 1.0);
+          gl_FragColor = vec4(lightOf(mix(mix(color, vec3(0.776, 0.808, 0.816) * (1.0 - 0.5 * wind), 0.9 * mist), vec3(0.016, 0.027, 0.1), dark)), 1.0);
         }`,
     });
     const sky = new THREE.Mesh(geometry, material);
@@ -632,6 +634,7 @@ const MOTES = {
   blood: { color: ['#a3161a', '#7d0f14', '#c22a26'], speed: [1.2, 4.2], rise: [0.4, 2.4], life: [0.3, 0.6], size: [0.15, 0.07], alpha: 0.95, falls: 9 },
   graze: { color: ['#b8b8b8'], speed: [1, 3], rise: [0, 1.4], life: [0.1, 0.22], size: [0.17, 0.04], alpha: 1 },
   parry: { color: ['#fff3c4', '#ffd166'], speed: [2, 5], rise: [0, 2.5], life: [0.15, 0.35], size: [0.2, 0.04], alpha: 1, glow: true },
+  charge: { color: ['#ffffff', '#9fc0ff'], speed: [0.3, 2], rise: [0.5, 3], life: [0.08, 0.2], size: [0.22, 0.05], alpha: 1, glow: true },
   puff: { color: ['#c9b991'], speed: [0.4, 2], rise: [0.3, 1.1], life: [0.6, 1.1], size: [0.7, 0.2], alpha: 0.6 },
   chip: { color: ['#c89a62', '#a87a48'], speed: [1, 2.6], rise: [1.2, 2.8], life: [0.3, 0.6], size: [0.13, 0.09], alpha: 1, falls: 9 },
   leaf: { color: ['#6f9a42', '#8fb04a'], speed: [0.3, 1.2], rise: [0.2, 1.2], life: [0.5, 1], size: [0.15, 0.12], alpha: 1, falls: 3 },

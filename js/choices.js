@@ -115,7 +115,7 @@ const OPTIONS = {
     const step = s.nextStep(t, c);
     return step && { score: step.score, act: step.act };
   },
-  hide: (s, t, c) => !c.careers && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil) && { score: 1, act: () => s.hide(t) },
+  hide: (s, t, c) => !c.careers && (!c.hunter || s.isDusk() || t.hp < 60 || s.time.now < t.restUntil || (s.isStorming() && c.resting)) && { score: 1, act: () => s.hide(t) },
   // up a crag for a look round, when there's nobody to go after
   watch(s, t, c) {
     const post = c.hunter && !c.careers && !c.near && !c.resting && s.watchpost(t);

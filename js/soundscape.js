@@ -61,10 +61,10 @@ const SoundscapeMixin = {
     own.breathAt = now + (p.winded ? 480 : 850);
     SFX.breath(p.winded ? 1 : 0.4);
   },
-  // Now and then, never on a beat. They fall silent around a fight or a flock going up, and in the rain.
+  // Now and then, never on a beat. They fall silent around a fight or a flock going up, in the rain, and when the wind gets up.
   hearForest() {
     const now = this.time.now, own = this.ownSounds, dark = this.isNight();
-    if (this.isBloodbath() || this.weather('rain') || this.time.now - this.player.lastAttack < CFG.NOISE_FIGHT_MS) own.hushedUntil = now + CFG.HUSH_MS;
+    if (this.isBloodbath() || this.weather('rain') || this.weather('wind') > 0.25 || this.time.now - this.player.lastAttack < CFG.NOISE_FIGHT_MS) own.hushedUntil = now + CFG.HUSH_MS;
     if (now < own.callAt || now < own.hushedUntil) return;
     own.callAt = now + (dark ? 900 + Math.random() * 900 : 2500 + Math.random() * 5500);
     if (dark) SFX.insects(); else SFX.birdsong(Math.floor(Math.random() * SONGS));

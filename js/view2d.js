@@ -9,10 +9,11 @@ class View2D extends View {
     this.add = arena.add;
     this.tweens = arena.tweens;
     this.motions = new WeakMap(); // see motionOf
-    this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
+    this.ground = this.add.image(LAND.from, LAND.from, 'ground').setOrigin(0).setDepth(0);
     this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'grain').setOrigin(0).setDepth(0).setTileScale(0.5).setAlpha(0.8);
     this.clouds = this.add.tileSprite(LAND.from, LAND.from, LAND.size, LAND.size, 'clouds').setOrigin(0).setDepth(25).setTileScale(2.6);
     this.drawPonds();
+    if (arena.lake) this.drawBeams(arena.lake);
     this.drawLandmarks();
     this.setupHazards();
     this.setupEffects();
@@ -59,7 +60,7 @@ class View2D extends View {
   // ----- sun and shadows -----
   // Shadows are the thing's own outline, thrown away from the sun: longer and fainter towards evening. `height` is in px.
   moveSun() {
-    const { arena } = this, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1), low = clamp((hour - 0.5) / 0.4, 0, 1), dull = Math.max(arena.weather('rain'), arena.weather('mist'));
+    const { arena } = this, hour = clamp(arena.elapsed / CFG.DAY_SECONDS, 0, 1), low = clamp((hour - 0.5) / 0.4, 0, 1), dull = Math.max(arena.weather('rain'), arena.haze(), arena.weather('wind'));
     this.sun = { x: 0.62 + low * 0.75, y: 0.72 + low * 0.2, alpha: (0.36 - low * 0.12) * (1 - 0.6 * dull) };
     this.clouds.setAlpha(0.28 * (1 - low) * (1 - dull));
     this.clouds.tilePositionX = -arena.time.now * 0.004;
@@ -74,22 +75,33 @@ class View2D extends View {
   // ----- the land -----
   // Slowly drifting ripples, clipped to each pond, the lake and the river
   drawPonds() {
-    const { ponds, lake, river } = this.arena, rows = riverRows(river, river.half - 3), banks = [...rows[0], ...rows.slice(1).map((row) => row.at(-1)), ...rows.slice(1).map((row) => row[0]).reverse()];
-    const [left, right, top, bottom] = [Math.min(...banks.map((p) => p.x)), Math.max(...banks.map((p) => p.x)), Math.min(...banks.map((p) => p.y)), Math.max(...banks.map((p) => p.y))];
-    if (lake) this.drawBeams(lake);
-    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), { x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2, banks }];
+    const { ponds, lake, river, shallows } = this.arena, put = (drawn) => { this.water.push(drawn); return drawn; };
+    const arm = (banks) => {
+      const xs = banks.map((p) => p.x), ys = banks.map((p) => p.y), [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return { x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2, banks };
+    };
+    this.water = []; // all it takes to draw it
+    const waters = [...ponds, ...(lake ? [{ ...lake, rx: lake.outer, ry: lake.outer }] : []), ...armsOf(river).map((of) => arm(riverBanks(of, river.half - 3)))];
     const round = ({ x, y }, r) => Array.from({ length: 97 }, (_, i) => ({ x: x + Math.cos((i / 48) * Math.PI) * r, y: y + Math.sin((i / 48) * Math.PI) * r }));
     const lay = (g, p, color, alpha) => (p.banks ? g.fillStyle(color, alpha).fillPoints(p.banks, true, true) : p.inner ? g.fillStyle(color, alpha).fillPoints([...round(p, p.outer - 3), ...round(p, p.inner + 3).reverse()], true, true) : g.fillStyle(color, alpha).fillEllipse(p.x, p.y, p.rx * 2 - 6, p.ry * 2 - 6)); // the lake is a ring
+    this.shallows = put(this.add.graphics().setDepth(0.4).setAlpha(0));
+    if (shallows) [...shallows.ponds, ...shallows.rivers.map((of) => arm(riverBanks(of)))].forEach((p) => lay(this.shallows, p, 0x6fb6bd, 1));
     this.waves = waters.flatMap((p) => {
       const shape = this.arena.make.graphics({ add: false });
       lay(shape, p, 0xffffff, 1);
       const mask = shape.createGeometryMask();
-      lay(this.add.graphics().setDepth(0.5), p, 0x2a82a2, 0.4); // smooths the grain of the ground away
-      const glint = this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask);
+      lay(put(this.add.graphics().setDepth(0.5)), p, 0x2a82a2, 0.4); // smooths the grain of the ground away
+      const glint = put(this.add.ellipse(p.x - p.rx * 0.3, p.y - p.ry * 0.35, p.rx * 0.7, p.ry * 0.35, 0xffffff, 0.08).setDepth(1).setMask(mask));
       this.tweens.add({ targets: glint, alpha: 0.16, scaleX: 1.15, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      const ripples = (alpha, scale) => this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale);
+      const ripples = (alpha, scale) => put(this.add.tileSprite(p.x, p.y, p.rx * 2, p.ry * 2, 'waves').setDepth(1).setAlpha(alpha).setMask(mask).setTileScale(scale));
       return [{ sprite: ripples(0.32, 1), vx: 7, vy: -2 }, { sprite: ripples(0.2, 1.4), vx: -5, vy: 3 }];
     });
+  }
+  // The water has risen overnight.
+  landChanged() {
+    this.ground.setTexture('ground');
+    this.water.forEach((drawn) => this.remove(drawn));
+    this.drawPonds();
   }
   drawBeams({ x, y, inner, outer, beams }) {
     const long = outer - inner + 20, w = (CFG.BEAM_HALF + CFG.BEAM_FLARE) * 2;
@@ -101,6 +113,7 @@ class View2D extends View {
     });
   }
   driftWater(dt) {
+    this.shallows.setAlpha(0.55 * this.arena.swell());
     this.waves.forEach(({ sprite, vx, vy }) => { sprite.tilePositionX += dt * vx; sprite.tilePositionY += dt * vy; });
   }
 
@@ -504,6 +517,7 @@ class View2D extends View {
       texture.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
       texture.refresh();
     });
+    this.drawCharge();
     // flames, fog and the first smoke, only where the camera is looking
     const { worldView } = this.camera;
     for (let i = 0; i < 5; i++) {
@@ -517,6 +531,15 @@ class View2D extends View {
 
   // ----- moments -----
   // Bursts of particles, by what they look like.
+  // Where lightning is about to strike: the air sparks, and a ring closes in on it.
+  drawCharge() {
+    const { charge, time } = this.arena;
+    this.chargeRing = (this.chargeRing || this.add.graphics().setDepth(8)).clear();
+    if (!charge) return;
+    const { x, y } = charge.on, left = clamp((charge.at - time.now) / CFG.CRACKLE_MS, 0, 1);
+    this.chargeRing.fillStyle(0x9fc0ff, 0.1).fillCircle(x, y, CFG.BOLT_REACH).lineStyle(2.5, 0xcfe0ff, 0.8).strokeCircle(x, y, CFG.BOLT_KILLS + (CFG.BOLT_REACH - CFG.BOLT_KILLS) * left);
+    if (Math.random() < 0.5) this.fx.charge.emitParticleAt(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50);
+  }
   setupEffects() {
     this.fx = {};
     this.fx.dust = this.add.particles(0, 0, 'dust', {
@@ -533,6 +556,7 @@ class View2D extends View {
       speed: { min: 60, max: 180 }, lifespan: { min: 150, max: 320 }, scale: { start: 0.9, end: 0 },
       tint: [0xffffff, 0xffe08a, 0xff9a7a], emitting: false,
     }).setDepth(26);
+    this.fx.charge = this.add.particles(0, 0, 'spark', { speed: { min: 10, max: 70 }, lifespan: { min: 90, max: 200 }, scale: { start: 0.9, end: 0 }, tint: [0xffffff, 0x9fc0ff], emitting: false }).setDepth(26);
     this.fx.impact = this.add.particles(0, 0, 'spark', { speed: 0, lifespan: 110, scale: { start: 3.2, end: 1.2 }, alpha: { start: 0.95, end: 0 }, emitting: false }).setDepth(26);
     this.fx.blood = this.add.particles(0, 0, 'spark', {
       speed: { min: 60, max: 190 }, lifespan: { min: 200, max: 420 }, scale: { start: 0.75, end: 0.2 }, tint: [0xa3161a, 0x7d0f14, 0xc22a26], emitting: false,
@@ -598,6 +622,17 @@ class View2D extends View {
     const ring = this.add.circle(x, y, CFG.MINE_BLAST, 0xffd9a0, 0.55).setDepth(26).setScale(0.2);
     this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 320, ease: 'Quad.out', onComplete: () => ring.destroy() });
     if (dist({ x, y }, this.arena.player) < CFG.MINE_HEARD) this.camera.shake(320, 0.01);
+  }
+  lightningStruck({ x, y }) {
+    const { worldView: seen } = this.camera, near = this.shows({ x, y }), flash = this.add.rectangle(seen.centerX, seen.centerY, seen.width * 1.5, seen.height * 1.5, 0xdfe9ff, near ? 0.4 : 0.14).setDepth(26);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 340, onComplete: () => flash.destroy() });
+    if (!near) return;
+    const bolt = this.add.graphics().setDepth(27), top = y - seen.y + 60, path = this.jagged().map(({ up, aside }) => ({ x: x + up * 120 + aside * 26, y: y - up * top }));
+    [[14, 0x9fc0ff, 0.35], [4, 0xffffff, 1]].forEach(([wide, color, alpha]) => bolt.lineStyle(wide, color, alpha).strokePoints(path));
+    this.tweens.add({ targets: bolt, alpha: 0, duration: 380, ease: 'Quad.in', onComplete: () => bolt.destroy() });
+    this.fx.hit.explode(26, x, y);
+    this.fx.puff.explode(14, x, y);
+    this.camera.shake(220, 0.007);
   }
   nestFell({ x, y }) { this.fx.puff.explode(6, x, y); }
   shelterBuilt({ x, y }) { this.fx.puff.explode(10, x, y); }

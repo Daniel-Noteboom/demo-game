@@ -75,7 +75,7 @@ const PackMixin = {
   // ----- the Careers' camp -----
   // At dusk they light a fire at the Cornucopia, which gives it away.
   lightCampfire() {
-    if (!Object.values(this.packs).some((p) => p.careers && !p.broken)) return;
+    if (this.isStorming() || !Object.values(this.packs).some((p) => p.careers && !p.broken)) return;
     const { x, y } = PACK_CAMP;
     this.campfire = { x, y, smoking: true };
     this.log('Smoke rises from the Cornucopia.');

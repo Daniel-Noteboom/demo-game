@@ -61,6 +61,7 @@ const DayMixin = {
     this.duskWarned = false;
     this.aiKills = 0;
     this.douseCampfire();
+    this.floodNight();
     this.regrowBushes();
     this.replenishAnimals();
     this.regrowPlants();

@@ -121,6 +121,13 @@ Three trees, different ones every Games, hold a tracker jacker nest. You hear a 
 
 When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
 
+## Surprise plots
+
+Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood` or `?plot=storm`.
+
+- **High water:** water trickles out of a pond on the evening of day 1, and by the morning of day 2 it is a second river that cuts the arena in two, passing the Cornucopia. It rises until day 4, and each afternoon the edges show where it will stand tomorrow. Bushes and herbs under it drown, and every night it takes the camps, snares and mines that lie too low. Nothing goes round it: rivals who swim badly stay on their side.
+- **The storm:** the wind gets up on day 1, and the storm blows through days 2 and 3 and the night between, except for one still moment. Nobody hears or sees far, arrows drift, no fire burns outside the cave, rain fills bottles, and most rivals sit it out. **Lightning** goes for metal, carried or lying about, and a heap draws it far more than single pieces do. The air crackles for two and a half seconds first, so you can drop yours and run, or lay metal by someone's camp. Only the cave and the Cornucopia are safe. What is metal is `METAL` in `js/config.js`.
+
 ## Nightlock
 
 Four bushes, different ones every Games, are nightlock: the berries are nearly black where good ones are red, and rabbits stay away. One handful costs about 54 health over 12 seconds unless you use a bandage or salve; two kill. Anyone who knows healing can tell, and so can an ally of yours who does. One rival in five can't.
@@ -441,7 +448,10 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/hearing.js`: what everyone hears, and the ripples that show what you hear
 - `js/jackers.js`: tracker jacker nests, swarms and venom
 - `js/cast.js`: who you play as, and who the rivals are this time: hunters, abilities, skills and scores
-- `js/weather.js`: rain and mist
+- `js/plots.js`: the surprise plots, and the choice of them
+- `js/flood.js`: high water, which cuts the arena in two
+- `js/storm.js`: the two-day storm, and lightning
+- `js/weather.js`: rain, mist, wind and the storm, and when they come
 - `js/tracks.js`: footprints
 - `js/nightlock.js`: poisonous berries
 - `js/mockingjays.js`: birds that repeat sounds

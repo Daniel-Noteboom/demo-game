@@ -390,6 +390,24 @@ async function theInterview({ view, leaves }) {
   return wrong;
 }
 
+// Runs in the page: on to day 3 of Games with a plot, when it is at its height, and a while into the day, some of it drawn.
+function atItsHeight({ seed }) {
+  const { game } = window, step = 1000 / 60; let t = 1e6;
+  game.loop.stop();
+  window.__arena.scene.start('game', { seed });
+  const run = (seconds, how = 'headlessStep') => { for (let i = 0; i < seconds * 60; i++) { t += step; game[how](t, step); } };
+  run(0.1);
+  const a = window.__arena, p = a.player;
+  Object.assign(a.view, { aim: () => ({ x: p.x, y: p.y + 100 }), shows: (o) => dist(o, p) < 260 });
+  a.view.controls = new PointerControls(a, a.view);
+  p.hp = 1e6;
+  while (a.day < 3) { a.elapsed = CFG.DAY_SECONDS * 0.9; run(0.2, 'step'); a.elapsed = CFG.DAY_SECONDS + 1; a.nextDay(); game.scene.stop('dayEnd'); a.over = false; run(0.1); }
+  if (a.hasStorm()) a.view.lightningStruck({ x: p.x + 60, y: p.y });
+  run(0.5, 'step');
+  run(12);
+  return JSON.stringify([...a.aliveTributes(), ...a.aliveAnimals()].map((o) => [Math.round(o.x), Math.round(o.y), Math.round(o.hp)]));
+}
+
 const told = {}; // how each seed went in 2D
 await Promise.all(SEEDS.map(async (seed) => {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
@@ -439,6 +457,14 @@ for (const look of ['classic', 'smooth']) {
   const { page, errors } = await openArena('arena-1', { view: '3d' }), wrong = await page.evaluate(blowsAstray);
   await page.close();
   report('in 3D every weapon arrives as its blow lands, without a jump, and moves whoever it hits', errors[0] || wrong.join(', '));
+}
+for (const plot of ['flood', 'storm']) {
+  const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
+    const { page, errors } = await openArena('plots', { view }), end = await page.evaluate(atItsHeight, { seed: `views-1~${plot}` });
+    await page.close();
+    return { end, error: errors[0] };
+  }));
+  report(`Games with the plot '${plot}' are drawn in every view, and play out the same in all`, flat.error || deep.map(({ error }) => error).find(Boolean) || (deep.some(({ end }) => end !== flat.end) && 'they part ways'));
 }
 {
   const { page, errors } = await openArena('arena-1', { view: 'full' }), walks = await page.evaluate(facesTheWayYouGo);
