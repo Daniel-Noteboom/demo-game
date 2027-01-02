@@ -19,28 +19,18 @@ const HarmMixin = {
     if (t.isAnimal) { this.damageAnimal(t, amount, src, knock); if (hit.holds) this.hold(t, hit.holds, this.holdMs(t, hit.holds)); return; }
     if (hit.ambush) this.log(`Ambush! ${t.info.name} never saw you coming.`);
     this.noteHarm(t, src, amount);
-    t.wounds.binding = 0;
     if (t.down && blow && blow.def.damage) amount = t.hp; // one blow is enough
     this.hurt(t, amount);
-    this.loseGrip(t);
     if (t.isPlayer && t.action) this.slipOff(t);
     if (t.charging) { this.dropWindup(t); this.log('The blow spoils your aim.'); }
-    Object.assign(t, { action: null, glassing: false });
-    if (t.asleep) this.wake(t);
-    this.freeFromSnare(t);
+    this.interrupt(t);
     if (hit.holds) this.hold(t, hit.holds, this.holdMs(t, hit.holds));
     t.revealedUntil = this.time.now + CFG.REVEAL_MS;
     if (amount || stopped) this.view.struck(t, src, hit);
     if (src) {
       t.hurtBy = src.isAnimal ? src.kind : src.info.name;
       const ang = Phaser.Math.Angle.Between(src.x, src.y, t.x, t.y);
-      if (!this.isBraced(t)) {
-        t.body.velocity.x += Math.cos(ang) * knock;
-        t.body.velocity.y += Math.sin(ang) * knock;
-        t.knockUntil = this.time.now + 120;
-        this.knockOff(t, src, ang, knock);
-        this.rock(t, knock);
-      }
+      if (this.throwBack(t, ang, knock)) this.knockOff(t, src, ang, knock);
       if (!stopped) this.soundAt(t, hit.graze ? SFX.graze : blow && blow.def.blunt ? SFX.thud : SFX.hit, src.isPlayer ? CFG.WORLD : undefined); // your own arrow's hit, however far
       if (!t.isPlayer) {
         this.provoke(t, src);
@@ -57,6 +47,26 @@ const HarmMixin = {
       const cause = !src ? 'starved' : src.isAnimal ? `mauled by a ${src.def.label.toLowerCase()}` : `killed by ${src.isPlayer ? 'you' : src.info.name}`;
       this.kill(t, cause, src);
     }
+  },
+
+  // Whatever someone was busy with is over: a climb, a job, sleep, binding a wound, looking through binoculars, or being held in a snare or a net.
+  // `spares` names what lasts through it. Anything new that keeps people busy ends here.
+  interrupt(t, spares = {}) {
+    this.loseGrip(t);
+    t.action = null;
+    if (!spares.binding) t.wounds.binding = 0;
+    if (!spares.glasses) t.glassing = false;
+    if (!spares.hold) this.freeFromSnare(t);
+    if (t.asleep) this.wake(t);
+  },
+  // Sends someone off their feet in a direction, or returns false if they are braced.
+  throwBack(t, angle, force) {
+    if (this.isBraced(t)) return false;
+    t.body.velocity.x += Math.cos(angle) * force;
+    t.body.velocity.y += Math.sin(angle) * force;
+    t.knockUntil = this.time.now + 120;
+    this.rock(t, force);
+    return true;
   },
 
   hurt(t, amount) { t.hp = this.tutorial ? Math.max(1, t.hp - amount) : t.hp - amount; }, // nobody dies in a tutorial

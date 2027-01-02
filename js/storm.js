@@ -107,9 +107,7 @@ const StormMixin = {
   jolt(t, at, by) {
     const d = dist(t, at), direct = d < CFG.BOLT_KILLS, [most, least] = CFG.BOLT_DAMAGE;
     if (t.isPlayer) this.noteCause('lightning', 6, this.metalIn(t) && direct ? 'The metal you carried drew the lightning.' : 'You stood too close to where the lightning struck.');
-    this.loseGrip(t);
-    Object.assign(t, { action: null, glassing: false });
-    if (t.asleep) this.wake(t);
+    this.interrupt(t, { binding: true, hold: true });
     this.dropWindup(t);
     this.stagger(t);
     this.view.struck(t, null);
