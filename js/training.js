@@ -55,7 +55,7 @@ class TrainingScene extends Phaser.Scene {
   // ----- every choice -----
   pointsLeft() { return CFG.TRAINING_POINTS - Object.values(PLAYER_INFO.stats).reduce((a, b) => a + b); }
   showChoices() {
-    const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { fighter, trained } = CFG.PULL_SECONDS;
+    const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { trained, other } = CFG.PULL_SECONDS;
     this.text(x + width, 34, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
     this.showGames();
     this.showDifficulty();
@@ -63,7 +63,7 @@ class TrainingScene extends Phaser.Scene {
     this.showSkills(x + 440, width - 440);
     this.showJudges();
     const lake = startsOnLake(this.seed) ? ' The pile is on an island: run over a beam and press against the lean, or walk.' : '';
-    this.text(x, told, `Weapons wait at the Cornucopia. Pulling one free takes you ${secondsText(yours)}, hunters ${secondsText(fighter)}, and anyone else with quick hands ${secondsText(trained)}.${lake}`, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width } }).setOrigin(0, 0.5);
+    this.text(x, told, `Pulling a weapon free at the Cornucopia takes you ${secondsText(yours)}, hunters and quick hands ${secondsText(trained)}, and everyone else ${secondsText(other)}.${lake}`, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width } }).setOrigin(0, 0.5);
   }
   // Who goes in, where the Cornucopia stands, and how you see it.
   showGames() {

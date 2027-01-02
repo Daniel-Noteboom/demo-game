@@ -1070,10 +1070,10 @@ const RULES = {
     const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1, 'fighters are quicker'); s.elapsed = CFG.BLOODBATH_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
   },
   // ----- "can you get the skill to pick up a spear faster?" -----
-  'quick hands pull a weapon free sooner, but never as fast as a hunter, and gather in half the time'() {
+  'quick hands pull a weapon free sooner, as fast as a hunter, and gather in half the time'() {
     s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), wood = { gives: 'wood' }, t = rival('Pia'), times = (who) => [s.pullSeconds(who, spear), s.gatherTime(who, wood)];
     [p, t].forEach((who) => { who.info.talent = 'fire'; const [pull, gather] = times(who); who.info.talent = 'hands'; const [quickPull, quickGather] = times(who); ok(quickPull < pull, `${quickPull} seconds, not ${pull}`); equal(quickGather, gather / 2, 'gathering'); });
-    equal(s.pullSeconds(p, spear), 0.75, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); p.info.talent = 'hands'; p.info.stats.strength = 5; ok(s.pullSeconds(p, spear) > CFG.PULL_SECONDS.fighter, 'a hunter is still faster');
+    equal(s.pullSeconds(p, spear), 0.5, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); const hunter = s.tributes.find((o) => o.info.type === 'hunter'); hunter.info.stats.strength = 3; p.info.talent = 'hands'; equal(s.pullSeconds(p, spear), s.pullSeconds(hunter, spear), 'as fast as a hunter');
   },
   // ----- "other opponents should dash towards the cornucopia (some with top speed)" -----
   'most rivals dash for the Cornucopia, and a few get there before you could'() {
