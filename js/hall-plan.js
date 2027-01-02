@@ -31,4 +31,6 @@ const FURNITURE = [
 ];
 const FIRE_BOWL = { x: 95, y: 158 };
 const RUN_LOGS = [-180, 0, 180].map((x) => ({ x, y: 228 }));
+// What E does for you there, in words.
+const trainsIn = (id) => { const { label, teaches } = STATIONS[id], skill = TALENTS[teaches]; return teaches ? `${label}: train ${skill ? `the ${skill.label.toLowerCase()} skill` : teaches}` : `${label}: show what you can do`; };
 const inHall = ([x, y]) => ({ x: CENTER + x, y: CENTER + y });

@@ -27,7 +27,7 @@ const AbilityMixin = {
     return seen.reduce((best, o) => (!best || worth(o) < worth(best) ? o : best), null);
   },
   // how much farther (or less far) they'll go for them
-  appeal(t, foe) { return t.info.pack ? 1 + (foe.info.score - 7) * CFG.SCORE_APPEAL : 1; },
+  appeal(t, foe) { return t.info.pack ? (1 + (foe.info.score - 7) * CFG.SCORE_APPEAL) * this.reputation(foe) : 1; },
 
   // Dry, open ground close to someone, or their own feet if there is none.
   landingSpot(near) {

@@ -7,7 +7,7 @@ class TrainingHall {
   static start(seed) { return { seed, tutorial: { visit: true } }; }
 
   constructor(arena) {
-    Object.assign(this, { arena, left: CFG.HALL_SECONDS, talks: CFG.HALL_TALKS, promises: [], watched: [], open: null, watching: null, ended: false, pressed: false });
+    Object.assign(this, { arena, left: CFG.HALL_SECONDS, talks: CFG.HALL_TALKS, promises: [], watched: [], trained: {}, skill: null, marked: false, practice: null, open: null, watching: null, ended: false, pressed: false });
     arena.indoors = true;
     this.clearTheLand();
     this.furnish();
@@ -18,12 +18,15 @@ class TrainingHall {
   get you() { return this.arena.player; }
   get title() { return 'The Training Centre'; }
   get exit() { return { label: 'Leave Now', to: ['training', { seed: this.arena.seed, prelude: this.prelude }] }; }
-  get prelude() { return { promises: this.promises, watched: this.watched }; }
+  get prelude() { const { promises, watched, trained, skill, marked } = this; return { promises, watched, trained, skill, marked }; }
+  get dice() { return this.crowd.dice; }
   // While something is open to read, nothing moves.
   get cue() { return this.open; }
   listen() {}
-  saw() {}
-  footwork(t, speed) { return [t.x, t.y, speed]; }
+  saw(t, src, hit) { const { practice } = this; if (practice && practice.drill.saw) practice.drill.saw(practice, t, src, hit); }
+  landed(arrow) { const { practice } = this; if (practice && practice.drill.landed) practice.drill.landed(practice, arrow); }
+  get wantsBlows() { return !!this.practice && !!this.practice.drill.moves && !!this.you.weapon; }
+  footwork(t, speed) { return this.practice.drill.footwork(this.practice, speed); }
   isInside({ x, y }, margin = 0) { return Math.abs(x - CENTER) < HALL.halfWide - margin && Math.abs(y - CENTER) < HALL.halfTall - margin; }
 
   // ----- the place -----
@@ -55,15 +58,21 @@ class TrainingHall {
     const { arena, you } = this;
     this.left = Math.max(0, this.left - dt);
     arena.aliveTributes().forEach((t) => { arena.updateCover(t); arena.updateHeights(t, dt); });
-    arena.movePlayer(you, dt);
+    if (!this.practice) arena.movePlayer(you, dt); else if (this.practice.play(dt)) this.finish();
     arena.updateStamina(you, dt);
     Object.assign(you, { hp: 100, hunger: 100, thirst: 100 });
     this.crowd.update(dt);
+    if (this.practice) { if (Phaser.Input.Keyboard.JustDown(arena.keys.T)) this.stopPractice(); return; }
     this.watch(dt);
     if (!this.left) return this.leave();
     const { T, E } = arena.keys;
     if (this.near && Phaser.Input.Keyboard.JustDown(T)) this.talkTo(this.near);
-    else if (this.atDoor && Phaser.Input.Keyboard.JustDown(E)) this.leave();
+    else if ((this.atDoor || this.station) && Phaser.Input.Keyboard.JustDown(E)) { if (this.atDoor) this.leave(); else this.train(this.station); }
+  }
+  // The station you stand at, by its name in STATIONS.
+  get station() {
+    const { you } = this;
+    return Object.keys(STATIONS).find((id) => { const { x, y, r, w, h } = STATIONS[id], dx = Math.abs(you.x - CENTER - x), dy = Math.abs(you.y - CENTER - y); return r ? Math.hypot(dx, dy) < r + 4 : dx < w / 2 + 4 && dy < h / 2 + 4; }) || null;
   }
   get atDoor() { return dist(this.you, inHall([HALL.door.x, HALL.door.y])) < 48; }
   // Whoever you could speak to: close by, and in front of you rather than behind.
@@ -72,9 +81,10 @@ class TrainingHall {
     return arena.tributes.filter((t) => !t.isPlayer && !t.up && !t.climbing && !t.leap && dist(t, you) < CFG.HALL_REACH).sort((a, b) => cost(a) - cost(b))[0] || null;
   }
   get hint() {
-    const { near, atDoor, watching } = this;
+    const { near, atDoor, watching, station, practice } = this;
+    if (practice) return '';
     if (watching) return `Watching ${watching.t.info.name}…`;
-    return [near && `T  Talk to ${near.info.name}`, atDoor && 'E  Leave the Training Centre'].filter(Boolean).join('   ·   ');
+    return [near && `T  Talk to ${near.info.name}`, atDoor ? 'E  Leave the Training Centre' : station && `E  ${trainsIn(station)}`].filter(Boolean).join('   ·   ');
   }
 
   // ----- watching -----
@@ -98,6 +108,36 @@ class TrainingHall {
   get watchShare() { return this.watching ? this.watching.time / CFG.HALL_WATCH_SECONDS : 0; }
   tell(text) { this.news = { text, at: this.arena.time.now }; }
 
+  // ----- training yourself (js/hall-drills.js) -----
+  train(id) { this.watching = null; this.practice = new Practice(this, id); }
+  // Given up, which earns nothing and nobody notices.
+  stopPractice() { this.practice.end(); this.practice = null; this.crowd.free(); }
+  finish() {
+    const { practice } = this, { id, share, station: { label, teaches } } = practice, grade = share >= DRILL.WELL ? 'well' : share >= DRILL.FAIR ? 'fair' : 'badly';
+    this.stopPractice();
+    const earned = this.earn(teaches, grade), seenBy = this.showed(grade), how = { well: 'Well done', fair: 'Not bad', badly: 'That went badly' }[grade];
+    this.tell(`${label}: ${how.toLowerCase()}. ${earned} ${seenBy}`);
+    if (grade !== 'badly') SFX.chime();
+  }
+  // Each of the last few points of your training goes where you earn it, and a skill is yours once you can do it.
+  earn(teaches, grade) {
+    if (!teaches || grade === 'badly') return '';
+    if (TALENTS[teaches]) { this.skill = teaches; return `Your skill is now ${TALENTS[teaches].label.toLowerCase()}.`; }
+    const left = CFG.HALL_POINTS - Object.values(this.trained).reduce((a, b) => a + b, 0), had = this.trained[teaches] || 0, points = Math.min(left + had, Math.max(had, { well: 2, fair: 1 }[grade]));
+    if (points === had) return had ? '' : 'You can\'t get any fitter in one visit.';
+    this.trained[teaches] = points;
+    return `+${points} ${teaches}.`;
+  }
+  // Whoever was near enough to see it thinks the more of you, or the less. Returns who, in words.
+  showed(grade) {
+    const { arena, you } = this, seenBy = arena.tributes.filter((t) => !t.isPlayer && dist(t, you) < CFG.HALL_SEEN_RANGE);
+    if (grade === 'fair' || !seenBy.length) return grade === 'fair' ? '' : 'Nobody saw.';
+    seenBy.forEach((t) => { t.sawYou = grade; arena.view.relabel(t); });
+    const career = grade === 'well' && seenBy.find((t) => t.info.pack), names = seenBy.map((t) => t.info.name);
+    if (career) { this.marked = true; return `${career.info.name} saw, and the Careers will look out for you.`; }
+    return `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} saw it.`;
+  }
+
   // ----- talking -----
   talkTo(t) {
     this.crowd.held = t;
@@ -117,6 +157,7 @@ class TrainingHall {
   }
   // Takes the offer with that number, from 0. One past the last walks on.
   pick(n) {
+    if (this.practice) return this.practice.answer(n);
     const { open, arena } = this, offer = open && open.offers[n];
     if (!open) return;
     if (!offer) { if (n === open.offers.length) this.close(); return; }

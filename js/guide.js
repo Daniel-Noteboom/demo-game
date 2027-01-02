@@ -248,11 +248,12 @@ const GUIDE = {
       blocks: () => [
         lead('A visit before the Games, if you like. The people there are the ones you will meet.'),
         rulesOf([
-          ['Watching', 'Stand still and look at someone who is training, and you learn their best skill.'],
+          ['Watching', 'Stand and look at someone who is training, and you learn their best skill.'],
+          ['Training', `E at a station. Your skill, and your last ${CFG.HALL_POINTS} points, go where you do well.`],
+          ['Being seen', 'Do well in front of people, and they will hear you out. But if a Career sees it, they all look out for you.'],
           ...Object.values(PROMISES).map(({ tag, about }) => [capital(tag.toLowerCase()), about]),
-          ['Your time', `${CFG.HALL_SECONDS / 60} minutes, and ${CFG.HALL_TALKS} talks that come to something. Everything you can say tells you what it gives and what it costs.`],
+          ['Your time', `${CFG.HALL_SECONDS / 60} minutes, and ${CFG.HALL_TALKS} talks that come to something.`],
         ]),
-        note('You do as well without a visit: whatever you gain there has its price.'),
       ],
     },
     {

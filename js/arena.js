@@ -20,7 +20,7 @@ class GameScene extends Phaser.Scene {
     if (this.lesson && !this.lesson.visit) setDifficulty('medium');
     this.tutorial = null;
     this.indoors = false; // in the hall of the Training Centre, with none of the land
-    this.prelude = structuredClone((data && data.prelude) || noPrelude()); // what you promised whom there (js/promises.js)
+    this.prelude = structuredClone({ ...noPrelude(), ...(data && data.prelude) }); // what you promised whom there (js/promises.js)
     this.wasPaused = false;
     this.keepTime();
     this.rnd = new Phaser.Math.RandomDataGenerator([this.seed]);
@@ -122,7 +122,7 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-Z', () => this.trySleep());
     this.input.on('pointerdown', (p) => {
       initAudio();
-      if (p.button === 0 && !this.over && !this.frozen && !this.indoors) this.startSwing(this.player);
+      if (p.button === 0 && !this.over && !this.frozen && !(this.indoors && !this.tutorial.wantsBlows)) this.startSwing(this.player);
     });
     this.input.mouse.disableContextMenu(); // the right button guards
     this.onBlur = () => this.pauseGame();

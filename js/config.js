@@ -650,6 +650,12 @@ const CFG = {
   HALL_REACH: 74, // px, to talk to someone
   HALL_WATCH_RANGE: 170, // px, to study how someone trains,
   HALL_WATCH_SECONDS: 3, // for this long
+  HALL_POINTS: 4, // of your training points, how many go where you earn them there
+  HALL_SEEN_RANGE: 175, // px, within which people see how well you train
+  MARKED_APPEAL: 1.25, // how much farther the Careers look for you if one of them saw you do well there,
+  TRUCE_APPEAL: 1.35, // once a truce is over,
+  BLUFF_APPEAL: 0.7, // and if you let them think you're harmless,
+  BLUFF_FAVOR: 10, // which costs you this much with sponsors
   PROMISED_LOYALTY: 60, // your partner, if you agreed there to run together from the gong
   TAUNT_FAVOR: 15, // what the crowd makes of an enemy you made there
   FEUD_OFF: 220, // such an enemy comes looking this many px from you
