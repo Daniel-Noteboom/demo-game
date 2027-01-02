@@ -107,6 +107,7 @@ class View3D extends View {
   get scale() { return this.zoom; }
   isNear({ x, y }, reach = this.reach) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < reach; }
 
+  get layers() { return [this.stage.canvas, ...super.layers]; }
   portrait({ look }) { return Portraits.of(this.arena.textures, this.stage.style, look); }
   // Night comes as the camera tilts up, and the stars with it. The next frame of play puts everything back.
   lookUp() {

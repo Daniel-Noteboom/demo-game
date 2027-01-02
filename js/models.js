@@ -358,9 +358,10 @@ const gear = (kind) => model(`gear-${kind}`, GEAR[kind]);
 
 // ---------- people ----------
 // The pieces of one tribute, in their own colours. `joint`s are where a limb turns.
+// look.formal dresses them for a stage instead of the arena, without the pack.
 function personModel({ key, look }) {
   if (carving.smooth) return smoothPerson({ key, look });
-  const { shirt, pants, skin, hair, hairStyle } = look, part = (name, build) => model(`${key}-${name}`, build), dark = shade(shirt, 0.55), boots = '#4a3222';
+  const { shirt, pants, skin, hair, hairStyle, formal } = look, part = (name, build) => model(`${key}-${name}`, build), dark = shade(shirt, 0.55), boots = formal ? '#1b1820' : '#4a3222';
   return {
     body: part('body', (add) => {
       add(new THREE.LatheGeometry([[0, 0], [0.24, 0], [0.215, 0.14], [0.235, 0.34], [0.225, 0.47], [0.15, 0.55], [0.08, 0.57], [0, 0.57]].map(([a, b]) => new THREE.Vector2(a, b)), 10), shirt, [0, 0, 0], { size: [1, 1, 0.72] });
@@ -369,6 +370,7 @@ function personModel({ key, look }) {
       add(box(0.08, 0.07, 0.03), '#d6a63c', [0, 0.08, 0.18]);
       add(hoop(0.105, 0.04, Math.PI * 2, 12).rotateX(Math.PI / 2), dark, [0, 0.56, 0]);
       add(rod(0.07, 0.08, 0.14, 8), skin, [0, 0.6, 0]);
+      if (formal) { [-1, 1].forEach((s) => { add(box(0.035, 0.36, 0.03), '#d6a63c', [s * 0.07, 0.34, 0.17], { turn: [-0.05, 0, -s * 0.22] }); add(ball(0.035), '#d6a63c', [s * 0.035, 0.53, 0.14]); }); return; }
       [-0.13, 0.13].forEach((x) => add(box(0.045, 0.42, 0.03), '#5f4a2a', [x, 0.33, 0.165], { turn: [-0.05, 0, 0] }));
       add(box(0.32, 0.34, 0.16), '#7a6038', [0, 0.34, -0.24]); add(box(0.33, 0.12, 0.18), '#6a5230', [0, 0.47, -0.24]);
       add(rod(0.07, 0.07, 0.36, 8).rotateZ(Math.PI / 2), '#8d9a6a', [0, 0.6, -0.24]);

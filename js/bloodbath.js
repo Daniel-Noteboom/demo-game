@@ -18,7 +18,7 @@ const BloodbathMixin = {
   reachFor(item) {
     const p = this.player, seconds = this.pullSeconds(p, item);
     if (!seconds) return this.pickUp(p, item);
-    this.startAction(`Pulling the ${labelOf(item.kind).toLowerCase()} free`, seconds, () => this.pickUp(p, item));
+    this.startAction(`Pulling the ${labelOf(item.kind).toLowerCase()} free`, seconds, () => { this.pickUp(p, item); this.keepStill('armed'); });
     if (p.action) p.action.pulling = item;
   },
   // someone took it out of your hands
