@@ -27,8 +27,10 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Debt** | What a tribute owes whoever spared, fed or saved them. It is paid back once. In code, `t.debt`, and whoever is loyal enough **honours** it. |
 | **Gamemakers** | The people running the Games. They close ground and release wolves when it gets quiet. |
 | **Staged fight** | Two sides of rivals the Gamemakers **drive** into each other near you, when you've had a calm spell. |
-| **Arena** | The ground the Games are held on. In code, what it is made of is its recipe, `arena.site`. |
+| **Arena** | The ground the Games are held on: the **Wilds** or the **Badlands**. In code, what it is made of is its recipe, `arena.site`. |
 | **Land** | One of the kinds of ground an arena is made of, such as the forest or the marsh. In code, its traits are in `BIOMES`, and rules ask for a trait, not for a land by name. |
+| **Shade** | In the Badlands, where the heat of noon doesn't reach: under a tree, in the cave or a shelter, or close by a crag or rock. Whoever is out of it then is **baking** in code. |
+| **Spring** | To the player, a pond in the Badlands. There are three. |
 | **Zone** | One of ten pieces of ground, far or near, that the Gamemakers can close for good, with fire, poison, frost or Brindles. Ground is **taken** once they have reached it, and **deadly** if it is fire or poison. |
 | **Brindles** | Striped beasts that keep a far zone for themselves. A collar turns them back at its edge. |
 | **Frost** | Cold that takes a far zone. It builds up in whoever is there, and a hide cloak keeps most of it out. |

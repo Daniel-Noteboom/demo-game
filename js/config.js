@@ -326,6 +326,12 @@ const CFG = {
   WET_SECONDS: 30, // the ground stays soft after it
   MIST_SIGHT: 0.55, // share of the usual distance
   MIST_SEE: 185, // how far you see, in px
+  // the midday heat of some arenas (js/heat.js); when it comes is in ARENAS
+  HEAT_THIRST: 2, // times as thirsty, out in the sun
+  HEAT_FADE: 6, // seconds to come and go
+  SHADE_CRAG: 60, // px from its edge
+  SHADE_ROCK: 45,
+  HEAT_NERVE: 0.8, // only hunters bolder than this go hunting in it
   // the storm, one of the plots (js/storm.js); when it comes is in STORM
   STORM_MUFFLE: 0.5, // on top of the rain
   STORM_HAZE: 0.75, // as much as this share of a thick mist

@@ -24,7 +24,7 @@ const DroughtMixin = {
   },
   dryUp(day) {
     const left = CFG.DROUGHT_LEFT[day - 1] || 0, { ponds, river } = this.beds, shrunk = (o) => ({ rx: o.rx * left, ry: o.ry * left });
-    if (left) { this.ponds.forEach((p, i) => Object.assign(p, shrunk(ponds[i]))); this.river = riverOf(river.pond, river.arms, river.half * left); } else { this.ponds = []; this.river = null; }
+    if (left) { this.ponds.forEach((p, i) => Object.assign(p, shrunk(ponds[i]))); this.river = river && riverOf(river.pond, river.arms, river.half * left); } else { this.ponds = []; this.river = null; }
     if (this.spring && day > 1) this.ponds = [...this.ponds.filter((p) => p !== this.spring), this.spring];
   },
   // At dawn.
@@ -36,7 +36,10 @@ const DroughtMixin = {
     this.relayLand();
   },
   // Where there is no water any more, or less of it.
-  inBed(at) { return !!this.beds && (this.beds.ponds.some((bed) => this.pondValue(bed, at.x, at.y) < 1) || Math.abs(nearestOn(this.beds.river.points, at).off) < this.beds.river.half); },
+  inBed(at) {
+    const { ponds, river } = this.beds || { ponds: [] };
+    return ponds.some((bed) => this.pondValue(bed, at.x, at.y) < 1) || (!!river && Math.abs(nearestOn(river.points, at).off) < river.half);
+  },
   // Standing in a bed that has water no more.
   feelDrought(p) {
     if (!this.hasDrought() || this.known.has('dry') || !this.inBed(p)) return;

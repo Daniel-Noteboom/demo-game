@@ -21,6 +21,7 @@ class HudScene extends Phaser.Scene {
     this.lamp = this.make.image({ key: 'lamp', add: false });
     this.mist = this.add.image(0, 0, 'mist').setVisible(false);
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x1c2a3a, 0).setOrigin(0);
+    this.shimmer = this.add.tileSprite(0, 0, W, H, 'shimmer').setOrigin(0).setVisible(false).setBlendMode('ADD');
     this.rain = this.add.tileSprite(0, 0, W, H, 'rain').setOrigin(0).setVisible(false);
     this.snow = [1, 1.7].map((size) => this.add.tileSprite(0, 0, W, H, 'snow').setOrigin(0).setTileScale(size).setVisible(false)); // far and near
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0);
@@ -147,7 +148,7 @@ class HudScene extends Phaser.Scene {
     };
     bar(34, p.hp, 0xe5484d);
     bar(63, p.hunger, 0xe8943a);
-    bar(92, p.thirst, 0x3ea0e8);
+    bar(92, p.thirst, a.isBaking(p) ? 0xffb347 : 0x3ea0e8);
     bar(121, p.stamina, p.winded ? 0xe5484d : 0x8fc45a);
     const icon = p.weapon ? [p.weapon, ...WEAPON_POSE[WEAPONS[p.weapon].art || p.weapon]] : ['ic_fist', 1, 0];
     this.weaponIcon.setTexture(icon[0]).setScale(icon[1]).setRotation(icon[2]);
@@ -277,6 +278,8 @@ class HudScene extends Phaser.Scene {
     this.rainShade.setFillStyle(0x1c2a3a, 0.2 * Math.max(rain, 0.8 * wind) + 0.16 * a.weather('storm'));
     const snow = a.weather('snow'), { x: aside, y: down } = a.view.toScreen({ x: 0, y: 0 });
     this.snow.forEach((flakes, i) => { flakes.setVisible(snow > 0).setAlpha(snow * 0.9); flakes.tilePositionX = (-aside + Math.sin(this.time.now / 1400 + i) * 24) / flakes.tileScaleX; flakes.tilePositionY = (-down - this.time.now * (0.05 + 0.04 * i)) / flakes.tileScaleY; });
+    const heat = a.heat() * (a.inShade(a.player) ? 0.35 : 1);
+    this.shimmer.setVisible(heat > 0).setAlpha(0.5 * heat).setTilePosition(-aside + Math.sin(this.time.now / 500) * 6, -down + this.time.now * 0.02);
     this.rain.setVisible(rain > 0).setAlpha(rain * 0.8);
     this.rain.tilePositionY = -this.time.now * 0.7;
     this.rain.tilePositionX = this.time.now * 0.17 - a.view.toScreen({ x: 0, y: 0 }).x;
