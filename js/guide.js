@@ -1,4 +1,4 @@
-// How to Play: what there is to know, in chapters, and the scene that shows it. "Learn more" in the overview before the Games (js/training.js) opens it at a glance.
+// How to Play: what there is to know, in chapters, and the scene that shows it. "Learn more" beside the choices before the Games (js/training.js) opens it at a glance.
 // A page is { title, blocks }, and blocks() lists what it says with the blocks of js/pages.js, which see to the layout.
 
 // ----- at a glance -----
@@ -36,24 +36,27 @@ const FIRST_MINUTE_PAGE = {
     ]),
   ],
 };
-// All you are told before the Games. onLake: whether these start on the lake.
-const overview = (onLake) => [
-  lead('Twenty-four go in and one comes out. First, decide: run for a weapon, or for the trees.'),
-  subtitle('How long it takes to pull a weapon free, standing still'),
-  pullTimes,
-  drawn(64, (s, width) => PILE.flatMap(([kind, turn], i) => {
-    const x = (i + 0.5) * (width / PILE.length), hits = hitsToKill(kind);
-    return [...icon(kind, { turn, size: 32 })(s).map((o) => o.setPosition(x, 14)), s.add.text(x, 32, `${labelOf(kind)}\n${hits ? `${hits} hits kill` : 'Holds them'}`, { ...textStyle(13, true), lineSpacing: 1 }).setOrigin(0.5, 0)];
-  })),
-  rulesOf([
-    ...(onLake ? [['The lake', `This time the Cornucopia stands on an island in a lake. ${LAKE_RULE}`]] : []),
-    ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
-    ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
-    ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
-    ['The arena', 'It closes in, bit by bit. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
-    ['Your partner', 'They name a pond, and wait there for you by day.'],
-  ]),
-];
+
+// All you need to start with.
+const OVERVIEW_PAGE = {
+  title: 'Overview',
+  blocks: () => [
+    lead('Twenty-four go in and one comes out. First, decide: run for a weapon, or for the trees.'),
+    subtitle('How long it takes to pull a weapon free, standing still'),
+    pullTimes,
+    drawn(64, (s, width) => PILE.flatMap(([kind, turn], i) => {
+      const x = (i + 0.5) * (width / PILE.length), hits = hitsToKill(kind);
+      return [...icon(kind, { turn, size: 32 })(s).map((o) => o.setPosition(x, 14)), s.add.text(x, 32, `${labelOf(kind)}\n${hits ? `${hits} hits kill` : 'Holds them'}`, { ...textStyle(13, true), lineSpacing: 1 }).setOrigin(0.5, 0)];
+    })),
+    rulesOf([
+      ['The rush', 'Most rivals run for the pile. Get well clear of it, and they let you go.'],
+      ['Staying alive', 'Drink, eat, and hide in trees or tall grass. Have a shelter by nightfall.'],
+      ['Fighting', 'Click to strike. Against red, hold right click to guard. Blue: step aside. Orange: roll with Space.'],
+      ['The arena', 'It closes in, bit by bit. Stay around one spot for two thirds of a day and the Gamemakers flush you out.'],
+      ['Your partner', 'They name a pond, and wait there for you by day.'],
+    ]),
+  ],
+};
 
 const SPONSORS_PAGE = {
   title: 'Sponsors',
@@ -239,7 +242,7 @@ const GUIDE = {
       ]),
     },
   ],
-  'At a glance': [CORNUCOPIA_PAGE, FIRST_MINUTE_PAGE, ...RULE_PAGES],
+  'At a glance': [OVERVIEW_PAGE, CORNUCOPIA_PAGE, FIRST_MINUTE_PAGE, ...RULE_PAGES],
   Fighting: [
     {
       title: 'Weapons',

@@ -1,4 +1,4 @@
-// Before the Games: an overview you can start from straight away, with your choices and everyone's scores a click away at the left. "Learn more" opens the guide.
+// Before the Games: one screen with every choice, showing what is picked, that you can start from straight away. "Learn more" opens the guide, and the scores have a page.
 // Your choices live on PLAYER_INFO, so retries keep them and the next Games start from them.
 const TRAINED_STATS = [
   ['strength', 'Strength', `Harder blows. At ${CFG.REACH_UP_STRENGTH}, reaches up into trees`],
@@ -7,11 +7,12 @@ const TRAINED_STATS = [
   ['hearing', 'Hearing', 'Hear what you can\'t see, from farther'],
 ];
 
-const PAGES_BEFORE = { overview: 'Overview', body: 'Training', skill: 'Your skill', scores: 'The scores' };
+// The choices: across the page, from the left edge to the right one.
+const CHOICES = { x: 40, width: 880, top: 84, middle: 172, judges: 444, told: 542 };
 
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
-  init() { Object.assign(this, { leaving: false, made: [], step: 'overview' }); }
+  init() { Object.assign(this, { leaving: false, made: [], showing: 'choices' }); }
   create() {
     layOut(this);
     PLAYER_INFO.talent = PLAYER_INFO.talent || 'climbing';
@@ -19,88 +20,104 @@ class TrainingScene extends Phaser.Scene {
     this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
-    this.show('overview');
+    this.show('choices');
     this.input.keyboard.on('keydown-ENTER', (e) => { if (!e.repeat) this.enter(); });
-    this.input.keyboard.on('keydown-RIGHT', () => this.turn(1));
-    this.input.keyboard.on('keydown-LEFT', () => this.turn(-1));
-    this.input.keyboard.on('keydown-ESC', () => this.scene.start('title'));
+    this.input.keyboard.on('keydown-ESC', () => this.back());
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
   // Which Games these are, before anyone hears the scores.
   drawLots() { this.seed = newSeed(); castGames(this.seed); }
 
-  // ----- from page to page -----
-  show(step) {
-    const right = PAGE.x + PAGE.width;
+  show(showing) {
+    const { x, width } = CHOICES, right = x + width, choosing = showing === 'choices';
     this.made.forEach((o) => o.destroy());
-    this.step = step;
+    this.showing = showing;
     this.made = [
-      ...pageFrame(this, 'Before the Games', PAGES_BEFORE, step, (id) => this.show(id)), pageTitle(this, PAGES_BEFORE[step]), flatButton(this, PAGE.left, 578, 'Leave', () => this.scene.start('title'), { width: 110 }),
-      flatButton(this, right - 316, 578, 'Learn more', () => this.learnMore(), { width: 130 }), flatButton(this, right - 180, 578, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
+      this.add.text(x, 20, choosing ? 'Before the Games' : 'The scores', { fontFamily: UI.title, fontSize: '38px', color: '#fff8e6' }),
+      flatButton(this, x, 578, 'Back', () => this.back(), { width: 110 }), flatButton(this, right - 316, 578, 'Learn more', () => this.learnMore(), { width: 130 }),
+      flatButton(this, right - 180, 578, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
     ];
-    ({ overview: () => this.put(...layBlocks(this, overview(startsOnLake(this.seed)), PAGE.top)), body: () => this.showBody(), skill: () => this.showSkill(), scores: () => this.showScores() })[step]();
+    if (choosing) { this.put(flatButton(this, right - 452, 578, 'The scores', () => this.show('scores'), { width: 130 })); this.showChoices(); } else this.showScores();
   }
-  turn(by) {
-    const ids = Object.keys(PAGES_BEFORE), to = ids[ids.indexOf(this.step) + by];
-    if (to) this.show(to);
-  }
+  back() { if (this.showing === 'choices') this.scene.start('title'); else this.show('choices'); }
   learnMore() { this.scene.launch('howto', { from: 'training', chapter: 'At a glance' }); this.scene.bringToTop('howto'); this.scene.pause(); }
   put(...objects) { this.made.push(...objects); return objects[0]; }
   text(x, y, words, style) { return this.put(this.add.text(x, y, words, style)); }
+  label(x, y, words) { return this.text(x, y, words, textStyle(16, false, UI.gold)); }
   // A box you can pick, with its top left corner at x, y. Choosing draws the page again.
   option(x, y, w, h, picked, pick) {
     const back = this.put(this.add.rectangle(x, y, w, h, picked ? 0x4a3812 : 0x1f2720).setOrigin(0).setStrokeStyle(2, 0xffd166, picked ? 1 : 0));
     this.put(pressable(this, x, y, w, h, () => this.change(pick), (over) => { if (!picked) back.setFillStyle(over ? 0x303c30 : 0x1f2720); }));
   }
-  change(choose) { choose(); this.show(this.step); }
+  change(choose) { choose(); this.show(this.showing); }
 
-  // ----- who you are -----
+  // ----- every choice -----
   pointsLeft() { return CFG.TRAINING_POINTS - Object.values(PLAYER_INFO.stats).reduce((a, b) => a + b); }
-  showBody() {
-    const { x, width } = PAGE, me = PLAYER_INFO, points = this.pointsLeft(), half = (width - 14) / 2;
-    this.text(x, PAGE.top, `Who you are, from District ${me.district}`, textStyle(17, false, UI.gold));
-    Object.entries(CHARACTERS).forEach(([id, { label, you }], i) => {
-      const at = x + i * (half + 14);
-      this.option(at, PAGE.top + 30, half, 72, me.character === id, () => { ChosenCharacter.choose(id); playAs(id); this.backdrop.show(); });
-      this.put(this.add.image(at + 46, PAGE.top + 66, `${you.key}_portrait`).setScale(0.6));
-      this.text(at + 92, PAGE.top + 66, capital(label), textStyle(19)).setOrigin(0, 0.5);
-    });
-    this.text(x, PAGE.top + 128, `Your body: ${points ? `${points} point${points > 1 ? 's' : ''} left to spend` : 'every point spent'}`, textStyle(17, false, UI.gold));
-    TRAINED_STATS.forEach(([stat, label, about], i) => {
-      const y = PAGE.top + 180 + i * 48, has = me.stats[stat];
-      const spend = (by) => { if (has + by >= 1 && has + by <= 5 && (by < 0 || points)) this.change(() => { me.stats[stat] += by; }); };
-      this.text(x, y - 11, label, textStyle(18)).setOrigin(0, 0.5);
-      this.text(x, y + 11, about, textStyle(14, false, UI.muted)).setOrigin(0, 0.5);
-      for (let n = 0; n < 5; n++) this.put(this.add.rectangle(x + width - 210 + n * 34, y, 28, 14, n < has ? 0xffd166 : 0x3a3f33).setOrigin(0, 0.5));
-      this.put(flatButton(this, x + width - 256, y - 18, '−', () => spend(-1), { width: 36, height: 36, size: 19 }), flatButton(this, x + width - 36, y - 18, '+', () => spend(1), { width: 36, height: 36, size: 19 }));
-    });
-    this.text(x, PAGE.top + 378, 'Where the Cornucopia stands', textStyle(17, false, UI.gold));
-    this.put(...segments(this, x, PAGE.top + 408, optionsOf(ChosenStart), ChosenStart.id, (id) => this.change(() => { ChosenStart.choose(id); this.drawLots(); })));
+  showChoices() {
+    const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { fighter, trained } = CFG.PULL_SECONDS;
+    this.text(x + width, 46, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
+    this.showGames();
+    this.showBody(x, 410);
+    this.showSkills(x + 440, width - 440);
+    this.showJudges();
+    const lake = startsOnLake(this.seed) ? ' The pile is on an island: run over a beam and press against the lean, or walk.' : '';
+    this.text(x, told, `Weapons wait at the Cornucopia. Pulling one free takes you ${secondsText(yours)}, hunters ${secondsText(fighter)}, and anyone else with quick hands ${secondsText(trained)}.${lake}`, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width } }).setOrigin(0, 0.5);
   }
-  showSkill() {
-    const { x, width } = PAGE, me = PLAYER_INFO, third = (width - 24) / 3;
-    this.text(x, PAGE.top, 'One skill you bring with you', textStyle(17, false, UI.gold));
-    Object.entries(TALENTS).forEach(([id, { label, icon: picture, about }], i) => {
-      const y = PAGE.top + 30 + i * 58;
-      this.option(x, y, width, 52, me.talent === id, () => { me.talent = id; });
-      this.put(fitIcon(this.add.image(x + 30, y + 26, picture), picture, 32));
-      this.text(x + 62, y + 26, label, textStyle(18)).setOrigin(0, 0.5);
-      this.text(x + 190, y + 26, about, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width: width - 204 } }).setOrigin(0, 0.5);
+  // Who goes in, where the Cornucopia stands, and how you see it.
+  showGames() {
+    const { top, x } = CHOICES;
+    let at = x;
+    const column = (name, choice, pick) => {
+      const title = this.label(at, top, name), options = segments(this, at, top + 28, optionsOf(choice), choice.id, (id) => this.change(() => { choice.choose(id); pick(id); }), { height: 38, size: 14 }), last = options.at(-1);
+      this.put(...options);
+      at = Math.max(last.x + last.width, title.x + title.width) + 26;
+    };
+    column('Play as', ChosenCharacter, (id) => { playAs(id); this.backdrop.show(); });
+    column('Cornucopia', ChosenStart, () => this.drawLots());
+    column('View', ChosenView, () => this.backdrop.show());
+    if (is3D()) column('Look', ChosenLook, () => this.backdrop.show());
+  }
+  showBody(x, width) {
+    const y = CHOICES.middle, me = PLAYER_INFO, points = this.pointsLeft();
+    this.label(x, y, `Training${points ? `: ${points} left` : ''}`);
+    TRAINED_STATS.forEach(([stat, name, about], i) => {
+      const at = y + 56 + i * 57, has = me.stats[stat];
+      const spend = (by) => { if (has + by >= 1 && has + by <= 5 && (by < 0 || points)) this.change(() => { me.stats[stat] += by; }); };
+      this.text(x, at - 19, name, textStyle(17)).setOrigin(0, 0.5);
+      this.text(x, at - 7, about, { ...textStyle(13, false, UI.muted), lineSpacing: 0, wordWrap: { width: 210 } });
+      for (let n = 0; n < 5; n++) this.put(this.add.rectangle(x + width - 150 + n * 23, at, 19, 14, n < has ? 0xffd166 : 0x3a3f33).setOrigin(0, 0.5));
+      this.put(flatButton(this, x + width - 190, at - 17, '−', () => spend(-1), { width: 34, height: 34, size: 18 }), flatButton(this, x + width - 30, at - 17, '+', () => spend(1), { width: 34, height: 34, size: 18 }));
     });
-    this.text(x, PAGE.top + 338, 'What the judges see, and everyone hears', textStyle(17, false, UI.gold));
+  }
+  showSkills(x, width) {
+    const y = CHOICES.middle;
+    this.label(x, y, 'Your skill');
+    let at = y + 28;
+    Object.entries(TALENTS).forEach(([id, { label, icon: picture, about }]) => {
+      const words = this.text(x + 138, 0, about, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0, wordWrap: { width: width - 144 } }).setOrigin(0, 0.5).setDepth(1), tall = Math.max(42, words.height + 12), middle = at + tall / 2;
+      words.setY(middle);
+      this.option(x, at, width, tall, PLAYER_INFO.talent === id, () => { PLAYER_INFO.talent = id; });
+      this.put(fitIcon(this.add.image(x + 22, middle, picture), picture, 26));
+      this.text(x + 44, middle, label, textStyle(15)).setOrigin(0, 0.5);
+      at += tall + 4;
+    });
+  }
+  showJudges() {
+    const { x, width, judges: y } = CHOICES, third = (width - 24) / 3;
+    this.label(x, y, 'Show the judges');
     SESSIONS.forEach(({ label, score, about }, i) => {
       const at = x + i * (third + 12);
-      this.option(at, PAGE.top + 368, third, 82, me.score === score, () => { me.score = score; });
-      this.text(at + 12, PAGE.top + 376, `${label} (score ${score})`, textStyle(16));
-      this.text(at + 12, PAGE.top + 400, about, { ...textStyle(14, false, '#d3d6c8'), lineSpacing: 1, wordWrap: { width: third - 20 } });
+      this.option(at, y + 27, third, 50, PLAYER_INFO.score === score, () => { PLAYER_INFO.score = score; });
+      this.text(at + 12, y + 32, `${label} (score ${score})`, textStyle(15));
+      this.text(at + 12, y + 53, about, textStyle(13, false, '#d3d6c8'));
     });
   }
 
   // ----- what you are told -----
   showScores() {
-    this.text(PAGE.x, PAGE.top - 12, 'Out of 12. It is all anyone will tell you about them.', textStyle(16, false, '#d3d6c8'));
+    this.text(CHOICES.x, PAGE.top - 12, 'Out of 12. It is all anyone will tell you about them.', textStyle(16, false, '#d3d6c8'));
     ALL_TRIBUTES.toSorted((a, b) => a.district - b.district).forEach((info, i) => {
-      const x = PAGE.x + 30 + (i % 8) * 86, y = PAGE.top + 62 + Math.floor(i / 8) * 138, mine = info === PLAYER_INFO;
+      const x = CHOICES.x + 30 + (i % 8) * 112, y = PAGE.top + 62 + Math.floor(i / 8) * 138, mine = info === PLAYER_INFO;
       const face = this.put(this.add.image(x, y, `${info.key}_portrait`).setScale(0.52));
       const score = this.text(x + 28, y, String(info.score), { fontFamily: UI.title, fontSize: '24px', color: info.score >= 8 ? '#ff8a6b' : mine ? UI.gold : UI.cream }).setOrigin(0, 0.5);
       const name = this.text(x - 24, y + 32, `${info.name}\nDistrict ${info.district}`, { ...textStyle(13, false, mine ? UI.gold : UI.cream), lineSpacing: 1 });
