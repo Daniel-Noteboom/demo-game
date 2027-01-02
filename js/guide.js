@@ -62,16 +62,17 @@ const OVERVIEW_PAGE = {
 const DIFFICULTY_PAGE = {
   title: 'Difficulty',
   blocks: () => [
-    lead('Chosen before the Games, and kept until they end. The rules and the fighting are the same in all four.'),
-    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food'], ...Object.values(DIFFICULTIES).map((mode) => {
-      const { hunters, closedBy, ponds, food } = factsOf(mode);
-      return [mode.label, `${hunters} of 23`, `day ${closedBy}`, String(ponds), capital(food)];
-    })].flatMap((cells, y) => cells.map((words, x) => s.add.text((x * width) / 5, y * 29, words, textStyle(16, false, y && x ? UI.cream : UI.gold))))),
+    lead('Chosen before the Games, and kept until they end. The rules are the same in all four.'),
+    drawn(142, (s, width) => [['', 'Hunters', 'Closed in by', 'Ponds', 'Food', 'Blows do you'], ...Object.values(DIFFICULTIES).map((mode) => {
+      const { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+      return [mode.label, `${hunters} of 23`, `Day ${closedBy}`, String(ponds), capital(food), capital(blows)];
+    })].flatMap((cells, y) => cells.map((words, x) => s.add.text((x * width) / 6, y * 29, words, textStyle(15, false, y && x ? UI.cream : UI.gold))))),
     rulesOf([
       ['Hunters', 'The six Careers, and loners who fight best of all. They go looking for people. The rest would rather hide.'],
       ['Closing in', 'How fast the arena shrinks. From that day on only the centre is left, and one area with water.'],
       ['Ponds', 'Five areas surround the centre. Where there are fewer ponds than that, some areas are dry, so keep a full bottle.'],
       ['Food', 'How many berry bushes and rabbits there are, and bottles lying about.'],
+      ['Blows', 'How much you lose to a blow, an arrow or a bite. Yours hurt others as much as ever.'],
     ]),
   ],
 };

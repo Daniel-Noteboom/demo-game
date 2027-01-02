@@ -8,9 +8,10 @@ setDifficulty(ChosenDifficulty.id);
 const plenty = (usual) => Math.max(1, Math.round(usual * CFG.PLENTY));
 
 // What a mode means for you, in words, from the numbers it sets.
-function factsOf({ sets: { LONE_HUNTERS, CLOSED_AFTER, PONDS, PLENTY } }) {
+function factsOf({ sets: { LONE_HUNTERS, CLOSED_AFTER, PONDS, PLENTY, BLOWS } }) {
   return {
     hunters: AI_ROSTER.filter((r) => r.pack).length + LONE_HUNTERS, closedBy: CLOSED_AFTER.length + 1, ponds: PONDS,
     food: PLENTY > 1 ? 'more food' : PLENTY === 1 ? 'usual food' : PLENTY > 0.5 ? 'less food' : 'half the food',
+    blows: BLOWS === 1 ? 'full harm' : `${Math.round(Math.abs(BLOWS - 1) * 100)}% ${BLOWS < 1 ? 'less' : 'more'} harm`,
   };
 }

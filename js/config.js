@@ -674,11 +674,12 @@ const CFG = {
 
 // How hard the Games are (js/difficulty.js). Each mode sets these in CFG, and nothing else differs between them.
 // LONE_HUNTERS: hunters besides the six Careers. CLOSED_AFTER: how many of the ten zones are taken by the end of day 1, day 2 and so on. One near zone stays open, so 9 is all. PONDS: of the five areas, how many have one. PLENTY: food that grows, lives or lies around, as a share of the usual.
+// BLOWS: how much a blow, arrow or bite hurts you, as a share of the usual. What you do to others stays the same.
 const DIFFICULTIES = {
-  easy: { label: 'Easy', sets: { LONE_HUNTERS: 1, CLOSED_AFTER: [1, 2, 4, 6, 9], PONDS: 5, PLENTY: 1.5 } },
-  medium: { label: 'Medium', sets: { LONE_HUNTERS: 4, CLOSED_AFTER: [1, 3, 6, 9], PONDS: 5, PLENTY: 1 } },
-  hard: { label: 'Hard', sets: { LONE_HUNTERS: 6, CLOSED_AFTER: [2, 5, 9], PONDS: 4, PLENTY: 0.75 } },
-  extra: { label: 'Extra hard', sets: { LONE_HUNTERS: 8, CLOSED_AFTER: [4, 9], PONDS: 3, PLENTY: 0.5 } },
+  easy: { label: 'Easy', sets: { LONE_HUNTERS: 1, CLOSED_AFTER: [1, 2, 4, 6, 9], PONDS: 5, PLENTY: 1.5, BLOWS: 0.5 } },
+  medium: { label: 'Medium', sets: { LONE_HUNTERS: 4, CLOSED_AFTER: [1, 3, 6, 9], PONDS: 5, PLENTY: 1, BLOWS: 1 } },
+  hard: { label: 'Hard', sets: { LONE_HUNTERS: 6, CLOSED_AFTER: [2, 5, 9], PONDS: 4, PLENTY: 0.75, BLOWS: 1 } },
+  extra: { label: 'Extra hard', sets: { LONE_HUNTERS: 8, CLOSED_AFTER: [4, 9], PONDS: 3, PLENTY: 0.5, BLOWS: 1.1 } },
 };
 
 const CENTER = CFG.WORLD / 2;

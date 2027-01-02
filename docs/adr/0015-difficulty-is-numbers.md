@@ -1,10 +1,12 @@
 # Difficulty is a few numbers, and no rule asks which mode is on
 
-There are four modes: easy, medium, hard and extra hard. Each sets the same few numbers in `CFG` before the Games: how many lone hunters there are, how fast ground closes, how many areas have a pond, and how much there is to eat. Rules read those as they read any other number. Medium is the game as it was tuned before there was a choice.
+There are four modes: easy, medium, hard and extra hard. Each sets the same five numbers in `CFG` before the Games: how many lone hunters there are, how fast ground closes, how many areas have a pond, how much there is to eat, and how much blows hurt you. Rules read those as they read any other number. Medium is the game as it was tuned before there was a choice.
 
 Daniel asked for modes that explain what they set, not for sliders, so what you read about a mode is worked out from its numbers (`factsOf` in `js/difficulty.js`) and can't drift from them.
 
-We left out making rivals hit harder, see farther or react faster on the harder modes. What you learn about fighting and hiding would then stop being true from one mode to the next, and nothing on the screen would show it. More hunters and less ground are things you can see and plan for.
+The first four were meant to be enough, and weren't: with fewer hunters, more food and slower closing, the skilled scripted player won no more often than on medium, because more rivals lived to meet them. So a mode also sets how much a blow hurts you. It is the strongest of the five, and it is told beside the others.
+
+Nothing else about rivals changes. If they saw farther or reacted faster on the harder modes, what you learn about fighting and hiding would stop being true from one to the next, and nothing on the screen would say so.
 
 ## Consequences
 

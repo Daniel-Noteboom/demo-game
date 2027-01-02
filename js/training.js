@@ -8,7 +8,7 @@ const TRAINED_STATS = [
 ];
 
 // The choices: across the page, from the left edge to the right one.
-const CHOICES = { x: 40, width: 880, top: 58, difficulty: 118, middle: 206, judges: 472, told: 548, buttons: 582 };
+const CHOICES = { x: 40, width: 880, top: 56, difficulty: 115, middle: 217, judges: 482, told: 556, buttons: 586 };
 
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
@@ -83,10 +83,10 @@ class TrainingScene extends Phaser.Scene {
     const { x, width, difficulty: y } = CHOICES, wide = (width - 36) / 4;
     this.label(x, y, 'Difficulty');
     Object.entries(DIFFICULTIES).forEach(([id, mode], i) => {
-      const at = x + i * (wide + 12), { hunters, closedBy, ponds, food } = factsOf(mode);
-      this.option(at, y + 23, wide, 58, ChosenDifficulty.id === id, () => { ChosenDifficulty.choose(id); setDifficulty(id); this.drawLots(); });
+      const at = x + i * (wide + 12), { hunters, closedBy, ponds, food, blows } = factsOf(mode);
+      this.option(at, y + 23, wide, 72, ChosenDifficulty.id === id, () => { ChosenDifficulty.choose(id); setDifficulty(id); this.drawLots(); });
       this.text(at + 12, y + 26, mode.label, textStyle(15));
-      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${ponds} ponds, ${food}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
+      this.text(at + 12, y + 45, `${hunters} hunters, closed in by day ${closedBy}\n${ponds} ponds, ${food}\nBlows do you ${blows}`, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0 });
     });
   }
   showBody(x, width) {
