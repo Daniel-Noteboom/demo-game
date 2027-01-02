@@ -32,6 +32,11 @@ export function openTutorial(id, { view = '2d', look = '', ...window } = {}) {
   return openPage(`tutorial=${id}&view=${view}&look=${look}`, window, () => localStorage.setItem('arena-run', 'mine'));
 }
 
+// The same for a visit to the Training Centre before those Games.
+export function openHall(seed, { view = '2d', look = '', cast = 'roster', ...window } = {}) {
+  return openPage(`hall&seed=${seed}&cast=${cast}&view=${view}&look=${look}`, window, () => localStorage.setItem('arena-run', 'mine'));
+}
+
 async function openPage(query, { width = 1280, height = 720 }, before = () => {}) {
   // Pages in one browser share a processor core, and slow down as it ages.
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width, height } }), errors = [];

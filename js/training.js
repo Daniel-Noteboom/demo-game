@@ -12,13 +12,14 @@ const CHOICES = { x: 40, width: 880, top: 56, difficulty: 115, middle: 217, judg
 
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
-  init() { Object.assign(this, { leaving: false, made: [], showing: 'choices' }); }
+  // Back from the Training Centre (js/hall.js) these Games are already decided: data is then their { seed, prelude }.
+  init(data) { Object.assign(this, { leaving: false, made: [], showing: 'choices', seed: null, prelude: null }, data); }
   create() {
     layOut(this);
     PLAYER_INFO.talent = PLAYER_INFO.talent || 'climbing';
     playAs(ChosenCharacter.id); // a saved run may have been as the other,
     setDifficulty(ChosenDifficulty.id); // and harder or easier
-    this.drawLots();
+    if (this.prelude) castGames(this.seed); else this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
     this.show('choices');
@@ -27,7 +28,7 @@ class TrainingScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
   // Which Games these are, before anyone hears the scores.
-  drawLots() { this.seed = newSeed(); castGames(this.seed); }
+  drawLots() { this.seed = newSeed(); this.prelude = null; castGames(this.seed); }
 
   show(showing) {
     const { x, width, buttons } = CHOICES, right = x + width, choosing = showing === 'choices';
@@ -38,7 +39,7 @@ class TrainingScene extends Phaser.Scene {
       flatButton(this, x, buttons, 'Back', () => this.back(), { width: 110 }), flatButton(this, right - 316, buttons, 'Learn more', () => this.learnMore(), { width: 130 }),
       flatButton(this, right - 180, buttons, 'Enter the Arena', () => this.enter(), { width: 180, lit: true }),
     ];
-    if (choosing) { this.put(flatButton(this, right - 452, buttons, 'The scores', () => this.show('scores'), { width: 130 })); this.showChoices(); } else this.showScores();
+    if (choosing) { this.put(flatButton(this, right - 452, buttons, 'The scores', () => this.show('scores'), { width: 130 })); if (!this.prelude) this.put(flatButton(this, x + 122, buttons, 'Visit the Training Centre', () => this.enter(TrainingHall.start(this.seed)), { width: 210 })); this.showChoices(); } else this.showScores();
   }
   back() { if (this.showing === 'choices') this.scene.start('title'); else this.show('choices'); }
   learnMore() { this.scene.launch('howto', { from: 'training', chapter: 'At a glance' }); this.scene.bringToTop('howto'); this.scene.pause(); }
@@ -57,8 +58,7 @@ class TrainingScene extends Phaser.Scene {
   showChoices() {
     const { x, width, told } = CHOICES, points = this.pointsLeft(), yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO }), { trained, other } = CFG.PULL_SECONDS;
     this.text(x + width, 34, points ? `${points} training point${points > 1 ? 's' : ''} left to spend` : 'Everything is chosen. Change what you like, or go straight in.', textStyle(16, false, points ? UI.gold : '#d3d6c8')).setOrigin(1, 0.5);
-    this.showGames();
-    this.showDifficulty();
+    if (this.prelude) this.showPrelude(); else { this.showGames(); this.showDifficulty(); }
     this.showBody(x, 410);
     this.showSkills(x + 440, width - 440);
     this.showJudges();
@@ -79,6 +79,20 @@ class TrainingScene extends Phaser.Scene {
     column('Plot', ChosenPlot, () => this.drawLots());
     column('View', ChosenView, () => this.backdrop.show());
     if (is3D()) column('Look', ChosenLook, () => this.backdrop.show());
+  }
+  // What you come away from the Training Centre with. It belongs to these Games, so what would change them is settled.
+  showPrelude() {
+    const { x, width, top } = CHOICES, { promises, watched } = this.prelude, tall = 148, who = (i) => ALL_TRIBUTES[i];
+    this.put(this.add.rectangle(x, top, width, tall, 0x1f2720).setOrigin(0));
+    this.label(x + 14, top + 8, 'From the Training Centre');
+    if (!promises.length) this.text(x + 14, top + 36, 'You promised nobody anything.', textStyle(15));
+    promises.forEach(({ kind, who: i }, n) => {
+      const { tag, color, gives, costs } = PROMISES[kind], info = who(i), home = info.district === PLAYER_INFO.district, y = top + 36 + n * 26;
+      this.text(x + 14, y, tag, { ...textStyle(14, false, color), fontStyle: 'bold' });
+      this.text(x + 104, y, `${kind === 'enemy' ? `${costs(info)}. ${gives()}` : `${gives(info, home)}. ${costs(home)}`}.`, textStyle(14, false, '#d3d6c8'));
+    });
+    this.text(x + 14, top + 118, watched.length ? `Best skills you saw: ${watched.map((i) => `${who(i).name} (${TALENTS[who(i).talent].label.toLowerCase()})`).slice(0, 5).join(', ')}${watched.length > 5 ? ` and ${watched.length - 5} more` : ''}.` : 'You studied nobody.', textStyle(13, false, UI.muted));
+    this.put(flatButton(this, x + width - 166, top + 8, 'Other Games instead', () => this.change(() => this.drawLots()), { width: 156, height: 30, size: 13 }));
   }
   showDifficulty() {
     const { x, width, difficulty: y } = CHOICES, wide = (width - 36) / 4;
@@ -138,10 +152,11 @@ class TrainingScene extends Phaser.Scene {
     });
   }
 
-  enter() {
+  // Into the Games, or wherever `data` says.
+  enter(data = { seed: this.seed, prelude: this.prelude }) {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(350, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', { seed: this.seed }));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('game', data));
   }
 }

@@ -18,8 +18,9 @@ const PartnerMixin = {
   },
 
   // You haven't found each other yet, and neither has given up on the other.
-  stillToMeet() { return this.isPartner(this.partner, this.player) && !this.story.allies.some(({ name }) => name === this.partner.info.name); },
-  isWaiting(t) { return t === this.partner && !this.pact && this.stillToMeet() && !this.isDusk() && !!this.meetingPond(); },
+  // Someone you swore an alliance with in the Training Centre (js/promises.js) is there too, on the first day.
+  stillToMeet(t = this.partner) { return this.isPartner(t, this.player) && !this.story.allies.some(({ name }) => name === t.info.name); },
+  isWaiting(t) { return (t === this.partner || (!!t.sworn && this.day === 1)) && !this.pact && this.stillToMeet(t) && !this.isDusk() && !!this.meetingPond(); },
   isBeside(at, pond) { return dist(at, pond) < CFG.PARTNER_STRAYS; },
   // Out of sight a little way from the water, where others come to drink, or in the shelter they build there. They step out once they see it's you.
   waitForYou(t) {
@@ -33,8 +34,10 @@ const PartnerMixin = {
 
   // Four low notes, meant for you alone.
   updatePartner() {
-    const t = this.partner, p = this.player, now = this.time.now;
-    if (now < this.whistleAt || this.isBloodbath() || !t.alive || t.choice !== 'await' || !this.isWaiting(t) || !this.isBeside(t, this.meetingPond())) return;
+    const p = this.player, now = this.time.now;
+    if (now < this.whistleAt || this.isBloodbath()) return;
+    const t = [this.partner, ...this.tributes.filter((o) => o.sworn)].find((o) => o.alive && o.choice === 'await' && this.isWaiting(o) && this.isBeside(o, this.meetingPond()));
+    if (!t) return;
     const carries = CFG.WHISTLE_RANGE * this.muffled() * this.keenness(p), d = dist(t, p);
     if (d > carries) return;
     this.whistleAt = now + CFG.WHISTLE_EVERY_MS;

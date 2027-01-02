@@ -29,8 +29,8 @@ class PauseScene extends Phaser.Scene {
     const over = (scene, data) => () => { this.scene.launch(scene, data); this.scene.bringToTop(scene); this.scene.pause(); }, half = { width: 136, size: 18 };
     button(this, cx - 72, 322, 'How to Play', over('howto', { from: 'pause' }), half);
     button(this, cx + 72, 322, 'Commands', over('commands'), half);
-    if (tutorial) button(this, cx, 384, 'Choose a Lesson', () => { this.scene.stop('game'); this.scene.start('lessons', { tutorial: tutorial.id }); }, { width: 280 });
-    else button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, retries: retries + 1 }); }, { width: 280 });
+    if (tutorial) button(this, cx, 384, tutorial.exit.label, () => { this.scene.stop('game'); this.scene.start(...tutorial.exit.to); }, { width: 280 });
+    else button(this, cx, 384, `Restart Day ${arena.day}`, () => { const { snapshot, prelude, retries } = arena; this.scene.stop('game'); this.scene.start('game', { seed: this.seed, snapshot, prelude, retries: retries + 1 }); }, { width: 280 });
     button(this, cx, 446, 'Quit to Title', () => { this.scene.stop('game'); this.scene.start('title'); }, { width: 280 });
     if (!tutorial) this.add.text(cx, 494, 'Restart or quit, and it\'s this dawn again, as a retry', { fontFamily: UI.sans, fontSize: '12px', color: UI.muted }).setOrigin(0.5, 0);
 

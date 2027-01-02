@@ -11,6 +11,7 @@ class BootScene extends Phaser.Scene {
       t.destroy();
       if (params.has('autoplay')) this.scene.start('game', { seed: params.get('seed') || 'arena-1' });
       else if (Object.hasOwn(TUTORIALS, params.get('tutorial'))) this.scene.start('game', Tutorial.start(params.get('tutorial'), Number(params.get('lesson')) || 0));
+      else if (params.has('hall')) this.scene.start('game', TrainingHall.start(params.get('seed') || newSeed()));
       else if (params.has('howto')) this.scene.start('howto', { from: 'title' });
       else this.scene.start('title');
     });
@@ -26,5 +27,5 @@ window.game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   disableContextMenu: true,
-  scene: [BootScene, TitleScene, TrainingScene, GameScene, HudScene, CoachScene, LessonsScene, PauseScene, CommandsScene, HowToScene, DayEndScene, InterviewScene],
+  scene: [BootScene, TitleScene, TrainingScene, GameScene, HudScene, CoachScene, LessonsScene, PauseScene, CommandsScene, HowToScene, DayEndScene, InterviewScene, HallScene],
 });

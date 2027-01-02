@@ -82,6 +82,18 @@ New Games open on one screen with every choice, showing what is picked and how l
 
 Careers go for high scorers first and look farther for them. A high score is also a head start with sponsors.
 
+### The Training Centre
+
+From the choices you can first visit the Training Centre, where the tributes of these very Games are training. You have three minutes, and can leave by the door at any time. Stand still and look at someone at a station for 3 seconds to learn their best skill, which then shows under their name in the arena. Press T near someone to talk. Time stands still while you do, and each offer says what it gives and what it costs. Three talks can lead to something:
+
+| Promise | What it gives | What it costs |
+| --- | --- | --- |
+| Ally | Your partner runs with you from the gong, or a stranger skips the Cornucopia and waits at your pond on day 1 | It is your one alliance. A partner trusts you less to begin with |
+| Owes you | They won't attack you, and help you once | You start with 20 less food and water |
+| Enemy | 15 more favor with sponsors | They come looking for you by day |
+
+Careers neither join you nor owe you, nobody leaves their band for you, and a loner joins nobody. You come back to the choices with what you were promised, for the same Games.
+
 ## Survival
 
 - **Shelter:** hold E at a tree for wood (twice as fast with an axe), then hold B for 3 seconds with 6 wood to build a lean-to. Inside it you're hard to spot and heal 3x faster. Sleeping in it heals 30 health; sleeping in the open costs 20.
@@ -391,6 +403,8 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D, 3D and full 3D, a little slowly and clumsily, as people do. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
 
+`node test/hall.mjs` visits the Training Centre, and checks that what you promise there holds in the arena. Add words from a check's name to run only that one.
+
 `node test/crafting.mjs` checks the rules of the pack, crafting, snares, fires, biomes and Retry Day.
 
 ## Debug URL options
@@ -406,6 +420,7 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 - `?debug`: show physics bodies
 - `?cast=roster`: keep every rival as written in `AI_ROSTER`, for scripted tests
 - `?howto`: open the How to Play guide directly
+- `?hall&seed=abc`: visit the Training Centre before those Games
 - `?tutorial=attack`: start the attack tutorial (or `moving`, `survival`, `crafting`, `items`, `animals`, `allies`, `dangers`), and `&lesson=3` at its third lesson
 
 ## Layout
@@ -521,6 +536,12 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/lessons-moving.js`, `js/lessons-survival.js`, `js/lessons-crafting.js`, `js/lessons-items.js`, `js/lessons-animals.js`, `js/lessons-allies.js`, `js/lessons-dangers.js`: the other tutorials
 - `js/practice-ground.js`: finds room in the arena for a step, puts out what it needs, and clears everything away again
 - `js/tutorial.js`: runs a lesson in the arena: the sparring partner, stopping the game to ask for a key, and the page to pick lessons from
+- `js/hall.js`: a visit to the Training Centre: your time, watching others and talking to them
+- `js/hall-plan.js`, `js/hall-art.js`: where everything in the hall stands, and what it looks like in every view
+- `js/hall-crowd.js`: what the others do there
+- `js/hall-talks.js`: who would agree to what, and what they say
+- `js/hall-screen.js`: the words over the hall
+- `js/promises.js`: what you were promised there, and how the arena keeps it
 - `js/menus.js`: the pause screen
 - `js/day-end.js`: nightfall, your death and your victory: the fallen over the arena, in the view you play in
 - `js/ui.js`, `js/audio.js`: buttons and panels, synthesized sound effects

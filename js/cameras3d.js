@@ -6,6 +6,7 @@
 //   widest   how much farther it can see from high ground
 //   crowds   whether people stand in front of each other, so that names need spacing out
 //   opening  how wide leaves in front of you open, and opensFor how many they open for: you come first
+//   level    whether it looks along the ground, so that a room needs all its walls and a roof
 //   magnifies whether binoculars bring things closer, rather than show more of the arena
 //   clears   whether a tree's leaves, and the birds in them, are left out because you or the camera would be inside them
 const NEAR = 21; // just past the corners of the tilted camera's screen, and as far as small plants are ever drawn
@@ -69,7 +70,7 @@ class FollowCamera {
   static FOV = 62;
   static GLASS_FOV = 24; // through binoculars
   constructor(arena, view) {
-    Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, nod: new Nod(arena), back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
+    Object.assign(this, { arena, view, fov: FollowCamera.FOV, magnifies: true, level: true, near: 0.1, far: 120, haze: [15, 40], follow: 0.3, reach: 40, sight: 30, widest: 1.4, crowds: true, opening: 6, yaw: arena.player.rotation, nod: new Nod(arena), back: FollowCamera.BACK, controls: new CameraControls(arena, this) });
     this.mouse = new MouseLook(arena, (across, down) => {
       const steady = this.fov / FollowCamera.FOV; // magnified, the same turn sweeps past more
       this.lock.tug(across);
@@ -114,13 +115,13 @@ class FollowCamera {
     const from = camera.quaternion.clone(), to = new THREE.Quaternion().setFromEuler(new THREE.Euler(FollowCamera.SKYWARD, -this.yaw - Math.PI / 2, 0, 'YXZ'));
     return (k) => { camera.quaternion.slerpQuaternions(from, to, k); camera.updateMatrixWorld(); };
   }
-  // How far back it can stand before it meets the ground, a crag or the cave's rock.
+  // How far back it can stand before it meets the ground, a crag, the cave's rock or the wall of a room.
   roomBehind(from, ahead, most) {
-    const { cave } = this.arena, spot = new THREE.Vector3();
+    const { arena } = this, { cave } = arena, spot = new THREE.Vector3();
     for (let back = 0.4; back < most; back += 0.2) {
       spot.copy(from).addScaledVector(ahead, -back);
       const at = { x: spot.x * UNIT, y: spot.z * UNIT };
-      if (spot.y < this.view.groundAt(at) + 0.3 || cave.stones.some((stone) => dist(stone, at) < CFG.CAVE_WALL.stone + 6)) return Math.max(0.4, back - 0.2);
+      if (spot.y < this.view.groundAt(at) + 0.3 || (arena.indoors && !arena.tutorial.isInside(at, 8)) || cave.stones.some((stone) => dist(stone, at) < CFG.CAVE_WALL.stone + 6)) return Math.max(0.4, back - 0.2);
     }
     return most;
   }
