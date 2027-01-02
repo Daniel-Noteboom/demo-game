@@ -64,7 +64,7 @@ const WearingMixin = {
   // Rivals paint themselves as soon as they have a quiet moment.
   usePaint(t) {
     if (!this.carries(t, 'paint') || this.whyNotPaint(t) || this.isWading(t)) return false;
-    this.startUse(t, 'paint', CFG.PAINT_SECONDS, () => this.putOnPaint(t));
+    this.startUse(t, 'paint');
     return true;
   },
 };

@@ -1,4 +1,4 @@
-// Carrying, crafting, medicine, snares and campfires. What rivals carry is in js/camps.js, and what they make in js/chores.js.
+// Carrying, crafting, snares and campfires. What rivals carry is in js/camps.js, and what they make in js/chores.js.
 // Mixed into GameScene, like the animals.
 const CraftingMixin = {
   setupCrafting(saved) {
@@ -27,11 +27,7 @@ const CraftingMixin = {
   // while the panel is open, and uses what is in that slot while it isn't.
   pressNumber(i) {
     if (this.dropping()) return this.dropSlot(i);
-    const p = this.player, slot = p.pack.slots[i];
-    if (slot && !this.craftOpen && !p.down) { // also up a tree, or lying flat
-      if (slot.kind === 'binoculars') return this.toggleBinoculars();
-      if (slot.kind === 'nightglasses') return this.toggleNightGlasses();
-    }
+    if (!this.craftOpen && !this.player.down && this.toggleItem(i)) return; // also up a tree, or lying flat
     if (this.handsFull()) return;
     if (this.craftOpen) this.craft(RECIPES[i]);
     else if (i < CFG.PACK_SLOTS) this.useItem(i);
@@ -102,67 +98,12 @@ const CraftingMixin = {
     SFX.click();
   },
 
-  // ----- using things -----
-  eat(t, kind) { t.hunger = Math.min(100, t.hunger + CFG.FOOD_VALUE[kind]); if (t.isPlayer) this.log(`You eat the ${labelOf(kind).toLowerCase()}.`); },
-  drinkBottle(t) { t.thirst = Math.min(100, t.thirst + CFG.BOTTLE_VALUE); if (t.isPlayer) this.log('You drink a bottle of water.'); },
-
-  // Nothing is spent if it would do no good.
-  useItem(i) {
-    const p = this.player, { pack } = p, slot = pack.slots[i];
-    if (!slot || !p.alive) return;
-    const { kind } = slot, holding = p.action && p.action.uses;
-    if (holding) return; // one thing at a time
-    const use = (label, act) => this.startAction(label, CFG.USE_SECONDS, () => { pack.remove(kind); act(); }, { uses: kind, walks: true });
-    if (WEAPONS[kind]) {
-      [slot.kind, p.weapon] = [p.weapon, kind];
-      if (!slot.kind || slot.kind === 'branch') pack.slots[i] = null; // swapped for something else, it goes out
-      p.lastAttack = this.time.now;
-      SFX.click();
-    } else if (THROWN[kind]) this.startThrow(p, kind);
-    else if (FOODS.includes(kind)) {
-      if (p.hunger >= 99) return this.log("You aren't hungry.");
-      use('Eating', () => this.eat(p, kind));
-    } else if (kind === 'water') {
-      if (!slot.full) return this.log('Your bottle is empty. Hold E by water to fill it.');
-      if (p.thirst >= 99) return this.log("You aren't thirsty.");
-      this.startAction('Drinking', CFG.USE_SECONDS, () => { pack.bottle.full = false; this.drinkBottle(p); }, { uses: kind, walks: true });
-      SFX.gulp();
-    } else if (kind === 'herbs') {
-      if (!this.isBleeding(p)) return this.log('Herbs bind a cut, and you have none open.');
-      use('Pressing herbs into the cut', () => { this.bindWound(p); this.log('You press herbs into the cut. The bleeding slows.'); });
-    } else if (kind === 'bandage') {
-      if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
-      this.startAction('Bandaging', CFG.BANDAGE_SECONDS, () => {
-        pack.remove('bandage');
-        this.healWounds(p);
-        p.hp = Math.min(100, p.hp + CFG.BANDAGE_HEAL * (this.knows(p, 'healing') ? 2 : 1));
-        this.log('You bandage your wounds.');
-      }, { uses: kind, kneels: true });
-    } else if (kind === 'salve') {
-      if (p.hp >= 100 && !this.isWounded(p)) return this.log("You aren't hurt.");
-      use('Rubbing in salve', () => {
-        this.healWounds(p);
-        p.mending = CFG.SALVE_HEAL * (this.knows(p, 'healing') ? 2 : 1);
-        this.log('The salve closes your wounds and begins to work.');
-      });
-    } else if (kind === 'paint') {
-      const no = this.whyNotPaint(p);
-      if (no) return this.log(no);
-      this.startAction('Painting yourself', CFG.PAINT_SECONDS, () => { pack.remove('paint'); this.putOnPaint(p); }, { uses: kind, kneels: true });
-    } else if (kind === 'snare') this.startSnare();
-    else if (kind === 'mine') this.startBurying();
-    else this.log(`${ITEMS[kind].label}: ${ITEMS[kind].about}`);
-  },
-
+  // ----- things that take a moment: what each item does is in js/items.js -----
   // Something that takes a moment. Moving, attacking or being hit stops it, and costs nothing. `how` says more about it:
   // uses (what is in their hands), walks (only running stops it), swims (it can be done in the water), kneels, held (the key to keep down), site (what is being built).
   startAction(label, seconds, done, how = {}) {
     if (!how.walks && !how.swims && this.isWading(this.player)) return this.log("You can't do that in the water.");
     this.player.action = { label, seconds, time: 0, done, ...how };
-  },
-  // Rivals use what they carry in the same time, and lose nothing if they're stopped.
-  startUse(t, kind, seconds, act) {
-    t.action = { uses: kind, seconds, time: 0, walks: seconds === CFG.USE_SECONDS, kneels: seconds !== CFG.USE_SECONDS, done: () => { if (!t.bag.count(kind)) return; if (kind !== 'water') t.bag.remove(kind); act(); } };
   },
   updateUse(t, dt) {
     const { action } = t;
@@ -214,11 +155,7 @@ const CraftingMixin = {
       if (this.craftBlock(recipe)) return;
       p.pack.pay(recipe.cost);
       if (recipe.id === 'campfire') return this.atHoard(p) ? this.ruinHoard(p) : this.lightFire(this.ahead());
-      if (recipe.id === 'branch') this.lightBranch(p);
-      else if (recipe.id === 'arrows') p.arrows += recipe.count;
-      else if (recipe.id === 'cloak') p.cloak = true;
-      else if (WEAPONS[recipe.id] && !p.weapon) p.weapon = recipe.id;
-      else if (!this.give(recipe.id, recipe.count)) return;
+      if (!this.receive(p, recipe)) return;
       this.log(recipe.id === 'cloak' ? 'You wrap yourself in a hide cloak. Cold nights will hurt less.' : `You make: ${recipe.label.toLowerCase()}.`);
     });
   },

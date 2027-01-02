@@ -470,7 +470,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/closing.js`: how the arena closes, zone by zone, and who avoids it. `js/brindles.js`, `js/cold.js` and `js/bait.js` are the ground that can still be entered
 - `js/explore.js`: what the player has seen, for the map
 - `js/pack.js`: the slots everyone carries things in
-- `js/crafting.js`: using and making things, snares, campfires, and the hunters they attract
+- `js/items.js`: what each item does when you or a rival use it
+- `js/crafting.js`: making things, snares, campfires, and the hunters they attract
 - `js/biomes.js`: the five biomes, landmarks and gathering
 - `js/art-land.js`: art for the biomes and items
 - `js/pack-hud.js`: the pack bar and crafting panel

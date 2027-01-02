@@ -48,11 +48,7 @@ const ChoreMixin = {
   finishChore(t, chore) {
     if (!t.bag.has(chore.cost)) return;
     t.bag.pay(chore.cost);
-    if (chore.id === 'branch') this.lightBranch(t);
-    else if (chore.id === 'arrows') t.arrows += chore.count;
-    else if (chore.id === 'cloak') t.cloak = true;
-    else if (WEAPONS[chore.id]) this.wield(t, chore.id);
-    else if (ITEMS[chore.id]) t.bag.add(chore.id);
+    this.receive(t, chore);
   },
 
   // ----- work -----
