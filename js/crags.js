@@ -10,14 +10,15 @@ const CragMixin = {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-crags`]);
     this.crags = [];
     this.rims = this.physics.add.staticGroup();
-    this.site.crags.forEach(({ biome, holds, double = false }) => {
+    const fromWater = (crag) => Math.min(...this.ponds.map((p) => dist(p, crag)));
+    this.site.crags.forEach(({ biome, holds, double = false, byWater = false }) => {
       const [long, short] = double ? [CFG.DOUBLE_LONG, CFG.DOUBLE_SHORT] : [CFG.CRAG_LONG, CFG.CRAG_SHORT];
       let best = null, least = Infinity;
       for (let tries = 0; tries < 240; tries++) {
-        const crag = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...long), ry: rnd.between(...short), tier: 1, base: null };
+        const crag = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...long), ry: rnd.between(...short), tier: 1, base: null, tint: this.site.look.tint.rock };
         if (!this.cragFits(crag)) continue;
-        const crowd = this.trees.filter((tr) => this.pondValue({ ...crag, rx: crag.rx + CFG.CRAG_CLEAR, ry: crag.ry + CFG.CRAG_CLEAR }, tr.x, tr.y) < 1).length;
-        if (crowd < least) { best = crag; least = crowd; }
+        const inTheWay = byWater ? fromWater(crag) : this.trees.filter((tr) => this.pondValue({ ...crag, rx: crag.rx + CFG.CRAG_CLEAR, ry: crag.ry + CFG.CRAG_CLEAR }, tr.x, tr.y) < 1).length;
+        if (inTheWay < least) { best = crag; least = inTheWay; }
       }
       if (!best) return;
       this.raiseCrag(best);
@@ -26,6 +27,8 @@ const CragMixin = {
       this.addItem(holds, top.x, top.y);
     });
   },
+  // The colours of the earth on top, before the rock's own is laid over it.
+  soilOn(crag) { return crag.tint ? ['#a8a390', '#979281'] : BIOMES[this.biomeAt(crag)].ground; },
   cragFits(crag) {
     const reach = crag.rx + CFG.CRAG_CLEAR, inland = reach + 60;
     if (Math.min(crag.x, crag.y) < inland || Math.max(crag.x, crag.y) > CFG.WORLD - inland || dist(crag, { x: CENTER, y: CENTER }) < CFG.CLOSE_CORE + reach) return false;

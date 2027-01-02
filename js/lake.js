@@ -12,10 +12,10 @@ const startsOnLake = (seed) => {
 const ChosenStart = new Choice('Start', { param: 'start', key: 'arena-start', options: { chance: { label: 'Chance' }, field: { label: 'Open ground' }, lake: { label: 'Lake' } }, usual: 'chance' });
 // A seed for new Games that start there.
 const newSeed = () => {
-  const plot = drawPlot();
+  const arena = drawArena(), marks = `${drawPlot(ARENAS[arena])}${arena === 'wilds' ? '' : `~${arena}`}`;
   let at = Date.now();
-  while (ChosenStart.id !== 'chance' && startsOnLake(`${at}${plot}`) !== (ChosenStart.id === 'lake')) at += 1;
-  return `${at}${plot}`;
+  while (ChosenStart.id !== 'chance' && startsOnLake(`${at}${marks}`) !== (ChosenStart.id === 'lake')) at += 1;
+  return `${at}${marks}`;
 };
 const wrapAngle = (angle) => Phaser.Math.Angle.Wrap(angle);
 

@@ -70,7 +70,7 @@ const DIFFICULTY_PAGE = {
     rulesOf([
       ['Hunters', 'The six Careers, and loners who fight best of all. They go looking for people. The rest would rather hide.'],
       ['Closing in', 'How fast the arena shrinks. From that day on only the centre and one pond are left.'],
-      ['Ponds', 'Five areas surround the centre. Where there are fewer ponds than that, some areas are dry, so keep a full bottle.'],
+      ['Ponds', 'Five areas surround the centre. Where there are fewer ponds than that, some areas are dry, so keep a full bottle. The Badlands always have three.'],
       ['Food', 'How many berry bushes and rabbits there are, and bottles lying about.'],
       ['Blows', 'How much you lose to a blow, an arrow or a bite. Yours hurt others as much as ever.'],
     ]),
@@ -416,28 +416,26 @@ const GUIDE = {
       blocks: () => named([
         [icon('ic_wood'), 'Campfire', 'Needed for cooked meat, salve, a wooden spear and a hide cloak. It keeps wolves off.'],
         [icon('fog'), 'Smoke', 'After 5 seconds hunters see it and come to look. Make one thing, stamp it out with E, and go.'],
-        [icon('cave', { size: 52 }), 'The cave', 'In the hills. A fire inside shows no smoke, and the night is not cold.'],
+        [icon('cave', { size: 52 }), 'The cave', 'In the hills or on the tableland. A fire inside shows no smoke, and the night is not cold.'],
         [icon('snare'), 'Snares', 'Set one by a berry bush for rabbits. They hold a rival for a moment. You can keep four.'],
-        [icon('cache', { size: 46 }), 'Supply cache', 'In the ruins. It opens once, it takes 4 seconds, and it is loud.'],
+        [icon('cache', { size: 46 }), 'Supply cache', 'In the ruins or out on the flats. It opens once, it takes 4 seconds, and it is loud.'],
       ]),
     },
   ],
+  'Which arena': Object.values(ARENAS).map(({ label, about, lands }) => ({
+    title: `The ${label}`,
+    blocks: () => [
+      lead(about),
+      rows(lands.map((id) => BIOMES[id]).map(({ label: name, found, rule, ground }) => ({ art: patch(ground), name, aside: found, text: rule }))),
+      note('The richest ground is far out, and the far zones close first.'),
+      lead('You choose the arena before the Games. Left to chance, nobody says which it is, and your first Games are in the Wilds.'),
+    ],
+  })),
   'The arena': [
-    {
-      title: 'The land',
-      blocks: () => {
-        const found = { forest: 'Wood.', hills: 'Stone, and the cave.', marsh: 'Herbs and tall grass.', meadow: 'Berries, rabbits and tall grass.', ruins: 'Food, bandages and the supply cache.' };
-        return [
-          lead('Five lands surround the centre, in a new order every Games. The map (M) names those you\'ve entered.'),
-          rows(Object.entries(BIOMES).map(([id, { label, rule, ground }]) => ({ art: patch(ground), name: label, aside: found[id], text: rule }))),
-          note('The richest ground is far out, and the far zones close first.'),
-        ];
-      },
-    },
     {
       title: 'Climbing',
       blocks: () => [
-        lead('Climb a crag to see who is where. Two of the six are double: climb twice for the widest view.'),
+        lead('Climb a crag to see who is where. Some are double: climb twice for the widest view.'),
         beside(225, [drawn(150, drawGuideCrag)], named([
           [cap('R'), 'Climb, up or down', `${CFG.CRAG_SECONDS} seconds up, or half that if you trained in climbing. Any blow breaks your grip.`],
           [cap('V'), 'Jump', 'Over a wall, fallen tree, rock or snare, or off a crag. Leaping off leaves you off balance for a moment, unless you trained in climbing.'],
@@ -460,7 +458,7 @@ const GUIDE = {
       blocks: () => named([
         [icon('ic_water'), 'Rain', 'Drowns out half of every sound, and washes away blood and footprints within seconds.'],
         [icon('fog'), 'Mist', 'Some mornings nobody sees far. Good for slipping past people, and for walking into them.'],
-        [icon('footprints', { on: 0x8a7a52 }), 'Footprints', 'Marsh, pond banks and wet ground keep them. Hunters follow yours. Sneaking leaves none.'],
+        [icon('footprints', { on: 0x8a7a52 }), 'Footprints', 'Marsh, sand, pond banks and wet ground keep them. Hunters follow yours. Sneaking leaves none.'],
         [icon('mockingjay', { on: 0x8a7a52 }), 'Mockingjays', 'They repeat what they hear, from where they sit. Listen for the whistle at the end.'],
         [icon('bandage'), 'Going down', 'A blow that should kill may not. Strike again, rob them (E), help them up (T), or walk away.'],
         [icon('ic_heart'), 'And you', 'If you go down, crawl. Some will spare you. The Careers won\'t.'],

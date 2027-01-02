@@ -1105,7 +1105,7 @@ const RULES = {
   'a day lasts two and a half minutes'() { equal(CFG.DAY_SECONDS, 150, 'seconds'); },
   // ----- "More crafting options, more variety of what you can carry, more variety on the map" -----
   'there is plenty to craft, carry and explore'() {
-    ok(RECIPES.length >= 9, 'recipes'); ok(Object.keys(ITEMS).length >= 12, 'items'); equal(s.lands().length, 5, 'lands');
+    ok(RECIPES.length >= 9, 'recipes'); ok(Object.keys(ITEMS).length >= 12, 'items'); equal(s.site.lands.length, 5, 'lands');
   },
   // ----- "More realistic damage depending on the kind of hit" -----
   'the weapon and the way it lands decide the wound'() {
@@ -1233,6 +1233,31 @@ const RULES = {
     const hold = (id) => { Object.defineProperty(ChosenPlot, 'id', { value: id, configurable: true }); return Array.from({ length: 60 }, () => plotOf(newSeed())); };
     ok(hold('standard').every((plot) => plot === null), 'none'); equal(new Set(hold('surprise')).size, Object.keys(PLOTS).length, 'every plot comes up'); ok(!hold('surprise').includes(null), 'always one'); delete ChosenPlot.id;
     const has = (seed) => { begin({ seed }); return [s.hasFlood(), s.hasStorm()].join(); }; equal(has('plot-1'), 'false,false', 'standard'); equal(has('plot-1~flood'), 'true,false', 'high water'); equal(has('plot-1~storm'), 'false,true', 'the storm');
+  },
+  // ----- "maybe have three different arenas to choose from" -----
+  'arenas: you choose one or leave it to chance, your first Games are in the Wilds, and a retry goes back to the same'() {
+    const hold = (id) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); return new Set(Array.from({ length: 60 }, () => arenaOf(newSeed()))); }, all = Object.values(ARENAS);
+    localStorage.clear(); equal([...hold('chance')].join(), [ARENAS.wilds].join(), 'the first Games'); Run.write(Run.KEYS.record, { wins: 1, trueWins: 0 }); equal(hold('chance').size, all.length, 'by chance, all of them');
+    Object.entries(ARENAS).forEach(([id, arena]) => { const drawn = hold(id); ok(drawn.size === 1 && drawn.has(arena), `${id} when chosen`); });
+    Object.defineProperty(ChosenPlot, 'id', { value: 'surprise', configurable: true }); Object.entries(ARENAS).forEach(([id, { plots }]) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); for (let i = 0; i < 40; i++) { const plot = plotOf(newSeed()); ok(plots.includes(plot), `${plot} in the ${id}`); } });
+    delete ChosenPlot.id; delete ChosenArena.id; begin({ seed: '7~storm~badlands' }); equal(s.site, ARENAS.badlands, 'kept by the seed'); ok(s.hasStorm(), 'and so is the plot'); begin({ seed: '7' }); equal(s.site, ARENAS.wilds, 'the Wilds without a mark');
+  },
+  'badlands: three springs in three lands, one of them under a double crag, and everything else has its place'() {
+    ['bad-1', 'bad-2', 'bad-3', 'bad-4'].forEach((seed) => {
+      begin({ seed: `${seed}~badlands` }); equal(s.ponds.map((pond) => s.biomeAt(pond)).sort().join(), 'flats,tableland,wash', `${seed}: springs`); ok(!s.river && !s.hills.length && !s.mud.length, 'no river, hills or mud');
+      equal(s.biomeAt(s.cave), 'tableland', `${seed}: the cave`); equal(s.biomeAt(s.cache), 'flats', `${seed}: the cache`); const shaded = s.ponds.find((pond) => s.isIn(pond, 'tableland')); ok(s.crags.some((c) => c.base && dist(c, shaded) < 420), `${seed}: a double crag by the water`);
+      ok(s.crags.filter((c) => !c.base).length >= 9, `${seed}: crags to hide behind`); ok(s.trees.filter((t) => t.canopy).length >= 48, `${seed}: wood for shelters`);
+    });
+  },
+  'badlands: around noon you get thirsty twice as fast, but not in the shade, and most rivals sit it out'() {
+    begin({ seed: 'bad-1~badlands' }); away(); s.quiet = -1e6; s.think = () => {}; const crag = single(0), tree = farTree(), open = { x: CENTER, y: CENTER + 420 }, noon = CFG.DAY_SECONDS * 0.54; s.trees = s.trees.filter((t) => dist(t, open) > 120);
+    const thirst = (at, when) => { s.elapsed = when; put(p, at.x, at.y); Object.assign(p, { thirst: 100, stamina: 100 }); run(3); return 100 - p.thirst; }, usual = thirst(open, CFG.DAY_SECONDS * 0.2), sun = thirst(open, noon);
+    near(Math.round((sun / usual) * 10) / 10, 2, 'in the sun'); near(Math.round((thirst({ x: tree.x + 12, y: tree.y }, noon) / usual) * 10) / 10, 1, 'under a tree'); near(Math.round((thirst({ x: crag.x + crag.rx + 30, y: crag.y }, noon) / usual) * 10) / 10, 1, 'by a crag');
+    s.forecast = { day: s.day, spells: [{ kind: 'rain', from: 0, to: 1e4 }] }; near(Math.round((thirst(open, noon) / usual) * 10) / 10, 1, 'in the rain'); s.forecast.spells = []; s.elapsed = noon; const out = s.aliveTributes().filter((t) => !t.isPlayer && !t.info.pack), resting = out.filter((t) => s.sitsOut(t)).length; ok(resting > out.length / 2, `${resting} of ${out.length} sit it out`);
+  },
+  'badlands: sand keeps your footprints, and bare rock does not'() {
+    begin({ seed: 'bad-1~badlands' }); away(); s.quiet = -1e6; const prints = (land) => { const from = s.trees.find((t) => t.canopy && s.isIn(t, land) && !s.inPond(t.x, t.y, 4) && !s.crags.some((c) => s.edgeOf(c, t).gap < 250)); s.tracks = []; put(p, from.x + 40, from.y); p.sneaking = false; keys.D.isDown = true; run(1.5); keys.D.isDown = false; return s.tracks.filter((d) => d.who === p).length; };
+    const rock = prints('tableland'), sand = prints('flats'); ok(sand >= 2 && rock === 0, `${sand} on sand, ${rock} on rock`);
   },
   'high water: a new river cuts the arena in two on day 2, and keeps rising'() {
     ['cut-1', 'cut-2', 'cut-3'].forEach((seed) => {

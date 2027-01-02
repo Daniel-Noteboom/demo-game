@@ -512,6 +512,27 @@ function drawCanopy(ctx, cx, cy, r, base, rnd) {
   });
 }
 
+// A desert tree: grey, twisted boughs with a tuft of green at the end of each, and daylight in between.
+function drawJuniper(ctx, cx, cy, r, base, rnd) {
+  const boughs = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2 + rnd.realInRange(-0.25, 0.25), out = r * rnd.realInRange(0.5, 0.68); return { a, out, x: cx + Math.cos(a) * out, y: cy + Math.sin(a) * out }; });
+  ctx.lineCap = 'round';
+  [['#3d3128', 6], ['#8a7761', 3.4]].forEach(([color, width]) => boughs.forEach(({ a, out, x, y }) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + Math.cos(a + 0.5) * out * 0.6, cy + Math.sin(a + 0.5) * out * 0.6, x, y); ctx.stroke();
+  }));
+  [...boughs, { x: cx - 3, y: cy - 4 }].forEach(({ x, y }) => drawCanopy(ctx, x, y, r * rnd.realInRange(0.28, 0.36), base, rnd));
+}
+// A pillar of red rock from above: shelf on shelf, each a little smaller and brighter.
+function drawButte(ctx, cx, cy, r, rnd) {
+  const sides = 11, corners = Array.from({ length: sides }, () => rnd.realInRange(0.8, 1.06)), turn = rnd.frac() * 6;
+  [[1.1, '#4d2a1b'], [1, '#85472b'], [0.84, '#a35a36'], [0.68, '#b86b42'], [0.5, '#cb8253']].forEach(([s, color], level) => {
+    ctx.beginPath();
+    corners.forEach((corner, i) => { const a = (i / sides) * Math.PI * 2 + turn; ctx.lineTo(cx - level * 1.6 + Math.cos(a) * r * s * corner, cy - level * 1.6 + Math.sin(a) * r * s * corner); });
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = 'rgba(60,28,14,0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+  for (let i = 0; i < 26; i++) { const a = rnd.frac() * 6.3, d = Math.sqrt(rnd.frac()) * r * 0.45; ctx.fillStyle = rnd.pick(['rgba(235,178,128,0.5)', 'rgba(110,56,32,0.4)']); ellipse(ctx, cx - 6 + Math.cos(a) * d, cy - 6 + Math.sin(a) * d, rnd.realInRange(1, 3), rnd.realInRange(0.8, 2)); ctx.fill(); }
+}
+
 function drawPine(ctx, cx, cy, r, base, rnd) {
   const layers = [1, 0.84, 0.68, 0.52, 0.36, 0.2];
   layers.forEach((s, li) => {
@@ -616,17 +637,16 @@ function drawCornucopia(ctx) {
 
 // ---------- the ground (built per arena, with ponds) ----------
 function generateGround(arena) {
-  const { ponds, seed } = arena;
+  const { ponds, seed, site: { look, creek } } = arena;
   const rnd = new Phaser.Math.RandomDataGenerator([`ground-${seed}`]);
   const { from, to, size } = LAND, spread = (size / CFG.WORLD) ** 2; // counts below are for the arena alone
   canvasTex(arena, 'ground', size, size, (ctx) => {
     ctx.translate(-from, -from); // paint in world coordinates
-    ctx.fillStyle = '#587f38';
+    ctx.fillStyle = look.soil;
     ctx.fillRect(from, from, size, size);
-    const greens = ['#4b7331', '#648c40', '#6f9745', '#7ca04c', '#537b36', '#88a552'];
     for (let i = 0; i < 1100 * spread; i++) {
       const x = rnd.between(from, to), y = rnd.between(from, to), r = rnd.between(30, 170);
-      const c = rnd.pick(greens);
+      const c = rnd.pick(look.patches);
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, c.replace('#', '#') + '55'], [1, c + '00']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
@@ -639,6 +659,7 @@ function generateGround(arena) {
       ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, 'rgba(120,98,62,0.55)'], [1, 'rgba(120,98,62,0)']]);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    if (creek) paintCreek(ctx, arena, rnd);
     paintBiomeDetails(ctx, arena, rnd);
     paintMud(ctx, arena.mud, rnd);
     if (arena.hasDrought()) paintDrought(ctx, arena, rnd);
@@ -660,8 +681,7 @@ function generateGround(arena) {
     if (arena.river) paintRiver(ctx, arena.river, true);
     if (arena.lake) paintLake(ctx, arena.lake);
     // grass tufts, batched by colour for speed
-    const tuftColors = ['#3a5c26', '#75a045', '#8cb452', '#4a7230'];
-    tuftColors.forEach((c) => {
+    look.tufts.forEach((c) => {
       ctx.strokeStyle = c;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -674,11 +694,11 @@ function generateGround(arena) {
       ctx.stroke();
     });
     // flowers
-    for (let i = 0; i < 450 * spread; i++) {
+    for (let i = 0; look.flowers.length && i < 450 * spread; i++) {
       const x = rnd.between(from, to), y = rnd.between(from, to);
       if (Math.hypot(x - CENTER, y - CENTER) < 300 || arena.inPond(x, y) || arena.inBed({ x, y })) continue;
       if (ponds.some((p) => ((x - p.x) / (p.rx + 10)) ** 2 + ((y - p.y) / (p.ry + 10)) ** 2 < 1)) continue;
-      ctx.fillStyle = rnd.pick(['#f1e9d2', '#f5d34b', '#c58fd6', '#ffffff']);
+      ctx.fillStyle = rnd.pick(look.flowers);
       circle(ctx, x, y, rnd.realInRange(1, 1.8)); ctx.fill();
     }
     // reeds along pond edges
@@ -730,6 +750,8 @@ function generateArt(scene) {
 
   const leafColors = [0x4a8a35, 0x6b9a38, 0x35803f];
   leafColors.forEach((c, i) => canvasTex(scene, `tree${i}`, 104, 104, (ctx) => drawCanopy(ctx, 52, 52, 44, c, rnd)));
+  [0x8a9a58, 0x7c8f5a, 0x98a064].forEach((c, i) => canvasTex(scene, `juniper${i}`, 104, 104, (ctx) => drawJuniper(ctx, 52, 52, 43, c, new Phaser.Math.RandomDataGenerator([`juniper${i}`]))));
+  for (let i = 0; i < 3; i++) canvasTex(scene, `butte${i}`, 120, 120, (ctx) => drawButte(ctx, 60, 60, 50, new Phaser.Math.RandomDataGenerator([`butte${i}`])));
   canvasTex(scene, 'pine0', 104, 104, (ctx) => drawPine(ctx, 52, 52, 48, 0x2c6a48, rnd));
   canvasTex(scene, 'pine1', 104, 104, (ctx) => drawPine(ctx, 52, 52, 42, 0x357a50, rnd));
   for (let i = 0; i < 3; i++) canvasTex(scene, `rock${i}`, 56, 56, (ctx) => drawRock(ctx, 28, 28, 21, rnd));
