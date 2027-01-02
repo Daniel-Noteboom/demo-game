@@ -195,7 +195,7 @@ const RivalMixin = {
 
     if (!near && this.careersSleep(t)) return;
     this.useBag(t, near);
-    const resting = now < t.restUntil || (this.isStorming() && !careers && t.nature.bold < CFG.STORM_NERVE) || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
+    const resting = now < t.restUntil || (!careers && this.sitsOut(t)) || (!!pack && now < pack.restUntil), leads = !pack || this.squad(t)[0] === t;
     const daring = hunter || (t.nature.bold >= CFG.DARING && this.rank(t) > 0 && t.hp > 60);
     this.choose(t, {
       seen, near, nd, hunter, daring, pack, careers, holds: this.isHolder(t), leads, resting, quiet: !near && (!hunter || resting) && !this.isFinale() && !this.isGuard(t), range: leads && !careers ? CFG.CHORE_RANGE : CFG.BAND_RANGE,
@@ -225,7 +225,7 @@ const RivalMixin = {
     else if (camp) spot = { x: PACK_CAMP.x + this.rnd.between(-80, 80), y: PACK_CAMP.y + this.rnd.between(-25, 45) };
     else if (roll < 0.3 && !this.isParched()) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
     else if (roll < 0.55) spot = this.rnd.pick(this.standingGrass());
-    else if (roll < 0.75) spot = this.rnd.pick([...[false, true].map((far) => this.somewhereIn(this.lands().find((biome) => BIOMES[biome].covert), far)), this.cave, this.cache, ...this.crags]);
+    else if (roll < 0.75) spot = this.rnd.pick([...[false, true].map((far) => this.somewhereIn(this.site.lands.find((biome) => BIOMES[biome].covert), far)), this.cave, this.cache, ...this.crags]);
     else spot = { x: this.rnd.between(300, CFG.WORLD - 300), y: this.rnd.between(300, CFG.WORLD - 300) };
     if (this.doomedAt(spot)) spot = this.nearestPondPoint(t);
     this.setMode(t, 'wander', null, { x: spot.x, y: spot.y });

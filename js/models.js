@@ -73,6 +73,21 @@ const SCENERY = {
     const leaf = ['#4f8a35', '#5f9a3a', '#437c36'][i];
     [[0, 2.75, 0, 1.08], [0.72, 2.3, 0.2, 0.74], [-0.66, 2.4, 0.4, 0.78], [0.1, 2.25, -0.76, 0.74], [-0.18, 3.35, -0.1, 0.7]].forEach(([x, y, z, r]) => { add(rough(ball(r), r * 0.1, rnd), shade(leaf, rnd.between(0.85, 0.98)), [x, y, z]); leaves(add, rnd, [x, y, z], r, Math.round(260 * r), leaf, 0.24); });
   },
+  juniper(add, i, rnd) {
+    add(rod(0.13, 0.3, 1.6), '#7d6a55', [0, 0.75, 0], { turn: [0.08, 0, 0.1] });
+    [0.4, 2.5, 4.4].forEach((a) => add(rod(0.06, 0.11, 1.2, 5), '#8a7761', [Math.cos(a) * 0.42, 1.65, Math.sin(a) * 0.42], { turn: [Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8] }));
+  },
+  'juniper:top'(add, i, rnd) {
+    const leaf = ['#87965a', '#788a58', '#949c62'][i];
+    [[0, 2.5, 0, 0.72], [0.85, 2.05, 0.25, 0.58], [-0.8, 2.2, 0.35, 0.6], [0.15, 1.95, -0.85, 0.55], [-0.35, 2.75, -0.45, 0.5]].forEach(([x, y, z, r]) => { add(rough(ball(r), r * 0.14, rnd), shade(leaf, rnd.between(0.82, 0.96)), [x, y, z], { size: [1.1, 0.75, 1.1] }); leaves(add, rnd, [x, y, z], r, Math.round(150 * r), leaf, 0.2); });
+  },
+  // A pillar of red rock, such as stand round the Badlands. Its upper part gives way as a tree's crown does.
+  butte(add, i, rnd) { add(rough(rod(1.25, 1.5, 1.4, 9), 0.14, rnd), '#8a4a2e', [0, 0.6, 0]); for (let k = 0; k < 4; k++) { const a = rnd.next() * 6.283, s = rnd.between(0.2, 0.45); add(rough(ball(s), s * 0.2, rnd), '#9c5a38', [Math.cos(a) * 1.6, s * 0.4, Math.sin(a) * 1.6]); } },
+  'butte:top'(add, i, rnd) {
+    const tall = [2.4, 3.3, 1.6][i];
+    add(rough(rod(1.05, 1.22, tall * 0.55, 9), 0.13, rnd), '#a55c38', [0, 1.3 + tall * 0.26, 0]); add(rough(rod(1.14, 1.06, 0.3, 9), 0.08, rnd), '#c07a4c', [0, 1.3 + tall * 0.6, 0]);
+    add(rough(rod(0.85, 1, tall * 0.4, 9), 0.13, rnd), '#b0663f', [0, 1.4 + tall * 0.8, 0]);
+  },
   pine(add) { add(rod(0.14, 0.24, 1.4), '#5f412a', [0, 0.65, 0]); },
   'pine:top'(add, i, rnd) {
     [[1.32, 1.6, 1.6], [1.03, 1.4, 2.55], [0.7, 1.3, 3.45]].forEach(([r, h, y], k) => add(rough(cone(r, h, 9), 0.08, rnd), shade(['#2f6b48', '#28603f'][i], 0.9 + k * 0.1), [0, y, 0], { turn: [0, rnd.next() * 6, 0] }));

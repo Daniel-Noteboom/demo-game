@@ -63,9 +63,9 @@ const plantPicture = (name) => (plantPicture[name] = plantPicture[name] || (() =
 function plantMatter(name) {
   const [, kind, top] = name.match(/^([a-zA-Z]+?)\d*(:top)?$/);
   if (/^(grass|tuft|flower)$/.test(kind)) return { defines: { BLADES: 1, LEAFY: 1 } };
-  if (kind === 'bush' || (kind === 'tree' && top)) return { picture: 'leaf', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
+  if (kind === 'bush' || (/^(tree|juniper)$/.test(kind) && top)) return { picture: 'leaf', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
   if (kind === 'pine' && top) return { picture: 'needle', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
-  return kind === 'tree' || kind === 'pine' ? { picture: 'bark', defines: {} } : null;
+  return /^(tree|pine|juniper)$/.test(kind) ? { picture: 'bark', defines: {} } : null;
 }
 
 // Gathers triangles, each corner as { at, normal, uv, color }.
@@ -160,6 +160,8 @@ function daisy() {
 const PLANTS = {
   tree: (i, rnd) => trunk(rnd, 0.27, 0.15, 2.7, '#b49a7c'),
   'tree:top': (i, rnd) => crown(rnd, [[0, 2.8, 0, 1.05], [0.75, 2.35, 0.2, 0.75], [-0.7, 2.45, 0.4, 0.8], [0.1, 2.3, -0.8, 0.75], [-0.18, 3.5, -0.1, 0.75], [0.35, 3.1, 0.55, 0.65]], ['#5d8c34', '#6f9a36', '#4b7a33'][i], { size: 0.76, thick: 150 }),
+  juniper: (i, rnd) => trunk(rnd, 0.3, 0.1, 2.3, '#a8937a'),
+  'juniper:top': (i, rnd) => crown(rnd, [[0, 2.5, 0, 0.72], [0.85, 2.05, 0.25, 0.58], [-0.8, 2.2, 0.35, 0.6], [0.15, 1.95, -0.85, 0.55], [-0.35, 2.75, -0.45, 0.5]], ['#8c9a58', '#7d905a', '#9aa264'][i], { size: 0.5, thick: 190 }),
   pine: (i, rnd) => trunk(rnd, 0.22, 0.05, 4.2, '#8f6f52'),
   'pine:top': (i, rnd) => boughs(rnd, ['#4a7c50', '#3f7048'][i]),
   bush: (i, rnd) => {
