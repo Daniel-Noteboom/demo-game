@@ -12,7 +12,7 @@ class Studio2D {
     canvasTex(scene, 'studio-set', W, H, (ctx) => Studio2D.paintSet(ctx, W, H));
     canvasTex(scene, 'studio-beam', 320, 420, (ctx) => {
       const down = ctx.createLinearGradient(0, 0, 0, 420);
-      down.addColorStop(0, 'rgba(255, 240, 205, 0.045)'); down.addColorStop(1, 'rgba(255, 240, 205, 0.006)');
+      down.addColorStop(0, 'rgba(255, 240, 205, 0.028)'); down.addColorStop(1, 'rgba(255, 240, 205, 0.006)');
       ctx.fillStyle = down; // one inside another, so that the edges are soft
       for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(140 + i * 1.5, 0); ctx.lineTo(180 - i * 1.5, 0); ctx.lineTo(320 - i * 8, 420); ctx.lineTo(i * 8, 420); ctx.fill(); }
     });
@@ -30,8 +30,8 @@ class Studio2D {
 
   // ----- what js/interview.js asks for -----
   shot(name) {
-    const [x, y, close] = SHOTS2D[name], cut = !this.view || (name === 'house') !== (this.view.name === 'house');
-    this.view = { name, x, y, close, since: this.now };
+    const [x, y, close] = SHOTS2D[name], cut = !this.framed || (name === 'house') !== (this.framed.name === 'house');
+    this.framed = { name, x, y, close, since: this.now };
     this.house.faces.setVisible(name === 'house');
     this.stage.setVisible(name !== 'house');
     this.house.backs.setVisible(name === 'wide');
@@ -68,7 +68,7 @@ class Studio2D {
   }
   // Moves the stage so that the shot's middle is in the middle, k of the way there. It creeps closer while the shot lasts.
   place(k) {
-    const { stage, view: { x, y, close, since } } = this, scale = close * (1 + 0.05 * Math.min(1, (this.now - since) / 9));
+    const { stage, framed: { x, y, close, since } } = this, scale = close * (1 + 0.05 * Math.min(1, (this.now - since) / 9));
     stage.setScale(stage.scale + (scale - stage.scale) * k);
     const left = CFG.WIDTH / 2 - x * stage.scale, top = CFG.HEIGHT * 0.42 - y * stage.scale + (close === 1 ? CFG.HEIGHT * 0.08 : 0);
     stage.setPosition(clamp(stage.x + (left - stage.x) * k, CFG.WIDTH * (1 - stage.scale), 0), clamp(stage.y + (top - stage.y) * k, CFG.HEIGHT * (1 - stage.scale), 0));
