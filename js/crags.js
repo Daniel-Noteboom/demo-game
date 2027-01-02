@@ -10,7 +10,7 @@ const CragMixin = {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-crags`]);
     this.crags = [];
     this.rims = this.physics.add.staticGroup();
-    CRAGS.forEach(({ biome, holds, double = false }) => {
+    this.site.crags.forEach(({ biome, holds, double = false }) => {
       const [long, short] = double ? [CFG.DOUBLE_LONG, CFG.DOUBLE_SHORT] : [CFG.CRAG_LONG, CFG.CRAG_SHORT];
       let best = null, least = Infinity;
       for (let tries = 0; tries < 240; tries++) {

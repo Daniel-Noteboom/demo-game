@@ -41,8 +41,8 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.you.fillStyle(0x10140f, 1).fillTriangle(17, 0, -10, -10, -10, 10);
     this.you.fillStyle(0xffd166, 1).fillTriangle(12, 0, -7, -6.5, -7, 6.5);
     this.caption = scene.add.text(0, 0, '', { fontFamily: UI.sans, fontSize: '13px', color: UI.cream, stroke: '#000', strokeThickness: 3, align: 'center' }).setOrigin(0.5, 0);
-    this.labels = arena.biomes.map((biome, i) => scene.add.text(0, 0, BIOMES[biome].label, { fontFamily: UI.font, fontSize: '15px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)
-      .setPosition((CENTER + Math.cos(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD), (CENTER + Math.sin(i * WEDGE_ANGLE) * 900) * (MAP_LARGE / CFG.WORLD)));
+    this.labels = arena.landNames().map(({ biome, x, y }) => scene.add.text(0, 0, BIOMES[biome].label, { fontFamily: UI.font, fontSize: '15px', fontStyle: 'bold', color: UI.cream, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5)
+      .setPosition(x * (MAP_LARGE / CFG.WORLD), y * (MAP_LARGE / CFG.WORLD)).setData('biome', biome));
     this.add([this.frame, this.terrain, this.fog, this.areas, ...this.labels, this.shelter, this.you, this.caption]);
     this.setOpen(false);
   }
@@ -119,7 +119,7 @@ class ArenaMap extends Phaser.GameObjects.Container {
     this.areas.clear();
     if (this.relaid !== this.arena.relaid) { this.terrain.setTexture(this.paint()); this.setOpen(this.open); }
     if (exploreCount !== this.fogDrawn) { this.fogDrawn = exploreCount; this.drawFog(); }
-    this.labels.forEach((label, i) => label.setVisible(this.open && known.has(`biome-${this.arena.biomes[i]}`)));
+    this.labels.forEach((label) => label.setVisible(this.open && known.has(`biome-${label.getData('biome')}`)));
     this.drawSpots();
     this.drawSightings();
     this.place(this.you, player);

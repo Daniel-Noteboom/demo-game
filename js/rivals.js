@@ -225,7 +225,7 @@ const RivalMixin = {
     else if (camp) spot = { x: PACK_CAMP.x + this.rnd.between(-80, 80), y: PACK_CAMP.y + this.rnd.between(-25, 45) };
     else if (roll < 0.3 && !this.isParched()) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
     else if (roll < 0.55) spot = this.rnd.pick(this.standingGrass());
-    else if (roll < 0.75) spot = this.rnd.pick([this.somewhereIn('forest', false), this.somewhereIn('forest', true), this.cave, this.cache, ...this.crags]);
+    else if (roll < 0.75) spot = this.rnd.pick([...[false, true].map((far) => this.somewhereIn(this.lands().find((biome) => BIOMES[biome].covert), far)), this.cave, this.cache, ...this.crags]);
     else spot = { x: this.rnd.between(300, CFG.WORLD - 300), y: this.rnd.between(300, CFG.WORLD - 300) };
     if (this.doomedAt(spot)) spot = this.nearestPondPoint(t);
     this.setMode(t, 'wander', null, { x: spot.x, y: spot.y });

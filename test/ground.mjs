@@ -7,8 +7,8 @@ const CHECKS = {
   'Brindles get two far zones and frost one, and the near ones all burn or fill with poison'() {
     const far = s.zones.filter((z) => z.outer), near = s.zones.filter((z) => !z.outer);
     equal(far.filter((z) => z.kind === 'brindles').length, CFG.BRINDLE_ZONES, 'theirs'); ok(near.every((z) => HAZARDS[z.kind].deadly), 'near zones');
-    ok(far.filter((z) => z.kind === 'brindles').every((z) => BRINDLE_LAND.includes(s.biomes[z.wedge])), 'on land that suits them');
-    const cold = far.filter((z) => z.kind === 'frost'); equal(cold.length, CFG.FROST_ZONES, 'frozen'); ok(cold.every((z) => FROST_LAND.includes(s.biomes[z.wedge])), 'on land that suits it');
+    ok(far.filter((z) => z.kind === 'brindles').every((z) => s.site.closing.brindles.lands.includes(z.biome)), 'on land that suits them');
+    const cold = far.filter((z) => z.kind === 'frost'); equal(cold.length, CFG.FROST_ZONES, 'frozen'); ok(cold.every((z) => s.site.closing.frost.lands.includes(z.biome)), 'on land that suits it');
     s.setupClosing(s.zones.map(() => null)); ok(s.zones.every((z) => HAZARDS[z.kind].deadly), 'a run saved before them keeps its fire and poison');
   },
   'they come in from the rim, keep to their ground, and leave you alone outside it'() {

@@ -10,13 +10,13 @@ const LookoutMixin = {
   // ----- how far you see -----
   // How much farther than on level ground, for the camera. A crag in the hills adds to what the hills give, and binoculars make up for low ground.
   farther(t) {
-    const hills = this.isIn(t, 'hills') ? CFG.HILLS_VIEW : 1;
-    return Math.max(t.up ? CFG.HILLS_VIEW : hills * this.byHeight(CFG.CRAG_VIEW, t), t.glassing ? CFG.BINOCULARS_VIEW : 1);
+    const { view } = this.landAt(t);
+    return Math.max(t.up ? CFG.HILLS_VIEW : view * this.byHeight(CFG.CRAG_VIEW, t), t.glassing ? CFG.BINOCULARS_VIEW : 1);
   },
   // How far off you make things out, in px: the ground, for your map, and from a crag people and smoke too.
   scanRange(t) {
     if (!this.isHigh(t)) return CFG.EXPLORE_RANGE * this.farther(t);
-    return this.byHeight(CFG.LOOKOUT_RANGE, t) * (this.isIn(t, 'hills') ? CFG.HILLS_VIEW : 1) * this.clearness() * (this.isNight() ? this.darkShare(t) : 1);
+    return this.byHeight(CFG.LOOKOUT_RANGE, t) * this.landAt(t).view * this.clearness() * (this.isNight() ? this.darkShare(t) : 1);
   },
 
   // ----- who is where -----

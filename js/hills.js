@@ -7,7 +7,7 @@ const HillMixin = {
   buildHills() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-hills`]);
     this.hills = [];
-    HILLS.forEach(({ biome, long, short }) => {
+    this.site.hills.forEach(({ biome, long, short }) => {
       for (let tries = 0; tries < 1500; tries++) {
         const shrink = 1 - 0.25 * (tries / 1500), hill = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...long) * shrink, ry: rnd.between(...short) * shrink };
         if (this.hillFits(hill)) { this.hills.push(hill); return; }

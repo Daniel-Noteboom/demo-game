@@ -21,7 +21,7 @@ const ClosingMixin = {
   setupClosing(saved, kinds) {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-closing`]);
     const ring = (outer) => WEDGES.map((name, wedge) => ({
-      wedge, outer, name: `${outer ? 'far ' : ''}${name}`,
+      wedge, outer, biome: this.biomes[outer ? 'far' : 'near'][wedge], name: `${outer ? 'far ' : ''}${name}`,
       inner: outer ? CFG.CLOSE_MID : CFG.CLOSE_CORE,
       rim: outer ? CFG.WORLD * Math.SQRT1_2 : CFG.CLOSE_MID,
     }));
@@ -34,9 +34,10 @@ const ClosingMixin = {
     }
     if (kinds) this.zones.forEach((z, i) => { z.kind = kinds[i]; });
     if (saved) return; // runs saved before there were other kinds keep their fire and poison
-    const give = (kind, land, count) => rnd.shuffle(land.map((biome) => this.zones[this.biomes.indexOf(biome)]).filter((z) => HAZARDS[z.kind].deadly)).slice(0, count).forEach((z) => { z.kind = kind; });
-    give('brindles', BRINDLE_LAND, CFG.BRINDLE_ZONES);
-    give('frost', FROST_LAND, CFG.FROST_ZONES);
+    Object.entries(this.site.closing).forEach(([kind, { count, lands }]) => {
+      const free = lands.flatMap((biome) => this.zones.filter((z) => z.outer && z.biome === biome && HAZARDS[z.kind].deadly));
+      rnd.shuffle(free).slice(0, count).forEach((z) => { z.kind = kind; });
+    });
   },
 
   closingSnapshot() { return { zones: this.zones.map((z) => z.at), zoneKinds: this.zones.map((z) => z.kind) }; },
