@@ -48,6 +48,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Mockingjay** | A bird that repeats sounds from where it sits. What it sings is an **echo**. |
 | **Roost** | A tree with a flock of birds in it, another each day. The flock goes up when someone runs or fights beneath it. |
 | **Trick** | The one rule each weapon bends. Fists **catch** (a parry disarms), a knife **slips** (a clean roll earns a riposte), a spear **keeps off** (it thrusts from behind a guard), an axe **hooks** (drags a guard down) a bow **pins** (a full draw holds them), a sword parries sooner, a trident **traps** (a parry disarms and holds), a sling's stones **lure** (they draw whoever hears them land) and a burning branch keeps beasts back. |
+| **Ruse** | A way of catching people out: striking from a tree, from tall grass or by the water, a snare, or coming while they sleep. A rival who saw one of yours and lived is **wise** to it. |
 | **Net** | Thrown over someone to hold them. Whoever is under one is **netted**, until time, a blade or a blow frees them. In code, whatever keeps someone on the spot **holds** them: a snare, an arrow, a net or a trident. |
 | **Throwing knives** | A belt of three, thrown from the pack. In code, `throwknife`. |
 | **Burning branch** | Lit at a campfire and held like a weapon until its **flame** runs out. In code, `branch`. |
@@ -55,7 +56,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
 | **Hovercraft** | What takes the dead away, 40 seconds after they fall, or once the bloodbath's cannons sound. |
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |
-| **Plot** | What the Gamemakers have planned for surprise Games, such as high water or the storm. Standard Games have none. |
+| **Plot** | What the Gamemakers have planned for surprise Games, such as high water, the storm, the drought or first snow. Standard Games have none. |
 | **Metal** | Weapons and things that draw lightning: blades, heads and iron tools, not wood, stone or bone. |
 | **Footprints** | What walking on soft ground leaves. In code, `tracks`. |
 | **Gift** | What a sponsor sends by parachute. |

@@ -48,6 +48,26 @@ export function play({ botName, days }) {
     const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
   };
+  // the air crackles: drop what draws it and get away
+  const fleeLightning = () => {
+    if (!s.isCharged(p)) return false;
+    if (METAL.includes(p.weapon)) s.dropWeapon(p);
+    const { on } = s.charge, away = dist(on, p) > 1 ? Math.atan2(p.y - on.y, p.x - on.x) : 0;
+    k.E.isDown = false; k.SPACE.isDown = true; move({ x: p.x + Math.cos(away) * 150, y: p.y + Math.sin(away) * 150 }, 0); return true;
+  };
+  // in snow: two hides from the beasts it kills, and a cloak of them over a quick fire, while nobody is close
+  const wrapUp = () => {
+    if (!s.isSnowy() || p.cloak || s.nearest([...rivals(), ...s.aliveAnimals().filter((a) => a.kind !== 'rabbit')], p, 260)) return false;
+    k.E.isDown = false;
+    if (p.action) { move(null); return true; }
+    const near = (list, max) => s.nearest(list.filter((o) => !s.doomedAt(o)), p, max), make = (id) => { move(null); s.craft(RECIPES.find((x) => x.id === id)); return true; };
+    if (p.pack.count('hide') < 2) { const hide = near(s.items.filter((i) => i.kind === 'hide'), 600); if (hide) { move(hide); if (dist(p, hide) < 34) s.pickUp(p, hide); } return !!hide; }
+    const warm = s.nearFire(p, CFG.FIRE_WARMTH), lacks = [['fibre', 2, 20], ['wood', warm ? 0 : 3, 28]].find(([kind, n]) => p.pack.count(kind) < n);
+    if (!lacks) return make(warm ? 'cloak' : 'campfire');
+    const at = near(s.sources().filter((x) => x.gives === lacks[0] && x.left > 0 && !x.nest), 900);
+    if (at) { move(at, lacks[2]); k.E.isDown = dist(p, at) < lacks[2] + 6; }
+    return !!at;
+  };
   const use = (...kinds) => { const i = p.pack.find(...kinds); if (i >= 0) s.useItem(i); return i >= 0; };
   // stand still and bind a wound once nobody is close
   const bind = () => {
@@ -71,8 +91,8 @@ export function play({ botName, days }) {
     if (gift) { move(gift); if (dist(p, gift) < 34) { s.pickUp(p, gift); p.sent = null; } return true; }
     if (p.hunger < 50 && use('cooked', 'food', 'meat')) return false;
     if (p.thirst < 45 && p.pack.bottle && p.pack.bottle.full) use('water');
-    if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
-      p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.inPond(p.x, p.y, 1.35); if (k.E.isDown) move(null); return true;
+    if (p.thirst < 45 || (p.drinking && p.thirst < (s.drinkAt(p) === 'snow' ? CFG.SNOW_THIRST - 2 : 95))) {
+      p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.atWater(p); if (k.E.isDown) move(null); return true;
     }
     p.drinking = false;
     if (p.hunger < 50) {
@@ -230,7 +250,7 @@ export function play({ botName, days }) {
     },
     // plays the way the guide teaches: ambush loners, step out of wind-ups, stay clear of groups, sleep in a shelter
     tactician() {
-      if (evacuate()) return;
+      if (evacuate() || fleeLightning()) return;
       const foes = rivals(), range = s.stats(p).range;
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up
@@ -250,7 +270,7 @@ export function play({ botName, days }) {
       if (crowd > 1 || p.hp < 50) return BOTS.hider();
       const alone = foes.filter((t) => !s.doomedAt(t) && !foes.some((o) => o !== t && dist(o, t) < 260));
       const close = s.nearest(alone, p, 160);
-      if (!close && needs()) return;
+      if (!close && (needs() || wrapUp())) return;
       const far = (i) => Math.hypot(i.x - CENTER, i.y - CENTER) > 330;
       if (!p.weapon && !close) {
         const w = s.nearest(s.items.filter((i) => WEAPONS[i.kind] && i.kind !== 'bow' && far(i) && !s.doomedAt(i)), p);

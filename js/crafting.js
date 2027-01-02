@@ -215,6 +215,7 @@ const CraftingMixin = {
       if (!t.isAnimal && owner.alive && dist(owner, t) < CFG.SNARE_ALERT) { owner.notice[t.index] = 1; owner.lastSeen[t.index] = { x: t.x, y: t.y }; }
       return;
     }
+    if (!t.isAnimal) this.pullOff('snares', t);
     this.log(near ? `${t.isAnimal ? `A ${t.def.label.toLowerCase()}` : 'Someone'} is caught in your snare!` : 'Somewhere, one of your snares has sprung.');
     // caught, they look around: no free ambush
     if (!t.isAnimal && dist(t, p) < CFG.SNARE_ALERT) { t.notice[p.index] = 1; t.lastSeen[p.index] = { x: p.x, y: p.y }; }

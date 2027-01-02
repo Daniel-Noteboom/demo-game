@@ -22,6 +22,8 @@ function runCheck({ source, helpers }) {
     put(o, x, y) { o.body.reset(x, y); o.setPosition(x, y); },
     loneHider: () => s.tributes.find((o) => o.info.type === 'hider' && !o.pack && !s.isPartner(o, p) && !s.knows(o, 'climbing')),
     farTree: () => s.trees.find((o) => o.canopy && Math.hypot(o.x - CENTER, o.y - CENTER) > 800 && !s.doomedAt(o) && !s.inPond(o.x, o.y, 3)),
+    // other Games: { seed, snapshot }
+    begin(data) { s.scene.restart(data); run(0.1); window.p = s.player; window.keys = s.keys; },
     // straight on to the next morning, with nobody the worse for it
     dawn() { s.elapsed = CFG.DAY_SECONDS + 1; s.nextDay(); game.scene.stop('dayEnd'); s.over = false; run(0.05); },
     // the storm at its height from here on, with no lightning of its own

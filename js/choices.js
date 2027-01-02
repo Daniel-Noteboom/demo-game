@@ -31,7 +31,7 @@ const OPTIONS = {
   driven: (s, t) => s.drivenTo(t) && { score: 1, act: () => { const { x, y } = s.drivenTo(t); s.setMode(t, 'goto', null, { x, y }); } },
   feast: (s, t) => t.feasting && { score: 1, act: () => s.thinkFeast(t) },
   drink(s, t) {
-    if (t.mode === 'drink' && t.thirst < 95 && s.inPond(t.x, t.y, 1.35)) return { score: 1.2, act: () => {} };
+    if (t.mode === 'drink' && t.thirst < 95 && s.atWater(t)) return { score: 1.2, act: () => {} };
     const need = s.needFor(t.thirst);
     if (!need) return null;
     const pond = s.nearestPondPoint(t);

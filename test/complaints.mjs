@@ -875,6 +875,24 @@ const RULES = {
     ok(s.stagedOn === s.day, `they meet: ${pair.map((t) => `${t.choice} ${Math.round(dist(t, p))}`)}`); ok(gap > CFG.STAGED_CLEAR - 60, `out of your sight: ${Math.round(gap)}`); ok(pair[0].aggro === pair[1] && pair[1].aggro === pair[0], 'after each other, not you'); ok(log.some((l) => /Steel and shouting/.test(l)), 'you hear it');
     ok(s.packsReleased >= s.day, 'no wolves today'); const whole = pair[0].hp + pair[1].hp; for (let i = 0; i < 80 && pair[0].hp + pair[1].hp === whole; i++) run(0.5); ok(pair[0].hp + pair[1].hp < whole, 'blood is drawn, once one of them is too slow to dodge'); ok(!s.wantsStagedFight(), 'one a day');
   },
+  // ----- "I want 1, 2, 5": word gets around -----
+  'whoever sees your ruse and lives is wise to it, and tells their friends, but the dead tell nobody'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; s.updateAI = (o) => o.setVelocity(0, 0); const [a, b, c] = ['Pia', 'Mira', 'Kit'].map(rival), g = s.nearest(s.grass.filter((o) => !s.doomedAt(o) && !s.inPond(o.x, o.y, 2)), p), words = []; s.view.word = (t, text) => words.push(`${t.info.name} ${text}`);
+    [a, b].forEach((t) => s.joinPack(t, 'friends')); s.joinPack(c, null); const scene = () => { put(p, g.x, g.y); [a, b, c].forEach((t) => { t.mind.wise = {}; t.notice = {}; t.hp = 100; t.aggro = null; }); put(a, g.x + 50, g.y); put(b, g.x + 50, g.y + 1200 * (g.y < CENTER ? 1 : -1)); put(c, g.x + 200, g.y); p.weapon = 'axe'; run(0.05); };
+    const strike = (t, hp) => { t.hp = hp; s.damage(t, 30, p, 0, { def: WEAPONS.axe, reach: 40, angle: 0 }); run(0.1); };
+    scene(); c.setRotation(Math.PI); strike(a, 100); ok(s.isWise(a, 'grass'), 'the one you struck'); ok(s.isWise(c, 'grass'), 'and whoever watched'); ok(words.some((w) => /Watch the grass/.test(w)) && s.logLines.some((l) => /saw you strike from the grass/.test(l)), 'you can tell'); ok(!s.isWise(b, 'grass'), 'not a friend elsewhere');
+    put(b, a.x + 60, a.y); run(1); ok(!s.isWise(b, 'grass'), 'not at once'); a.aggro = null; run(CFG.RUSE_TOLD_AFTER + 0.5); ok(s.isWise(b, 'grass'), 'then they are told'); ok(s.takeSnapshot().minds[a.index].wise.grass > 0, 'remembered at dawn');
+    scene(); c.setRotation(0); strike(a, 100); ok(!s.isWise(c, 'grass'), 'nobody learns with their back turned'); scene(); put(c, 60, 60); s.goesDown = () => false; strike(a, 1); run(1); ok(!a.alive && ![b, c].some((t) => s.isWise(t, 'grass')), 'nobody is left to tell');
+    scene(); put(c, p.x + 50, p.y); c.notice[p.index] = 1; strike(c, 100); ok(!s.isWise(c, 'grass'), 'an open fight is no ruse');
+    scene(); put(c, 60, 60); s.updateAnimal = () => {}; b.asleep = true; s.pullOff('sleepers', b); run(0.5); ok(b.asleep && !s.isWise(b, 'sleepers'), 'robbed in their sleep, they know nothing yet'); s.wake(b); run(0.5); ok(s.isWise(b, 'sleepers'), 'until they wake');
+  },
+  'the wise look up into trees, keep clear of tall grass, step round snares and sleep lightly'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; s.think = () => {}; s.zones.forEach((z) => { z.at = null; }); const t = loneHider(), lane = (o) => [-200, -120, -60, 60, 120, 200].every((d) => !s.wallBetween(o, { x: o.x + d, y: o.y }) && !s.inPond(o.x + d, o.y, 1.6) && !s.trees.some((tr) => dist(tr, { x: o.x + d, y: o.y }) < 45)), g = s.grass.find((o) => lane(o) && !s.grass.some((x) => x !== o && dist(x, o) < 2 * o.r + 60)) || s.grass.find(lane); ok(g, 'a clump in the open'); put(p, CENTER, CENTER);
+    const pass = (wise) => { t.mind.wise = wise ? { grass: 0 } : {}; put(t, g.x - 200, g.y + 4); let least = 999; Object.assign(t, { mode: 'wander', dest: { x: g.x + 200, y: g.y + 4 }, probedAt: s.time.now, hp: 100 }); for (let i = 0; i < 60 && dist(t, t.dest) > 20; i++) { run(0.2); least = Math.min(least, dist(t, g)); } ok(dist(t, { x: g.x + 200, y: g.y + 4 }) < 40, 'gets there'); return least; };
+    ok(pass(false) < g.r, 'straight through it before'); const gap = pass(true); ok(gap > g.r, `round it once wise: ${Math.round(gap)} of ${Math.round(g.r)}`);
+    const tree = farTree(); put(t, tree.x + 60, tree.y); Object.assign(p, { up: null }); p.info.talent = 'climbing'; put(p, tree.x + 20, tree.y); s.climb(p, tree); run(0.1); t.setRotation(Math.PI); const before = s.spotRange(t, p); t.mind.wise = { trees: 0 }; Object.assign(t, { mode: 'wander', dest: { x: tree.x + 300, y: tree.y }, probedAt: -Infinity }); s.ruseCheckAt = 0; run(0.05); ok(s.isProbing(t), 'stops to look'); const after = s.spotRange(t, p); ok(before < 60 && after >= CFG.RUSE_FINDS, `and can see you there: ${before} then ${after}`); s.climb(p, null);
+    put(p, 300, CENTER); s.snares = []; s.placeSnare(t.x + 40, t.y, []); t.mind.wise = { snares: 0 }; Object.assign(t, { probedAt: -Infinity, mode: 'wander', dest: { x: t.x + 300, y: t.y } }); run(3); equal(s.snares.length, 1, 'not caught'); ok(s.snares[0].seenBy.includes(t.index), 'they saw it'); t.asleep = true; ok(!s.sleepsLightly(t), 'sound asleep'); t.mind.wise.sleepers = 0; ok(s.sleepsLightly(t), 'lightly'); let woke = 0; put(p, t.x + 40, t.y); for (let i = 0; i < 100; i++) woke += s.stirs(t, p) ? 1 : 0; ok(woke > 2 && woke < 30, `stirs now and then: ${woke}`);
+  },
   // ----- "the easiest strategy is to hide", so "they are forced to move" -----
   'hiding around one spot for two thirds of a day gets that ground closed, near zone or far'() {
     const settle = (at, seconds) => { put(p, at.x, at.y); Object.assign(p, { hunger: 100, thirst: 100, hp: 100, stay: { x: at.x, y: at.y, seconds } }); };
@@ -1214,11 +1232,11 @@ const RULES = {
   'plots: standard Games have none, and surprise Games keep theirs on a retry'() {
     const hold = (id) => { Object.defineProperty(ChosenPlot, 'id', { value: id, configurable: true }); return Array.from({ length: 60 }, () => plotOf(newSeed())); };
     ok(hold('standard').every((plot) => plot === null), 'none'); equal(new Set(hold('surprise')).size, Object.keys(PLOTS).length, 'every plot comes up'); ok(!hold('surprise').includes(null), 'always one'); delete ChosenPlot.id;
-    const has = (seed) => { s.scene.restart({ seed }); run(0.1); return [s.hasFlood(), s.hasStorm()].join(); }; equal(has('plot-1'), 'false,false', 'standard'); equal(has('plot-1~flood'), 'true,false', 'high water'); equal(has('plot-1~storm'), 'false,true', 'the storm');
+    const has = (seed) => { begin({ seed }); return [s.hasFlood(), s.hasStorm()].join(); }; equal(has('plot-1'), 'false,false', 'standard'); equal(has('plot-1~flood'), 'true,false', 'high water'); equal(has('plot-1~storm'), 'false,true', 'the storm');
   },
   'high water: a new river cuts the arena in two on day 2, and keeps rising'() {
     ['cut-1', 'cut-2', 'cut-3'].forEach((seed) => {
-      s.scene.restart({ seed: `${seed}~flood` }); run(0.1); const widths = [s.river.half]; ok(!s.isCut(), 'whole on day 1');
+      begin({ seed: `${seed}~flood` }); const widths = [s.river.half]; ok(!s.isCut(), 'whole on day 1');
       s.elapsed = CFG.DAY_SECONDS * 0.4; equal(s.swell(), 0, 'no sign at noon'); s.elapsed = CFG.DAY_SECONDS * 0.9; ok(s.swell() > 0.5 && s.shallows, 'a trickle in the evening');
       for (let i = 0; i < 3; i++) { dawn(); widths.push(s.river.half); } ok(s.isCut() && widths.every((w, i) => !i || w > widths[i - 1]), `wider each day: ${widths}`); ok(!s.inRiver({ x: CENTER, y: CENTER }), 'the Cornucopia stays dry');
       const wet = [...s.aliveTributes(), ...s.aliveAnimals(), ...s.items, ...s.bushes, ...s.herbs, ...s.camps].filter((o) => !s.isAbove(o) && s.inRiver(o)); equal(wet.length, 0, 'things and people left in it');
@@ -1226,13 +1244,42 @@ const RULES = {
     });
   },
   'high water: a retry of day 3 finds the water where it stood, and one who swims badly stays on the bank'() {
-    s.scene.restart({ seed: 'cut-1~flood' }); run(0.1); dawn(); dawn(); const { half } = s.river, snapshot = s.takeSnapshot(); s.scene.restart({ seed: 'cut-1~flood', snapshot }); run(0.1); equal(s.river.half, half, 'as wide'); ok(s.isCut(), 'and still cut');
-    window.p = s.player; away(); s.quiet = -1e6; s.elapsed = 70; const t = s.aliveTributes().find((o) => !o.isPlayer), at = s.riverAt(s.river.points.at(-20)), from = s.riverBank(at, 1, 60), over = s.riverBank(at, -1, 60); s.think = () => {}; t.info.stats.speed = 2; t.pack = null;
+    begin({ seed: 'cut-1~flood' }); dawn(); dawn(); const { half } = s.river, snapshot = s.takeSnapshot(); begin({ seed: 'cut-1~flood', snapshot }); equal(s.river.half, half, 'as wide'); ok(s.isCut(), 'and still cut');
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = s.aliveTributes().find((o) => !o.isPlayer), at = s.riverAt(s.river.points.at(-20)), from = s.riverBank(at, 1, 60), over = s.riverBank(at, -1, 60); s.think = () => {}; t.info.stats.speed = 2; t.pack = null;
     put(t, from.x, from.y); put(s.player, over.x, over.y); Object.assign(t, { mode: 'fight', target: s.player, weapon: 'axe', swims: false, stamina: 100 }); for (let i = 0; i < 40; i++) { Object.assign(s.player, { hp: 100, chill: 0 }); run(0.25); ok(!t.swims, 'they swam'); } ok(s.riverBetween(t, s.player) !== false, 'still over there');
+  },
+  // ----- "the drought, it should force everyone to only drink from the middle of the arena" -----
+  'drought: the ponds sink, and from day 3 the only water is in the middle, by the Cornucopia or in the lake'() {
+    ['dry-1', 'dry-2', 'dry-3'].forEach((seed) => {
+      begin({ seed: `${seed}~drought` }); const spots = Array.from({ length: 900 }, (_, i) => ({ x: ((i % 30) + 0.5) * (CFG.WORLD / 30), y: (Math.floor(i / 30) + 0.5) * (CFG.WORLD / 30) })), wet = () => spots.filter((o) => s.drinkAt(o)).length, sunk = [wet()];
+      dawn(); sunk.push(wet()); ok(s.ponds.includes(s.spring), 'the spring wells up on day 2'); dawn(); ok(sunk[0] > sunk[1], `less each day: ${sunk}`); ok(s.isParched(), 'parched');
+      const far = spots.filter((o) => s.drinkAt(o) && dist(o, { x: CENTER, y: CENTER }) > 300); equal(far.length, 0, 'water elsewhere'); ok(s.drinkAt(s.spring), 'but there is some');
+      s.aliveTributes().forEach((t) => ok(dist(s.nearestPondPoint(t), { x: CENTER, y: CENTER }) < 320, 'rivals know it')); ok(!s.inPond(s.hoard.x, s.hoard.y), 'clear of the supplies'); dawn(); ok(s.isParched() && s.ponds.length === 1, 'and it stays so');
+    });
+  },
+  'lake: drought leaves only the lake'() { begin({ seed: 'dry-lake~drought' }); dawn(); dawn(); equal(s.ponds.length, 0, 'ponds'); ok(s.lake && s.drinkAt(s.bankAt('shore', 1, 4)) === 'water', 'the lake is still there'); },
+  'drought: a thirsty rival crosses the arena to the middle to drink, and a retry keeps it dry'() {
+    begin({ seed: 'dry-1~drought' }); dawn(); dawn(); const snapshot = s.takeSnapshot(); begin({ seed: 'dry-1~drought', snapshot }); ok(s.isParched() && s.ponds.length === 1 && !s.river, 'dry');
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = loneHider(); put(t, CENTER + 700, CENTER - 300); Object.assign(t, { restUntil: 0, thinkAt: 0, thirst: 15, hunger: 100, hp: 100, bag: new Pack() }); s.careers().forEach((o) => s.kill(o, 'x', null, true));
+    for (let i = 0; i < 120 && t.thirst < 90; i++) { t.hp = 100; run(0.25); } ok(t.thirst >= 90 && dist(t, { x: CENTER, y: CENTER }) < 340, `thirst ${Math.round(t.thirst)}, ${Math.round(dist(t, { x: CENTER, y: CENTER }))} px from the middle`);
+  },
+  // ----- "I like first snow as well" -----
+  'snow: it lies from day 2, takes every footprint, and no more berries grow'() {
+    begin({ seed: 'white-1~snow' }); ok(s.bushes.some((b) => b.berries) && !s.isSnowy(), 'an ordinary first day'); s.elapsed = CFG.DAY_SECONDS * 0.9; ok(s.breathShows(p), 'but for your breath'); s.bushes[0].berries = 0; dawn(); s.bushes[0].regen = CFG.BERRY_REGROW_SECONDS; run(1); equal(s.bushes[0].berries, 0, 'an eaten bush'); ok(s.bushes[1].berries, 'but what hangs there can be eaten');
+    away(); s.quiet = -1e6; s.elapsed = 70; s.trees = []; keys.W.isDown = true; run(3); keys.W.isDown = false; const mine = () => s.tracks.filter((d) => d.who === p).length; ok(mine() >= 3, `${mine()} footprints`); s.forecast.spells = [{ kind: 'snow', from: 0, to: 1e4 }]; run(CFG.SNOW_COVERS_MS / 1000 + 1); equal(mine(), 0, 'left once more has fallen');
+  },
+  'snow: by day 3 you walk over the water, and drink by eating snow, or melt it at a fire'() {
+    begin({ seed: 'white-1~snow' }); const pond = { x: s.ponds[0].x, y: s.ponds[0].y }; dawn(); ok(s.inPond(pond.x, pond.y), 'still water on day 2'); dawn(); away(); s.quiet = -1e6; s.elapsed = 70; s.think = () => {};
+    put(p, pond.x, pond.y); run(0.5); ok(!s.isWading(p) && !p.swims, 'on the ice'); Object.assign(p, { thirst: 20, chill: 0 }); give({ water: 1 }); p.pack.bottle.full = false; keys.E.isDown = true; run(2); const cold = p.chill; ok(p.thirst > 35 && cold > 1, `thirst ${Math.round(p.thirst)}, chill ${cold.toFixed(1)}`); ok(!p.pack.bottle.full, 'no water in it');
+    s.lightFire({ x: p.x + 20, y: p.y }); Object.assign(p, { thirst: 20, chill: 0 }); run(2); keys.E.isDown = false; ok(p.thirst > 60 && p.chill < 0.5 && p.pack.bottle.full, `melted: thirst ${Math.round(p.thirst)}, chill ${p.chill.toFixed(1)}`);
+  },
+  'snow: a cloak keeps the cold out, and without one you move and heal more slowly'() {
+    begin({ seed: 'white-1~snow' }); dawn(); const after = (cloak) => { away(); s.quiet = -1e6; s.elapsed = 70; Object.assign(p, { cloak, chill: 0, hp: 50, hunger: 100, thirst: 100 }); run(25); return { hp: p.hp, pace: s.moveScale(p) }; }, bare = after(false), wrapped = after(true);
+    ok(wrapped.pace > bare.pace * 1.08, `${wrapped.pace.toFixed(2)} against ${bare.pace.toFixed(2)}`); ok(wrapped.hp > bare.hp + 1, `${wrapped.hp.toFixed(1)} against ${bare.hp.toFixed(1)}`);
   },
   // ----- "I think the storm should be longer than one day but be two days" -----
   'storm: wind on day 1, then it blows for two days with one still moment, and it clears'() {
-    s.scene.restart({ seed: 'blow-1~storm' }); run(0.1); const day = () => { const seen = Array.from({ length: 40 }, (_, i) => { s.elapsed = (i + 0.5) * CFG.DAY_SECONDS / 40; return s.weather('storm'); }); return seen.filter((w) => w > 0.5).length / 40; };
+    begin({ seed: 'blow-1~storm' }); const day = () => { const seen = Array.from({ length: 40 }, (_, i) => { s.elapsed = (i + 0.5) * CFG.DAY_SECONDS / 40; return s.weather('storm'); }); return seen.filter((w) => w > 0.5).length / 40; };
     equal(day(), 0, 'day 1'); s.elapsed = CFG.DAY_SECONDS; ok(s.weather('wind') > 0.5, 'but the wind is up'); s.day = 2; s.forecast = { day: 0 }; const two = day(); s.day = 3; s.forecast = { day: 0 }; const three = day(); ok(Math.min(two, three) >= 0.65 && Math.min(two, three) < 1 && Math.max(two, three) === 1, `${two} of day 2 and ${three} of day 3`);
     s.day = 4; s.forecast = { day: 0 }; equal(day(), 0, 'day 4');
   },

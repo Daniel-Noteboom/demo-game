@@ -53,7 +53,7 @@ const RiverMixin = {
   // The nearest bit of its middle. `along` is the way upstream.
   riverAt(spot) { return nearestOn(this.river.points, spot); },
   // Does it run right through the arena, so that there is no way round?
-  isCut() { return this.river.arms.length > 1; },
+  isCut() { return !!this.river && this.river.arms.length > 1; },
   // How far a spot is from the water, in px. Below 0 it's in it, or in the pond it runs into.
   riverGap(spot) { return !this.river ? Infinity : Math.abs(this.riverAt(spot).off) - this.river.half; },
   inRiver(t) { return this.riverGap(t) < 0 && this.pastPond(t); },
@@ -67,7 +67,7 @@ const RiverMixin = {
     const inside = (v) => clamp(v, 14, CFG.WORLD - 14);
     return { x: inside(x + Math.cos(way) * out), y: inside(y + Math.sin(way) * out) };
   },
-  riverBetween(a, b) { return runsBetween(this.river.points, a, b); },
+  riverBetween(a, b) { return !!this.river && runsBetween(this.river.points, a, b); },
 
   // ----- swimming -----
   isAbove(t) { return !!t.up || !!this.cragAt(t); }, // high water comes up round trees and rock
@@ -110,6 +110,7 @@ const RiverMixin = {
   skirtWater(t, ang, left) { const round = this.skirtLake(t, ang); return t.fords ? round : this.skirtRiver(t, round, Math.min(40, left)); },
   // Where to walk first when the river, or the pond it runs into, is between them and a point, as [x, y], or null if neither is. Sets whether they mean to swim (t.fords).
   crossRiver(t, to) {
+    if (!this.river) { t.fords = false; return null; } // it has run dry
     const { pond } = this.river, outside = (o) => this.pondValue(pond, o.x, o.y) >= 1, point = ({ x, y }) => [x, y], over = this.riverBetween(t, to);
     t.fords = this.inRiver(t);
     if (t.fords) {

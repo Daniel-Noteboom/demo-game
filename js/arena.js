@@ -32,6 +32,7 @@ class GameScene extends Phaser.Scene {
     this.bushes = [];
     this.ponds = [];
     this.river = null; // dug once everything has grown
+    this.relaid = 0; // how many times the land has changed
     this.trees = [];
     this.grass = [];
     this.plates = []; // where the tributes stand at the start
@@ -80,6 +81,7 @@ class GameScene extends Phaser.Scene {
     this.setupPartner();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
+    this.setupRuses();
     this.setupMockingjays(saved.jays);
     this.setupMines(saved.mines);
     this.setupHoard(saved.hoard);
@@ -87,6 +89,8 @@ class GameScene extends Phaser.Scene {
     this.setupCamps(saved.camps);
     this.setupCrafting(saved.crafting);
     this.setupFlood(saved.day);
+    this.setupDrought(saved.day);
+    this.setupSnow(saved.day);
     if (this.saved) this.restore(this.saved);
     this.setupAllies(saved.pact);
     this.setupShow(saved.show);
@@ -379,6 +383,7 @@ class GameScene extends Phaser.Scene {
     this.updateWearing(dt);
     this.updateBranches(dt);
     this.updateMines();
+    this.updateRuses();
     this.updateHoard();
     this.updateArrows();
 
@@ -390,7 +395,7 @@ class GameScene extends Phaser.Scene {
         if (t.thirst <= 0) this.harm(t, CFG.STARVE_DPS * dt, 'thirst', 'died of thirst');
         else this.harm(t, CFG.STARVE_DPS * dt, 'hunger', 'starved');
       } else if (t.hunger > 50 && t.thirst > 50 && t.hp < 100 && !this.isFreezing(t)) {
-        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * dt);
+        t.hp = Math.min(100, t.hp + CFG.HP_REGEN_PER_SEC * (t.sheltered ? 3 : 1) * (this.knows(t, 'healing') ? 1.5 : 1) * this.healPace(t) * (this.isSnowy() && t.chill > 1 ? CFG.SNOW_HEAL : 1) * dt);
       }
       if (t.alive) this.updateChill(t, dt);
       if (t.alive) this.updateHazard(t, dt);
@@ -417,7 +422,7 @@ class GameScene extends Phaser.Scene {
     if (!this.duskWarned && this.isDusk()) {
       this.duskWarned = true;
       this.lightCampfire();
-      this.log(this.shelter ? 'Dusk. Get back to your shelter before nightfall.' : `Dusk. Without a shelter the night will cost you ${this.player.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE} health.`);
+      this.log(this.shelter ? 'Dusk. Get back to your shelter before nightfall.' : `Dusk. Without a shelter the night will cost you ${this.nightCold(this.player)} health.`);
     }
 
     this.updateNight(dt);
@@ -435,4 +440,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, DroughtMixin, SnowMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, RuseMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);

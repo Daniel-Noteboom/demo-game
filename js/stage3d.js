@@ -36,6 +36,7 @@ const VEIL = {
     sunWay: { value: new THREE.Vector3(0, 1, 0) }, // towards the sun
     sunGlow: { value: new THREE.Color(0, 0, 0) }, // what shines through leaves and haze; nothing in the classic style
     eye: { value: new THREE.Vector3() },
+    snow: { value: 0 }, // 1 while it lies, for whatever stands SNOWED
     inPond: { value: 0 }, // 1 while you wade, for the rings round you
     chances: { value: null }, // two random numbers for each square of the water's pattern
     shapeOnly: { value: 0 }, // 1 while the finish asks only how see-through things are
@@ -56,7 +57,7 @@ const VEIL = {
       return at;
     }`,
   fragment: `${SHOWN}
-    uniform vec3 sunWay, sunGlow, eye; uniform float time, dark, mist, wind, clouds; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
+    uniform vec3 sunWay, sunGlow, eye; uniform float time, dark, mist, wind, clouds, snow; uniform vec2 you, size, haze; uniform vec3 hazeColor; uniform sampler2D lampMap; uniform vec2 lampFrom; uniform vec4 cuts[${MAX_CUTS}]; uniform int cutCount; varying vec3 vPlace;
     float lampAt(vec2 at) { return dark > 0.0 ? texture2D(lampMap, (at - lampFrom) / ${LAMP_MAP.span.toFixed(1)}).r : 0.0; }
     float cloudAt(vec2 at) {
       vec2 p = at * 0.085 + vec2(time * 0.035, time * 0.02); p += 0.7 * sin(p.yx * 1.9 + 1.3);
@@ -188,9 +189,10 @@ class Stage {
     this.finish = style.finish && new Finish(this.renderer, this.camera, style.finish, this.uniforms);
     this.place = null; // so that the finish gets its size
     this.materials = {
-      opening: this.material({ defines: { CUT: 1 } }),
-      solid: this.material(), swaying: this.material({ defines: { SWAY: 1, CUT: 1 } }), blades: this.material({ defines: { BLADES: 1 } }),
-      doubled: this.material({ side: THREE.DoubleSide }), doubledTop: this.material({ side: THREE.DoubleSide, defines: { CUT: 1 } }),
+      solid: this.material(),
+      ...Object.fromEntries(Object.entries({
+        opening: { defines: { CUT: 1 } }, standing: {}, swaying: { defines: { SWAY: 1, CUT: 1 } }, blades: { defines: { BLADES: 1 } }, doubled: { side: THREE.DoubleSide }, doubledTop: { side: THREE.DoubleSide, defines: { CUT: 1 } },
+      }).map(([name, { defines, ...options }]) => [name, this.material({ ...options, defines: { ...defines, SNOWED: 1 } })])),
     };
     this.plants = {}; // by picture, for the smooth style
   }
@@ -377,7 +379,7 @@ class Stage {
   }
 
   defines(more = {}) { return this.finish ? { ...more, FINISHED: 1 } : more; }
-  // A lit surface that the dark and the mist cover. SWAY moves in the wind, BLADES also parts around you, CUT opens where it would hide someone.
+  // A lit surface that the dark and the mist cover. SWAY moves in the wind, BLADES also parts around you, CUT opens where it would hide someone, and snow lies on what is SNOWED.
   // For the smooth style, LEAFY is lit alike from both sides and lets the sun through, GRAINY is soil and litter, and WOVEN shows threads in cloth.
   material({ defines = {}, ...options } = {}) { return this.veil(new THREE.MeshLambertMaterial({ vertexColors: true, ...options }), defines); }
   veil(material, defines = {}) {
@@ -398,6 +400,7 @@ class Stage {
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${film && '#include <tonemapping_pars_fragment>'}\n${VEIL.fragment.replace('MIST', ((CFG.MIST_SEE * 1.3) / UNIT).toFixed(3))}`)
         .replace('void main() {', `${VEIL.firelight()}\nvoid main() {`)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fireCount > 0) reflectedLight.directDiffuse += firelight(geometryPosition, geometryNormal) * BRDF_Lambert(diffuseColor.rgb);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef SNOWED\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), snow * 0.9 * smoothstep(0.25, 0.75, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));\n#endif')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n#ifdef CUT\ncutAway();\n#endif')
         .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\ngl_FragColor.rgb = shownAs(${film}(gl_FragColor.rgb));\n#ifdef RIPPLES\nrippled();\n#endif\ngl_FragColor.rgb = lightOf(veiled(gl_FragColor.rgb));`);
       if (defines.LEAFY) Stage.leafy(shader);
@@ -469,12 +472,12 @@ class Stage {
     const top = name.endsWith(':top');
     if (DOUBLED.has(name)) return this.materials[top ? 'doubledTop' : 'doubled'];
     if (top) return this.materials.swaying;
-    return this.materials[/^(grass|tuft|flower)/.test(name) ? 'blades' : 'solid'];
+    return this.materials[/^(grass|tuft|flower)/.test(name) ? 'blades' : 'standing'];
   }
 
   plantMaterial({ picture = 'blades', defines }) {
     const bark = picture === 'bark', map = picture === 'blades' ? null : plantPicture(picture);
-    this.plants[picture] = this.plants[picture] || this.material({ defines, map, ...(bark ? {} : { side: THREE.DoubleSide, alphaTest: map ? 0.45 : 0 }) });
+    this.plants[picture] = this.plants[picture] || this.material({ defines: { ...defines, SNOWED: 1 }, map, ...(bark ? {} : { side: THREE.DoubleSide, alphaTest: map ? 0.45 : 0 }) });
     return this.plants[picture];
   }
 

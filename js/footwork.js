@@ -62,6 +62,7 @@ const FootworkMixin = {
     if (this.isDodging(t)) this.dodgeVelocity(t);
     else if (t.knockUntil && now < t.knockUntil) { /* thrown back */ }
     else if (this.isStaring(t)) this.stareAt(t, t.staringAt);
+    else if (this.isProbing(t) && !this.isHardPressed(t)) this.stareAt(t, t.probing);
     else this.walkTo(t, x, y, t.running ? this.runSpeed(t) : speed, dt);
     if (now < t.listenUntil && !this.isStaring(t) && t.mode !== 'fight' && !t.asleep) t.setRotation(Phaser.Math.Angle.RotateTo(t.rotation, t.listenAngle, 0.15)); // a look over the shoulder
     this.updateUse(t, dt);
@@ -132,13 +133,14 @@ const FootworkMixin = {
     if (now < t.detourUntil) ang += t.detourAngle;
     else if (!(t.mode === 'drink' && dist(t, t.dest) < 70)) ang = this.steerClear(t, ang, Math.min(50, dist(t, next)), past.over); // drinkers go right up to the bank
     ang = this.skirtHazard(t, this.skirtWater(t, ang, Math.hypot(x - t.x, y - t.y)));
+    ang = this.skirtGrass(t, ang, { x, y });
     if (beam) ({ angle: ang, speed } = this.treadBeam(t, beam, Phaser.Math.Angle.Between(t.x, t.y, x, y), speed));
     if (!want) return this.propel(t, ang, 0, dt);
     if (this.vaults(t, ang, past.over)) return;
     this.propel(t, ang, speed * this.moveScale(t), dt);
     if (t.mode !== 'fight' && now >= t.listenUntil) this.turnTo(t, ang, dt);
   },
-  atWater(t) { return this.inPond(t.x, t.y, 1.35); },
+  atWater(t) { return !!this.drinkAt(t); },
   // too busy to listen out or creep
   isHardPressed(t) { return !!MODES[t.mode].pressed; },
 
@@ -156,8 +158,7 @@ const FootworkMixin = {
   },
   drinkUp(t, dt) {
     if (!this.atWater(t)) return;
-    t.thirst = Math.min(100, t.thirst + 30 * dt);
-    if (t.bag.bottle) t.bag.bottle.full = true;
+    if (this.swallow(t, dt) && t.bag.bottle) t.bag.bottle.full = true;
     if (t.thirst > 95) t.mode = 'wander';
   },
 

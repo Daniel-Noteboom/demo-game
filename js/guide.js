@@ -459,10 +459,11 @@ const GUIDE = {
       blocks: () => [
         lead('In surprise Games the Gamemakers have a plan. Nobody tells you which one. It shows a little on day 1, and grows from there.'),
         rulesOf([
-          ['Lightning', 'It goes for metal, carried or lying about, and a heap of it most of all. If your hair stands on end, drop your metal (hold G, then Q) and run. Lay some by a camp and it may strike there instead.'],
-          ['Safe from it', 'In the cave, or at the Cornucopia. Nowhere else. Bows, arrows, sticks, stone and bone draw none.'],
-          ['The storm', 'Nobody hears or sees far, arrows blow off course and no fire burns in the open. Most rivals sit it out. Rain fills your bottle.'],
-          ['High water', 'What grows under it drowns, and the night takes camps and snares too near it. Swim, or stay on the side you want to be on.'],
+          ['The drought', 'Ponds sink, and then are gone. By day 3 the only water is in the middle, for everyone.'],
+          ['First snow', 'It takes every footprint, until more falls. No more berries grow. Water freezes: eat snow (hold E), or melt it at a fire, which doesn\'t chill you. Make a hide cloak: without one you move and heal more slowly.'],
+          ['Lightning', 'It goes for metal, carried or lying about, a heap most of all. If your hair stands on end, drop yours (hold G, then Q) and run. Lay some by a camp and it may strike there. Only the cave and the Cornucopia are safe. Wood and stone draw none.'],
+          ['The storm', 'Nobody hears or sees far, arrows drift, and no fire burns in the open. Most rivals sit it out.'],
+          ['High water', 'A new river cuts the arena in two and rises every night. Swim, or be on the side you want.'],
         ]),
       ],
     },
@@ -532,6 +533,20 @@ const GUIDE = {
           ['What it costs', 'Everyone knows where you are. Hunters come to look and thieves creep in, by night as well, and a bigger pile draws more of them.'],
           ['Keeping it', 'Go far from it, and whoever walks in has it.'],
         ]),
+      ],
+    },
+    {
+      title: 'They learn',
+      blocks: () => [
+        lead('Whoever sees one of your ruses, and lives, won\'t fall for it again. Seconds later they tell their friends.'),
+        rulesOf([
+          ['From a tree', 'Strike from up there and they stop to look up into trees. They can spot you in one.'],
+          ['From tall grass', 'They walk wide of it, and stop to look into it.'],
+          ['By the water', 'They look the bank over before they drink, and watch their back.'],
+          ['Snares', 'They prod the ground, and step round yours.'],
+          ['In their sleep', 'Rob or strike a sleeper and they sleep lightly. Even sneaking may wake them.'],
+          ['Leave no witness', 'Anyone near who was facing your way saw it. Kill the only one before they tell, and nobody learns a thing.'],
+        ], { names: 176 }),
       ],
     },
     {

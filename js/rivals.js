@@ -18,9 +18,9 @@ const RivalMixin = {
     if (!other.hidden && !other.sheltered) range *= this.exposure(other) * (chasing ? 1 : this.lowness(other, t)); // whoever is after you saw you go down
     if (this.isAlly(t)) range *= CFG.ALLY_SIGHT;
     range *= this.clearness() * (t.up ? CFG.LOOKOUT_SIGHT[1] : this.byHeight(CFG.LOOKOUT_SIGHT, t));
-    const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y);
-    if (Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
-    return this.wallBetween(t, other) ? 0 : range;
+    const bearing = Phaser.Math.Angle.Between(t.x, t.y, other.x, other.y), watchful = t.mode === 'drink' && this.isWise(t, 'water');
+    if (!watchful && Math.abs(Phaser.Math.Angle.Wrap(bearing - t.rotation)) > CFG.FIELD_OF_VIEW) range *= CFG.SIGHT_BEHIND;
+    return this.wallBetween(t, other) ? 0 : other.isPlayer ? Math.max(range, this.probeRange(t, other)) : range;
   },
 
   // Returns the rivals t can see right now and has noticed.
@@ -28,7 +28,7 @@ const RivalMixin = {
     return this.aliveTributes().filter((o) => {
       if (o === t || this.packmates(t, o)) return false;
       if (t.asleep) {
-        if (!this.hears(t, o)) return false;
+        if (!this.hears(t, o) && !(o.isPlayer && this.stirs(t, o))) return false;
         this.wake(t);
         t.notice[o.index] = 1; // and they know where from
       }
@@ -223,7 +223,7 @@ const RivalMixin = {
     let spot;
     if (this.isFinale()) spot = { x: CENTER + this.rnd.between(-420, 420), y: CENTER + this.rnd.between(-420, 420) };
     else if (camp) spot = { x: PACK_CAMP.x + this.rnd.between(-80, 80), y: PACK_CAMP.y + this.rnd.between(-25, 45) };
-    else if (roll < 0.3) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
+    else if (roll < 0.3 && !this.isParched()) spot = this.nearestPondPoint({ x: this.rnd.between(0, CFG.WORLD), y: this.rnd.between(0, CFG.WORLD) });
     else if (roll < 0.55) spot = this.rnd.pick(this.standingGrass());
     else if (roll < 0.75) spot = this.rnd.pick([this.somewhereIn('forest', false), this.somewhereIn('forest', true), this.cave, this.cache, ...this.crags]);
     else spot = { x: this.rnd.between(300, CFG.WORLD - 300), y: this.rnd.between(300, CFG.WORLD - 300) };

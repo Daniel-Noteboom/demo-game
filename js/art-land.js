@@ -292,6 +292,10 @@ function generateLandArt(scene) {
     ctx.strokeStyle = 'rgba(205,220,235,0.55)'; ctx.lineWidth = 1;
     for (let i = 0; i < 26; i++) { const x = rnd.between(6, 122), y = rnd.between(2, 106), l = rnd.between(10, 18); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l * 0.25, y + l); ctx.stroke(); }
   }, 1); // tiled
+  canvasTex(scene, 'snow', 256, 256, (ctx) => {
+    const rnd = new Phaser.Math.RandomDataGenerator(['snow']);
+    for (let i = 0; i < 46; i++) { ctx.fillStyle = `rgba(255,255,255,${rnd.realInRange(0.5, 0.95)})`; circle(ctx, rnd.between(5, 251), rnd.between(5, 251), rnd.realInRange(0.9, 2.4)); ctx.fill(); }
+  }, 1); // tiled
   canvasTex(scene, 'jacker', 8, 6, (ctx) => {
     ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, 4, 1.6, 2.6, 1.2); ctx.fill();
     ctx.fillStyle = '#f2b620'; ellipse(ctx, 4, 3.6, 3.4, 1.8); ctx.fill();
@@ -436,6 +440,67 @@ function paintLake(ctx, { x, y, inner, outer }) {
   ring(inner - 26, inner, radial(ctx, x, y, inner - 26, inner, [[0, 'rgba(168,148,106,0)'], [1, 'rgba(168,148,106,0.95)']]));
   ring(inner - 8, outer + 8, '#a8946a');
   ring(inner, outer, radial(ctx, x, y, inner, outer, [[0, '#cfeadf'], [0.05, '#7cc6c8'], [0.14, '#3f9db4'], [0.32, '#1f7396'], [0.5, '#155577'], [0.68, '#1f7396'], [0.86, '#3f9db4'], [0.95, '#7cc6c8'], [1, '#cfeadf']]));
+}
+// The drought: grass turned to straw, a little more every day, and beds of cracked mud where the ponds and the river once reached.
+function paintDrought(ctx, { beds: { ponds, river }, day }, rnd) {
+  const { from, size } = LAND;
+  ctx.fillStyle = `rgba(196,164,84,${0.14 * Math.min(day, 3)})`;
+  ctx.fillRect(from, from, size, size);
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = 'round';
+  [[16, 'rgba(146,122,80,0.6)'], [0, '#9c8560'], [-26, '#8d7552'], [-60, '#7f6949']].forEach(([more, color]) => {
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.beginPath();
+    river.points.forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (river.half * 2 + more > 4) { ctx.lineWidth = river.half * 2 + more; ctx.stroke(); }
+    ponds.forEach((p) => { ellipse(ctx, p.x, p.y, p.rx + more / 2, p.ry + more / 2); ctx.fill(); });
+  });
+  ctx.strokeStyle = 'rgba(58,44,26,0.55)';
+  const crack = (x, y) => { // three ways from one spot, so that they meet in plates
+    const turn = rnd.frac() * 2;
+    ctx.lineWidth = rnd.realInRange(0.8, 2);
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) { const a = turn + (i * Math.PI * 2) / 3, r = rnd.between(7, 15); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r + rnd.between(-3, 3), y + Math.sin(a) * r + rnd.between(-3, 3)); }
+    ctx.stroke();
+  };
+  ponds.forEach((p) => { for (let i = 0; i < (p.rx * p.ry) / 130; i++) { const a = rnd.frac() * Math.PI * 2, k = Math.sqrt(rnd.frac()); crack(p.x + Math.cos(a) * p.rx * k, p.y + Math.sin(a) * p.ry * k); } });
+  river.points.slice(1).forEach((to, i) => { const a = river.points[i], n = dist(a, to) * river.half * 2 / 420; for (let c = 0; c < n; c++) { const k = rnd.frac(), off = (rnd.frac() - 0.5) * 2 * river.half; crack(a.x + (to.x - a.x) * k + off * 0.7, a.y + (to.y - a.y) * k + off * 0.7); } });
+  ctx.restore();
+}
+// Snow over everything that lies flat, and ice where there was water.
+function paintSnow(ctx, arena, rnd) {
+  const { from, to, size } = LAND, { beds, lake } = arena;
+  ctx.fillStyle = arena.isIced() ? 'rgba(236,242,248,0.93)' : 'rgba(234,240,246,0.86)';
+  if (arena.isIced()) ctx.fillRect(from, from, size, size);
+  else { // it melts on water
+    ctx.beginPath();
+    ctx.rect(from, from, size, size);
+    arena.ponds.forEach((p) => { ctx.moveTo(p.x + p.rx, p.y); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2); });
+    if (lake) [lake.outer, lake.inner].forEach((r) => { ctx.moveTo(lake.x + r, lake.y); ctx.arc(lake.x, lake.y, r, 0, Math.PI * 2); });
+    armsOf(arena.river).forEach((arm) => riverBanks(arm).forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))));
+    ctx.fill('evenodd');
+  }
+  for (let i = 0; i < 900; i++) { // drifts, and hollows between them
+    const x = rnd.between(from, to), y = rnd.between(from, to), r = rnd.between(40, 150), color = rnd.frac() < 0.5 ? '255,255,255' : '176,196,218';
+    ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, `rgba(${color},0.22)`], [1, `rgba(${color},0)`]]);
+    if (!arena.inPond(x, y, 2.4)) ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  if (!arena.isIced()) return;
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = 'round';
+  [[10, '#f4f9fc'], [0, '#a9cfe0'], [-14, '#93c0d6'], [-50, '#82b2cb']].forEach(([more, color]) => {
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.beginPath();
+    beds.river.points.forEach(({ x, y }, i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (beds.river.half * 2 + more > 4) { ctx.lineWidth = beds.river.half * 2 + more; ctx.stroke(); }
+    beds.ponds.forEach((p) => { ellipse(ctx, p.x, p.y, p.rx + more / 2, p.ry + more / 2); ctx.fill(); });
+    if (lake) { ctx.beginPath(); ctx.arc(lake.x, lake.y, (lake.inner + lake.outer) / 2, 0, Math.PI * 2); ctx.lineWidth = lake.outer - lake.inner + more; ctx.stroke(); }
+  });
+  const streak = (x, y, long) => { const a = rnd.frac() * Math.PI, bend = rnd.realInRange(-0.5, 0.5); ctx.strokeStyle = `rgba(240,250,255,${rnd.realInRange(0.35, 0.8)})`; ctx.lineWidth = rnd.realInRange(0.8, 2); ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * long, y - Math.sin(a) * long); ctx.lineTo(x, y); ctx.lineTo(x + Math.cos(a + bend) * long, y + Math.sin(a + bend) * long); ctx.stroke(); };
+  beds.ponds.forEach((p) => { for (let i = 0; i < 16; i++) { const a = rnd.frac() * Math.PI * 2, k = Math.sqrt(rnd.frac()) * 0.75; streak(p.x + Math.cos(a) * p.rx * k, p.y + Math.sin(a) * p.ry * k, rnd.between(8, 24)); } });
+  beds.river.points.forEach(({ x, y }) => { for (let i = 0; i < 3; i++) streak(x + rnd.between(-20, 20), y + rnd.between(-20, 20), rnd.between(8, 18)); });
+  if (lake) for (let i = 0; i < 90; i++) { const a = rnd.frac() * Math.PI * 2, r = rnd.between(lake.inner + 24, lake.outer - 24); streak(lake.x + Math.cos(a) * r, lake.y + Math.sin(a) * r, rnd.between(8, 22)); }
+  ctx.restore();
 }
 // The river: its banks before the pond it runs into, and its water after, so that the one opens into the other.
 function paintRiver(ctx, { pond, arms, half }, water) {

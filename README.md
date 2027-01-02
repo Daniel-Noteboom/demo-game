@@ -123,10 +123,12 @@ When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
 
 ## Surprise plots
 
-Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood` or `?plot=storm`.
+Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`.
 
 - **High water:** water trickles out of a pond on the evening of day 1, and by the morning of day 2 it is a second river that cuts the arena in two, passing the Cornucopia. It rises until day 4, and each afternoon the edges show where it will stand tomorrow. Bushes and herbs under it drown, and every night it takes the camps, snares and mines that lie too low. Nothing goes round it: rivals who swim badly stay on their side.
 - **The storm:** the wind gets up on day 1, and the storm blows through days 2 and 3 and the night between, except for one still moment. Nobody hears or sees far, arrows drift, no fire burns outside the cave, rain fills bottles, and most rivals sit it out. **Lightning** goes for metal, carried or lying about, and a heap draws it far more than single pieces do. The air crackles for two and a half seconds first, so you can drop yours and run, or lay metal by someone's camp. Only the cave and the Cornucopia are safe. What is metal is `METAL` in `js/config.js`.
+- **The drought:** it never rains, and the ponds and the river stand low from the start, in rings of cracked mud. By day 3 they are dry beds you can walk over, and the only water is in the middle: the lake, or else a spring that wells up by the Cornucopia on day 2. Sponsors send none. Everyone has to come there, where the Careers live.
+- **First snow:** breath shows from the evening of day 1. On day 2 snow lies everywhere, no more berries grow than hang there already, and every step shows, and hunters trust footprints for longer, until more snow falls and covers them. By day 3 all the water is ice you can walk over. Eating snow (hold E anywhere) chills you, while melting it at a fire doesn't, and fills a bottle. Without a hide cloak the cold slows you and your healing away from a fire or shelter, and a night in the open costs half as much again.
 
 ## Nightlock
 
@@ -345,6 +347,20 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Lone hunters:** four of the others on medium, one on easy and up to eight on extra hard, new ones every Games: the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
+### Word gets around
+
+Whoever sees one of your ruses and lives won't fall for it again, and after about 6 seconds they tell whoever they travel with. A witness is the one you caught, or anyone within 340 px who was facing that way. Kill the only one and nobody learns it. They keep what they know for the rest of the Games.
+
+| If they saw you | From then on they |
+| --- | --- |
+| Strike from up a tree | stop to look up into trees, and can spot you there |
+| Strike from tall grass | walk wide of it, and stop to look into it |
+| Strike someone by the water | look the bank over before they drink, and watch their back while they do |
+| Catch someone in a snare | prod the ground, and step round the next one they come close to |
+| Rob or strike a sleeper | sleep lightly: even sneaking may wake them |
+
+The code is in `js/ruses.js`; tuning is the `RUSE_` settings.
+
 ### How they think
 
 Danger comes first: fire, poison, an attacker, an open wound. Otherwise every option gets a score from how much it's needed, how far it is and who might be there, and the best one wins.
@@ -434,6 +450,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/camps.js`: what rivals carry, their shelters and fires, sleep, and robbing them
 - `js/choices.js`: a rival's options, how each is scored, and the weights
 - `js/mind.js`: personalities, memory and grudges, and weighing someone up
+- `js/ruses.js`: who has seen through your ruses, and what they do about it
 - `js/foresight.js`: playing a fight forward before starting it
 - `js/plans.js`: goals that take several steps, such as an ambush
 - `js/tactics.js`: flanking, bait, new alliances and betrayals
@@ -452,6 +469,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/cast.js`: who you play as, and who the rivals are this time: hunters, abilities, skills and scores
 - `js/plots.js`: the surprise plots, and the choice of them
 - `js/flood.js`: high water, which cuts the arena in two
+- `js/drought.js`: the drought, which leaves water only in the middle
+- `js/snow.js`: first snow, ice, and eating snow
 - `js/storm.js`: the two-day storm, and lightning
 - `js/weather.js`: rain, mist, wind and the storm, and when they come
 - `js/tracks.js`: footprints
