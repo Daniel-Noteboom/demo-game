@@ -1,10 +1,10 @@
-// Footprints: walking on soft ground leaves them, for you and every rival. Marsh and the banks of ponds are always soft, frost shows
+// Footprints: walking on soft ground leaves them, for you and every rival. Some lands, such as marsh, and the banks of ponds are always soft, frost shows
 // every step, as snow does, and everywhere is soft for a while after rain. Sneaking leaves none, and neither does wading. Hunters who lose someone follow the fresh ones.
 // Mixed into GameScene.
 const TrackMixin = {
   setupTracks() { this.tracks = []; }, // on the ground, oldest first: { x, y, angle, who, at, until }
 
-  isSoft({ x, y }) { return !this.inPond(x, y) && !(this.isIced() && this.inBed({ x, y })) && !this.cragAt({ x, y }) && (this.isSnowy() || this.isWet() || this.inFrost({ x, y }) || this.isIn({ x, y }, 'marsh') || this.inPond(x, y, CFG.BANK)); },
+  isSoft({ x, y }) { return !this.inPond(x, y) && !(this.isIced() && this.inBed({ x, y })) && !this.cragAt({ x, y }) && (this.isSnowy() || this.isWet() || this.inFrost({ x, y }) || this.landAt({ x, y }).soft || this.inPond(x, y, CFG.BANK)); },
   updateTracks() {
     const now = this.time.now;
     this.aliveTributes().forEach((t) => {

@@ -30,7 +30,7 @@ const WorldMixin = {
     this.grow('bushes', (at) => (free(at.x, at.y, 320, 40) ? this.plantBush(at) : false));
     this.buildHerbs(free);
     this.buildGrass(free);
-    this.digRiver();
+    if (this.site.river) this.digRiver();
     this.buildCrags();
     this.buildHills();
     this.buildHurdles();
@@ -57,8 +57,8 @@ const WorldMixin = {
     ring(3, 150, 240, 'bandage');
     ring(1, 450 * K, 900 * K, 'food');
     ring(plenty(3), 450 * K, 900 * K, 'water');
-    // the rest was left behind in the ruins
-    ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn('ruins', i % 2 === 0); this.addItem(kind, at.x, at.y); });
+    // the rest was left behind round the cache
+    ['bandage', 'food', 'snare', 'stone', 'water'].forEach((kind, i) => { const at = this.somewhereIn(this.site.cache.land, i % 2 === 0); this.addItem(kind, at.x, at.y); });
   },
 
   brace({ body }, on) { body.immovable = on; body.pushable = !on; }, // Phaser moves a round body unless both say no
@@ -81,8 +81,7 @@ const WorldMixin = {
 
   plantTree({ x, y }, biome) {
     const rnd = this.rnd;
-    const pines = { forest: 0.5, hills: 0.9, marsh: 0, meadow: 0 }[biome] ?? 0.3;
-    const art = rnd.frac() < pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
+    const art = rnd.frac() < (BIOMES[biome] || ANY_LAND).pines ? `pine${rnd.between(0, 1)}` : `tree${rnd.between(0, 2)}`;
     const scale = rnd.realInRange(0.85, 1.2), turn = rnd.realInRange(0, Math.PI * 2);
     const sway = { by: rnd.realInRange(1.5, 3), ms: rnd.between(1800, 3400), delay: rnd.between(0, 2000) };
     this.trees.push({ x, y, canopy: true, art, scale, turn, sway, r: 40 * scale, gives: 'wood', left: CFG.SOURCE_YIELD.wood, solid: this.addObstacle(x, y, 10) }); // only the trunk blocks movement; the canopy is overhead

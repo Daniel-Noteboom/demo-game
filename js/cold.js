@@ -1,8 +1,6 @@
 // The cold: standing in a pond, and the frost, which the Gamemakers send over one of the far zones. The frost gets into you until it kills,
 // but a hide cloak keeps most of it out and a fire or a shelter all of it. So it can be entered by whoever comes prepared.
 // Mixed into GameScene.
-const FROST_LAND = ['meadow', 'hills']; // where it may come
-
 const ColdMixin = {
   inFrost(point) { const z = this.takenAt(point); return !!z && !!HAZARDS[z.kind].cold; },
 

@@ -8,7 +8,7 @@ const HurdleMixin = {
   buildHurdles() {
     const rnd = new Phaser.Math.RandomDataGenerator([`${this.seed}-hurdles`]);
     this.hurdles = [];
-    HURDLES.forEach(({ art, biome, count, pieces: [fewest, most] }) => {
+    this.site.hurdles.forEach(({ art, biome, count, pieces: [fewest, most] }) => {
       for (let built = 0; built < count; built++) {
         let best = null, least = Infinity;
         for (let tries = 0; tries < 600 && least > 0; tries++) {
