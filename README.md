@@ -348,6 +348,8 @@ The game doesn't tell you what a tribute couldn't know. A cannon says someone di
 
 `node test/tune.mjs` looks for better weights for the rivals' options, by letting them play against each other, and says whether they win on new arenas. `--fights` checks that looking ahead picks better fights than comparing strength.
 
+`node test/same.mjs` shows that a change to the code changes nothing about play. It plays the same four Games on your code and on another commit (`origin/main`, or the one you name), and says where they first part ways.
+
 `node test/views.mjs` checks that the views are one game: the same seed plays out the same in all.
 
 `node test/tutorial.mjs` plays every lesson of the tutorials to its end, in 2D, 3D and full 3D, a little slowly and clumsily, as people do. Add a tutorial (such as `items`) to play only that one, and a lesson's id after it (`attack sword`) for a single lesson. It also fails if there is something to make or use that no lesson covers.
