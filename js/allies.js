@@ -208,7 +208,7 @@ const AllyMixin = {
   // ----- what everyone's deeds mean for a pact -----
   noteBlow(t, src) {
     if (!src || src.isAnimal) return;
-    if (!t.isAnimal) this.breakDebts(t, src);
+    if (!t.isAnimal) { this.breakDebts(t, src); this.breakTruce(t, src); }
     if (!src.isPlayer) return;
     Object.assign(src, { foe: t, foeUntil: this.time.now + 6000 });
     if (t.isAnimal) return;

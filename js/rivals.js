@@ -132,7 +132,7 @@ const RivalMixin = {
     const now = this.time.now;
     const pack = this.packOf(t), careers = !!pack && pack.careers;
     const hunter = t.info.type === 'hunter' || this.isFinale();
-    const seen = this.look(t).filter((o) => !this.isPartner(t, o) && !this.honours(t, o));
+    const seen = this.look(t).filter((o) => !this.leavesBe(t, o));
     const near = this.prey(t, seen);
     const nd = near ? dist(near, t) : Infinity;
     if (near && t.mode === 'camp') this.wake(t); // whoever is on watch rouses the others
@@ -186,7 +186,7 @@ const RivalMixin = {
       return this.flee(t, t.aggro);
     }
     const call = this.isScouting() ? CFG.PACK_CALL_SCOUTING : CFG.PACK_CALL;
-    if (pack && (hunter || this.rank(t) > 0) && pack.target && pack.target.alive && !this.honours(t, pack.target) && !this.wontFollow(t, pack.target) && now < pack.until && dist(t, pack.target) < call) {
+    if (pack && (hunter || this.rank(t) > 0) && pack.target && pack.target.alive && !this.leavesBe(t, pack.target) && !this.wontFollow(t, pack.target) && now < pack.until && dist(t, pack.target) < call) {
       if (now > t.chaseUntil && t.mode !== 'fight' && t.mode !== 'search') t.chaseUntil = now + CFG.CHASE_MS;
       if (!this.beaten(t, pack.target)) return this.pursue(t, pack.target);
       this.callOff(t, pack.target);

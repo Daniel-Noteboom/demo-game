@@ -9,5 +9,6 @@ The hall changes nothing in the arena itself. All it leaves is a **prelude** (`j
 - Games with the same seed but another prelude play out differently. So the prelude is saved with the run, and a retry of the first day keeps the promises again. Later days find what came of them in their snapshot.
 - A promise starts something the arena already has, such as a pact, a debt or a grudge. Keep it that way: a rule that only works for people who visited can't be learnt in the Games.
 - The visit is optional. Skipping it must leave you as likely to win, so each promise costs something, and says so where you make it.
+- Training there gives no more than the choices screen does: the same points and one skill, put where you earned them. Your own picks come back for the next Games.
 - On the choices screen, what would change who is in these Games is settled once you have visited. "Other Games instead" gives that up.
 - Nobody can be hurt in the hall. Rivals there are moved by `js/hall-crowd.js` and never think.

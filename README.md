@@ -91,8 +91,12 @@ From the choices you can first visit the Training Centre, where the tributes of 
 | Ally | Your partner runs with you from the gong, or a stranger skips the Cornucopia and waits at your pond on day 1 | It is your one alliance. A partner trusts you less to begin with |
 | Owes you | They won't attack you, and help you once | You start with 20 less food and water |
 | Enemy | 15 more favor with sponsors | They come looking for you by day |
+| Truce | The Careers leave you alone until nightfall on day 1 | From then on they want you first. Hurting one ends it |
+| Bluff | The Careers look less far for you, all Games long | 10 less favor with sponsors |
 
-Careers neither join you nor owe you, nobody leaves their band for you, and a loner joins nobody. You come back to the choices with what you were promised, for the same Games.
+Nobody leaves their band for you, and apart from your partner and the shy, people only join someone they saw do well at a station. A truce takes a Career who saw you do well, and a bluff one who saw you do badly.
+
+Press E at any of the ten stations to train there yourself, for up to half a minute. Sparring teaches strength, the run speed, camouflage stealth and listening hearing: doing well gives 2 points and doing fairly 1. Those are the last 4 of your 12, so a visit never makes you stronger than the choices screen does, and points you don't earn go back to your own picks. Climbing, snares, plants, fire and quick hands teach that skill, and archery is only for show. Whoever is near enough sees how you do. If a Career sees you do well, all of them look farther for you. You come back to the choices with what you were promised, for the same Games.
 
 ## Survival
 
@@ -538,6 +542,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/tutorial.js`: runs a lesson in the arena: the sparring partner, stopping the game to ask for a key, and the page to pick lessons from
 - `js/hall.js`: a visit to the Training Centre: your time, watching others and talking to them
 - `js/hall-plan.js`, `js/hall-art.js`: where everything in the hall stands, and what it looks like in every view
+- `js/hall-drills.js`: what you do at each station, and how well
 - `js/hall-crowd.js`: what the others do there
 - `js/hall-talks.js`: who would agree to what, and what they say
 - `js/hall-screen.js`: the words over the hall

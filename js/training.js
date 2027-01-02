@@ -13,13 +13,16 @@ const CHOICES = { x: 40, width: 880, top: 56, difficulty: 115, middle: 217, judg
 class TrainingScene extends Phaser.Scene {
   constructor() { super('training'); }
   // Back from the Training Centre (js/hall.js) these Games are already decided: data is then their { seed, prelude }.
-  init(data) { Object.assign(this, { leaving: false, made: [], showing: 'choices', seed: null, prelude: null }, data); }
+  init(data) {
+    Object.assign(this, { leaving: false, made: [], showing: 'choices', seed: null, prelude: null }, data);
+    this.sys.settings.data = {}; // Phaser would hand it over again the next time, when nobody has been anywhere
+  }
   create() {
     layOut(this);
     PLAYER_INFO.talent = PLAYER_INFO.talent || 'climbing';
     playAs(ChosenCharacter.id); // a saved run may have been as the other,
     setDifficulty(ChosenDifficulty.id); // and harder or easier
-    if (this.prelude) castGames(this.seed); else this.drawLots();
+    if (this.prelude) { castGames(this.seed); trainAs(this.prelude); } else this.drawLots();
     this.backdrop = new Backdrop(this, 'pageShade');
     Music.play('anthem');
     this.show('choices');
@@ -28,7 +31,7 @@ class TrainingScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
   // Which Games these are, before anyone hears the scores.
-  drawLots() { this.seed = newSeed(); this.prelude = null; castGames(this.seed); }
+  drawLots() { unTrain(); this.seed = newSeed(); this.prelude = null; castGames(this.seed); }
 
   show(showing) {
     const { x, width, buttons } = CHOICES, right = x + width, choosing = showing === 'choices';
@@ -91,7 +94,8 @@ class TrainingScene extends Phaser.Scene {
       this.text(x + 14, y, tag, { ...textStyle(14, false, color), fontStyle: 'bold' });
       this.text(x + 104, y, `${kind === 'enemy' ? `${costs(info)}. ${gives()}` : `${gives(info, home)}. ${costs(home)}`}.`, textStyle(14, false, '#d3d6c8'));
     });
-    this.text(x + 14, top + 118, watched.length ? `Best skills you saw: ${watched.map((i) => `${who(i).name} (${TALENTS[who(i).talent].label.toLowerCase()})`).slice(0, 5).join(', ')}${watched.length > 5 ? ` and ${watched.length - 5} more` : ''}.` : 'You studied nobody.', textStyle(13, false, UI.muted));
+    const deal = promises.some(({ kind }) => kind === 'bluff'), feared = this.prelude.marked && !deal ? 'A Career saw you do well, so they look farther for you. ' : '';
+    this.text(x + 14, top + 118, feared + (watched.length ? `Best skills you saw: ${watched.map((i) => `${who(i).name} (${TALENTS[who(i).talent].label.toLowerCase()})`).slice(0, feared ? 2 : 5).join(', ')}${watched.length > (feared ? 2 : 5) ? ` and ${watched.length - (feared ? 2 : 5)} more` : ''}.` : 'You studied nobody.'), textStyle(13, false, UI.muted));
     this.put(flatButton(this, x + width - 166, top + 8, 'Other Games instead', () => this.change(() => this.drawLots()), { width: 156, height: 30, size: 13 }));
   }
   showDifficulty() {
@@ -106,24 +110,28 @@ class TrainingScene extends Phaser.Scene {
   }
   showBody(x, width) {
     const y = CHOICES.middle, me = PLAYER_INFO, points = this.pointsLeft();
-    this.label(x, y, `Training${points ? `: ${points} left` : ''}`);
+    const settled = !!this.prelude && Object.keys(this.prelude.trained).length > 0; // you earned these
+    this.label(x, y, settled ? 'Training: as you earned it' : `Training${points ? `: ${points} left` : ''}`);
     TRAINED_STATS.forEach(([stat, name, about], i) => {
       const at = y + 50 + i * 55, has = me.stats[stat];
       const spend = (by) => { if (has + by >= 1 && has + by <= 5 && (by < 0 || points)) this.change(() => { me.stats[stat] += by; }); };
       this.text(x, at - 19, name, textStyle(17)).setOrigin(0, 0.5);
       this.text(x, at - 7, about, { ...textStyle(13, false, UI.muted), lineSpacing: 0, wordWrap: { width: 210 } });
       for (let n = 0; n < 5; n++) this.put(this.add.rectangle(x + width - 150 + n * 23, at, 19, 14, n < has ? 0xffd166 : 0x3a3f33).setOrigin(0, 0.5));
-      this.put(flatButton(this, x + width - 190, at - 17, '−', () => spend(-1), { width: 34, height: 34, size: 18 }), flatButton(this, x + width - 30, at - 17, '+', () => spend(1), { width: 34, height: 34, size: 18 }));
+      const earned = settled && this.prelude.trained[stat];
+      if (earned) this.text(x + width - 24, at, `+${earned}`, textStyle(16, false, '#9fd68a')).setOrigin(0, 0.5);
+      if (!settled) this.put(flatButton(this, x + width - 190, at - 17, '−', () => spend(-1), { width: 34, height: 34, size: 18 }), flatButton(this, x + width - 30, at - 17, '+', () => spend(1), { width: 34, height: 34, size: 18 }));
     });
   }
   showSkills(x, width) {
     const y = CHOICES.middle;
-    this.label(x, y, 'Your skill');
+    const learnt = this.prelude && this.prelude.skill;
+    this.label(x, y, learnt ? 'Your skill: learnt in the Training Centre' : 'Your skill');
     let at = y + 23;
     Object.entries(TALENTS).forEach(([id, { label, icon: picture, about }]) => {
       const words = this.text(x + 138, 0, about, { ...textStyle(12, false, '#d3d6c8'), lineSpacing: 0, wordWrap: { width: width - 142 } }).setOrigin(0, 0.5).setDepth(1), tall = Math.max(42, words.height + 9), middle = at + tall / 2;
       words.setY(middle);
-      this.option(x, at, width, tall, PLAYER_INFO.talent === id, () => { PLAYER_INFO.talent = id; });
+      this.option(x, at, width, tall, PLAYER_INFO.talent === id, () => { if (!learnt) PLAYER_INFO.talent = id; });
       this.put(fitIcon(this.add.image(x + 22, middle, picture), picture, 26));
       this.text(x + 44, middle, label, textStyle(15)).setOrigin(0, 0.5);
       at += tall + 4;

@@ -62,6 +62,25 @@ class HallCrowd {
   groupOf(t) { return this.groups.find(({ members }) => members.includes(t)); }
   // What they're at, once they've got there: { place, does, at }, or null on the way.
   postOf(t) { const post = this.groupOf(t).posts.get(t); return post && post.there ? post : null; }
+  // ----- making room for you -----
+  // Somewhere to train at this station yourself. If everyone else has taken it, one group moves on.
+  postFor(id) {
+    const { posts } = this.places().find((place) => place.id === id), free = () => { const taken = this.taken(); return posts.find((at) => !taken.has(at)); };
+    if (!free()) this.moveOn(this.groups.find(({ place }) => place === id));
+    return this.mine = free();
+  }
+  // Everybody out of there.
+  clear(id) { this.groups.filter(({ place }) => place === id).forEach((group) => this.moveOn(group)); }
+  // Who fights you at the sparring: whoever is there, or else nearby. The rest of it is kept clear.
+  sparsWith(you) {
+    const up = (t) => !t.up && !t.climbing && !t.leap, here = this.groups.filter(({ place }) => place === 'sparring').flatMap(({ members }) => members).filter(up);
+    const foe = this.arena.nearest(here.length ? here : this.arena.tributes.filter((t) => !t.isPlayer && up(t)), you);
+    this.groups.filter((group) => group.place === 'sparring' && !group.members.includes(foe)).forEach((group) => this.moveOn(group));
+    this.letGo(foe);
+    return this.busy = foe;
+  }
+  free() { this.busy = this.mine = null; }
+
   isTraining(t) { const post = this.postOf(t); return !!post && !!STATIONS[post.place]; }
 
   // ----- where to next -----
@@ -75,7 +94,7 @@ class HallCrowd {
     this.all = [...Object.entries(STATIONS).map(([id, station]) => ({ id, teaches: station.teaches, posts: posts(station.posts) })), ...rest];
     return this.all;
   }
-  taken() { return new Set(this.groups.flatMap(({ posts }) => [...posts.values()].map(({ at }) => at))); }
+  taken() { return new Set([this.mine, ...this.groups.flatMap(({ posts }) => [...posts.values()].map(({ at }) => at))]); }
   moveOn(group) {
     const { members } = group, now = this.arena.time.now, was = group.place;
     members.forEach((t) => this.letGo(t));
@@ -103,13 +122,14 @@ class HallCrowd {
   update(dt) {
     const { arena } = this, now = arena.time.now;
     this.groups.forEach((group) => {
-      if (now > group.until && !group.members.some((t) => t.up || t.climbing || t.leap || t === this.held)) this.moveOn(group);
+      if (now > group.until && !group.members.some((t) => t.up || t.climbing || t.leap || t === this.held || t === this.busy)) this.moveOn(group);
       group.posts.forEach((post, t) => this.play(t, post, group, dt));
     });
     this.updateArrows();
   }
   play(t, post, group, dt) {
     const { arena } = this, { at } = post, now = arena.time.now;
+    if (t === this.busy) return;
     Object.assign(t, { hp: 100, stamina: 100, winded: false, mode: 'wander' });
     if (t.leap) return arena.leapVelocity(t);
     if (t === this.held && !t.up && !t.climbing) { t.setVelocity(0, 0); return this.face(t, arena.player); } // you are talking to them
@@ -158,14 +178,14 @@ class HallCrowd {
   }
   letFly(t) {
     this.arena.shoot(t, this.arena.stats(t));
-    const arrow = this.arena.arrowGroup.getChildren().at(-1);
-    arrow.body.checkCollision.none = true;
   }
-  // They stop in the targets.
+  // They go past everyone, and stop in the targets. Yours count (js/hall-drills.js).
   updateArrows() {
     const { arena } = this;
     arena.arrowGroup.getChildren().slice().forEach((arrow) => {
+      arrow.body.checkCollision.none = true;
       if (arrow.x > CENTER - HALL.halfWide + 22 && arena.time.now - arrow.born < 2000) return;
+      if (arrow.owner === arena.player) arena.tutorial.landed(arrow);
       arena.view.arrowLanded(arrow);
       arena.soundAt(arrow, SFX.thud);
       arrow.destroy();

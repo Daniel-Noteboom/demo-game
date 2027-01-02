@@ -5,7 +5,7 @@ class HallScene extends Phaser.Scene {
   create() {
     layOut(this);
     this.arena = this.scene.get('game');
-    Object.assign(this, { shown: undefined, listed: undefined, made: [] });
+    Object.assign(this, { shown: undefined, listed: undefined, drawn: undefined, made: [], cardParts: [] });
     const bold = (size, color = UI.cream) => ({ ...textStyle(size, false, color), fontStyle: 'bold', stroke: '#000', strokeThickness: 4 });
     this.signs = Object.values(STATIONS).map((station) => ({ station, text: this.add.text(0, 0, station.label, bold(14, Phaser.Display.Color.IntegerToColor(station.color).rgba)).setOrigin(0.5, 1) }));
     const back = this.add.graphics().fillStyle(0x0c100b, 0.78).fillRoundedRect(12, 12, 250, 66, 12).lineStyle(1.5, 0xc9a54a, 0.5).strokeRoundedRect(12, 12, 250, 66, 12);
@@ -14,8 +14,9 @@ class HallScene extends Phaser.Scene {
     this.promises = this.add.text(20, 88, '', { ...bold(13), lineSpacing: 2 });
     this.hint = this.add.text(CFG.WIDTH / 2, CFG.HEIGHT - 54, '', bold(16, UI.gold)).setOrigin(0.5);
     this.bar = this.add.graphics();
+    this.meter = this.add.graphics().setDepth(2);
     this.news = this.add.text(CFG.WIDTH / 2, CFG.HEIGHT - 92, '', { ...bold(15), align: 'center', wordWrap: { width: 640 } }).setOrigin(0.5);
-    this.help = this.add.text(CFG.WIDTH - 16, CFG.HEIGHT - 14, 'Stand still and look at someone to learn their best skill     Esc  Pause', { ...bold(12, UI.muted), strokeThickness: 3 }).setOrigin(1, 1);
+    this.help = this.add.text(CFG.WIDTH - 16, CFG.HEIGHT - 14, 'Train at any station, or stand and watch someone to learn their best skill     Esc  Pause', { ...bold(12, UI.muted), strokeThickness: 3 }).setOrigin(1, 1);
     this.around = [back, ...this.signs.map(({ text }) => text)];
     this.input.keyboard.on('keydown', ({ code, repeat }) => { const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code); if (digit && !repeat) this.hall.pick(Number(digit[1]) - 1); });
     this.input.keyboard.on('keydown-T', ({ repeat }) => { if (!repeat && this.hall.open && this.shown) this.hall.close(); });
@@ -29,15 +30,15 @@ class HallScene extends Phaser.Scene {
     recolor(this.status, hall.left < 20 ? '#ff8a6b' : UI.gold);
     this.placeSigns();
     this.hint.setText(hall.open ? '' : hall.hint);
+    this.meter.clear();
     this.bar.clear();
     if (hall.watching) this.bar.fillStyle(0x000000, 0.6).fillRoundedRect(CFG.WIDTH / 2 - 80, CFG.HEIGHT - 38, 160, 8, 4).fillStyle(0xffd166, 1).fillRoundedRect(CFG.WIDTH / 2 - 78, CFG.HEIGHT - 36, Math.max(4, 156 * hall.watchShare), 4, 2);
     const { news } = hall;
     this.news.setText(news && !hall.open ? news.text : '').setAlpha(news ? clamp((5000 - (arena.time.now - news.at)) / 600, 0, 1) : 0);
-    if (hall.promises.length !== this.listed) {
-      this.listed = hall.promises.length;
-      this.promises.setText(hall.promises.map(({ kind, who }) => `${PROMISES[kind].tag}  ${arena.tributes[who].info.name}`));
-    }
-    if (hall.open !== this.shown) { this.shown = hall.open; this.help.setVisible(!hall.open); this.drawTalk(hall.open); }
+    const list = [...Object.entries(hall.trained).map(([name, n]) => `+${n}  ${capital(name)}`), ...(hall.skill ? [`SKILL  ${TALENTS[hall.skill].label}`] : []), ...hall.promises.map(({ kind, who }) => `${PROMISES[kind].tag}  ${arena.tributes[who].info.name}`), ...(hall.marked ? ['The Careers have noticed you'] : [])].join('\n');
+    if (list !== this.listed) { this.listed = list; this.promises.setText(list); }
+    this.showPractice(hall.practice);
+    if (hall.open !== this.shown) { this.shown = hall.open; this.help.setVisible(!hall.open && !hall.practice); this.drawTalk(hall.open); }
   }
   placeSigns() {
     const { view, player } = this.arena, level = view.magnifies; // looking along the floor, a sign hangs over the middle of its station; from above it lies at the near edge, clear of the names
@@ -45,6 +46,43 @@ class HallScene extends Phaser.Scene {
       const at = inHall([station.x, station.y + (station.r || station.h / 2) + 18]), middle = inHall([station.x, station.y]), { x, y } = view.toScreen(level ? middle : at, level ? 2.6 : 0);
       const shown = view.shows(middle) && !this.hall.open, far = dist(middle, player);
       text.setVisible(shown).setPosition(x, y).setAlpha(clamp(1.5 - far / 420, 0.35, 1));
+    });
+  }
+
+  // ----- training (js/hall-drills.js) -----
+  // What to do, how it's going, and what there is to answer. Only the meter and the time move every frame: the rest is drawn again when it changes.
+  showPractice(practice) {
+    const card = practice && !this.hall.open ? practice.card : null, wide = 700, tall = card && card.options ? 196 : 92, x = (CFG.WIDTH - wide) / 2, y = CFG.HEIGHT - tall - 14;
+    const { meter, left, ...still } = card || {}, key = JSON.stringify(still);
+    if (key !== this.drawn) { this.drawn = key; this.help.setVisible(!card && !this.hall.open); this.drawCard(card && still, x, y, wide, tall); }
+    if (!card) return;
+    this.meter.fillStyle(0x000000, 0.5).fillRect(x + 18, y + tall - 10, wide - 36, 3).fillStyle(0xffd166, 0.8).fillRect(x + 18, y + tall - 10, (wide - 36) * clamp(left, 0, 1), 3);
+    if (!meter) return;
+    const bar = x + 18, long = wide - 36, top = y + 56;
+    this.meter.fillStyle(0x2c332b, 1).fillRect(bar, top, long, 16).fillStyle(0xffd166, 0.75).fillRect(bar + long * meter.from, top, long * (meter.to - meter.from), 16).fillStyle(0xf2e6c9, 1).fillRect(bar + long * meter.at - 2, top - 4, 4, 24);
+  }
+  drawCard(card, x, y, wide, tall) {
+    this.cardParts.forEach((o) => o.destroy());
+    this.cardParts = [];
+    if (!card) return;
+    const put = (o) => { this.cardParts.push(o); return o; }, { title, says, tally, of, score, options, swatch, lit, judged } = card;
+    put(this.add.graphics()).fillStyle(0x0c100b, 0.88).fillRoundedRect(x, y, wide, tall, 14).lineStyle(1.5, 0xc9a54a, 0.7).strokeRoundedRect(x, y, wide, tall, 14);
+    put(this.add.text(x + 18, y + 8, title, { fontFamily: UI.title, fontSize: '18px', color: UI.gold }));
+    put(this.add.text(x + 18, y + 33, says, textStyle(14)));
+    put(this.add.text(x + wide - 18, y + 11, `${score}${score ? '     ' : ''}T  Stop`, textStyle(13, false, UI.muted)).setOrigin(1, 0));
+    const marks = put(this.add.graphics());
+    for (let i = 0; i < of; i++) { const at = [x + 24 + put(this.add.text(0, -99, title, { fontFamily: UI.title, fontSize: '18px' })).width + 14 + i * 16, y + 20]; if (i < tally.length) marks.fillStyle(tally[i] ? 0x9fd68a : 0xff8a6b, 1).fillCircle(...at, 5); else marks.lineStyle(1.5, 0x6d7466, 1).strokeCircle(...at, 5); }
+    if (!options) return;
+    const from = x + 18 + (swatch ? 150 : 0), step = (wide - 36 - (swatch ? 150 : 0)) / options.length;
+    if (swatch) put(this.add.rectangle(x + 18, y + 62, 132, 112, Phaser.Display.Color.HexStringToColor(swatch).color).setOrigin(0));
+    options.forEach(({ label, icon, color }, i) => {
+      const left = from + i * step + 4, w = step - 8, on = lit === i, back = put(this.add.rectangle(left, y + 62, w, 112, on ? 0x6b5620 : judged && judged.n === i ? (judged.well ? 0x35562f : 0x5e2f26) : 0x1f2720).setOrigin(0));
+      if (on) back.setStrokeStyle(3, 0xffd166);
+      put(this.add.text(left + 8, y + 66, String(i + 1), { ...textStyle(15, false, UI.gold), fontStyle: 'bold' }));
+      if (color) put(this.add.rectangle(left + w / 2, y + 120, w - 44, 76, Phaser.Display.Color.HexStringToColor(color).color));
+      if (icon) { const picture = put(this.add.image(left + w / 2, y + 110, icon)); picture.setScale(Math.min(2, 52 / Math.max(picture.width, picture.height))); }
+      if (label) put(this.add.text(left + w / 2, y + (icon ? 156 : 122), label, textStyle(icon ? 14 : 20)).setOrigin(0.5));
+      put(pressable(this, left, y + 62, w, 112, () => this.hall.pick(i), () => {}));
     });
   }
 
