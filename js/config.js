@@ -62,12 +62,12 @@ const CFG = {
   DROUGHT_DRY: 3, // and by this day nothing
   SPRING: [205, 62, 46], // px: how far from the Cornucopia it wells up, and its size
   SPRING_ROOM: 150, // px it keeps from the Careers' things, if it can
-  SNOW_CHILL: 0.35, // how cold it gets you without a cloak, as a share of CHILL_MAX
+  SNOW_CHILL: 0.25, // how cold it gets you without a cloak, as a share of CHILL_MAX
   SNOW_BITE: 0.15, // and how fast, where cold water is 1
   SNOW_HEAL: 0.5, // times how fast you heal, cold
   SNOW_NIGHT: 1.5, // times what a night in the open usually costs
   SNOW_COVERS_MS: 15000, // blood and footprints while it snows
-  SNOW_TRUST: 2.5, // times as long hunters trust a footprint in it
+  SNOW_TRUST: 1.5, // times as long hunters trust a footprint in it
   SIP: 30, // thirst quenched per second of drinking,
   SNOW_SIP: 12, // and of eating snow,
   SNOW_SIP_CHILL: 1, // which gets you this much colder a second

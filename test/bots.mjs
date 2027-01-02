@@ -98,6 +98,8 @@ export function play({ botName, days }) {
     if (p.hunger < 50) {
       const b = s.nearest([...s.bushes.filter((x) => x.berries > 0 && !x.nightlock), ...s.items.filter((i) => FOODS.includes(i.kind))].filter((x) => !s.doomedAt(x)), p);
       if (b) { move(b); if (dist(p, b) < 30) (b.kind ? s.pickUp(p, b) : s.eatBush(p, b)); return true; }
+      const rabbit = s.isSnowy() && s.nearest(s.aliveAnimals().filter((a) => a.kind === 'rabbit' && !s.doomedAt(a)), p, 900); // the berries are dead
+      if (rabbit) { k.SHIFT.isDown = dist(p, rabbit) < 170; move(rabbit, 14); strike(rabbit); return true; }
     }
     return false;
   };
