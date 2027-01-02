@@ -81,6 +81,7 @@ class GameScene extends Phaser.Scene {
     this.setupPartner();
     this.setupJackers(saved.nests);
     this.setupMinds(saved.minds);
+    this.setupRuses();
     this.setupMockingjays(saved.jays);
     this.setupMines(saved.mines);
     this.setupHoard(saved.hoard);
@@ -382,6 +383,7 @@ class GameScene extends Phaser.Scene {
     this.updateWearing(dt);
     this.updateBranches(dt);
     this.updateMines();
+    this.updateRuses();
     this.updateHoard();
     this.updateArrows();
 
@@ -438,4 +440,4 @@ function mixInto(scene, ...mixins) {
     scene.prototype[name] = mixin[name];
   }));
 }
-mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, DroughtMixin, SnowMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);
+mixInto(GameScene, AnimalMixin, BrindleMixin, BaitMixin, ColdMixin, AllyMixin, PartnerMixin, DebtMixin, ClosingMixin, ExploreMixin, WoundMixin, StaminaMixin, CombatMixin, ThrowingMixin, BranchMixin, AimMixin, HintMixin, BiomeMixin, LakeMixin, RiverMixin, FloodMixin, DroughtMixin, SnowMixin, StormMixin, ItemMixin, CraftingMixin, AbilityMixin, PackMixin, CampMixin, ChoreMixin, MindMixin, RuseMixin, ForesightMixin, ChoiceMixin, PlanMixin, TacticMixin, NightMixin, ShowMixin, HideoutMixin, StagedFightMixin, StoryMixin, StillMixin, HearingMixin, JackerMixin, WeatherMixin, TrackMixin, NightlockMixin, MockingjayMixin, DownedMixin, HarmMixin, BloodbathMixin, PlayerMixin, WorldMixin, HillMixin, HurdleMixin, CragMixin, LookoutMixin, BinocularMixin, WearingMixin, MineMixin, HoardMixin, HoldingMixin, RivalMixin, FootworkMixin, DayMixin, BodyMixin, HowItHappenedMixin, RoostMixin, SoundscapeMixin, VoiceMixin, ScoreMixin);

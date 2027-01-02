@@ -347,6 +347,20 @@ To lose a hunter without spending the whole bar, get a lead, stop running inside
 - **Lone hunters:** four of the others on medium, one on easy and up to eight on extra hard, new ones every Games: the best fighters, and slightly faster than the rest. They patrol water and supplies.
 - **Hiders:** go to ground and only come out for food and water. One without a weapon makes a stone knife.
 
+### Word gets around
+
+Whoever sees one of your ruses and lives won't fall for it again, and after about 6 seconds they tell whoever they travel with. A witness is the one you caught, or anyone within 340 px who was facing that way. Kill the only one and nobody learns it. They keep what they know for the rest of the Games.
+
+| If they saw you | From then on they |
+| --- | --- |
+| Strike from up a tree | stop to look up into trees, and can spot you there |
+| Strike from tall grass | walk wide of it, and stop to look into it |
+| Strike someone by the water | look the bank over before they drink, and watch their back while they do |
+| Catch someone in a snare | prod the ground, and step round the next one they come close to |
+| Rob or strike a sleeper | sleep lightly: even sneaking may wake them |
+
+The code is in `js/ruses.js`; tuning is the `RUSE_` settings.
+
 ### How they think
 
 Danger comes first: fire, poison, an attacker, an open wound. Otherwise every option gets a score from how much it's needed, how far it is and who might be there, and the best one wins.
@@ -436,6 +450,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/camps.js`: what rivals carry, their shelters and fires, sleep, and robbing them
 - `js/choices.js`: a rival's options, how each is scored, and the weights
 - `js/mind.js`: personalities, memory and grudges, and weighing someone up
+- `js/ruses.js`: who has seen through your ruses, and what they do about it
 - `js/foresight.js`: playing a fight forward before starting it
 - `js/plans.js`: goals that take several steps, such as an ambush
 - `js/tactics.js`: flanking, bait, new alliances and betrayals

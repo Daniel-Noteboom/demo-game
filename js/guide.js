@@ -536,6 +536,20 @@ const GUIDE = {
       ],
     },
     {
+      title: 'They learn',
+      blocks: () => [
+        lead('Whoever sees one of your ruses, and lives, won\'t fall for it again. Seconds later they tell their friends.'),
+        rulesOf([
+          ['From a tree', 'Strike from up there and they stop to look up into trees. They can spot you in one.'],
+          ['From tall grass', 'They walk wide of it, and stop to look into it.'],
+          ['By the water', 'They look the bank over before they drink, and watch their back.'],
+          ['Snares', 'They prod the ground, and step round yours.'],
+          ['In their sleep', 'Rob or strike a sleeper and they sleep lightly. Even sneaking may wake them.'],
+          ['Leave no witness', 'Anyone near who was facing your way saw it. Kill the only one before they tell, and nobody learns a thing.'],
+        ], { names: 176 }),
+      ],
+    },
+    {
       title: 'Allies',
       blocks: () => [
         lead('You can have one ally at a time. The Careers, and those already in a band, take no outsiders.'),
