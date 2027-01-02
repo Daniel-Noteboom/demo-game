@@ -6,14 +6,15 @@ const PartnerMixin = {
     this.whistleAt = 0;
     this.whistleFrom = ''; // the last direction you were told
     const apart = (pond) => dist(pond, this.plates[this.player.index]) + dist(pond, this.plates[this.partner.index]);
+    this.meetingPonds = this.ponds.slice(); // they stay good places to meet when they have run dry
     this.agreedPond = this.ponds.reduce((a, b) => (apart(b) < apart(a) ? b : a));
   },
   // Which way the agreed pond lies from the Cornucopia. There is one pond in each direction.
   meetingPlace() { return WEDGES[wedgeOf(this.agreedPond)]; },
   // Where they are really waiting: the agreed pond, or the first one clockwise from it that isn't closing.
   meetingPond() {
-    const from = this.ponds.indexOf(this.agreedPond);
-    return this.ponds.map((_, i) => this.ponds[(from + i) % this.ponds.length]).find((pond) => !this.doomedAt(pond));
+    const from = this.meetingPonds.indexOf(this.agreedPond);
+    return this.meetingPonds.map((_, i) => this.meetingPonds[(from + i) % this.meetingPonds.length]).find((pond) => !this.doomedAt(pond));
   },
 
   // You haven't found each other yet, and neither has given up on the other.

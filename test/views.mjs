@@ -458,7 +458,7 @@ for (const look of ['classic', 'smooth']) {
   await page.close();
   report('in 3D every weapon arrives as its blow lands, without a jump, and moves whoever it hits', errors[0] || wrong.join(', '));
 }
-for (const plot of ['flood', 'storm']) {
+for (const plot of ['flood', 'storm', 'drought', 'snow']) {
   const [flat, ...deep] = await Promise.all(['2d', '3d', 'full'].map(async (view) => {
     const { page, errors } = await openArena('plots', { view }), end = await page.evaluate(atItsHeight, { seed: `views-1~${plot}` });
     await page.close();

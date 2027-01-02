@@ -30,7 +30,7 @@ const LakeMixin = {
   // ----- where things are -----
   // How far a spot is from the water, in px. Below 0 it's in it.
   lakeGap({ x, y }) {
-    if (!this.lake) return Infinity;
+    if (!this.lake || this.lake.frozen) return Infinity;
     const r = dist({ x, y }, this.lake);
     return Math.max(this.lake.inner - r, r - this.lake.outer);
   },
@@ -115,7 +115,7 @@ const LakeMixin = {
   // ----- how rivals get across -----
   // Where to walk first when the water is between them and a point, as [x, y], or null if it isn't.
   crossLake(t, to) {
-    if (!this.lake) return null;
+    if (!this.lake || this.lake.frozen) return null;
     const point = ({ x, y }) => [x, y], bank = this.bankOf(t), bearing = Math.atan2(t.y - this.lake.y, t.x - this.lake.x);
     if (t.swims) {
       const near = this.nearestBank(t, 14), far = this.bankAt(bank === 'island' ? 'shore' : 'island', bearing, 14);

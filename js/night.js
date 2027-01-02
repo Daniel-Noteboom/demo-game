@@ -7,6 +7,9 @@ const NightMixin = {
   // out of the wind, or beside a fire
   isWarm(t) { return t.sheltered || this.inCave(t) || this.nearFire(t, CFG.FIRE_WARMTH); },
 
+  // What a whole night of it costs someone, unless they keep warm.
+  nightCold(t) { return (t.cloak ? CFG.CLOAK_COLD_DAMAGE : t.isPlayer ? CFG.NIGHT_COLD_DAMAGE : CFG.AI_COLD_DAMAGE) * (this.isSnowy() ? CFG.SNOW_NIGHT : 1); },
+
   // up at night with nothing to keep the cold off. Rivals are used to it.
   isFreezing(t) { return t.isPlayer && this.isNight() && !this.isWarm(t); },
 
@@ -31,7 +34,7 @@ const NightMixin = {
     const frost = this.inFrost(p) && !this.inCave(p); // no fire lasts long enough
     if (frost && !p.cloak) return { sheltered: false, fatal: true, cause: 'froze in the frost', text: 'You are out in the frost, without a shelter or a cloak.' };
     const warm = !frost && this.isWarm(p), bleeding = this.isBleeding(p);
-    const cold = warm ? 0 : (p.cloak && !frost ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) * left, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE * left : 0);
+    const cold = warm ? 0 : (frost ? CFG.NIGHT_COLD_DAMAGE : this.nightCold(p)) * left, cost = cold + (bleeding ? CFG.NIGHT_BLEED_DAMAGE * left : 0);
     const where = this.inCave(p) ? 'The cave is out of the wind' : warm ? 'The fire keeps you warm' : `You are out in the ${frost ? 'frost' : 'open'}${p.cloak ? ', wrapped in your cloak' : ''}`;
     if (p.hp <= cold) return { sheltered: false, fatal: true, cause: 'froze in the night', text: `${where}, too weak to last the cold.` };
     if (p.hp <= cost) return { sheltered: false, fatal: true, cause: 'bled to death in the night', text: `${where}, with a wound you never bound.` };
@@ -62,7 +65,7 @@ const NightMixin = {
     if (!this.isNight()) return;
     const p = this.player;
     if (this.isFreezing(p)) {
-      this.harm(p, ((p.cloak ? CFG.CLOAK_COLD_DAMAGE : CFG.NIGHT_COLD_DAMAGE) / CFG.NIGHT_SECONDS) * dt, 'cold', 'froze in the night');
+      this.harm(p, (this.nightCold(p) / CFG.NIGHT_SECONDS) * dt, 'cold', 'froze in the night');
       if (!p.alive) return;
     }
     if (this.nightLeft() > 0) return;

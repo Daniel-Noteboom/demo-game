@@ -48,6 +48,13 @@ export function play({ botName, days }) {
     const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
   };
+  // the air crackles: drop what draws it and get away
+  const fleeLightning = () => {
+    if (!s.isCharged(p)) return false;
+    if (METAL.includes(p.weapon)) s.dropWeapon(p);
+    const { on } = s.charge, away = dist(on, p) > 1 ? Math.atan2(p.y - on.y, p.x - on.x) : 0;
+    k.E.isDown = false; k.SPACE.isDown = true; move({ x: p.x + Math.cos(away) * 150, y: p.y + Math.sin(away) * 150 }, 0); return true;
+  };
   const use = (...kinds) => { const i = p.pack.find(...kinds); if (i >= 0) s.useItem(i); return i >= 0; };
   // stand still and bind a wound once nobody is close
   const bind = () => {
@@ -72,7 +79,7 @@ export function play({ botName, days }) {
     if (p.hunger < 50 && use('cooked', 'food', 'meat')) return false;
     if (p.thirst < 45 && p.pack.bottle && p.pack.bottle.full) use('water');
     if (p.thirst < 45 || (p.drinking && p.thirst < 95)) {
-      p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.inPond(p.x, p.y, 1.35); if (k.E.isDown) move(null); return true;
+      p.drinking = true; const w = s.nearestPondPoint(p); move(w, 4); k.E.isDown = s.atWater(p); if (k.E.isDown) move(null); return true;
     }
     p.drinking = false;
     if (p.hunger < 50) {
@@ -217,7 +224,7 @@ export function play({ botName, days }) {
     },
     // plays the way the guide teaches: ambush loners, step out of wind-ups, stay clear of groups, sleep in a shelter
     tactician() {
-      if (evacuate()) return;
+      if (evacuate() || fleeLightning()) return;
       const foes = rivals(), range = s.stats(p).range;
       k.SHIFT.isDown = false;
       // a human-like 220 ms to react to a wind-up

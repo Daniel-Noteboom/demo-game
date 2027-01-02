@@ -162,6 +162,13 @@ const WorldMixin = {
     this.losePull(item);
   },
 
+  // A plot has changed the lie of the land overnight.
+  relayLand() {
+    generateGround(this);
+    this.relaid += 1;
+    this.view.landChanged();
+  },
+
   removeShelter() { this.shelter = null; },
   placeShelter(x, y) { this.shelter = { x, y }; },
 
@@ -171,8 +178,9 @@ const WorldMixin = {
       // the near bank, or another side if fire or poison has reached it
       return [0, 1, -1, 2, -2, 3].map((turn) => ({ x: p.x + Math.cos(facing + turn) * p.rx * 1.08, y: p.y + Math.sin(facing + turn) * p.ry * 1.08 }));
     });
+    if (this.isIced()) return { x: from.x, y: from.y }; // snow, wherever they stand
     if (this.lake) banks.push(this.nearestBank(from, 8));
-    banks.push(this.riverBank(from, 1, 8));
+    if (this.river) banks.push(this.riverBank(from, 1, 8));
     if (this.isCut()) return this.nearest(banks.filter((b) => !this.doomedAt(b) && this.riverGap(b) > 0 && !this.riverBetween(from, b)), from) || this.nearest(banks, from); // on their own side
     return this.nearest(banks.filter((b) => !this.doomedAt(b)), from) || this.nearest(banks, from);
   },

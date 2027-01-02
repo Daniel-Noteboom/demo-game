@@ -123,10 +123,12 @@ When weather comes is `WEATHER` in `js/config.js`, and it follows the seed.
 
 ## Surprise plots
 
-Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood` or `?plot=storm`.
+Before the Games you choose standard Games, or a surprise plot: something the Gamemakers have planned, which shows a little on day 1 and grows from then on. Nobody says which one you got. Retries and saved runs keep it, because the seed ends in it (`1767312000000~storm`). To try one, open the game with `?plot=flood`, `storm`, `drought` or `snow`.
 
 - **High water:** water trickles out of a pond on the evening of day 1, and by the morning of day 2 it is a second river that cuts the arena in two, passing the Cornucopia. It rises until day 4, and each afternoon the edges show where it will stand tomorrow. Bushes and herbs under it drown, and every night it takes the camps, snares and mines that lie too low. Nothing goes round it: rivals who swim badly stay on their side.
 - **The storm:** the wind gets up on day 1, and the storm blows through days 2 and 3 and the night between, except for one still moment. Nobody hears or sees far, arrows drift, no fire burns outside the cave, rain fills bottles, and most rivals sit it out. **Lightning** goes for metal, carried or lying about, and a heap draws it far more than single pieces do. The air crackles for two and a half seconds first, so you can drop yours and run, or lay metal by someone's camp. Only the cave and the Cornucopia are safe. What is metal is `METAL` in `js/config.js`.
+- **The drought:** it never rains, and the ponds and the river stand low from the start, in rings of cracked mud. By day 3 they are dry beds you can walk over, and the only water is in the middle: the lake, or else a spring that wells up by the Cornucopia on day 2. Sponsors send none. Everyone has to come there, where the Careers live.
+- **First snow:** breath shows from the evening of day 1. On day 2 snow lies everywhere, the berries are dead and every step shows, and hunters trust footprints for longer, until more snow falls and covers them. By day 3 all the water is ice you can walk over. Eating snow (hold E anywhere) chills you, while melting it at a fire doesn't, and fills a bottle. Without a hide cloak the cold slows you and you don't heal away from a fire or shelter, and a night in the open costs half as much again.
 
 ## Nightlock
 
@@ -450,6 +452,8 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/cast.js`: who you play as, and who the rivals are this time: hunters, abilities, skills and scores
 - `js/plots.js`: the surprise plots, and the choice of them
 - `js/flood.js`: high water, which cuts the arena in two
+- `js/drought.js`: the drought, which leaves water only in the middle
+- `js/snow.js`: first snow, ice, and eating snow
 - `js/storm.js`: the two-day storm, and lightning
 - `js/weather.js`: rain, mist, wind and the storm, and when they come
 - `js/tracks.js`: footprints

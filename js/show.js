@@ -88,7 +88,7 @@ const ShowMixin = {
   needOf(t) {
     const loved = t.favor >= this.giftPrice() * 1.5;
     if (t.hp < CFG.GIFT_HEALTH || this.isBleeding(t)) return loved ? 'salve' : 'bandage';
-    if (t.thirst < CFG.GIFT_HUNGER) return 'water';
+    if (t.thirst < CFG.GIFT_HUNGER && !this.isParched()) return 'water'; // in a drought they want to see you go and get it
     if (t.hunger < CFG.GIFT_HUNGER) return 'food';
     return loved && !t.weapon ? 'knife' : null;
   },

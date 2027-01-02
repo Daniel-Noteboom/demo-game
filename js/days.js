@@ -44,7 +44,7 @@ const DayMixin = {
       t.hunger = Math.max(0, t.hunger - CFG.NIGHT_DRAIN * left);
       t.thirst = Math.max(0, t.thirst - CFG.NIGHT_DRAIN * left);
       Object.assign(t, { stamina: 100, winded: false, lost: null, down: null });
-      if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (this.campOf(t) || t.cloak ? 0 : CFG.AI_COLD_DAMAGE)); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
+      if (!t.isPlayer) { t.hp = Math.max(10, t.hp - (this.campOf(t) || t.cloak ? 0 : this.nightCold(t))); t.aggro = null; t.notice = {}; t.hideUntil = 0; t.mode = 'wander'; }
     });
     this.clearBodies();
     this.craftingNight();
@@ -62,6 +62,8 @@ const DayMixin = {
     this.aiKills = 0;
     this.douseCampfire();
     this.floodNight();
+    this.droughtNight();
+    this.snowNight();
     this.regrowBushes();
     this.replenishAnimals();
     this.regrowPlants();
