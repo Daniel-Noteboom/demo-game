@@ -63,9 +63,9 @@ const plantPicture = (name) => (plantPicture[name] = plantPicture[name] || (() =
 function plantMatter(name) {
   const [, kind, top] = name.match(/^([a-zA-Z]+?)\d*(:top)?$/);
   if (/^(grass|tuft|flower)$/.test(kind)) return { defines: { BLADES: 1, LEAFY: 1 } };
-  if (kind === 'bush' || (/^(tree|juniper)$/.test(kind) && top)) return { picture: 'leaf', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
-  if (kind === 'pine' && top) return { picture: 'needle', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
-  return /^(tree|pine|juniper)$/.test(kind) ? { picture: 'bark', defines: {} } : null;
+  if (kind === 'bush' || (/^(tree|juniper|jungle)$/.test(kind) && top)) return { picture: 'leaf', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
+  if (/^(pine|palm)$/.test(kind) && top) return { picture: 'needle', defines: { SWAY: 1, CUT: 1, LEAFY: 1 } };
+  return /^(tree|pine|juniper|jungle|palm)$/.test(kind) ? { picture: 'bark', defines: {} } : null;
 }
 
 // Gathers triangles, each corner as { at, normal, uv, color }.
@@ -123,6 +123,18 @@ function boughs(rnd, paint) {
   }
   return sheaf.geometry();
 }
+// A palm's crown: long fronds arching out from the top of the trunk and hanging at the tips.
+function fronds(rnd, paint) {
+  const sheaf = new Sheaf();
+  for (let ring = 0; ring < 3; ring++) {
+    for (let b = 0; b < 9; b++) {
+      const a = (b / 9) * Math.PI * 2 + ring * 0.7 + rnd.between(-0.15, 0.15), height = rnd.between(1.5, 1.85) - ring * 0.25, out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      const up = new THREE.Vector3(out.x, 0.25 + ring * 0.45, out.z).normalize(), side = new THREE.Vector3(-out.z, rnd.between(-0.2, 0.2), out.x).normalize();
+      sheaf.card({ foot: new THREE.Vector3(0.07, 3.05, 0), up, side, width: height * 0.6, height, normal: new THREE.Vector3(out.x, 0.9, out.z).normalize(), color: plantColor(paint, rnd.between(0.8, 1.15) * (0.8 + 0.15 * ring)), droop: 0.55 });
+    }
+  }
+  return sheaf.geometry();
+}
 // Flaring into roots at the foot.
 function trunk(rnd, foot, top, height, paint) {
   const geometry = new THREE.CylinderGeometry(top, foot, height, 14, 9, true).translate(0, height / 2, 0), { position: p, uv } = geometry.attributes, seed = rnd.next() * 9, colors = [];
@@ -160,6 +172,10 @@ function daisy() {
 const PLANTS = {
   tree: (i, rnd) => trunk(rnd, 0.27, 0.15, 2.7, '#b49a7c'),
   'tree:top': (i, rnd) => crown(rnd, [[0, 2.8, 0, 1.05], [0.75, 2.35, 0.2, 0.75], [-0.7, 2.45, 0.4, 0.8], [0.1, 2.3, -0.8, 0.75], [-0.18, 3.5, -0.1, 0.75], [0.35, 3.1, 0.55, 0.65]], ['#5d8c34', '#6f9a36', '#4b7a33'][i], { size: 0.76, thick: 150 }),
+  jungle: (i, rnd) => trunk(rnd, 0.34, 0.16, 3, '#a59a82'),
+  'jungle:top': (i, rnd) => crown(rnd, [[0, 3.1, 0, 1.15], [0.95, 2.75, 0.3, 0.85], [-0.9, 2.85, 0.45, 0.9], [0.15, 2.7, -1, 0.85], [-0.2, 3.75, -0.1, 0.8], [0.45, 3.4, 0.7, 0.7]], ['#3f7d33', '#4d8c36', '#346f33'][i], { size: 0.95, thick: 130 }),
+  palm: (i, rnd) => trunk(rnd, 0.2, 0.11, 3.1, '#b7a07c'),
+  'palm:top': (i, rnd) => fronds(rnd, ['#6fa044', '#82ae4c'][i]),
   juniper: (i, rnd) => trunk(rnd, 0.3, 0.1, 2.3, '#a8937a'),
   'juniper:top': (i, rnd) => crown(rnd, [[0, 2.5, 0, 0.72], [0.85, 2.05, 0.25, 0.58], [-0.8, 2.2, 0.35, 0.6], [0.15, 1.95, -0.85, 0.55], [-0.35, 2.75, -0.45, 0.5]], ['#8c9a58', '#7d905a', '#9aa264'][i], { size: 0.5, thick: 190 }),
   pine: (i, rnd) => trunk(rnd, 0.22, 0.05, 4.2, '#8f6f52'),

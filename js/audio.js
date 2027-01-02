@@ -130,6 +130,7 @@ const SFX = {
   blast(loud) { noiseBurst(1.1, 900, loud); tone({ from: 120, to: 26, dur: 1, vol: 0.9 * loud }); },
   tick(vol) { tone({ type: 'square', from: 1500, to: 1450, dur: 0.03, vol: 0.05 * vol }); },
   bells() { [1320, 1650, 1980, 2640].forEach((f, i) => setTimeout(() => tone({ from: f, to: f * 0.995, dur: 0.9, vol: 0.06 }), i * 170)); },
+  toll() { [[98, 0.16, 5], [196, 0.07, 4], [233, 0.05, 3.2], [294, 0.035, 2.4], [392, 0.02, 1.6]].forEach(([f, vol, dur]) => tone({ from: f, to: f * 0.998, dur, vol })); }, // a great bell, from everywhere
   chime() { tone({ from: 1320, to: 1310, dur: 0.7, vol: 0.05 }); tone({ from: 1980, to: 1970, dur: 0.5, vol: 0.025 }); },
   fanfare() { [262, 330, 392, 523].forEach((f, i) => setTimeout(() => tone({ type: 'triangle', from: f, to: f * 0.995, dur: i === 3 ? 1.4 : 0.35, vol: 0.14 }), i * 190)); },
   gulp() { tone({ from: 300, to: 180, dur: 0.08, vol: 0.08 }); },

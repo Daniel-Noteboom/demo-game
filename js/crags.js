@@ -11,12 +11,12 @@ const CragMixin = {
     this.crags = [];
     this.rims = this.physics.add.staticGroup();
     const fromWater = (crag) => Math.min(...this.ponds.map((p) => dist(p, crag)));
-    this.site.crags.forEach(({ biome, holds, double = false, byWater = false }) => {
+    this.site.crags.forEach(({ biome, holds, double = false, byWater = false, wedge = null }) => {
       const [long, short] = double ? [CFG.DOUBLE_LONG, CFG.DOUBLE_SHORT] : [CFG.CRAG_LONG, CFG.CRAG_SHORT];
       let best = null, least = Infinity;
-      for (let tries = 0; tries < 240; tries++) {
+      for (let tries = 0; tries < (wedge === null ? 240 : 1200); tries++) {
         const crag = { ...this.somewhereIn(biome, tries % 2 === 0, rnd), rx: rnd.between(...long), ry: rnd.between(...short), tier: 1, base: null, tint: this.site.look.tint.rock };
-        if (!this.cragFits(crag)) continue;
+        if ((wedge !== null && wedgeOf(crag) !== wedge) || !this.cragFits(crag)) continue;
         const inTheWay = byWater ? fromWater(crag) : this.trees.filter((tr) => this.pondValue({ ...crag, rx: crag.rx + CFG.CRAG_CLEAR, ry: crag.ry + CFG.CRAG_CLEAR }, tr.x, tr.y) < 1).length;
         if (inTheWay < least) { best = crag; least = inTheWay; }
       }
