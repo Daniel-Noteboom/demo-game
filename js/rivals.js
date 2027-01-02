@@ -161,7 +161,7 @@ const RivalMixin = {
     if (this.paysBack(t)) return;
 
     // animals: keep clear of them, and fight only when armed and healthy
-    const beast = this.nearest(this.aliveAnimals().filter((a) => a.kind !== 'rabbit'), t, t.mode === 'backoff' ? 175 : 130);
+    const beast = this.nearest(this.aliveAnimals().filter((a) => !this.isHarmless(a)), t, t.mode === 'backoff' ? 175 : 130);
     if (t.aggro && t.aggro.isAnimal) return this.rank(t) > 0 && t.hp > 45 ? this.setMode(t, 'fight', t.aggro) : this.flee(t, t.aggro);
     if (beast && !t.aggro && !careers) return beast.kind === 'boar' && t.nature.bold >= CFG.BOAR_NERVE ? this.backAway(t, beast) : this.flee(t, beast);
 
