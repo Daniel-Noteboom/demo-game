@@ -637,6 +637,15 @@ const CFG = {
   SIGHT_CLIMBED: 30,
   REACH_UP_STRENGTH: 4, // this strong, or trained to climb, a tribute can strike someone in the tree above
   TREED: 80, // with whoever is after them this close, a rival jumps down and runs
+  HALL_SECONDS: 180, // how long a visit to the Training Centre lasts
+  HALL_TALKS: 3, // how many people you can come to something with there
+  HALL_REACH: 74, // px, to talk to someone
+  HALL_WATCH_RANGE: 170, // px, to study how someone trains,
+  HALL_WATCH_SECONDS: 3, // for this long
+  PROMISED_LOYALTY: 60, // your partner, if you agreed there to run together from the gong
+  TAUNT_FAVOR: 15, // what the crowd makes of an enemy you made there
+  FEUD_OFF: 220, // such an enemy comes looking this many px from you
+  FEUD_EVERY: 25, // and tries somewhere else after this many seconds
   SCORE_APPEAL: 0.07, // the Careers look this much farther for you per point of score above 7
 
   // crags and jumping (js/crags.js)

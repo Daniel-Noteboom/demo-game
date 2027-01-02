@@ -83,6 +83,7 @@ class Tutorial {
   get you() { return this.arena.player; }
   get step() { return this.steps[this.at]; }
   get title() { return `${this.subject.label}: ${this.lesson.label}`; }
+  get exit() { return { label: 'Choose a Lesson', to: ['lessons', { tutorial: this.id }] }; } // where the pause screen takes you from here
   get isLast() { return this.index === this.lessons.length - 1; }
 
   // Where you should be going now, or null.

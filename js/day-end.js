@@ -74,12 +74,12 @@ class DayEndScene extends Phaser.Scene {
 
   // ----- what you can do -----
   showChoices() {
-    const { reason, seed, day, night, trouble, snapshot, retries, story, fallen } = this.info, arena = this.view.arena;
+    const { reason, seed, day, night, trouble, snapshot, retries, prelude, story, fallen } = this.info, arena = this.view.arena;
     const back = (go) => () => { this.scene.stop(); arena[go](); }, leaveFor = (scene, data) => () => { this.scene.stop('game'); this.scene.start(scene, data); };
     const awake = ['Stay awake', back('stayAwake')], asleep = ['Sleep until dawn', back('nextDay')], title = leaveFor('title');
     if (reason === 'victory') this.choices([['The interview', leaveFor('interview', { story, day, retries, fallen })]]);
     else if (reason === 'dead') {
-      this.choices([[`Retry Day ${day}`, leaveFor('game', { seed, snapshot, retries: retries + 1 })], ['New Games', leaveFor('training')], ['Main Menu', title]]);
+      this.choices([[`Retry Day ${day}`, leaveFor('game', { seed, snapshot, prelude, retries: retries + 1 })], ['New Games', leaveFor('training')], ['Main Menu', title]]);
       if (!retries) this.note('You can retry as often as you like, but a true victory takes none.');
     } else if (trouble) {
       this.choices([awake, ['Main Menu', title]]);

@@ -3,8 +3,8 @@
 const DebtMixin = {
   // Everyone owes one person at most: t.debt is { to, life }. life is for being saved or spared, which takes more to repay than a meal.
   owes(t, o) { return !!t.debt && t.debt.to === o.index; },
-  // Whether t means to pay o back, and so leaves them alone until then. Near the end nobody does.
-  honours(t, o) { return this.owes(t, o) && !t.isPlayer && t.nature.loyal >= CFG.HONOUR && !this.isFinale(); },
+  // Whether t means to pay o back, as the loyal do and whoever said so to your face in the Training Centre (`sworn`), and so leaves them alone until then. Near the end nobody does.
+  honours(t, o) { return this.owes(t, o) && !t.isPlayer && (t.debt.sworn || t.nature.loyal >= CFG.HONOUR) && !this.isFinale(); },
 
   // ----- running one up -----
   // o did something for t: one of DEEDS. The Careers think it's no more than their due.

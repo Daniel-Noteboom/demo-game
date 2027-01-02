@@ -74,3 +74,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Still** | A picture of a moment in your Games, kept with your story and shown at the interview. |
 | **Tutorial** | Lessons played in the arena under the real rules, outside the Games. Each **lesson** has **steps**, and a step is done once you have done what it teaches. There are eight: Attack, Moving and Hiding, Survival, Crafting, Items, Animals, Allies and Rivals, and Arena Dangers. |
 | **Sparring partner** | The other tribute in a step of a tutorial: your partner, or a **stranger** when it's about someone who isn't. Either is away from where you are when a step has no use for them. They do what the step needs, and nobody there can die. |
+| **Training Centre** | The hall you can visit before the Games, to see how everyone trains and talk to them. In code, the **hall**. Its **stations** each train one thing. |
+| **Promise** | What comes of a talk in the Training Centre: an **ally**, someone who **owes you**, or an **enemy**. |
+| **Prelude** | In code, what a visit to the Training Centre leaves behind for the arena: your promises, and whose skills you studied. |
+| **Sworn** | In code, a stranger who promised in the Training Centre to be your ally. They wait at your pond on day 1. |
+| **Feud** | In code, what an enemy you made in the Training Centre has with you: they come looking for you. |

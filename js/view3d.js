@@ -217,7 +217,7 @@ class View3D extends View {
     const picture = this.arena.textures.get('ground').getSourceImage(), size = LAND.size / UNIT, middle = CENTER / UNIT;
     const map = new THREE.CanvasTexture(picture);
     Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
-    const paint = (more) => this.stage.veil(new THREE.MeshLambertMaterial({ map, ...more }), this.stage.style.smooth ? { GRAINY: 1 } : {}), material = paint(), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+    const paint = (more) => this.stage.veil(new THREE.MeshLambertMaterial({ map, ...more }), this.stage.style.smooth && !this.arena.indoors ? { GRAINY: 1 } : {}), material = paint(), geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
     const ground = this.stage.mesh(geometry, material);
     ground.castShadow = false;
     ground.renderOrder = 1; // after what stands on it, so that nothing is painted beneath a tree
@@ -297,7 +297,7 @@ class View3D extends View {
       this.stage.scene.add(mesh);
       return mesh;
     };
-    place('cornucopia', { x: CENTER, y: CENTER }, -0.7);
+    if (this.arena.indoors) this.drawHall(place(this.lens.level ? 'hallClosed' : 'hall', { x: CENTER, y: CENTER })); else place('cornucopia', { x: CENTER, y: CENTER }, -0.7);
     this.cave = [place('cave', cave), place('cave:top', cave)];
     this.cave.forEach((mesh) => this.caveStone(mesh, cave.tint && { color: cave.tint }));
     this.crags = this.arena.crags.map((crag, i) => {
@@ -312,6 +312,17 @@ class View3D extends View {
 
   // What a crag of another colour is made of: first as it opens up to show someone behind it, then as it is under your own feet.
   cragStone(color) { const { opening, solid } = this.stage.materials; return [opening, solid].map(({ defines }) => this.stage.material({ defines, color })); }
+  // The Training Centre: its walls, and the Gamemakers looking down from their balcony.
+  drawHall(walls) {
+    walls.castShadow = false; // the sun would leave half the floor dark
+    GAMEMAKERS.forEach(({ x, y, look }) => {
+      const figure = this.stage.still(new Person(this.stage, { look }).root);
+      figure.position.set((CENTER + x) / UNIT, BALCONY.up + 0.13, (CENTER + y) / UNIT);
+      figure.rotation.y = 0;
+      this.stage.scene.add(figure);
+    });
+  }
+
   // The cave's own material, so that its roof can go and its colour can change.
   caveStone(mesh, more = {}) {
     const { side, defines } = mesh.material;
@@ -324,6 +335,8 @@ class View3D extends View {
     Object.assign(this, { beds: null, plantedAt: null });
     const rnd = chance(4177), { arena } = this, step = 58, edge = CENTER + step, off = (v) => Math.abs(v - CENTER);
     this.forest = [];
+    this.tufts = [];
+    if (arena.indoors) return;
     for (let gx = LAND.from; gx <= LAND.to; gx += step) {
       for (let gy = LAND.from; gy <= LAND.to; gy += step) {
         const x = gx + rnd.between(-16, 16), y = gy + rnd.between(-16, 16), art = rnd.pick(arena.site.look.standing), scale = rnd.between(1, 1.35), turn = rnd.next() * 6;
@@ -337,7 +350,6 @@ class View3D extends View {
     ctx.drawImage(arena.textures.get('ground').getSourceImage(), 0, 0, size, size);
     const pixels = ctx.getImageData(0, 0, size, size).data;
     const groundAt = (x, y) => { const at = (Math.floor(((y - LAND.from) / LAND.size) * size) * size + Math.floor(((x - LAND.from) / LAND.size) * size)) * 4; return [pixels[at], pixels[at + 1], pixels[at + 2]]; };
-    this.tufts = [];
     for (let i = 0; i < 48000; i++) {
       const x = rnd.between(0, CFG.WORLD), y = rnd.between(0, CFG.WORLD), turn = rnd.next() * 6, scale = rnd.between(0.7, 1.35), kind = rnd.next();
       const [r, g, b] = groundAt(x, y), green = g - (r + b) / 2;
@@ -577,7 +589,7 @@ class View3D extends View {
       this.drawStamina(t);
       this.drawEyeing(t);
     } else {
-      if (t.windupUntil) this.drawWindup(t, blowColor(t));
+      if (isThreat(arena, t)) this.drawWindup(t, blowColor(t));
       if (this.isPickedOut(t)) signs.arc(perch, 20, 2.5, 0, Math.PI * 2, 0xffffff, 0.9, 0.06 + perch.perched * PERCH);
       const at = this.toScreen(perch, perch.lift + 1.75);
       figure.named += ((arena.knowsName(t) ? 1 : 0) - figure.named) * 0.15;

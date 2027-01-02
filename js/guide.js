@@ -244,6 +244,18 @@ const GUIDE = {
       ],
     },
     {
+      title: 'Training Centre',
+      blocks: () => [
+        lead('A visit before the Games, if you like. The people there are the ones you will meet.'),
+        rulesOf([
+          ['Watching', 'Stand still and look at someone who is training, and you learn their best skill.'],
+          ...Object.values(PROMISES).map(({ tag, about }) => [capital(tag.toLowerCase()), about]),
+          ['Your time', `${CFG.HALL_SECONDS / 60} minutes, and ${CFG.HALL_TALKS} talks that come to something. Everything you can say tells you what it gives and what it costs.`],
+        ]),
+        note('You do as well without a visit: whatever you gain there has its price.'),
+      ],
+    },
+    {
       title: 'Skills',
       blocks: () => [
         lead('You bring one of these with you. Rivals have them too, but you only hear their scores.'),

@@ -18,9 +18,9 @@ const AllyMixin = {
     return t.alive && !t.isPlayer && !t.info.pack && !this.packOf(t) && !t.asleep && (!!t.down || (!t.grudge && t.aggro !== this.player && this.time.now > t.truceUntil));
   },
 
-  // From the same district. Partners leave each other be until one draws blood or too few are left.
+  // From the same district, or sworn to each other in the Training Centre. Partners leave each other be until one draws blood or too few are left.
   isPartner(a, b) {
-    return a !== b && !a.isAnimal && !b.isAnimal && a.info.district === b.info.district && this.fieldLeft() > CFG.PARTNER_UNTIL
+    return a !== b && !a.isAnimal && !b.isAnimal && (a.info.district === b.info.district || this.isSworn(a, b)) && this.fieldLeft() > CFG.PARTNER_UNTIL
       && !(b.isPlayer && a.grudge) && !(a.isPlayer && b.grudge);
   },
 
@@ -94,7 +94,7 @@ const AllyMixin = {
       const far = !ally && this.nearest(this.tributes.filter((t) => this.approachable(t) && !t.concealed && this.isLit(t)), p, 300);
       const band = !ally && !far && this.nearest(this.tributes.filter((t) => t.alive && !t.concealed && !t.info.pack && this.packOf(t) && this.isLit(t)), p, 200);
       if (band) return { text: 'They have each other, and want no one else' };
-      return far ? { text: this.isPartner(far, p) ? `${far.info.name}, from your district. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
+      return far ? { text: this.isPartner(far, p) ? `${far.info.name}, ${far.sworn ? 'who promised to join you' : 'from your district'}. Get close to talk` : 'Sneak (Shift) up to them to talk' } : null;
     }
     const name = who.info.name;
     const done = down && held + dt >= CFG.TALK_SECONDS;
