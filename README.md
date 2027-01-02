@@ -172,6 +172,7 @@ The code is in `js/hills.js` and `js/hurdles.js`; tuning is `HILLS`, `HURDLES` a
 ## The show
 
 - **Gamemakers:** after 30 quiet seconds by day, they close ground or release a wolf pack near whoever has gone longest without anything worth watching. They leave the first quarter and the last third of the day alone, but the arena closes on schedule however busy it is (see The closing arena).
+- **Fights that find you:** after 20 calm seconds of yours, by day, the Gamemakers may drive two rivals, or a rival and a band, into a fight about 560 px from you: out of sight, but you hear the steel and which way it is. Never the Careers, at most once a day, in place of that day's wolves, and it counts toward the three deaths a day that rivals cause each other, so nobody extra dies. Walk in on them before it starts and it's off. Rob the winner, save the loser, who then owes you, or slip away. The code is in `js/staged-fights.js`; tuning is the `STAGED_` settings.
 - **Hiding out:** whoever spends two thirds of a day's light within 400 px of one spot has that ground closed on them, far zone and near zone alike. Where it can't close, at the centre or the last pond, wolves come instead. Time carries over from one day to the next, and time away undoes it second for second, so a trip for water won't do: move camp. Stepping over the line into the next zone buys half as long. It never happens late in the day. Rivals live by the same rule and mostly move on in the morning, leaving their shelters behind; only the Careers and your waiting partner are left alone. The code is in `js/hideouts.js`; tuning is the `STAY_` settings.
 - **Sponsors:** fights, kills, robbing a sleeper, raiding the Careers' supplies, bringing down a boar or wolf and shaking off a hunter all win favor, and so do mercy, rescues and paying a debt. Once you have enough, a sponsor sends what you need when you need it, at most once a day, and it costs more each day. The parachute chimes as it falls and hunters come to look. Rivals get gifts too, and you can take theirs.
 - **What wins them:** the bar under the day shows your favor and names whatever just raised it. It is full once you have what help costs today, and the line below says when help will come. The guide's "Sponsors" page lists what each deed is worth.
@@ -433,6 +434,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/studio3d.js`, `js/studio2d.js`, `js/studio-screen.js`: the studio it happens in, for the view you play in, and its big screen
 - `js/run.js`: the saved run and past victories, in the browser's storage
 - `js/show.js`: the Gamemakers, sponsors and their gifts, the feast
+- `js/staged-fights.js`: fights between rivals that the Gamemakers drive your way
 - `js/hideouts.js`: who has stayed in one place too long, and what comes of it
 - `js/night.js`: sleeping, staying up in the dark, the cold, and what lights the night
 - `js/abilities.js`: strength, speed, stealth, skills and climbing, for you and every rival

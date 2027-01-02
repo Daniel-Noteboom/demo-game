@@ -472,6 +472,7 @@ const GUIDE = {
         lead('All of it is watched. Be worth watching.'),
         named([
           [icon('ic_moon'), 'Quiet bores them', 'No deaths for a while, or someone hiding in one place for two thirds of a day, and the Gamemakers send fire, poison or beasts.'],
+          [icon('sword', { turn: -0.5 }), 'Fights find you', 'Have a calm spell, and they may drive two rivals into a fight near you. Follow the noise to rob the winner or save someone, or use it to slip away.'],
           [icon('parachute', { size: 48 }), 'Boldness wins sponsors', 'They send what you need when you need it, and rare gifts. The next page says how to win them.'],
           [icon('fog'), 'Everyone hears the chime', 'Hunters come to look, so be quick. Rivals get gifts too: follow the chime and take theirs.'],
           [icon('axe', { turn: -0.3 }), 'The feast', 'Once, when eight are left: weapons and supplies at the Cornucopia. You get 30 seconds\' notice.'],

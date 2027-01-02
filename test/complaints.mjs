@@ -865,6 +865,16 @@ const RULES = {
     s.quiet = CFG.SHOW_QUIET - 5; run(1); ok(s.zones.every((z) => z.at === null), 'not yet'); const { frac } = s.rnd; s.quiet = CFG.SHOW_QUIET; s.rnd.frac = () => 1; run(0.6); s.rnd.frac = frac; ok(s.doomedAt(t), 'their ground closes'); ok(t.lull < 1 && s.quiet < 1, 'then they wait');
     const wolves = () => s.aliveAnimals().filter((a) => a.kind === 'wolf'), before = wolves().length; s.quiet = CFG.SHOW_QUIET; t.lull = 500; run(0.6); equal(wolves().length, before + 3, 'then wolves'); ok(wolves().slice(-3).every((a) => Math.hypot(a.x - t.x, a.y - t.y) < 700), 'near them');
   },
+  // ----- "most of the story happens where you can't see it": fights that find you -----
+  'after a calm spell two rivals are driven into a fight just out of your sight, in place of wolves'() {
+    away(); s.quiet = -1e6; s.elapsed = 66; const pair = ['Sable', 'Thorne'].map(rival), log = []; s.log = (words) => log.push(words); put(p, 500, 500); s.aliveTributes().forEach((t) => { if (t !== p && !pair.includes(t)) { put(t, CFG.WORLD - 60, CFG.WORLD - 60); t.hp = 50; t.thinkAt = Infinity; } }); s.aliveAnimals().forEach((a) => { a.thinkAt = Infinity; });
+    const ready = () => pair.forEach((t, i) => { put(t, p.x + (i ? 900 : 0), p.y + (i ? 0 : 900)); Object.assign(t, { restUntil: Infinity, thinkAt: 0, weapon: 'axe', hp: 100, hunger: 100, thirst: 100, aggro: null, nature: { ...t.nature, bold: 1 } }); });
+    ready(); p.lull = CFG.STAGED_CALM - 5; run(1); equal(s.staged, null, 'not while you are busy'); s.wolvesOn = s.day; p.lull = 100; run(1.1); equal(s.staged, null, 'nor on a day with wolves'); s.wolvesOn = 0;
+    ready(); run(1.1); ok(s.staged && pair.every((t) => s.drivenTo(t)), 'both are driven'); put(p, s.staged.x + 300, s.staged.y); run(0.1); equal(s.staged, null, 'off, if you walk in on it'); equal(s.stagedOn, 0, 'so it is still to come');
+    put(p, 500, 500); ready(); let gap = null; const closest = () => Math.min(...pair.map((t) => dist(t, p))); for (let i = 0; i < 120 && !s.stagedOn; i++) { p.hp = 100; run(0.25); gap = closest(); }
+    ok(s.stagedOn === s.day, `they meet: ${pair.map((t) => `${t.choice} ${Math.round(dist(t, p))}`)}`); ok(gap > CFG.STAGED_CLEAR - 60, `out of your sight: ${Math.round(gap)}`); ok(pair[0].aggro === pair[1] && pair[1].aggro === pair[0], 'after each other, not you'); ok(log.some((l) => /Steel and shouting/.test(l)), 'you hear it');
+    ok(s.packsReleased >= s.day, 'no wolves today'); const whole = pair[0].hp + pair[1].hp; for (let i = 0; i < 80 && pair[0].hp + pair[1].hp === whole; i++) run(0.5); ok(pair[0].hp + pair[1].hp < whole, 'blood is drawn, once one of them is too slow to dodge'); ok(!s.wantsStagedFight(), 'one a day');
+  },
   // ----- "the easiest strategy is to hide", so "they are forced to move" -----
   'hiding around one spot for two thirds of a day gets that ground closed, near zone or far'() {
     const settle = (at, seconds) => { put(p, at.x, at.y); Object.assign(p, { hunger: 100, thirst: 100, hp: 100, stay: { x: at.x, y: at.y, seconds } }); };
