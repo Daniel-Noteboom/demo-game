@@ -77,7 +77,7 @@ const StormMixin = {
     const all = [...this.conductors(), { on: { x: CENTER, y: CENTER }, pull: CFG.HORN_PULL }, { on: this.rnd.pick(trees), pull: CFG.TREE_PULL }];
     let left = this.rnd.frac() * all.reduce((sum, { pull }) => sum + pull, 0);
     const { on } = all.find(({ pull }) => (left -= pull) < 0) || all.at(-1);
-    this.charge = { on, at: now + CFG.CHARGE_MS, crackleAt: 0 };
+    this.charge = { on, at: now + CFG.CRACKLE_MS, crackleAt: 0 };
     this.aliveTributes().filter((t) => !t.isPlayer && dist(t, on) < CFG.BOLT_REACH * 1.3 && !this.isOutOfLightning(t)).forEach((t) => this.feelCharge(t, on));
     if (on === this.player) this.explain('charge', 'Your hair stands on end. Hold G and press Q to drop your weapon, and get away from it!');
   },
@@ -88,7 +88,7 @@ const StormMixin = {
     METAL.forEach((kind) => { const n = t.bag.count(kind); if (n) { t.bag.remove(kind, n); this.addItem(kind, t.x - 8, t.y + 8).count = n; } });
     const way = on === t ? this.rnd.realInRange(0, Math.PI * 2) : Phaser.Math.Angle.Between(on.x, on.y, t.x, t.y), to = CFG.BOLT_REACH * 1.6;
     this.setMode(t, 'evacuate', null, this.ashore(t.x + Math.cos(way) * to, t.y + Math.sin(way) * to));
-    t.thinkAt = this.time.now + CFG.CHARGE_MS + 300;
+    t.thinkAt = this.time.now + CFG.CRACKLE_MS + 300;
   },
   // It follows whoever carries the metal, and stays with the metal if they let go of it.
   aimOf({ on }) {

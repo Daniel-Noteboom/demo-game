@@ -536,7 +536,7 @@ class View2D extends View {
     const { charge, time } = this.arena;
     this.chargeRing = (this.chargeRing || this.add.graphics().setDepth(8)).clear();
     if (!charge) return;
-    const { x, y } = this.arena.aimOf(charge), left = clamp((charge.at - time.now) / CFG.CHARGE_MS, 0, 1);
+    const { x, y } = this.arena.aimOf(charge), left = clamp((charge.at - time.now) / CFG.CRACKLE_MS, 0, 1);
     this.chargeRing.fillStyle(0x9fc0ff, 0.1).fillCircle(x, y, CFG.BOLT_REACH).lineStyle(2.5, 0xcfe0ff, 0.8).strokeCircle(x, y, CFG.BOLT_KILLS + (CFG.BOLT_REACH - CFG.BOLT_KILLS) * left);
     if (Math.random() < 0.5) this.fx.charge.emitParticleAt(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50);
   }

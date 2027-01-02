@@ -31,9 +31,9 @@ function pressable(scene, x, y, w, h, onClick, over = () => {}) {
     .on('pointerover', () => over(true)).on('pointerout', () => over(false)).on('pointerdown', () => { initAudio(); SFX.click(); onClick(); });
 }
 // A flat button with its top left corner at x, y, as wide as its words unless told. Lit, it is the one that is chosen, or the one to press next.
-function flatButton(scene, x, y, words, onClick, { lit = false, width = 0, height = 42, size = 15 } = {}) {
+function flatButton(scene, x, y, words, onClick, { lit = false, width = 0, height = 42, size = 15, pad = 13 } = {}) {
   const label = scene.add.text(0, 0, words, { ...textStyle(size, false, lit ? '#1c1a10' : UI.cream), fontStyle: 'bold' });
-  const wide = width || Math.ceil(label.width) + 26, plain = lit ? 0xffd166 : 0x2a3329, back = scene.add.rectangle(0, 0, wide, height, plain).setOrigin(0);
+  const wide = width || Math.ceil(label.width) + 2 * pad, plain = lit ? 0xffd166 : 0x2a3329, back = scene.add.rectangle(0, 0, wide, height, plain).setOrigin(0);
   label.setPosition(wide / 2, height / 2).setOrigin(0.5);
   const zone = pressable(scene, 0, 0, wide, height, onClick, (over) => back.setFillStyle(!over ? plain : lit ? 0xffdf94 : 0x3d4a3b));
   return Object.assign(scene.add.container(x, y, [back, label, zone]).setSize(wide, height), { label, press: () => zone.emit('pointerdown') });

@@ -93,7 +93,7 @@ LEAD = RATE // 2  # js/recordings.js skips this much
 LOUDNESS = .1  # how loud each plays in the game is up to MUSIC in js/config.js
 
 
-# ----- the pieces, all in D minor and built on the anthem's first notes: D, F, A -----
+# ----- the pieces, all but the last in D minor and built on the anthem's first notes: D, F, A -----
 def anthem():
     loop = Loop(66, 10)
     chords = [(38, [57, 62, 65]), (34, [58, 62, 65]), (31, [58, 62, 67]), (33, [57, 61, 64]), (38, [57, 62, 65]), (29, [57, 60, 65]), (31, [55, 58, 62]), (33, [57, 61, 64]), (38, [57, 62, 66])]
@@ -247,8 +247,36 @@ def cornucopia():
     return loop.finish(2.6, .28)
 
 
+def showtime():
+    """The victor's interview: a small band on the night's big show, easy enough to talk over, and in the anthem's other key, F."""
+    loop = Loop(112, 16)
+    chords = [(41, (57, 60, 64, 67)), (38, (57, 60, 62, 65)), (43, (58, 62, 65, 69)), (36, (58, 62, 64, 69))]  # F, D minor, G minor, C, each for two bars
+    walks = [(0, 4, 7, 9, 12, 9, 7, 4), (0, 3, 7, 10, 12, 10, 7, 3), (0, 3, 7, 10, 12, 10, 7, 3), (0, 4, 7, 10, 12, 10, 7, 4)]
+    swing = .64  # where the second half of a beat falls
+    for bar in range(16):
+        which = bar // 2 % 4
+        root, upper = chords[which]
+        for beat in range(4):  # a walking bass
+            x = strings(root + walks[which][beat + 4 * (bar % 2)], loop.beat * .95, .006, .12, 700)
+            loop.put(x * np.exp(-2.5 * np.arange(len(x)) / RATE)[:, None], bar, beat, .62)
+            for at, gain in ((beat, .05), (beat + swing, .03 if beat % 2 else 0)):  # brushes
+                n = int(.09 * RATE)
+                tick = highpass(rng.normal(size=n), 5000) * np.exp(-np.arange(n) / RATE * 45)
+                loop.put(np.stack([tick * .8, tick], 1), bar, at, gain * (1.5 if beat % 2 else 1))
+        for at, gain in ((swing, .05), (2 + swing, .04)) if bar % 2 else ((0, .06), (1 + swing, .05)):  # a vibraphone
+            for note in upper:
+                loop.put(bell(note, 1.6), bar, at, gain)
+        if bar % 8 >= 6:  # the brass answers
+            for at, note in ((0, 69), (swing, 72), (1 + swing, 74 if bar % 2 else 70)):
+                for under in (0, -5, -9):
+                    loop.put(brass(note + under, loop.beat * .4), bar, at, .1)
+    for beat, beats, note in ((32, .6, 72), (32 + swing, 1, 69), (34, 1.6, 65), (36, .6, 67), (36 + swing, 2.5, 69), (40, .6, 70), (40 + swing, 1, 67), (42, 1.6, 65), (44, .6, 64), (44 + swing, 2.5, 67)):
+        loop.put(bell(note + 12, beats * loop.beat + 1), 0, beat, .09)
+    return loop.finish(1.4, .2)
+
+
 if __name__ == '__main__':
-    pieces = (anthem, calm, night, wary, bolt, battle, fierce, cornucopia)
+    pieces = (anthem, calm, night, wary, bolt, battle, fierce, cornucopia, showtime)
     for piece in pieces:
         if piece.__name__ in (sys.argv[1:] or [piece.__name__]):
             mp3(piece(), OUT / f'{piece.__name__}.mp3', 96)

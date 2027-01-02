@@ -1051,10 +1051,10 @@ const RULES = {
     const other = s.items.find((i) => i.kind === 'spear'); ok(s.pullSeconds(rival('Rowan'), other) < 0.6 && s.pullSeconds(p, other) > 1, 'fighters are quicker'); s.elapsed = CFG.BLOODBATH_SECONDS; equal(s.pullSeconds(p, other), 0, 'nothing to it once the fighting is over');
   },
   // ----- "can you get the skill to pick up a spear faster?" -----
-  'quick hands pull a weapon free sooner, but never as fast as a hunter, and gather in half the time'() {
+  'quick hands pull a weapon free sooner, as fast as a hunter, and gather in half the time'() {
     s.elapsed = 5; const spear = s.items.find((i) => i.kind === 'spear'), wood = { gives: 'wood' }, t = rival('Pia'), times = (who) => [s.pullSeconds(who, spear), s.gatherTime(who, wood)];
     [p, t].forEach((who) => { who.info.talent = 'fire'; const [pull, gather] = times(who); who.info.talent = 'hands'; const [quickPull, quickGather] = times(who); ok(quickPull < pull, `${quickPull} seconds, not ${pull}`); equal(quickGather, gather / 2, 'gathering'); });
-    equal(s.pullSeconds(p, spear), 0.75, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); p.info.talent = 'hands'; p.info.stats.strength = 5; ok(s.pullSeconds(p, spear) > CFG.PULL_SECONDS.fighter, 'a hunter is still faster');
+    equal(s.pullSeconds(p, spear), 0.5, 'yours'); p.info.talent = 'fire'; equal(s.pullSeconds(p, spear), 1.25, 'untrained'); const hunter = s.tributes.find((o) => o.info.type === 'hunter'); hunter.info.stats.strength = 3; p.info.talent = 'hands'; equal(s.pullSeconds(p, spear), s.pullSeconds(hunter, spear), 'as fast as a hunter');
   },
   // ----- "other opponents should dash towards the cornucopia (some with top speed)" -----
   'most rivals dash for the Cornucopia, and a few get there before you could'() {
@@ -1142,6 +1142,50 @@ const RULES = {
     away(); s.quiet = -1e6; s.elapsed = 66; const t = loneHider(), at = s.riverAt(s.river.points[9]), from = s.riverBank(at, 1, 150); put(t, from.x, from.y); Object.assign(t, { restUntil: 0, thinkAt: 0, thirst: 20, hunger: 100, bag: new Pack() });
     let swam = false; for (let i = 0; i < 40 && t.thirst < 90; i++) { run(0.25); swam = swam || t.swims; } ok(t.thirst >= 90 && !swam, `thirst ${Math.round(t.thirst)}, ${t.mode} ${Math.round(s.riverGap(t))} px from it`);
   },
+  // ----- "it should be an option in the games whether you want to play standard or have a surprise plot" -----
+  'plots: standard Games have none, and surprise Games keep theirs on a retry'() {
+    const hold = (id) => { Object.defineProperty(ChosenPlot, 'id', { value: id, configurable: true }); return Array.from({ length: 60 }, () => plotOf(newSeed())); };
+    ok(hold('standard').every((plot) => plot === null), 'none'); equal(new Set(hold('surprise')).size, Object.keys(PLOTS).length, 'every plot comes up'); ok(!hold('surprise').includes(null), 'always one'); delete ChosenPlot.id;
+    const lie = () => JSON.stringify([s.ponds.map(({ x, y }) => [x, y]), s.trees.slice(0, 40).map(({ x, y }) => [x, y])]), games = ['plot-1', 'plot-1~storm', 'plot-1~flood'].map((seed) => { s.scene.restart({ seed }); run(0.1); return lie(); });
+    equal(new Set(games).size, 1, 'arenas from one seed'); ok(s.hasFlood() && !s.hasStorm() && !s.isCut(), 'nothing to see on the first morning');
+  },
+  'high water: a new river cuts the arena in two on day 2, and keeps rising'() {
+    ['cut-1', 'cut-2', 'cut-3'].forEach((seed) => {
+      s.scene.restart({ seed: `${seed}~flood` }); run(0.1); const widths = [s.river.half]; ok(!s.isCut(), 'whole on day 1');
+      s.elapsed = CFG.DAY_SECONDS * 0.4; equal(s.swell(), 0, 'no sign at noon'); s.elapsed = CFG.DAY_SECONDS * 0.9; ok(s.swell() > 0.5 && s.shallows, 'a trickle in the evening');
+      for (let i = 0; i < 3; i++) { dawn(); widths.push(s.river.half); } ok(s.isCut() && widths.every((w, i) => !i || w > widths[i - 1]), `wider each day: ${widths}`); ok(!s.inRiver({ x: CENTER, y: CENTER }), 'the Cornucopia stays dry');
+      const wet = [...s.aliveTributes(), ...s.aliveAnimals(), ...s.items, ...s.bushes, ...s.herbs, ...s.camps].filter((o) => !s.isAbove(o) && s.inRiver(o)); equal(wet.length, 0, 'things and people left in it');
+      const far = (o) => s.riverBetween(o, { x: CENTER, y: CENTER }) !== false, rows = Array.from({ length: 400 }, (_, i) => ({ x: ((i % 20) + 0.5) * (CFG.WORLD / 20), y: (Math.floor(i / 20) + 0.5) * (CFG.WORLD / 20) })); const share = rows.filter(far).length / rows.length; ok(share > 0.1 && share < 0.6, `${Math.round(share * 100)}% of it on the far side`);
+    });
+  },
+  'high water: a retry of day 3 finds the water where it stood, and one who swims badly stays on the bank'() {
+    s.scene.restart({ seed: 'cut-1~flood' }); run(0.1); dawn(); dawn(); const { half } = s.river, saved = s.takeSnapshot(); s.scene.restart({ seed: 'cut-1~flood', saved }); run(0.1); equal(s.river.half, half, 'as wide'); ok(s.isCut(), 'and still cut');
+    away(); s.quiet = -1e6; s.elapsed = 70; const t = s.aliveTributes().find((o) => !o.isPlayer), at = s.riverAt(s.river.points.at(-20)), from = s.riverBank(at, 1, 60), over = s.riverBank(at, -1, 60); s.think = () => {}; t.info.stats.speed = 2; t.pack = null;
+    put(t, from.x, from.y); put(s.player, over.x, over.y); Object.assign(t, { mode: 'fight', target: s.player, weapon: 'axe', swims: false, stamina: 100 }); for (let i = 0; i < 40; i++) { Object.assign(s.player, { hp: 100, chill: 0 }); run(0.25); ok(!t.swims, 'they swam'); } ok(s.riverBetween(t, s.player) !== false, 'still over there');
+  },
+  // ----- "I think the storm should be longer than one day but be two days" -----
+  'storm: wind on day 1, then it blows for two days with one still moment, and it clears'() {
+    s.scene.restart({ seed: 'blow-1~storm' }); run(0.1); const day = () => { const seen = Array.from({ length: 40 }, (_, i) => { s.elapsed = (i + 0.5) * CFG.DAY_SECONDS / 40; return s.weather('storm'); }); return seen.filter((w) => w > 0.5).length / 40; };
+    equal(day(), 0, 'day 1'); s.elapsed = CFG.DAY_SECONDS; ok(s.weather('wind') > 0.5, 'but the wind is up'); s.day = 2; s.forecast = { day: 0 }; const two = day(); s.day = 3; s.forecast = { day: 0 }; const three = day(); ok(Math.min(two, three) > 0.7 && Math.min(two, three) < 1 && Math.max(two, three) === 1, `${two} of day 2 and ${three} of day 3`);
+    s.day = 4; s.forecast = { day: 0 }; equal(day(), 0, 'day 4');
+  },
+  'storm: no fire burns in the open, and rain fills your bottle'() {
+    away(); stormy(); give({ sticks: 9 }); s.craft(recipe('fire')); run(3); ok(!s.fire || s.fire.hidden, 'no fire'); give({ bottle: 1 }); const { bottle } = p.pack; ok(bottle, 'a bottle'); bottle.full = false; s.rainwaterAt = 0; run(0.2); ok(bottle.full, 'full');
+  },
+  // ----- "carrying weapons is risky in a lightning storm unless you are in the cave or the Cornucopia" -----
+  'lightning: it goes for metal, a heap of it most, and never for wood, or for anyone in the cave or at the Cornucopia'() {
+    away(); stormy(); s.items.slice().forEach((i) => s.removeItem(i)); s.aliveTributes().forEach((t) => { t.weapon = null; t.bag && t !== p && (t.bag = new Pack()); }); p.pack = p.bag = new Pack(); const pull = (on) => s.conductors().filter((o) => o.on === on).reduce((sum, o) => sum + o.pull, 0);
+    p.weapon = 'woodspear'; equal(pull(p), 0, 'wood'); p.weapon = 'bow'; equal(pull(p), 0, 'a bow'); p.weapon = 'sword'; equal(pull(p), 1, 'a sword'); put(p, s.cave.x, s.cave.y); equal(pull(p), 0, 'in the cave'); put(p, CENTER + 90, CENTER); equal(pull(p), 0, 'at the Cornucopia');
+    put(p, CENTER, CENTER + 480); p.weapon = null; const heap = [0, 12, 24, 36].map((dx) => s.addItem('knife', CENTER + 700 + dx, CENTER + 480)), one = s.addItem('knife', CENTER - 700, CENTER + 480); equal(heap.reduce((sum, i) => sum + pull(i), 0), 16, 'four in a heap'); equal(pull(one), 1, 'one alone');
+  },
+  'lightning: the air crackles first, and dropping your metal and running saves you'() {
+    away(); stormy(); s.trees = []; const strike = (after) => { put(p, CENTER, CENTER + 480); Object.assign(p, { hp: 100, weapon: 'sword' }); s.charge = { on: p, at: s.time.now + CFG.CRACKLE_MS, crackleAt: 0 }; s.strikeAt = Infinity; run(0.2); ok(s.isCharged(p), 'you feel it'); after(); run(CFG.CRACKLE_MS / 1000 + 0.3); ok(!s.charge, 'it struck'); return p.hp; };
+    const stayed = strike(() => {}); ok(stayed < 50 && stayed > 0, `${Math.round(stayed)} health left with the sword in hand`); ok(strike(() => { s.dropWeapon(p); keys.D.isDown = true; }) > 99, 'unhurt away from it'); keys.D.isDown = false;
+  },
+  'lightning: metal you laid by someone draws it there, and what it does counts as yours'() {
+    away(); stormy(); const t = loneHider(); put(t, CENTER + 700, CENTER + 480); Object.assign(t, { hp: 20, weapon: null, bag: new Pack(), thinkAt: Infinity }); p.weapon = 'sword'; put(p, t.x + 20, t.y); s.dropWeapon(p); const sword = s.nearest(s.items, p); put(p, CENTER, CENTER + 480);
+    s.strikeDown({ on: sword }); ok(!t.alive, 'struck'); ok(s.story.kills.includes(t.info.name), 'your doing');
+  },
   // ----- a crash the lake playtests ran into -----
   'a rival up a tree can hide from tracker jackers'() {
     away(); s.elapsed = 70; const t = loneHider(), tree = farTree(); t.info.talent = 'climbing'; put(t, tree.x + 20, tree.y); s.climb(t, tree); const swarm = { x: tree.x + 40, y: tree.y, target: t }; s.setMode(t, 'flee', swarm); equal(s.isTreed(t), false, 'it is not someone who climbs'); s.updatePerch(t, 0.1);
@@ -1190,7 +1234,18 @@ const RULES = {
     away(); params.delete('autoplay'); localStorage.clear(); s.story.allies.push({ name: 'Mira', end: 'betrayed' }); const t = rival('Rowan'); place(t, 35, 0); t.hp = 1; s.damage(p, 80, t); s.damage(t, 50, p); run(0.1); const low = Math.round(s.story.low.hp); ok(low < 40, 'a close call');
     s.aliveTributes().forEach((o) => { if (o !== p) s.kill(o, 'x', null, true); }); run(0.1); equal(s.result, 'victory', 'the end'); equal(Run.record().trueWins, 1, 'true'); equal(Run.load(), null, 'nothing left to continue');
     Run.finish({ retries: 2 }); equal(Run.record().wins, 2, 'both count'); equal(Run.record().trueWins, 1, 'only one is true');
-    const said = interview(s.story, { day: 3, retries: 0, score: 7, district: 9 }).flat().join(' '); ['Rowan', 'Mira', 'day 1'].forEach((word) => ok(said.includes(word), `mentions ${word}`)); ok(interview(s.story, { day: 3, retries: 2, score: 7, district: 9 }).flat().join(' ').includes('2 times'), 'and the retries');
+    const told = (more = {}) => new Interview({ story: s.story, day: 3, retries: 0, score: 7, fallen: s.fallen, ...more }), ids = (show) => show.topics.map(({ id }) => id);
+    const show = told(), asked = ids(show); ['killsFew', 'allyBetrayed', 'low', 'closing'].forEach((id) => ok(asked.includes(id), `asks about ${id}`)); ok(show.topics.some(({ names }) => names.includes('Rowan')), 'names who you killed'); ok(!asked.includes('retries') && ids(told({ retries: 2 })).includes('retries'), 'and the retries, if there were any');
+    ok(asked.length <= MOST_ASKED && show.topics.every(({ answers }) => answers.length === 3), 'three answers to each'); equal(show.topics.find(({ id }) => id === 'low').answers.filter(({ says }) => !says).length, 0, 'whatever hurt you');
+  },
+  'what you say at the interview decides how you are remembered'() {
+    const mine = (o) => ({ ...s.story, ...o }), ally = { name: 'Mira', end: 'died' }, fallen = [{ info: AI_ROSTER[0], cause: 'x' }];
+    Object.entries({ quiet: mine({}), fighter: mine({ kills: ['Rowan', 'Kit'], armed: true, gifts: 1, low: { hp: 20, day: 1, by: 'wolf' } }), loyal: mine({ kills: ['Kit'], allies: [ally], low: { hp: 9, day: 2, by: 'cold' } }) }).forEach(([name, story]) => {
+      const show = new Interview({ story, day: 2, retries: 0, score: 7, fallen }), { topics } = show, endings = new Set();
+      for (let way = 0; way < 3 ** topics.length; way++) { show.said = []; topics.forEach((topic, i) => show.give(topic, Math.floor(way / 3 ** i) % 3)); endings.add(show.ending); }
+      equal([...endings].sort().join(), 'darling,pride,riddle,voice', `every ending can be had: ${name}`);
+      ['darling', 'pride', 'voice'].forEach((ending, i) => { show.said = []; topics.forEach((topic) => show.give(topic, i)); equal(show.ending, ending, `${name}, always answer ${i + 1}`); });
+    });
   },
 };
 

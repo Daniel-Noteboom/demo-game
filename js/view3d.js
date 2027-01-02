@@ -107,6 +107,7 @@ class View3D extends View {
   get scale() { return this.zoom; }
   isNear({ x, y }, reach = this.reach) { return Math.hypot(x / UNIT - this.focus.x, y / UNIT - this.focus.z) < reach; }
 
+  get layers() { return [this.stage.canvas, ...super.layers]; }
   portrait({ look }) { return Portraits.of(this.arena.textures, this.stage.style, look); }
   // Night comes as the camera tilts up, and the stars with it. The next frame of play puts everything back.
   lookUp() {
@@ -741,7 +742,7 @@ class View3D extends View {
       return { mesh };
     }, ({ mesh }) => { if (mesh.userData.picture.update()) mesh.material.map.needsUpdate = true; });
     if (arena.charge) { // the air sparks where lightning is about to strike, and a ring closes in on it
-      const at = arena.aimOf(arena.charge), left = clamp((arena.charge.at - arena.time.now) / CFG.CHARGE_MS, 0, 1);
+      const at = arena.aimOf(arena.charge), left = clamp((arena.charge.at - arena.time.now) / CFG.CRACKLE_MS, 0, 1);
       if (this.isNear(at)) { this.signs.arc(at, CFG.BOLT_KILLS + (CFG.BOLT_REACH - CFG.BOLT_KILLS) * left, 3, 0, Math.PI * 2, 0xcfe0ff, 0.8); if (Math.random() < 0.6) this.motes.burst('charge', at, 2, 0.7, 0.7); }
     }
     // flames, fog and the first smoke, only where the camera is looking

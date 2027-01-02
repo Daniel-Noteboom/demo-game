@@ -8,9 +8,9 @@ const PILE = [['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['s
 const hitsToKill = (kind) => { const { damage } = WEAPONS[kind] || THROWN[kind]; return damage ? Math.ceil(100 / damage) : 0; };
 // How long a weapon takes to pull, so that you can choose whether to run for one.
 const pullTimes = drawn(54, (s, width) => {
-  const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
-  return [['Hunters', fighter], [`With ${TALENTS.hands.label.toLowerCase()}`, trained], ['Without', other], ['You', yours, UI.gold]].flatMap(([who, seconds, color = UI.cream], i) => [
-    s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
+  const { trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
+  return [[`Hunters and ${TALENTS.hands.label.toLowerCase()}`, trained], ['Everyone else', other], ['You', yours, UI.gold]].flatMap(([who, seconds, color = UI.cream], i) => [
+    s.add.text((i * width) / 3, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 3, 36, who, textStyle(14, false, color)),
   ]);
 });
 const CORNUCOPIA_PAGE = {
@@ -433,6 +433,18 @@ const GUIDE = {
         [icon('bandage'), 'Going down', 'A blow that should kill may not. Strike again, rob them (E), help them up (T), or walk away.'],
         [icon('ic_heart'), 'And you', 'If you go down, crawl. Some will spare you. The Careers won\'t.'],
       ]),
+    },
+    {
+      title: 'Surprise plots',
+      blocks: () => [
+        lead('In surprise Games the Gamemakers have a plan. Nobody tells you which one. It shows a little on day 1, and grows from there.'),
+        rulesOf([
+          ['Lightning goes for metal', 'Carried or lying about, and a heap of it most of all. If your hair stands on end, drop your metal (hold G, then Q) and run. Lay some by a camp and it may strike there instead.'],
+          ['Where it can\'t reach you', 'In the cave, or at the Cornucopia. Nowhere else. Bows, arrows, sticks, stone and bone draw none.'],
+          ['In a storm', 'Nobody hears or sees far, arrows blow off course and no fire burns in the open. Most rivals sit it out. Rain fills your bottle.'],
+          ['When water rises', 'What grows there drowns, and the night takes camps and snares too near it. Swim, or stay on the side you want to be on.'],
+        ]),
+      ],
     },
     {
       title: 'Closing in',

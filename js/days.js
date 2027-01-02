@@ -2,7 +2,7 @@
 // Mixed into GameScene.
 const DayMixin = {
   endDay(reason) {
-    if (reason === 'victory') Run.finish(this);
+    if (reason === 'victory') { Run.finish(this); this.keepStill('end', 500); }
     if (reason === 'dead') Run.markUnderway();
     this.over = true;
     this.result = reason; // for automated checks

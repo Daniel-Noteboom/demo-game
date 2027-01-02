@@ -52,6 +52,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Down** | On the ground after a blow that should have killed: able to crawl, until someone finishes them or they get up. |
 | **Hovercraft** | What takes the dead away, 40 seconds after they fall, or once the bloodbath's cannons sound. |
 | **Mist** | The weather that hides people. Fog is the poison the Gamemakers send. |
+| **Plot** | What the Gamemakers have planned for surprise Games, such as high water or the storm. Standard Games have none. |
+| **Metal** | Weapons and things that draw lightning: blades, heads and iron tools, not wood, stone or bone. |
 | **Footprints** | What walking on soft ground leaves. In code, `tracks`. |
 | **Gift** | What a sponsor sends by parachute. |
 | **Rare gift** | The one that falls to somebody every day on a golden parachute: body armor, night glasses, camouflage paint or binoculars. |
@@ -59,5 +61,8 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Feast** | The one time supplies are laid out again, when eight are left. |
 | **Retry** | Going back to the day's dawn after dying, restarting, or leaving mid-day. |
 | **True victory** | Winning without a single retry. |
+| **Victor's interview** | What follows a victory: the host asks about what you did, and you choose what to say. In code, what it may ask about is a **topic**. |
+| **Won over** | In code, how far the Capitol and the districts take to you at the interview is their **standing**. Past a mark they are won over, and which of them are decides how you are remembered. |
+| **Still** | A picture of a moment in your Games, kept with your story and shown at the interview. |
 | **Tutorial** | Lessons played in the arena under the real rules, outside the Games. Each **lesson** has **steps**, and a step is done once you have done what it teaches. There are eight: Attack, Moving and Hiding, Survival, Crafting, Items, Animals, Allies and Rivals, and Arena Dangers. |
 | **Sparring partner** | The other tribute in a step of a tutorial: your partner, or a **stranger** when it's about someone who isn't. Either is away from where you are when a step has no use for them. They do what the step needs, and nobody there can die. |
