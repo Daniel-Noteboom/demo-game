@@ -46,7 +46,7 @@ const MineMixin = {
   updateMines() {
     for (const mine of this.mines) {
       if (this.hazardAt(mine)) { this.setOff(mine); continue; }
-      const step = (t) => t.kind !== 'rabbit' && !t.up && !t.leap && dist(t, mine) < CFG.MINE_TRIGGER && !this.knowsMine(t, mine); // a rabbit is too light
+      const step = (t) => !this.isHarmless(t) && !t.up && !t.leap && dist(t, mine) < CFG.MINE_TRIGGER && !this.knowsMine(t, mine); // a rabbit is too light
       if (this.isArmed(mine) && [...this.aliveTributes(), ...this.aliveAnimals()].some(step)) this.setOff(mine);
     }
     this.tick();

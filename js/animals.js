@@ -1,5 +1,34 @@
 // Wild animals: rabbits (food), boars (charge when startled or hurt), wolves (hunt in packs, bolder at dusk). Brindles have their own rules (js/brindles.js).
 // Mixed into GameScene so animals share the arena's combat and helpers.
+
+// What each kind does about whoever it notices, as [mode, whom], or nothing if it has no reason to stop wandering. Brindles are in js/brindles.js.
+const INSTINCTS = {
+  rabbit(s, a) {
+    const threat = s.nearest(s.aliveTributes().filter((t) => s.animalSees(a, t, a.def.sight)), a) || a.aggro;
+    return threat && ['flee', threat];
+  },
+  boar(s, a) {
+    if (a.aggro) return ['charge', a.aggro];
+    const near = s.time.now > a.calmUntil && s.nearest(s.aliveTributes().filter((t) => s.animalSees(a, t, a.def.warns)), a);
+    return near && ['warn', near];
+  },
+  wolf(s, a) {
+    const { now } = s.time, dusk = s.isDusk(), pack = s.wolfPacks[a.pack];
+    if (a.hp < 15 || (pack && now < pack.scaredUntil)) return ['flee', a.aggro || s.nearest(s.aliveTributes(), a)];
+    if (a.aggro) return ['chase', a.aggro];
+    if (pack && pack.target && pack.target.alive && !s.beyondReach(a, pack.target) && now < pack.until && dist(a, pack.target) < 420) return ['chase', pack.target];
+    const prey = (!pack || now > pack.restUntil) && !s.isStorming() && s.nearest(s.aliveTributes().filter((t) => s.animalSees(a, t, dusk ? a.def.duskSight : a.def.sight) && !s.nearFire(t, CFG.FIRE_WOLVES)), a);
+    if (prey) {
+      if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
+      if (prey.isPlayer && now > (s.wolfWarnAt || 0)) { s.wolfWarnAt = now + 20000; s.log('A howl, close by.'); SFX.howl(); }
+      return ['chase', prey];
+    }
+    // followers trail the pack leader
+    const leader = pack && pack.members.find((m) => m.alive), i = pack && pack.members.indexOf(a);
+    return leader && leader !== a && ['follow', { x: leader.x + Math.cos(i * 2.1) * 36, y: leader.y + Math.sin(i * 2.1) * 36 }];
+  },
+};
+
 const AnimalMixin = {
   setupAnimals(saved) {
     this.animals = [];
@@ -37,8 +66,7 @@ const AnimalMixin = {
 
   spawnAnimal(kind, x, y, pack = null, hp = null) {
     const def = ANIMALS[kind];
-    const radius = { rabbit: 6, boar: 11, wolf: 9, brindle: 10 }[kind];
-    const a = this.addBody(this.animalGroup, x, y, radius);
+    const a = this.addBody(this.animalGroup, x, y, def.radius);
     a.setCollideWorldBounds(true).setRotation(this.rnd.realInRange(0, Math.PI * 2));
     Object.assign(a, {
       isAnimal: true, kind, def, alive: true, hp: hp ?? def.hp, pack,
@@ -54,6 +82,7 @@ const AnimalMixin = {
   },
 
   aliveAnimals() { return this.animals.filter((a) => a.alive); },
+  isHarmless(t) { return !!t.isAnimal && !!t.def.harmless; },
 
   // tributes an animal can notice; shelters and canopies hide you
   animalSees(a, t, range) {
@@ -67,39 +96,14 @@ const AnimalMixin = {
   thinkAnimal(a) {
     if (a.keeps) return this.thinkBrindle(a);
     const now = this.time.now;
-    const def = a.def;
-    const dusk = this.isDusk();
     if (a.aggro && (!a.aggro.alive || this.beyondReach(a, a.aggro) || now > a.aggroUntil)) a.aggro = null;
     const exit = this.escapeFrom(a);
     if (exit) return this.setMode(a, 'evacuate', null, exit);
 
-    if (a.kind === 'rabbit') {
-      const threat = this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.sight)), a);
-      if (threat || a.aggro) return this.setMode(a, 'flee', threat || a.aggro);
-    } else if (a.kind === 'boar') {
-      if (a.aggro) return this.setMode(a, 'charge', a.aggro);
-      const near = now > a.calmUntil && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, def.warns)), a);
-      if (near) return this.faceDown(a, near);
-    } else if (a.kind === 'wolf') {
-      const pack = this.wolfPacks[a.pack];
-      if (a.hp < 15 || (pack && now < pack.scaredUntil)) return this.setMode(a, 'flee', a.aggro || this.nearest(this.aliveTributes(), a));
-      if (a.aggro) return this.setMode(a, 'chase', a.aggro);
-      if (pack && pack.target && pack.target.alive && !this.beyondReach(a, pack.target) && now < pack.until && dist(a, pack.target) < 420) return this.setMode(a, 'chase', pack.target);
-      const prey = (!pack || now > pack.restUntil) && !this.isStorming() && this.nearest(this.aliveTributes().filter((t) => this.animalSees(a, t, dusk ? def.duskSight : def.sight) && !this.nearFire(t, CFG.FIRE_WOLVES)), a);
-      if (prey) {
-        if (pack) { pack.target = prey; pack.until = now + 9000; pack.restUntil = now + (dusk ? 22000 : 40000); } // one chase, then they lose interest
-        if (prey.isPlayer && now > (this.wolfWarnAt || 0)) { this.wolfWarnAt = now + 20000; this.log('A howl, close by.'); SFX.howl(); }
-        return this.setMode(a, 'chase', prey);
-      }
-      // followers trail the pack leader
-      const leader = pack && pack.members.find((m) => m.alive);
-      if (leader && leader !== a) {
-        const i = pack.members.indexOf(a);
-        a.mode = 'follow';
-        a.dest = { x: leader.x + Math.cos(i * 2.1) * 36, y: leader.y + Math.sin(i * 2.1) * 36 };
-        return;
-      }
-    }
+    const [mode, target] = INSTINCTS[a.kind]?.(this, a) || [];
+    if (mode === 'follow') return Object.assign(a, { mode, dest: target });
+    if (mode === 'warn') return this.faceDown(a, target);
+    if (mode) return this.setMode(a, mode, target);
     // wander and graze, with pauses, and out of the wind once it gets up
     if (this.weather('wind') > 0.6) {
       if (a.mode !== 'shelter') Object.assign(a, { mode: 'shelter', dest: this.nearest(this.standingGrass(), a, 400) || { x: a.x, y: a.y } });
@@ -108,11 +112,11 @@ const AnimalMixin = {
     if (a.mode !== 'wander' || !a.dest || dist(a, a.dest) < 20) {
       a.mode = 'wander';
       a.idleUntil = now + this.rnd.between(800, 3500);
-      const r = a.kind === 'wolf' ? 400 : 180;
+      const r = a.def.roams || 180;
       a.dest = { x: clamp(a.x + this.rnd.between(-r, r), 60, CFG.WORLD - 60), y: clamp(a.y + this.rnd.between(-r, r), 60, CFG.WORLD - 60) };
-      const bush = a.kind === 'rabbit' && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !b.nightlock && !this.doomedAt(b)), a, 400);
+      const bush = a.def.browses && this.rnd.frac() < 0.6 && this.nearest(this.bushes.filter((b) => !b.nightlock && !this.doomedAt(b)), a, 400);
       if (bush) a.dest = { x: bush.x + this.rnd.between(-20, 20), y: bush.y + this.rnd.between(-20, 20) };
-      if (a.kind === 'wolf' && dusk && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
+      if (a.kind === 'wolf' && this.isDusk() && !this.isIn(a, 'meadow')) a.dest = this.wildSpot(520, 'meadow');
       if (this.inPond(a.dest.x, a.dest.y, 1.2) || this.onRock(a.dest)) a.dest = { x: a.x, y: a.y };
     }
   },
@@ -223,7 +227,7 @@ const AnimalMixin = {
     }
     for (let i = 0; i < a.def.meat; i++) this.addItem('meat', a.x + this.rnd.between(-10, 10), a.y + this.rnd.between(-10, 10));
     if (a.def.hide) this.addItem('hide', a.x + 12, a.y + 12);
-    if (src && !src.isAnimal && a.kind !== 'rabbit' && !a.keeps) this.pleaseCrowd(src, 'beast');
+    if (src && !src.isAnimal && !a.def.harmless && !a.keeps) this.pleaseCrowd(src, 'beast');
     if (src && src.isPlayer) this.log(`You bring down a ${a.def.label.toLowerCase()}. It leaves ${a.def.meat > 1 ? 'meat' : 'a cut of meat'}${a.def.hide ? ' and a hide' : ''}.`);
   },
 
