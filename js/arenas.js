@@ -65,7 +65,7 @@ const ARENAS = {
     },
   },
   badlands: {
-    label: 'Badlands', plots: ['storm', 'drought'], heat: [0.42, 0.66], weather: { mist: 0, rain: 0.5 },
+    label: 'Badlands', plots: ['storm'], heat: [0.42, 0.66], weather: { mist: 0, rain: 0.5 },
     about: 'Sand and red rock, and only three springs. Around noon the heat makes you thirsty twice as fast, unless you keep under a tree, in the cave or close by a rock.',
     told: 'There are only three springs, and around noon you get thirsty twice as fast out of the shade.',
     lands: ['flats', 'wash', 'tableland'],
