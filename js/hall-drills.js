@@ -2,6 +2,7 @@
 // arena, and the crafts are a small test of hand and eye, with the number keys or E. How well you do is a share from 0 to 1.
 //   says     what you do there
 //   seconds  how long you have
+//   moves, turns, stands   whether you can walk, whether you can only look round, and whether begin sees to where you stand
 //   begin(run), play(run, dt), end(run)   play returns true once you're done early
 //   share(run)   how well you did, unless it's the share of run.tally that came off
 const DRILL = {
@@ -56,7 +57,7 @@ function judge(run, well, n = null) { run.tally.push(well); Object.assign(run, {
 
 const DRILLED = {
   sparring: {
-    says: 'Hit them, and don\'t get hit. Click to strike, hold right click or X to guard, Space rolls', seconds: 20, moves: true,
+    says: 'Hit them, and don\'t get hit. Click to strike, hold right click or X to guard, Space rolls', seconds: 20, moves: true, stands: true,
     begin(run) {
       const { hall: { crowd, arena, you } } = run;
       run.foe = crowd.sparsWith(you);
@@ -110,7 +111,7 @@ const DRILLED = {
     score: ({ hits }) => `${hits} in the target`,
   },
   run: {
-    says: 'There and back. Hold Space to run, V jumps a log, and mind your breath', seconds: 16, moves: true,
+    says: 'There and back. Hold Space to run, V jumps a log, and mind your breath', seconds: 16, moves: true, stands: true,
     begin(run) { const { hall } = run, { arena, you } = hall; hall.crowd.clear('run'); run.laps = 0; hall.crowd.stand(you, { ...inHall([-DRILL.LANE, 228]), facing: 0 }); you.stamina = 100; arena.view.controls.face(0); },
     play(run) { const { you } = run.hall, side = run.laps % 2 ? -1 : 1; if ((you.x - CENTER) * side > DRILL.LANE - 14) { run.laps += 1; SFX.pickup(); } return run.laps >= DRILL.LAPS; },
     share({ laps, time }) { const [fast, slow] = DRILL.LAP_SECONDS; return laps < DRILL.LAPS ? 0.1 * laps : clamp((slow - time / laps) / (slow - fast), 0.1, 1); },
@@ -204,12 +205,12 @@ class Practice {
     hall.arena.dropWindup(you);
     Object.assign(you, { running: false, action: null });
     hall.arena.cameras.main.fadeIn(300, 0, 0, 0); // while everybody takes their place
-    if (!['sparring', 'run'].includes(id)) { const post = crowd.postFor(id); crowd.stand(you, post); hall.arena.view.controls.face(post.facing); }
+    if (!this.drill.stands) { const post = crowd.postFor(id); crowd.stand(you, post); hall.arena.view.controls.face(post.facing); }
     you.setVelocity(0, 0);
     this.drill.begin(this);
     if (this.kneels) you.action = { kneels: true };
   }
-  get station() { return STATIONS[this.id]; }
+  get title() { return STATIONS[this.id] ? STATIONS[this.id].label : 'The glass'; }
   // True once it's over.
   play(dt) {
     const { arena, you } = this.hall, { E } = arena.keys;
@@ -226,7 +227,7 @@ class Practice {
   get share() { return this.drill.share ? this.drill.share(this) : this.tally.filter(Boolean).length / this.drill.total(this); }
   // What there is to see of it: HallScene draws this.
   get card() {
-    const { drill, round, tally, meter, lit, judged, time, seconds } = this;
-    return { title: this.station.label, says: round && this.ready !== false ? round.ask : drill.says, left: 1 - time / seconds, tally, of: drill.total ? drill.total(this) : 0, score: drill.score ? drill.score(this) : '', meter, options: round ? round.options : null, swatch: round && round.swatch, lit, judged };
+    const { drill, round, tally, meter, lit, judged, time, seconds, hall: { session } } = this, sofar = drill.score ? drill.score(this) : '';
+    return { title: this.title, says: round && this.ready !== false ? round.ask : drill.says, left: 1 - time / seconds, tally, of: drill.total ? drill.total(this) : 0, score: session && this.id !== 'glass' ? `${sofar}${sofar ? '     ' : ''}Score  ${session.live(this.share)}` : sofar, stop: this.id === 'glass' ? 'Lower the bow' : session ? 'Walk out' : 'Stop', meter, options: round ? round.options : null, swatch: round && round.swatch, lit, judged };
   }
 }

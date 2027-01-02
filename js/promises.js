@@ -1,8 +1,9 @@
 // What came of your visit to the Training Centre (js/hall.js), and what it means once the Games begin. A visit leaves a prelude:
-//   { promises: [{ kind, who }], watched: [who], trained: { strength: 2 }, skill: 'snares', marked }
-//   who: a tribute's index, kind: one of PROMISES, watched: whose best skill you have seen, trained and skill: what you earned at the stations, marked: a Career saw you do well
+//   { promises: [{ kind, who }], watched: [who], trained: { strength: 2 }, skill: 'snares', marked, score }
+//   who: a tribute's index, kind: one of PROMISES, watched: whose best skill you have seen, trained and skill: what you earned at the stations, marked: a Career saw you do well,
+//   score: what the Gamemakers gave you (js/hall-session.js), if you went in
 // It is saved with the run. Most promises start something the arena already has, such as a pact or a debt, at the first gong. Mixed into GameScene.
-const noPrelude = () => ({ promises: [], watched: [], trained: {}, skill: null, marked: false });
+const noPrelude = () => ({ promises: [], watched: [], trained: {}, skill: null, marked: false, score: null });
 
 // tag and color mark one wherever it is offered, and about is for the guide. gives and costs say what it does, and keep() brings it about before the gong.
 const PROMISES = {
@@ -116,10 +117,10 @@ function trainedStats(picks, trained) {
   return stats;
 }
 // What you picked yourself is put by on PLAYER_INFO.picked while these Games last, and is yours again for the next.
-function trainAs({ trained, skill }) {
+function trainAs({ trained, skill, score }) {
   unTrain();
-  if (!Object.keys(trained).length && !skill) return;
-  const { stats, talent } = PLAYER_INFO;
-  Object.assign(PLAYER_INFO, { picked: { stats, talent }, stats: trainedStats(stats, trained), talent: skill || talent });
+  if (!Object.keys(trained).length && !skill && !score) return;
+  const { stats, talent, score: picked } = PLAYER_INFO;
+  Object.assign(PLAYER_INFO, { picked: { stats, talent, score: picked }, stats: trainedStats(stats, trained), talent: skill || talent, score: score || picked });
 }
 function unTrain() { if (PLAYER_INFO.picked) Object.assign(PLAYER_INFO, PLAYER_INFO.picked, { picked: null }); }

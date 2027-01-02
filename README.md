@@ -96,7 +96,9 @@ From the choices you can first visit the Training Centre, where the tributes of 
 
 Nobody leaves their band for you, and apart from your partner and the shy, people only join someone they saw do well at a station. A truce takes a Career who saw you do well, and a bluff one who saw you do badly.
 
-Press E at any of the ten stations to train there yourself, for up to half a minute. Sparring teaches strength, the run speed, camouflage stealth and listening hearing: doing well gives 2 points and doing fairly 1. Those are the last 4 of your 12, so a visit never makes you stronger than the choices screen does, and points you don't earn go back to your own picks. Climbing, snares, plants, fire and quick hands teach that skill, and archery is only for show. Whoever is near enough sees how you do. If a Career sees you do well, all of them look farther for you. You come back to the choices with what you were promised, for the same Games.
+Press E at any of the ten stations to train there yourself, for up to half a minute. Sparring teaches strength, the run speed, camouflage stealth and listening hearing: doing well gives 2 points and doing fairly 1. Those are the last 4 of your 12, so a visit never makes you stronger than the choices screen does, and points you don't earn go back to your own picks. Climbing, snares, plants, fire and quick hands teach that skill, and archery is only for show. Whoever is near enough sees how you do. If a Career sees you do well, all of them look farther for you. When you leave, or your time is up, the Gamemakers offer you a private session. Everyone else goes, and you show them one station of your choice. How well you do is your score, from 3 to 9, in place of the one you'd choose on the screen. From 7 you can also shoot at the glass in the Head Gamemaker's hand, with one arrow: 11 if it breaks, 12 through the middle, and 5 if you miss. Then you hear everybody's scores.
+
+You come back to the choices with what you were promised, for the same Games.
 
 ## Survival
 
@@ -543,6 +545,7 @@ All art is drawn in code on HTML canvas at startup, so there are no image files.
 - `js/hall.js`: a visit to the Training Centre: your time, watching others and talking to them
 - `js/hall-plan.js`, `js/hall-art.js`: where everything in the hall stands, and what it looks like in every view
 - `js/hall-drills.js`: what you do at each station, and how well
+- `js/hall-session.js`: your private session with the Gamemakers, and your score
 - `js/hall-crowd.js`: what the others do there
 - `js/hall-talks.js`: who would agree to what, and what they say
 - `js/hall-screen.js`: the words over the hall

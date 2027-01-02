@@ -74,6 +74,7 @@ The code uses the same words. Runs saved before it did are translated when they 
 | **Sparring partner** | The other tribute in a step of a tutorial: your partner, or a **stranger** when it's about someone who isn't. Either is away from where you are when a step has no use for them. They do what the step needs, and nobody there can die. |
 | **Training Centre** | The hall you can visit before the Games, to see how everyone trains and talk to them. In code, the **hall**. Its **stations** each train one thing. |
 | **Promise** | What comes of a talk in the Training Centre: an **ally**, someone who **owes you**, an **enemy**, or a **truce** or a **bluff** with the Careers. |
+| **Private session** | The end of a visit to the Training Centre: you alone before the Gamemakers, who give you your score. The one shot at the Head Gamemaker's glass is the **dare**. |
 | **Marked** | In code, that a Career saw you do well in the Training Centre, so that they all look farther for you. |
 | **Prelude** | In code, what a visit to the Training Centre leaves behind for the arena: your promises, and whose skills you studied. |
 | **Sworn** | In code, a stranger who promised in the Training Centre to be your ally. They wait at your pond on day 1. |

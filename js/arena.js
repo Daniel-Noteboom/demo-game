@@ -141,7 +141,7 @@ class GameScene extends Phaser.Scene {
   }
 
   pauseGame() {
-    if (this.over || !this.scene.isActive() || (this.indoors && this.tutorial.close())) return; // what you have open there closes first
+    if (this.over || !this.scene.isActive() || (this.indoors && !(this.tutorial.open && this.tutorial.open.must) && this.tutorial.close())) return; // what you have open there closes first
     this.scene.pause();
     Music.play('calm');
     this.scene.launch('pause', { seed: this.seed });
