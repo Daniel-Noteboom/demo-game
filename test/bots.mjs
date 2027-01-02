@@ -45,7 +45,7 @@ export function play({ botName, days }) {
     const swarm = s.swarmNear(p);
     if (swarm) { k.E.isDown = false; k.SPACE.isDown = true; move({ x: p.x * 2 - swarm.x, y: p.y * 2 - swarm.y }, 0); return true; }
     const z = s.doomedAt(p); if (!z) return false;
-    if (z.passing) { k.E.isDown = false; move(s.wayOut(p, z)); return true; }
+    if (z.passing) { k.E.isDown = false; move(s.wayOut(p, z)); if (p.body.velocity.length() < 25) s.tryJump(p); return true; } // over whatever lies in the way
     const a = Math.atan2(p.y - CENTER, p.x - CENTER), r = z.inner - 90;
     k.E.isDown = false; move({ x: CENTER + Math.cos(a) * r, y: CENTER + Math.sin(a) * r }); return true;
   };

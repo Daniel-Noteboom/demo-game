@@ -1239,7 +1239,7 @@ const RULES = {
     const hold = (id) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); return new Set(Array.from({ length: 60 }, () => arenaOf(newSeed()))); }, all = Object.values(ARENAS);
     localStorage.clear(); equal([...hold('chance')].join(), [ARENAS.wilds].join(), 'the first Games'); Run.write(Run.KEYS.record, { wins: 1, trueWins: 0 }); equal(hold('chance').size, all.length, 'by chance, all of them');
     Object.entries(ARENAS).forEach(([id, arena]) => { const drawn = hold(id); ok(drawn.size === 1 && drawn.has(arena), `${id} when chosen`); });
-    Object.defineProperty(ChosenPlot, 'id', { value: 'surprise', configurable: true }); Object.entries(ARENAS).forEach(([id, { plots }]) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); for (let i = 0; i < 40; i++) { const plot = plotOf(newSeed()); ok(plots.includes(plot), `${plot} in the ${id}`); } });
+    Object.defineProperty(ChosenPlot, 'id', { value: 'surprise', configurable: true }); Object.entries(ARENAS).forEach(([id, { plots }]) => { Object.defineProperty(ChosenArena, 'id', { value: id, configurable: true }); for (let i = 0; i < 40; i++) { const plot = plotOf(newSeed()); ok(plots.length ? plots.includes(plot) : !plot, `${plot} in the ${id}`); } });
     delete ChosenPlot.id; delete ChosenArena.id; begin({ seed: '7~storm~badlands' }); equal(s.site, ARENAS.badlands, 'kept by the seed'); ok(s.hasStorm(), 'and so is the plot'); begin({ seed: '7' }); equal(s.site, ARENAS.wilds, 'the Wilds without a mark');
   },
   'badlands: three springs in three lands, one of them under a double crag, and everything else has its place'() {
