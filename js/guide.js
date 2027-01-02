@@ -8,9 +8,9 @@ const PILE = [['knife', -0.5], ['spear', -0.3], ['axe', -0.3], ['bow', 0.6], ['s
 const hitsToKill = (kind) => { const { damage } = WEAPONS[kind] || THROWN[kind]; return damage ? Math.ceil(100 / damage) : 0; };
 // How long a weapon takes to pull, so that you can choose whether to run for one.
 const pullTimes = drawn(54, (s, width) => {
-  const { fighter, trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
-  return [['Hunters', fighter], [`With ${TALENTS.hands.label.toLowerCase()}`, trained], ['Without', other], ['You', yours, UI.gold]].flatMap(([who, seconds, color = UI.cream], i) => [
-    s.add.text((i * width) / 4, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 4, 36, who, textStyle(14, false, color)),
+  const { trained, other } = CFG.PULL_SECONDS, yours = AbilityMixin.gripSeconds({ info: PLAYER_INFO });
+  return [[`Hunters and ${TALENTS.hands.label.toLowerCase()}`, trained], ['Everyone else', other], ['You', yours, UI.gold]].flatMap(([who, seconds, color = UI.cream], i) => [
+    s.add.text((i * width) / 3, 0, secondsText(seconds), { fontFamily: UI.title, fontSize: '28px', color }), s.add.text((i * width) / 3, 36, who, textStyle(14, false, color)),
   ]);
 });
 const CORNUCOPIA_PAGE = {

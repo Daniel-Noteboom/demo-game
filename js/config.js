@@ -77,7 +77,7 @@ const CFG = {
   BLOODBATH_RUN: 1.75, // times a rival's normal speed: in the sprint off the plates, they're as fast as you
   SPRINT: 2, // the same for the sprinters, who are faster than you until they reach the pile
   SPRINTERS: 4, // the fastest of those who run for it, the Careers aside
-  PULL_SECONDS: { fighter: 0.5, trained: 0.75, other: 1.25 }, // to pull a weapon free of the pile; trained = has quick hands
+  PULL_SECONDS: { trained: 0.5, other: 1.25 }, // to pull a weapon free of the pile; trained = a hunter, or anyone with quick hands
   BACK_TURNED: 0.3, // someone pulling at a weapon looks this much closer to whoever wants them dead
   PILE: 240, // the pile reaches this far from the centre
   BLOODBATH_SIGHT: 520, // an armed fighter goes for anyone this close
@@ -739,7 +739,7 @@ const TALENTS = {
   snares: { label: 'Snares', icon: 'snare', about: 'Set them twice as fast, keep six, and they hold twice as long.' },
   healing: { label: 'Healing', icon: 'salve', about: 'Heal faster, bind wounds twice as fast, tell nightlock from berries. Medicine heals double.' },
   fire: { label: 'Fire', icon: 'ic_wood', about: 'Your smoke shows late. Fire work is twice as fast, and flames burn you half as much.' },
-  hands: { label: 'Quick hands', icon: 'spear', about: 'Pull weapons from the Cornucopia almost as fast as a hunter. Gather twice as fast.' },
+  hands: { label: 'Quick hands', icon: 'spear', about: 'Pull weapons from the Cornucopia as fast as a hunter. Gather twice as fast.' },
 };
 // How much you let the judges see.
 const SESSIONS = [
